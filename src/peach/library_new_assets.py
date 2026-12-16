@@ -9,6 +9,7 @@ import sqlite3
 from filelock import FileLock
 from .fsutil import atomic_write_text
 from .migrations import readonly_uri
+from .repository import ledger_write
 from .update_tasks import state_for
 
 LOGGER = logging.getLogger(__name__)
@@ -120,7 +121,7 @@ def remember(db, ids=(), *, completed=()):
         updated = previous - completed
         if updated != previous:
             atomic_write_text(path,json.dumps(sorted(updated)))
-        with closing(sqlite3.connect(db, timeout=30)) as connection, connection:
+        with ledger_write(db) as connection, connection:
             enqueue(connection, ids - completed)
             connection.executemany("DELETE FROM scan_pending_asset WHERE asset_id=?",
                                    ((asset_id,) for asset_id in completed))

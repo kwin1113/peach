@@ -1,0 +1,120 @@
+{
+  "submission_state": [
+    "pending_confirm",
+    "queued",
+    "rechecking",
+    "acquiring",
+    "acquisition_unknown",
+    "submitting",
+    "submit_unknown",
+    "submitted",
+    "blocked",
+    "rejected",
+    "cancelled"
+  ],
+  "download_state": [
+    "pending",
+    "downloading",
+    "checking",
+    "paused",
+    "completed",
+    "error",
+    "unknown"
+  ],
+  "seeding_state": [
+    "not_ready",
+    "seeding",
+    "uploading",
+    "stalled",
+    "tracker_error",
+    "stopped",
+    "unknown"
+  ],
+  "organization_state": [
+    "waiting",
+    "planned",
+    "writing",
+    "verified",
+    "registered",
+    "conflict",
+    "failed",
+    "reverted"
+  ],
+  "metadata_state": [
+    "none",
+    "pending",
+    "partial",
+    "ready",
+    "failed"
+  ],
+  "target_state": [
+    "waiting_release",
+    "searching",
+    "waiting_match",
+    "review",
+    "reserved",
+    "satisfied",
+    "ignored"
+  ],
+  "ownership": [
+    "peach_managed",
+    "adopted_observe",
+    "adopted_index",
+    "adopted_manage"
+  ],
+  "operation_state": [
+    "pending",
+    "running",
+    "succeeded",
+    "partial",
+    "failed",
+    "cancelled",
+    "unknown"
+  ],
+  "search_state": [
+    "running",
+    "complete",
+    "partial",
+    "failed",
+    "expired"
+  ],
+  "tracker_state": [
+    "disabled",
+    "uncontacted",
+    "working",
+    "updating",
+    "failed",
+    "unknown"
+  ],
+  "media": [
+    "unbound",
+    "registered",
+    "review",
+    "hidden",
+    "offline"
+  ],
+  "strategy": [
+    "index_in_place",
+    "hardlink",
+    "copy"
+  ],
+  "start_mode": [
+    "after_verify",
+    "hold"
+  ],
+  "connection_kind": [
+    "mteam",
+    "torznab",
+    "rss"
+  ],
+  "downloader_driver": [
+    "qbittorrent",
+    "transmission"
+  ],
+  "promo_end_kind": [
+    "none",
+    "fixed",
+    "indefinite",
+    "unknown"
+  ]
+}

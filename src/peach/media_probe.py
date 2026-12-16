@@ -30,6 +30,7 @@ from .strm import skip_background_read
 from .processing_control import current_control, checkpoint
 from .catalog_rules import is_local_extra
 from .catalog_vocabulary import LANDSCAPE, LENGTH_BANDS, PORTRAIT, QUALITY_BANDS
+from .repository import ledger_write
 from . import junk, record_rehome
 from .user_messages import UserValueError
 
@@ -186,7 +187,7 @@ def _record(db_path, ffprobe: str, rows: Sequence, report: Callable[[int, int], 
     if not rows:
         return 0
     done = 0
-    with closing(sqlite3.connect(db_path, timeout=120)) as connection:
+    with ledger_write(db_path, timeout=120) as connection:
         report(0, len(rows))
         for measured in _measure_batches(ffprobe, rows):
             connection.execute(UPDATE, measured)

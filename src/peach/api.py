@@ -11,6 +11,7 @@
 | `routes_jav_browser` | JAV 用户脚本的专用权限、添加与状态查询 |
 | `routes_media` | 播放、分片、缩图、封面、头像、外链圆标 |
 | `routes_subtitles` | 字幕转换、按界面语言搜索与加载 SubtitleCat 字幕 |
+| `web_v1_common` | `/api/v1` 平铺挂载点、嵌套错误信封与共享依赖（T003 第 15 章） |
 | `routes_api` | JSON 契约出口，含两条 `/api/{route:path}` catch-all |
 
 `include_router` 的顺序是契约的一部分，不是排版：FastAPI 按注册顺序匹配，
@@ -31,14 +32,16 @@ from contextlib import asynccontextmanager
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
-from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, tunnel, web_contract,
-               web_feeds, web_follow, web_settings)
+from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, pt_runtime, tunnel, web_contract,
+               web_feeds, web_follow, web_settings, web_v1_common)
 from . import routes_api, routes_auth, routes_configuration, routes_feedback, routes_jav_browser, routes_media, routes_pages, routes_subtitles
 from .buildinfo import frozen_build
 from .config import LOCATION_ROOT_DECLARATIONS, MEDIA_ROOT_DECLARATIONS, PeachSettings
@@ -79,6 +82,7 @@ from .web_local_access import local_client, loopback_client
 from .sample_images import SampleCache
 from .sample_images import cache_root as sample_cache_root
 from .providers import OpenCodeGoClient, default_registry
+from .pt_types import INTERNAL_ERROR, INVALID_INPUT, REASON_FOR_STATUS, V1Error
 from .repository import LedgerDatabase, LedgerRepository
 from .review_mirror import ReviewMirror
 from .routes_auth import FIRST_ACCESS_DENIED_CODE, AssetLoginRequired, PageLoginRequired
@@ -166,8 +170,13 @@ class FirstSetupSourceMiddleware:
             if (not settings.configured
                     and (scope["path"].startswith("/api/") or scope["method"] not in {"GET", "HEAD"})
                     and not local_client(request)):
-                response = JSONResponse({**message_fields(FIRST_ACCESS_DENIED_CODE, key="error"),
-                                         "docker": True}, status_code=403)
+                if web_v1_common.is_v1_path(scope["path"]):
+                    # v1 首启期拒绝同样走嵌套信封，原因码按访问拒绝归类。
+                    response = web_v1_common.v1_error_response(
+                        request, "ACTION_DENIED", status=403, message_code=FIRST_ACCESS_DENIED_CODE)
+                else:
+                    response = JSONResponse({**message_fields(FIRST_ACCESS_DENIED_CODE, key="error"),
+                                             "docker": True}, status_code=403)
                 await response(scope, receive, send)
                 return
         await self.app(scope, receive, send)
@@ -241,8 +250,16 @@ class LedgerMigrationGate:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and ledger_migrating(scope["app"]) and _gated(scope):
-            response = JSONResponse({**message_fields(LEDGER_MIGRATING_CODE, key="error"), "ledger_migration": "running"},
-                                    status_code=503, headers={"Retry-After": "5", "Cache-Control": "no-store"})
+            if web_v1_common.is_v1_path(scope["path"]):
+                # v1 迁移中：嵌套信封里的 message_code 仍是 api.ledger.migrating，
+                # v1 客户端据此触发一次更新状态查询；Retry-After 原样保留。
+                response = web_v1_common.v1_error_response(
+                    Request(scope), "DEPENDENCY_OFFLINE", status=503,
+                    message_code=LEDGER_MIGRATING_CODE,
+                    headers={"Retry-After": "5", "Cache-Control": "no-store"})
+            else:
+                response = JSONResponse({**message_fields(LEDGER_MIGRATING_CODE, key="error"), "ledger_migration": "running"},
+                                        status_code=503, headers={"Retry-After": "5", "Cache-Control": "no-store"})
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)
@@ -553,12 +570,64 @@ def _user_facing_response(request: Request, exc: UserFacingError):
     """带 code 的报错漏到接口层：给原句与 code；5xx 照服务错误处理，生成错误编号并记进错误日志。"""
     status = response_status(exc)
     headers = _server_error_headers(request, exc, status)
+    if web_v1_common.is_v1_path(request.url.path):
+        # v1 路径统一嵌套信封：V1Error 带全套字段，其余旧异常按状态码归入原因码。
+        if isinstance(exc, V1Error):
+            return web_v1_common.v1_error_response(
+                request, exc.reason, status=status, message_code=exc.code, params=exc.params,
+                retryable=exc.retryable, next_action=exc.next_action,
+                current_revision=exc.current_revision, headers={**exc.headers, **headers})
+        reason = REASON_FOR_STATUS.get(status, INTERNAL_ERROR)
+        return web_v1_common.v1_error_response(request, reason, status=status,
+                                               message_code=exc.code, params=exc.params, headers=headers)
     body = error_fields(exc)
     if _navigation(request):
         return HTMLResponse(_error_page(request, status, body), status_code=status, headers=headers)
     if 'X-Peach-Error-ID' in headers:
         body['error_id'] = headers['X-Peach-Error-ID']
     return JSONResponse(body, status_code=status, headers=headers)
+
+
+def _http_exception_response(request: Request, exc: StarletteHTTPException):
+    """Starlette HTTP 异常的统一出口：v1 走嵌套信封，旧接口保持原形状。"""
+    headers = _server_error_headers(request, exc, exc.status_code)
+    detail = exc.detail
+    if web_v1_common.is_v1_path(request.url.path):
+        reason = REASON_FOR_STATUS.get(exc.status_code, INTERNAL_ERROR)
+        coded = detail.get("message_code") if isinstance(detail, dict) else None
+        params = detail.get("message_params") if isinstance(detail, dict) else None
+        return web_v1_common.v1_error_response(
+            request, reason, status=exc.status_code,
+            message_code=coded if isinstance(coded, str) else None,
+            params=params if isinstance(params, dict) else None,
+            headers={**(exc.headers or {}), **headers})
+    if isinstance(detail, dict):
+        # 表单校验那种带字段明细的 4xx：`message` 是总话，其余键（含 `message_code`）原样带给页面。
+        body = {"error": str(detail.get("message", "")), **{k: v for k, v in detail.items() if k != "message"}}
+    else:
+        body = dict(_DEFAULT_DETAILS.get(str(detail)) or {"error": str(detail)})
+    # 浏览器地址栏直接打开一个页面路径撞上 403／404／409 时，给人看的是一页话，不是一行 JSON。
+    if _navigation(request):
+        return HTMLResponse(_error_page(request, exc.status_code, body),
+                            status_code=exc.status_code, headers=headers)
+    return JSONResponse(body, status_code=exc.status_code, headers=headers)
+
+
+def _validation_error_response(request: Request, exc: RequestValidationError):
+    """参数校验失败：v1 进嵌套信封，旧接口保持 FastAPI 默认形状，一字不改。"""
+    if web_v1_common.is_v1_path(request.url.path):
+        return web_v1_common.v1_error_response(request, INVALID_INPUT, status=422,
+                                                params={"count": len(exc.errors())})
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors())})
+
+
+def _server_error_response(request: Request, exc: Exception):
+    """未知异常：v1 进嵌套信封；旧接口给错误编号与原文。"""
+    headers = _server_error_headers(request, exc)
+    if web_v1_common.is_v1_path(request.url.path):
+        return web_v1_common.v1_error_response(request, INTERNAL_ERROR, status=500, headers=headers)
+    return JSONResponse({**message_fields('http.serverError', key='error'),
+                         'error_id': headers['X-Peach-Error-ID']}, status_code=500, headers=headers)
 
 
 def _configure_upgrade_repairs(settings, contract, sync):
@@ -950,6 +1019,8 @@ def create_app(
         activation = _LedgerActivation(_app, settings, contract, services, automatic_updates, sharing)
         _app.state.ledger_activation = activation
         ledger_ready = await _activate_startup_ledger(activation, settings.configured)
+        # PT 运行时插槽：P00 只登记生命周期，运行件由 P05 起挂载。
+        pt_runtime.start(_app.state)
         mount_report = None
         if settings.configured:
             mount_report = _start_mount_monitor(mount_reachability)
@@ -974,6 +1045,7 @@ def create_app(
         try:
             yield
         finally:
+            pt_runtime.stop()
             loudness_stop.set()
             await loudness_work
             await asyncio.to_thread(playback_loudness.close)
@@ -1089,6 +1161,9 @@ def create_app(
     app.state.playback_trackers = PlaybackTrackers()
     app.state.sync = sync
     app.state.tunnel = tunnel_manager
+    # v1 的鉴权原语由组合根注入：web 层共享模块不反向依赖 routes_*，
+    # 注入缺失时 `require_v1_read` 按拒绝处理（web_v1_common）。
+    app.state.v1_authenticator = routes_auth.require_auth
 
     # 媒体三异常的统一出口，路由里不再手抄同一组 try/except。
     # 404/503/404 是逐个异常的状态码契约，不许并成一种。
@@ -1121,31 +1196,23 @@ def create_app(
                                  status_code=401)
 
     # 挂在 Starlette 的基类上：路由没匹配到的 404 是它抛的，不是 FastAPI 子类，
-    # 只挂子类的话地址栏敲错一个字母仍会看到一行 JSON。
+    # 只挂子类的话地址栏敲错一个字母仍会看到一行 JSON。四个出口都在模块级实现，
+    # 这里只做登记：v1 与旧形状的分流见各自的 `_ *_response`。
     @app.exception_handler(StarletteHTTPException)
     def _http_exception_handler(request: Request, exc: StarletteHTTPException):
-        headers = _server_error_headers(request, exc, exc.status_code)
-        detail = exc.detail
-        if isinstance(detail, dict):
-            # 表单校验那种带字段明细的 4xx：`message` 是总话，其余键（含 `message_code`）原样带给页面。
-            body = {"error": str(detail.get("message", "")), **{k: v for k, v in detail.items() if k != "message"}}
-        else:
-            body = dict(_DEFAULT_DETAILS.get(str(detail)) or {"error": str(detail)})
-        # 浏览器地址栏直接打开一个页面路径撞上 403／404／409 时，给人看的是一页话，不是一行 JSON。
-        if _navigation(request):
-            return HTMLResponse(_error_page(request, exc.status_code, body),
-                                status_code=exc.status_code, headers=headers)
-        return JSONResponse(body, status_code=exc.status_code, headers=headers)
+        return _http_exception_response(request, exc)
 
     @app.exception_handler(UserFacingError)
     def _user_facing_error_handler(request: Request, exc: UserFacingError):
         return _user_facing_response(request, exc)
 
+    @app.exception_handler(RequestValidationError)
+    def _request_validation_handler(request: Request, exc: RequestValidationError):
+        return _validation_error_response(request, exc)
+
     @app.exception_handler(Exception)
     def _server_exception_handler(request: Request, exc: Exception):
-        headers = _server_error_headers(request, exc)
-        return JSONResponse({**message_fields('http.serverError', key='error'),
-                             'error_id': headers['X-Peach-Error-ID']}, status_code=500, headers=headers)
+        return _server_error_response(request, exc)
 
     # 第三方前端依赖固定版本并随 Peach 自托管；局域网断网时仍可播放。
     app.mount(
@@ -1189,5 +1256,10 @@ def create_app(
     app.state.local_only = routes_configuration.local_only
     app.include_router(routes_media.router)
     app.include_router(routes_subtitles.router)
+    # /api/v1 平铺挂载点：P07 起的 routes_v1_* 在这里逐个平铺 include（互不 import，
+    # 共享依赖走 web_v1_common）；兜底路由保证未知 v1 路径也回嵌套错误信封，
+    # 两者都必须排在旧 catch-all 之前。
+    app.include_router(web_v1_common.v1_router)
+    app.include_router(web_v1_common.v1_fallback_router)
     app.include_router(routes_api.router)
     return app

@@ -591,6 +591,8 @@ def merge_entity(
     moved["discoveries"] = connection.execute("SELECT changes()").fetchone()[0]
     connection.execute("DELETE FROM feed_discovery_entity WHERE entity_id=?", (source_id,))
 
+    _repoint_pt_references(connection, target_id, source_id, stamp, moved)
+
     _transfer_favorites(connection, source_id, target_id, stamp)
     # 墓碑先写、先压平，再删 source：删 source 时触发器会清掉仍指向它的墓碑。
     connection.execute(
@@ -603,6 +605,27 @@ def merge_entity(
     connection.execute("UPDATE entity SET updated_at=? WHERE id=?", (stamp, target_id))
     connection.execute("DELETE FROM entity WHERE id=?", (source_id,))
     return moved
+
+
+def _repoint_pt_references(connection: Connection, target_id: int, source_id: int,
+                           stamp: str, moved: dict) -> None:
+    """v1 的目标与订阅规则跟着人走（0061）。
+
+    外键声明是 SET NULL，只作删实体时的安全网；合并这里显式重指，悬空只应来自
+    实体被删，不该来自合并。合并脚本会在手工搭建的最小结构上试跑，那里没有
+    v1 表——真实账本（0061 起）一定有，缺表时跳过重指不影响旧语义。
+    """
+    for table in ("pt_target", "pt_subscription_rule"):
+        exists = connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?", (table,)).fetchone()
+        if not exists:
+            return
+    connection.execute("UPDATE pt_target SET entity_id=?,updated_at=? WHERE entity_id=?",
+                       (target_id, stamp, source_id))
+    moved["pt_targets"] = connection.execute("SELECT changes()").fetchone()[0]
+    connection.execute("UPDATE pt_subscription_rule SET entity_id=?,updated_at=? WHERE entity_id=?",
+                       (target_id, stamp, source_id))
+    moved["pt_subscription_rules"] = connection.execute("SELECT changes()").fetchone()[0]
 
 
 def resolve_entity_id(connection: Connection, entity_id: int) -> int | None:

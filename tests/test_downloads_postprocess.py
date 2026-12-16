@@ -1,8 +1,10 @@
 """下载后处理在独立账本和临时媒体上的失败与重试。"""
 import os
+import sqlite3
 import tempfile
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -179,8 +181,10 @@ class DownloadPostprocessTests(unittest.TestCase):
         self.assertIsNone(post._collection_retry_delay(state, self.asset_id))
 
     def test_existing_unrelated_foreign_key_violation_is_reported_without_failing_the_move(self):
-        with self.database.write_transaction() as connection:
+        # 历史孤儿只能来自统一外键之前的旧库：用一条没开外键的连接造，等价于升级前的遗留。
+        with closing(sqlite3.connect(self.database.db_path)) as connection:
             connection.execute("INSERT INTO media_binding(asset_id,backend,external_id) VALUES(99999,'test','x')")
+            connection.commit()
         result = self.run_task()
         self.assertEqual((result['moved'], result['existing_foreign_keys']), (1, 1))
         self.assertEqual(self.store.get(self.task.id).postprocess_state, 'complete')
@@ -265,8 +269,11 @@ class DownloadPostprocessTests(unittest.TestCase):
         original = post.organize.apply_plan
         def corrupt(connection, rows, **options):
             result = original(connection, rows, **options)
+            # 写入口默认强制外键（P00a）；自检路径按「绕过强制的写入」模拟。
+            connection.execute("PRAGMA foreign_keys=OFF")
             connection.execute("INSERT INTO media_binding(asset_id,backend,external_id) VALUES(99999,'test','x')")
             connection.commit()
+            connection.execute("PRAGMA foreign_keys=ON")
             return result
         with patch.object(post.organize, 'apply_plan', side_effect=corrupt), \
                 self.assertRaisesRegex(RuntimeError, '校验'):

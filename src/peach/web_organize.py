@@ -17,6 +17,7 @@ from . import interface_text, junk, ledger_backups, organize
 from .media_sources import SCANNABLE_LOCATIONS
 from .organize_templates import PLACEHOLDERS, TemplateError, example_path, validate_template
 from .platform import location_roots
+from .repository import enable_foreign_keys
 from .scripting import verify_after_write
 from .system_language import interface_language
 from .web_settings import organize_templates
@@ -102,6 +103,7 @@ def _run_write(contract, job_id: str, work) -> dict:
     with ledger_backups.organize_backup(Path(contract.db_path), contract.candidate_root,
                                         name) as backup:
         connection = sqlite3.connect(str(contract.db_path), timeout=30)
+        enable_foreign_keys(connection)
         connection.row_factory = sqlite3.Row
         try:
             before, _ = verify_after_write(connection)

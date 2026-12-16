@@ -51,6 +51,43 @@ def is_ledger_corruption(error: sqlite3.Error) -> bool:
     return code in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
 
 
+def enable_foreign_keys(connection: sqlite3.Connection) -> sqlite3.Connection:
+    """在首个事务前开启外键强制并回读确认。
+
+    SQLite 默认不强制外键，运行期写连接因此可能悄悄留下孤儿行（T003 第 09 章）。
+    `PRAGMA foreign_keys` 在事务内是空操作，所以这一步必须发生在任何 `BEGIN` 之前；
+    回读不是 1 就报错，而不是继续以「以为开着」的状态写库。迁移器要临时关闭外键
+    重建父表时，用自己隔离的连接（`migrations.upgrade`），不经这里。
+    """
+    connection.execute("PRAGMA foreign_keys=ON")
+    state = connection.execute("PRAGMA foreign_keys").fetchone()[0]
+    if state != 1:
+        raise RuntimeError("foreign key enforcement is not active on this ledger connection")
+    return connection
+
+
+@contextmanager
+def ledger_write(db_path, *, timeout: float = 30):
+    """独立账本写连接：与 `LedgerDatabase.connect(write=True)` 同一份外键契约。
+
+    扫描、探测、整理与搬运各自开连接走短事务，不经过进程内写锁（见各调用点的
+    说明）。共用的约束只有一条：写之前外键必须已经开启并回读过。
+    """
+    with closing(sqlite3.connect(db_path, timeout=timeout)) as connection:
+        enable_foreign_keys(connection)
+        yield connection
+
+
+def foreign_key_report(db_path) -> list[tuple]:
+    """只读外键诊断：`PRAGMA foreign_key_check` 的违例清单，按 `(表, rowid, 父表, 键序)`。
+
+    用只读 URI 打开，绝不触发写入或建 journal。空清单代表外键关系完整；
+    有违例时先报告、由人工决定处置，不允许靠清空数据让它变绿。
+    """
+    with closing(sqlite3.connect(readonly_uri(Path(db_path).resolve()), uri=True)) as connection:
+        return [tuple(row) for row in connection.execute("PRAGMA foreign_key_check")]
+
+
 def in_background(target):
     """把线程入口包成后台写入者：它提交的写入只让页面缓存「过期」，读者可以先拿旧值（ADR-0146）。
 
@@ -96,6 +133,9 @@ class LedgerDatabase:
         connection = sqlite3.connect(
             target, timeout=timeout, check_same_thread=False, uri=not write,
         )
+        if write:
+            # 写连接在首个事务前开启并回读外键；只读连接不强制外键，也不混入这份契约。
+            enable_foreign_keys(connection)
         connection.row_factory = sqlite3.Row
         roots = self.media_roots
         connection.create_function("peach_is_local_extra", 2,

@@ -29,16 +29,15 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import closing
 from datetime import datetime
 from pathlib import PureWindowsPath
 
 from .catalog_rules import normalise_code_key, release_code_from_filename
-from .personal_records import ASSET_RECORD_COLUMNS, ASSET_REFERENCE_TABLES, VANISHED
+from .personal_records import ASSET_RECORD_COLUMNS, VANISHED, asset_reference_tables
+from .repository import ledger_write
 from .user_messages import UserValueError
 
 #: 登记时自动接回记的来源。
@@ -310,7 +309,7 @@ def _snapshot(connection, old_id: int) -> dict:
     return {
         "asset": _rows(connection, "SELECT * FROM asset WHERE id=?", (old_id,))[0],
         "tables": {table: _rows(connection, f"SELECT * FROM {table} WHERE asset_id=?", (old_id,))
-                   for table in ASSET_REFERENCE_TABLES},
+                   for table in asset_reference_tables(connection)},
         "playlists": _rows(connection, "SELECT id,current_asset_id,source_seed_asset_id FROM playlist "
                            "WHERE current_asset_id=? OR source_seed_asset_id=?", (old_id, old_id)),
         "follow_items": _rows(connection, 'SELECT id FROM follow_item WHERE asset_id=?', (old_id,)),
@@ -338,7 +337,7 @@ def move(connection, old_id: int, new_id: int, *, source: str, rule: str,
     for column in ("current_asset_id", "source_seed_asset_id"):
         connection.execute(f"UPDATE playlist SET {column}=? WHERE {column}=?", (new_id, old_id))
     connection.execute('UPDATE follow_item SET asset_id=? WHERE asset_id=?', (new_id, old_id))
-    for table in ASSET_REFERENCE_TABLES:
+    for table in asset_reference_tables(connection):
         connection.execute(f"DELETE FROM {table} WHERE asset_id=?", (old_id,))
     connection.execute("DELETE FROM asset WHERE id=?", (old_id,))
     cursor = connection.execute(
@@ -367,7 +366,7 @@ def reattach_in(db_path, new_ids: Sequence[int]) -> int:
     """探完时长之后再判一遍：登记那一刻新文件还没有时长，多个候选与无番号的那条判据要等它。"""
     if not new_ids:
         return 0
-    with closing(sqlite3.connect(db_path, timeout=30)) as connection:
+    with ledger_write(db_path) as connection:
         batches = reattach(connection, new_ids)
         connection.commit()
     return len(batches)

@@ -722,8 +722,12 @@ class EndpointTests(unittest.TestCase):
             connection.commit()
         self.assertEqual(_run_write(self.contract, 'test', lambda _: {})['existing_foreign_keys'], 1)
         def introduce(connection):
+            # 写入口现在默认强制外键（P00a）；这条自检路径要模拟「绕过强制的写入」，
+            # 在无事务区先关掉外键再造违例，检验 `_run_write` 的事后核对仍然成立。
+            connection.execute("PRAGMA foreign_keys=OFF")
             connection.execute("INSERT INTO media_binding(asset_id,backend,external_id) VALUES(99998,'test','new')")
             connection.commit()
+            connection.execute("PRAGMA foreign_keys=ON")
             return {}
         with self.assertRaisesRegex(RuntimeError, 'new_foreign_keys=1'):
             _run_write(self.contract, 'test-new', introduce)
