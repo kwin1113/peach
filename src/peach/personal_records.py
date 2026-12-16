@@ -37,6 +37,9 @@ ASSET_REFERENCE_TABLES = (
     "asset_tag", "media_binding", "activity_event", "asset_entity",
     "watch_queue", "asset_preference", "asset_tag_preference", "asset_quality_goal",
     "playlist_item", "asset_subtitle", "asset_content_translation",
+    # v1 隐藏标记跟随资产清理（0061 外键本身 CASCADE，这里显式登记让
+    # 不经外键强制的路径同样清掉，且删除会递增可见性修订）。
+    "pt_asset_visibility",
 )
 
 #: 文件已不在盘上、带着个人记录的那一档。
@@ -80,6 +83,18 @@ def _chunks(ids: list[int]) -> Iterable[list[int]]:
         yield ids[offset:offset + _CHUNK]
 
 
+def asset_reference_tables(connection) -> tuple[str, ...]:
+    """当前库里实际存在的引用表。
+
+    `ASSET_REFERENCE_TABLES` 是静态登记；脚本与测试会在手工搭建的最小结构上
+    试跑（没有 v1 表），真实账本（0061 起）表表俱全——过滤只影响最小结构，
+    不改变真实库上要清理的范围。
+    """
+    present = {row[0] for row in connection.execute(
+        "SELECT name FROM sqlite_schema WHERE type='table'")}
+    return tuple(table for table in ASSET_REFERENCE_TABLES if table in present)
+
+
 def delete_asset_rows(connection, asset_ids: Iterable[int]) -> None:
     """物理删掉这些 `asset` 行及指向它们的引用，不碰盘上文件；在调用方的写事务里做。
 
@@ -87,13 +102,14 @@ def delete_asset_rows(connection, asset_ids: Iterable[int]) -> None:
     资料候选键是 `asset:<编号>:<字段>`，资产删了，这些复核决定就没有可指的东西（#486）。
     """
     wanted = sorted({int(asset_id) for asset_id in asset_ids})
+    tables = asset_reference_tables(connection)
     for batch in _chunks(wanted):
         marks = ",".join("?" * len(batch))
         connection.execute(f"UPDATE playlist SET current_asset_id=NULL WHERE current_asset_id IN ({marks})", batch)
         connection.execute(f"UPDATE playlist SET source_seed_asset_id=NULL WHERE source_seed_asset_id IN ({marks})",
                            batch)
         connection.execute(f"UPDATE follow_item SET asset_id=NULL WHERE asset_id IN ({marks})", batch)
-        for table in ASSET_REFERENCE_TABLES:
+        for table in tables:
             connection.execute(f"DELETE FROM {table} WHERE asset_id IN ({marks})", batch)
         connection.executemany(
             "DELETE FROM review_decision WHERE category='metadata_fields' AND item_key GLOB ?",

@@ -9,6 +9,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import sqlite3
 import tempfile
 import time
 import unittest
@@ -371,7 +372,8 @@ class LandingTests(Case):
         """库里早有一条与实体无关的违规行时，合并照样落；那条行原样留着。"""
         momoka = self.entity("神山ももか")
         other = self.entity("雫つむぎ")
-        with self.database.write_transaction(notify=False) as connection:
+        # 写入口统一强制外键后，孤儿只能来自历史遗留：用未开外键的连接造一条。
+        with contextlib.closing(sqlite3.connect(self.db)) as connection, connection:
             connection.execute(
                 "INSERT INTO follow_item(id,source_id,external_id,title,release_key,"
                 "first_seen_at,last_seen_at) VALUES(1,999,'x','orphan','x',?,?)", (STAMP, STAMP))

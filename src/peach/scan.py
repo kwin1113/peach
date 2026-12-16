@@ -55,6 +55,7 @@ from .fsutil import atomic_write_text
 from .user_messages import UserFacingError
 from .discovery_rules import system_directory, system_path
 from .catalog_rules import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, is_local_extra
+from .repository import enable_foreign_keys
 
 VIDEO = VIDEO_EXTENSIONS
 IMAGE = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp"}
@@ -148,13 +149,14 @@ def _open_ledger(db_path):
 
     `PRAGMA journal_mode=WAL` 失败时不报错，只回实际模式；退回 delete 后每个写事务都要新建
     `-journal`，大批扫描更容易撞上 `unable to open database file`，所以记一条告警（#138）。
+    外键在首个事务前开启并回读，与统一写入口同一份契约。
     """
     connection = sqlite3.connect(db_path, timeout=30)
     mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
     if str(mode).lower() != "wal":
         LOGGER.warning("Ledger journal mode is %s instead of wal; scan writes may fail to open the journal: %s",
                        mode, db_path)
-    return connection
+    return enable_foreign_keys(connection)
 
 
 def _cannot_open(error: sqlite3.OperationalError) -> bool:

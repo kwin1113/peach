@@ -17,7 +17,7 @@ import json
 from pathlib import PureWindowsPath
 
 from .discovery_rules import system_path
-from .personal_records import ASSET_REFERENCE_TABLES, delete_asset_rows, record_holders
+from .personal_records import asset_reference_tables, delete_asset_rows, record_holders
 from .scan import ARTWORK_DIRS, is_sidecar, medium_of, video_stems
 
 #: 回执里记删掉的行与引用的字段。
@@ -87,7 +87,7 @@ def apply(connection, rows) -> list[dict]:
     for asset_id in ids:
         record = {'asset': _rows(connection, 'SELECT * FROM asset WHERE id=?', (asset_id,))[0],
                   'references': {}, 'detached': []}
-        for table in ASSET_REFERENCE_TABLES:
+        for table in asset_reference_tables(connection):
             found = _rows(connection, f'SELECT * FROM {table} WHERE asset_id=?', (asset_id,))
             if found:
                 record['references'][table] = found

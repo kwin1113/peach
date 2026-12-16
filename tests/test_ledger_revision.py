@@ -30,6 +30,14 @@ from support.ledger import fresh_ledger
 
 #: 不挂触发器的表，理由见 `migrations/0038_ledger_revision.sql` 开头。
 EXEMPT = {"ledger_revision", "schema_migration", "task_run"}
+#: PT v1 的高频表（0061）：观测、意图、任务与回执每轮轮询都写，挂修订触发器会让
+#: 目录缓存跟着每次采样失效（T003 第 09 章「修订与通知」）。可见性表不在此列。
+EXEMPT |= {
+    "pt_site_connection", "pt_downloader", "pt_path_mapping", "pt_release_observation",
+    "pt_target", "pt_download_intent", "pt_client_task", "pt_task_file",
+    "pt_organization_plan", "pt_subscription_rule", "pt_subscription_decision",
+    "pt_request_receipt",
+}
 #: 播放心跳写的观看进度列，不推 asset 的版本（migration 0054）。
 PLAYBACK_PROGRESS = {"play_seconds", "leave_ratio", "max_reached", "seek_count", "last_played"}
 

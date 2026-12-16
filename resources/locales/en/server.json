@@ -1473,6 +1473,20 @@
       "invalidName": "Enter a valid Chinese name.",
       "invalidEvidence": "Use a public HTTPS link and remove any account or tracking parameters."
     },
+    "pt": {
+      "invalidInput": "The request parameters are invalid. Correct them and try again.",
+      "loginRequired": "Sign in again to continue.",
+      "actionDenied": "This account is not allowed to perform the action.",
+      "notFound": "The object does not exist or is not accessible.",
+      "readOnlyReplica": "This device is a read-only replica and cannot submit changes.",
+      "revisionConflict": "The object was updated by another action. Reload it and retry.",
+      "keyReused": "This idempotency key was used with different parameters. Use a new key.",
+      "targetBusy": "This target already has a download intent in progress.",
+      "internalError": "Internal server error. Retry later or report the request ID.",
+      "dependencyOffline": "A required service is unavailable. It recovers automatically.",
+      "configSourceUnverified": "The proxy source is not verified yet; configuration is closed.",
+      "invalidIdempotencyKey": "The idempotency key must be {{min}}–{{max}} random characters."
+    },
     "ledger": {
       "writeBusy": "The local database is busy: this write waited more than {{seconds}} s and was not saved. Try again later.",
       "writeCorrupt": "The local database is damaged. Restore a verified copy in Settings → Maintenance → Backups."

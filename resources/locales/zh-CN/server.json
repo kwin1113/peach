@@ -1473,6 +1473,20 @@
       "invalidName": "请填写有效的中文名。",
       "invalidEvidence": "请使用公开的 HTTPS 链接，移除账号或跟踪参数后再提交。"
     },
+    "pt": {
+      "invalidInput": "请求参数不符合要求，请修正后重试。",
+      "loginRequired": "需要重新登录后再操作。",
+      "actionDenied": "当前身份没有执行这项操作的权限。",
+      "notFound": "对象不存在或不可访问。",
+      "readOnlyReplica": "这台设备是只读副本，不能提交修改。",
+      "revisionConflict": "对象已被其他操作更新，请重新读取后再试。",
+      "keyReused": "这个请求键已用于其他参数，请换一个新键重试。",
+      "targetBusy": "这个目标已有进行中的下载意图。",
+      "internalError": "服务内部错误，请稍后重试或附上请求 ID 反馈。",
+      "dependencyOffline": "依赖的服务暂不可用，恢复后会自动重试。",
+      "configSourceUnverified": "代理来源尚未验证，配置管理暂不开放。",
+      "invalidIdempotencyKey": "幂等键须为 {{min}}–{{max}} 位随机字符串。"
+    },
     "ledger": {
       "writeBusy": "本地数据库正忙：这次写入排队超过 {{seconds}} 秒，没有保存，请稍后重试。",
       "writeCorrupt": "本地数据库已损坏。请在「设置 → 应用与维护 → 账本备份」恢复经过校验的备份。"

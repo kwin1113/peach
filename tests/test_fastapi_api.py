@@ -17,7 +17,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 from urllib.parse import parse_qs, quote, urlsplit
 
-from peach import __version__, interface_text
+from peach import __version__, interface_text, web_v1_common
 from support.amane import write_amane_metadata
 from support.ledger import fresh_ledger
 from support.mp4 import minimal_mp4
@@ -5195,6 +5195,9 @@ class RouteAuthContractTests(unittest.TestCase):
             ("POST", "/api/jav-browser/performer"): routes_jav_browser.browser_client,
             ("POST", "/api/jav-browser/dismiss"): routes_jav_browser.browser_client,
             ("POST", "/api/jav-browser/want"): routes_jav_browser.browser_client,
+            # v1 兜底路由的守卫是 web_v1_common.require_v1_read：鉴权器由组合根
+            # 注入（routes_auth.require_auth），作用域属于 v1 这一档。
+            ("DELETE,GET,PATCH,POST,PUT", "/api/v1/{path:path}"): web_v1_common.require_v1_read,
         }
         cls.routes = {(",".join(sorted(route.methods)), route.path):
                       {dependency.call for dependency in route.dependant.dependencies}

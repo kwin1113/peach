@@ -27,6 +27,7 @@ from PIL import Image
 from .catalog_rules import (JAPAN_REGION, compile_code_patterns, is_jav_code, is_local_extra, normalise_code_key,
                             release_code_from_filename, same_release_code, scrapes_as_jav)
 from .catalog_vocabulary import PERFORMER_TAG_PREFIX
+from .repository import ledger_write
 from .field_owners import SCAN_FILENAME, write_owned_fields
 from .profiles import read_settings
 from .images import measure_image_file
@@ -3571,7 +3572,7 @@ def _read_local_metadata(config, db_path, row, cover_root, listing, state, updat
             issue(row, said_of(error), action='reading_local', retryable=isinstance(error, OSError))
             payload = None
     if code and not row['code']:
-        with closing(sqlite3.connect(db_path, timeout=30)) as connection, connection:
+        with ledger_write(db_path) as connection, connection:
             write_owned_fields(connection, [row['id']], {'code': code}, SCAN_FILENAME, require_empty=True)
         state['identified'] += 1
     _queue_companion_poster(config, row, video, code, cover_root, payload, posters, poster_jobs, issue)

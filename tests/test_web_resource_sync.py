@@ -100,6 +100,9 @@ class PurgeMissingTests(unittest.TestCase):
         self.mount.mkdir()
         self.db_path = str(fresh_ledger(self.root))
         con = sqlite3.connect(self.db_path)
+        # 写入口统一强制外键后，个人记录引用的 profile 必须真实存在：
+        # fresh_ledger 自带唯一默认档案 local-default，夹具直接引用它。
+        pass
         sep = chr(92)
         rows = [
             (1, "115", self.LEDGER_DIR + sep + "001.jpg", "001.jpg"),
@@ -115,7 +118,7 @@ class PurgeMissingTests(unittest.TestCase):
                         [(2, "标签"), (4, "标签")])
         con.executemany(
             "INSERT INTO asset_preference(profile_id,asset_id,liked,reason,updated_at) "
-            "VALUES('default',?,1,'','2026-01-01')", [(2,), (4,)])
+            "VALUES('local-default',?,1,'','2026-01-01')", [(2,), (4,)])
         con.commit()
         con.close()
         self.contract = rm_web.WebContract(Path(self.db_path))
@@ -229,7 +232,7 @@ class PurgeMissingTests(unittest.TestCase):
                 [(5, self.LEDGER_DIR + sep + "ABC-123.mp4", "ABC-123.mp4"),
                  (6, self.OTHER_DIR + sep + "ABC-123.mkv", "ABC-123.mkv")])
             connection.execute("INSERT INTO asset_preference(profile_id,asset_id,liked,reason,updated_at) "
-                               "VALUES('default',5,1,'','2026-01-01')")
+                               "VALUES('local-default',5,1,'','2026-01-01')")
         result = self._run()
         self.assertEqual((result["trashed"], result["vanished"], result["reattached"]), (1, 1, 1))
         self.assertEqual({x["id"]: x["disposal"] for x in result["items"]},
@@ -742,7 +745,7 @@ class ResourceSyncCleanupTests(unittest.TestCase):
         with self.contract.write_transaction() as connection:
             connection.execute(
                 "INSERT INTO asset_preference(profile_id,asset_id,liked,reason,updated_at) "
-                "VALUES('default',3,1,'','2026-01-01')")
+                "VALUES('local-default',3,1,'','2026-01-01')")
         with self.clouddrive():
             scan = finish_scan(self.contract)
             self.assertEqual((scan["purge"], scan["vanish"]), (2, 0))
@@ -755,7 +758,7 @@ class ResourceSyncCleanupTests(unittest.TestCase):
         with self.contract.write_transaction() as connection:
             connection.execute("UPDATE asset SET code='ABC-123' WHERE id IN (1,2)")
             connection.execute(
-                "INSERT INTO watch_queue(profile_id,asset_id,added_at) VALUES('default',2,'2026-01-01')")
+                "INSERT INTO watch_queue(profile_id,asset_id,added_at) VALUES('local-default',2,'2026-01-01')")
         with self.clouddrive():
             scan = finish_scan(self.contract)
             result = self.apply(scan)
@@ -774,7 +777,7 @@ class ResourceSyncCleanupTests(unittest.TestCase):
             self.assertEqual(scan["vanish"], 0)
             with self.contract.write_transaction() as connection:
                 connection.execute(
-                    "INSERT INTO watch_queue(profile_id,asset_id,added_at) VALUES('default',2,'2026-01-01')")
+                    "INSERT INTO watch_queue(profile_id,asset_id,added_at) VALUES('local-default',2,'2026-01-01')")
             result = self.apply(scan)
         self.assertEqual((result["purged"], result["vanished"]), (1, 1))
         self.assertEqual(self.ids(), [1, 2, 4, 5])

@@ -131,7 +131,7 @@ core = [
     "test_entity_classification.py", "test_migrations.py", "test_ledger_revision.py", "test_platform.py",
     "test_mount.py", "test_tray.py", "test_certs.py", "test_folder_picker.py", "test_fsutil.py",
     "test_runtime_consistency.py", "test_subprocess_encoding.py", "test_outbound_proxy_policy.py",
-    "test_windows_update.py", "test_buildinfo.py",
+    "test_windows_update.py", "test_buildinfo.py", "test_pt_foundation.py",
 ]
 packaging = [
     "test_dependency_policy.py", "test_buildinfo.py", "test_onboarding.py", "test_macos_standalone.py",
@@ -161,6 +161,12 @@ follow = [
 # 取直接读它们的测试与补修模块所在的域。
 "src/peach/upgrade_rules.py" = ["catalog", "media", "metadata", "tooling", "web"]
 "src/peach/artifact_rules.py" = ["catalog", "media", "metadata", "tooling", "web"]
+# T003 P00 契约底座：枚举/回执/信封的行为验收都在 test_pt_foundation.py（core）；
+# web_v1_common 同时是 web 层共享依赖，web 域的测试读它。
+"src/peach/pt_types.py" = ["core"]
+"src/peach/pt_receipts.py" = ["core"]
+"src/peach/pt_runtime.py" = ["core"]
+"src/peach/web_v1_common.py" = ["core", "web"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]
