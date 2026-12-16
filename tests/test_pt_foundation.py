@@ -395,8 +395,6 @@ class PtSchemaTests(unittest.TestCase):
 
     def test_subscription_pending_decisions_dedupe_per_rule_revision(self):
         self._fixture()
-        base = {"rule_id": 1, "rule_revision": 1, "source_key": "mteam:42:v1", "outcome": "pending",
-                "reason_code": "matched", "decided_at": STAMP, "created_at": STAMP}
         self.connection.execute(
             "INSERT INTO pt_subscription_rule(connection_id,kind,rule_json,created_at,updated_at) "
             "VALUES(1,'performer','{}',?,?)", (STAMP, STAMP))
@@ -414,7 +412,6 @@ class PtSchemaTests(unittest.TestCase):
         self.connection.execute(
             "INSERT INTO pt_subscription_decision(rule_id,rule_revision,source_key,outcome,reason_code,"
             "decided_at,created_at) VALUES(1,2,'mteam:42:v1','pending','matched',?,?)", (STAMP, STAMP))
-        del base
 
     def test_visibility_revision_bumps_only_on_insert_and_delete(self):
         self.connection.execute(
@@ -424,14 +421,22 @@ class PtSchemaTests(unittest.TestCase):
         self.connection.execute(
             "INSERT INTO pt_asset_visibility(asset_id,hidden_reason,hidden_at) VALUES(50,'test',?)", (STAMP,))
         first = revision()
-        self.connection.execute("DELETE FROM pt_asset_visibility WHERE asset_id=50")
+        # 重复隐藏：行已在，INSERT OR IGNORE 静默落空，修订不递增（第 09 章）。
+        self.connection.execute(
+            "INSERT OR IGNORE INTO pt_asset_visibility(asset_id,hidden_reason,hidden_at) VALUES(50,'test',?)",
+            (STAMP,))
+        self.assertEqual(revision(), first)
+        # 隐藏理由修正是可见性相关变化：UPDATE 递增一次。
+        self.connection.execute("UPDATE pt_asset_visibility SET hidden_reason='cleanup' WHERE asset_id=50")
         self.assertEqual(revision(), first + 1)
+        self.connection.execute("DELETE FROM pt_asset_visibility WHERE asset_id=50")
+        self.assertEqual(revision(), first + 2)
         self.connection.execute(
             "INSERT INTO pt_asset_visibility(asset_id,hidden_reason,hidden_at) VALUES(50,'test',?)", (STAMP,))
-        self.assertEqual(revision(), first + 2)
+        self.assertEqual(revision(), first + 3)
         # 资产删除时级联清掉隐藏行，并同步递增可见性修订。
         self.connection.execute("DELETE FROM asset WHERE id=50")
-        self.assertEqual(revision(), first + 3)
+        self.assertEqual(revision(), first + 4)
         self.assertFalse(self.connection.execute(
             "SELECT 1 FROM pt_asset_visibility WHERE asset_id=50").fetchone())
 
@@ -489,6 +494,23 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(survivors, {"k" * 16, "u" * 16})
         self.assertIsNone(keep["finalized_at"])
 
+    def test_finalize_honours_the_explicit_now_for_the_30_day_boundary(self):
+        """终态时间由调用方给定：expires_at 与 finalized_at 严格相差保留期。"""
+        moment = "2026-06-01T00:00:00.000Z"
+        digest = pt_receipts.request_digest("probe", {})
+        receipt = pt_receipts.accept(self.connection, actor="owner", operation="probe",
+                                     idempotency_key="k" * 16, digest=digest, response={}, now=STAMP)
+        pt_receipts.finalize(self.connection, receipt["id"],
+                             state=pt_types.OperationState.SUCCEEDED, now=moment)
+        row = pt_receipts.find(self.connection, "owner", "probe", "k" * 16)
+        self.assertEqual(row["finalized_at"], moment)
+        self.assertEqual(row["expires_at"], "2026-07-01T00:00:00.000Z")
+        # 差 1 毫秒不清理；到点即清理。
+        self.assertEqual(pt_receipts.cleanup(
+            self.connection, now="2026-06-30T23:59:59.999Z"), 0)
+        self.assertEqual(pt_receipts.cleanup(
+            self.connection, now="2026-07-01T00:00:00.000Z"), 1)
+
     def test_run_deletion_nulls_the_reference_but_keeps_the_snapshot(self):
         self.connection.execute(
             "INSERT INTO task_run(id,task_key,trigger,status,finished_at) VALUES(5,'probe','manual','succeeded',?)",
@@ -532,9 +554,11 @@ class TicketAndRevisionTests(unittest.TestCase):
         token = tickets.issue("owner", "task:9:remove_keep_files", "digest-a")
         self.assertTrue(tickets.consume(token, "owner", "task:9:remove_keep_files", "digest-a"))
         self.assertFalse(tickets.consume(token, "owner", "task:9:remove_keep_files", "digest-a"))
+        # 绑定不符（错参数 / 错主体）不烧毁票据：持正确参数的那次调用仍可消费。
         other = tickets.issue("owner", "task:9:remove_keep_files", "digest-a")
         self.assertFalse(tickets.consume(other, "owner", "task:9:remove_keep_files", "digest-b"))
         self.assertFalse(tickets.consume(other, "attacker", "task:9:remove_keep_files", "digest-a"))
+        self.assertTrue(tickets.consume(other, "owner", "task:9:remove_keep_files", "digest-a"))
 
     def test_ticket_expires(self):
         tickets = web_v1_common.ConfirmationTickets(ttl=0.0)
@@ -557,37 +581,50 @@ class TicketAndRevisionTests(unittest.TestCase):
             self.assertEqual(value[:len(prefix)], prefix)
 
 
-def _mount_probes() -> None:
-    """把探针路由挂到 v1 挂载点上：异常信封、依赖与校验分支都要走真实路由。"""
-    from fastapi import Depends
+def _probe_router():
+    """局部探针路由：异常信封、依赖与校验分支都要走真实路由。
 
-    @web_v1_common.v1_router.get("/__pt_foundation/ok")
+    探针只挂进本测试自建的 app，绝不动 `web_v1_common.v1_router` 这个模块级
+    单例——它被同进程的其他测试（如 `RouteAuthContractTests` 的守卫扫描）共享，
+    残留的探针路由会把它们打红。
+    """
+    from fastapi import APIRouter, Depends
+
+    router = APIRouter(prefix="/api/v1")
+
+    @router.get("/__pt_foundation/ok")
     def _probe_ok():
         return {"ok": True}
 
-    @web_v1_common.v1_router.post("/__pt_foundation/user-error")
+    @router.post("/__pt_foundation/user-error")
     def _probe_user_error():
         raise pt_types.V1Error(pt_types.KEY_REUSED, status_code=409)
 
-    @web_v1_common.v1_router.post("/__pt_foundation/legacy-error")
+    @router.post("/__pt_foundation/legacy-error")
     def _probe_legacy_error():
         raise UserValueError("errors.pt.notFound", status_code=404)
 
-    @web_v1_common.v1_router.post("/__pt_foundation/validate")
+    @router.post("/__pt_foundation/validate")
     def _probe_validate(body: pt_types.VisibilityRequest):
         return {"hidden": body.hidden}
 
-    @web_v1_common.v1_router.post("/__pt_foundation/boom")
+    @router.post("/__pt_foundation/boom")
     def _probe_boom():
         raise RuntimeError("boom")
 
-    @web_v1_common.v1_router.get("/__pt_foundation/write")
+    @router.get("/__pt_foundation/write")
     def _probe_write(_: None = Depends(web_v1_common.require_v1_write)):
         return {"ok": True}
 
-    @web_v1_common.v1_router.get("/__pt_foundation/config")
-    def _probe_config(_: None = Depends(web_v1_common.require_v1_config)):
+    @router.get("/__pt_foundation/config")
+    def _probe_config_get(_: None = Depends(web_v1_common.require_v1_config)):
         return {"ok": True}
+
+    @router.post("/__pt_foundation/config")
+    def _probe_config_post(_: None = Depends(web_v1_common.require_v1_config)):
+        return {"ok": True}
+
+    return router
 
 
 class V1EnvelopeTests(unittest.IsolatedAsyncioTestCase):
@@ -595,11 +632,17 @@ class V1EnvelopeTests(unittest.IsolatedAsyncioTestCase):
 
     @classmethod
     def setUpClass(cls):
-        _mount_probes()
         cls.tmp = TemporaryDirectory()
         cls.root = Path(cls.tmp.name).resolve()
-        cls.app = create_app(PeachSettings(
-            configured=True, db_path=fresh_ledger(cls.root), follow_state_root=cls.root / "state"))
+        # 组合根按 `web_v1_common.v1_router` 挂载业务路由：换入局部探针路由再建 app，
+        # 探针就进入真实的挂载顺序（先于兜底与旧 catch-all），全局单例零残留。
+        original_router = web_v1_common.v1_router
+        web_v1_common.v1_router = _probe_router()
+        try:
+            cls.app = create_app(PeachSettings(
+                configured=True, db_path=fresh_ledger(cls.root), follow_state_root=cls.root / "state"))
+        finally:
+            web_v1_common.v1_router = original_router
         # 鉴权走注入点：这里只验证信封与依赖分层，登录路径由 routes_auth 自己的测试守。
         cls.app.state.v1_authenticator = lambda request: None
 
@@ -716,19 +759,49 @@ class V1EnvelopeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(denied.status_code, 409)
         self.assertEqual(denied.json()["error"]["code"], "READ_ONLY_REPLICA")
 
-    async def test_config_dependency_denies_until_source_is_verified(self):
+    async def test_config_dependency_denies_until_a_per_request_verifier_exists(self):
         async with self.client() as client:
             denied = await client.get("/api/v1/__pt_foundation/config")
         self.assertEqual(denied.status_code, 403)
         self.assertEqual(denied.json()["error"]["code"], "CONFIG_SOURCE_UNVERIFIED")
-        # P02 会在这里挂上已验证来源上下文；挂上之后同一路径放行。
-        self.app.state.v1_verified_source = {"proxy": "trusted"}
+        # P02 注入的校验器按请求执行；这里用一个只认特定路径参数的桩证明它真的被调用。
+        calls = []
+
+        def verifier(request):
+            calls.append(request.url.path)
+            if request.headers.get("x-test-source") != "lan":
+                raise pt_types.V1Error(pt_types.ACTION_DENIED, status_code=403)
+
+        self.app.state.v1_verify_config_source = verifier
         try:
             async with self.client() as client:
-                allowed = await client.get("/api/v1/__pt_foundation/config")
+                untrusted = await client.get("/api/v1/__pt_foundation/config",
+                                             headers={"x-test-source": "tunnel"})
+                allowed = await client.get("/api/v1/__pt_foundation/config",
+                                           headers={"x-test-source": "lan"})
         finally:
-            del self.app.state.v1_verified_source
+            del self.app.state.v1_verify_config_source
+        self.assertEqual(untrusted.status_code, 403)
+        self.assertEqual(untrusted.json()["error"]["code"], "ACTION_DENIED")
         self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(calls, ["/api/v1/__pt_foundation/config"] * 2)
+
+    async def test_config_reads_pass_on_read_only_replicas_but_writes_do_not(self):
+        from types import SimpleNamespace
+
+        self.app.state.v1_verify_config_source = lambda request: None
+        self.app.state.sync = SimpleNamespace(read_only=True)
+        try:
+            async with self.client() as client:
+                listing = await client.get("/api/v1/__pt_foundation/config")
+                mutation = await client.post("/api/v1/__pt_foundation/config")
+        finally:
+            self.app.state.sync = None
+            del self.app.state.v1_verify_config_source
+        # C 级只读 GET 不吃 READ_ONLY_REPLICA（第 15 章：仅变更/探测/接管 POST 须过 W）。
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(mutation.status_code, 409)
+        self.assertEqual(mutation.json()["error"]["code"], "READ_ONLY_REPLICA")
 
     async def test_runtime_lifecycle_slots_run_with_the_app(self):
         pt_runtime.stop()

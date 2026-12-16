@@ -98,11 +98,16 @@ def bind_run(connection: sqlite3.Connection, receipt_id: int, run_id: int | None
 
 def finalize(connection: sqlite3.Connection, receipt_id: int, *, state: OperationState,
              results: list[Mapping[str, Any]] | None = None, now: str | None = None) -> None:
-    """业务结果确定后写终态快照，并从现在起保留 `RETENTION_DAYS` 天。"""
+    """业务结果确定后写终态快照，并从该时刻起保留 `RETENTION_DAYS` 天。
+
+    `now` 给确定性测试用；保留期从同一时刻起算，`expires_at` 与 `finalized_at`
+    严格相差 30 天，不混入真实墙钟。
+    """
     from datetime import datetime, timedelta, timezone
 
     stamp = now or datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    expires = (datetime.now(timezone.utc) + timedelta(days=RETENTION_DAYS)
+    base = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    expires = (base + timedelta(days=RETENTION_DAYS)
                ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     connection.execute(
         "UPDATE pt_request_receipt SET state=?,results_json=?,finalized_at=?,expires_at=?,"

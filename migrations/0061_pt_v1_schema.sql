@@ -264,7 +264,9 @@ CREATE TABLE pt_request_receipt (
 CREATE INDEX pt_request_receipt_cleanup ON pt_request_receipt(expires_at) WHERE expires_at IS NOT NULL;
 
 -- 隐藏标记：存在一行即隐藏，删除该行即恢复；与回收站、重扫和文件操作解耦。
--- 资产删除时级联清理；仅此表登记独立修订（插入与删除各递增一次）。
+-- 资产删除时级联清理；仅此表登记独立修订。隐藏/恢复的生命周期是「插行/删行」：
+-- 重复隐藏撞主键根本插不进来，不会递增（第 09 章）；UPDATE 触发器只服务
+-- 隐藏理由等字段的修正——那确实是可见性相关的变化，应当作废缓存。
 CREATE TABLE pt_asset_visibility (
     asset_id INTEGER PRIMARY KEY REFERENCES asset(id) ON DELETE CASCADE,
     hidden_reason TEXT,

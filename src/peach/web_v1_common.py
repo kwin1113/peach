@@ -5,8 +5,8 @@ P00 只交付底座：R/W/C 三档依赖、修订乐观锁、60 秒一次性票�
 与兜底 404。PT 业务路由由 P07 起在 `api.py` 平铺挂载。
 
 鉴权与代理来源都不在本模块重复实现：组合根（`api.py`）把 `routes_auth`
-的鉴权器注入 `app.state.v1_authenticator`；P02 在 `app.state.v1_verified_source`
-提供已验证来源上下文。注入缺失时按拒绝处理，不放宽。
+的鉴权器注入 `app.state.v1_authenticator`；P02 在 `app.state.v1_verify_config_source`
+注入按请求执行的来源校验器 `verifier(request)`。注入缺失时按拒绝处理，不放宽。
 """
 from __future__ import annotations
 
@@ -106,14 +106,20 @@ def require_v1_write(request: Request) -> None:
 
 
 def require_v1_config(request: Request) -> None:
-    """C 档：W 加已验证来源上下文（第 11 章）。
+    """C 档：R 加按请求执行的来源校验（第 11 章）；变更、探测与接管写法再过 W。
 
-    P02 接入代理来源验证前，上下文缺失一律拒绝配置管理——先收紧，
-    验证就绪后再放开。
+    来源校验器 `app.state.v1_verify_config_source` 由 P02 注入，签名
+    `verifier(request)`，不通过时由校验器自己抛 403。它必须逐请求执行：
+    同一进程会同时收到局域网直连与公网隧道的请求，进程级静态结论不够用。
+    P02 接入前校验器缺失，一律拒绝配置管理——先收紧，验证就绪后再放开。
     """
-    require_v1_write(request)
-    if getattr(request.app.state, "v1_verified_source", None) is None:
+    require_v1_read(request)
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        require_v1_write(request)
+    verifier = getattr(request.app.state, "v1_verify_config_source", None)
+    if verifier is None:
         raise V1Error(CONFIG_SOURCE_UNVERIFIED, status_code=403)
+    verifier(request)
 
 
 def expect_revision(expected: int | None, current: int) -> int:
@@ -148,10 +154,18 @@ class ConfirmationTickets:
         return token
 
     def consume(self, token: str, actor: str, scope: str, digest: str) -> bool:
+        """消费一张票据；绑定不符时不烧毁，留待持正确参数的那次调用。
+
+        调用时序：先在互斥区外完成权限与回执准备，受理事务提交成功后才
+        consume（第 15 章「事务失败不消费」）。过期票据在命中绑定时一并移除。
+        """
         with self._lock:
             self._sweep()
-            entry = self._tickets.pop(token, None)
-        return entry is not None and entry[1] == (actor, scope, digest) and entry[0] >= time.monotonic()
+            entry = self._tickets.get(token)
+            if entry is None or entry[1] != (actor, scope, digest):
+                return False
+            del self._tickets[token]
+        return entry[0] >= time.monotonic()
 
     def _sweep(self) -> None:
         now = time.monotonic()

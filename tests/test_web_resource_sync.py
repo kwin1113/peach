@@ -100,9 +100,6 @@ class PurgeMissingTests(unittest.TestCase):
         self.mount.mkdir()
         self.db_path = str(fresh_ledger(self.root))
         con = sqlite3.connect(self.db_path)
-        # 写入口统一强制外键后，个人记录引用的 profile 必须真实存在：
-        # fresh_ledger 自带唯一默认档案 local-default，夹具直接引用它。
-        pass
         sep = chr(92)
         rows = [
             (1, "115", self.LEDGER_DIR + sep + "001.jpg", "001.jpg"),
