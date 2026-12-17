@@ -483,6 +483,10 @@ def ingest_path(
                 registered[str(ledger_path).casefold()] = str(ledger_path)
         relocated = _relocate_ingested(connection, registered, location, ledger_path, here,
                                        declared_roots=declared_roots, mounts=mounts, windows=windows)
+        # 推送事件可能早于预览登记，实际 upsert 前必须在同一写事务内再检查。
+        from .pt_protection import reserved_paths
+        if str(ledger_path).casefold() in reserved_paths(connection):
+            return IngestResult(location, str(ledger_path), False)
         inserted_ids = _upsert_records(connection, [(location, str(ledger_path), name, medium,
                                      stat.st_size, mtime, first_seen, now)], registered, conflicts)
         stored_path = registered[str(ledger_path).casefold()]
@@ -730,8 +734,12 @@ def _record_directory_subtitles(connection, location, directory, here, conflicts
     """只给身份唯一的文件配对字幕，断点中的目录资料遵守相同判据。"""
     sidecars = subtitles.directory_sidecars(
         directory, here, [name for name in here if medium_of(name) == 'video'])
+    from .pt_protection import reserved_paths
+    protected = reserved_paths(connection) if sidecars else set()
     unambiguous = [sidecar for sidecar in sidecars if sidecar.path.casefold() not in conflicts
-                   and (not sidecar.video or sidecar.video.casefold() not in conflicts)]
+                   and sidecar.path.casefold() not in protected
+                   and (not sidecar.video or (sidecar.video.casefold() not in conflicts
+                                              and sidecar.video.casefold() not in protected))]
     return subtitles.record(connection, location, unambiguous, now)
 
 
@@ -787,7 +795,11 @@ def _scan_file_stat(connection, identities, registered, observations, location, 
 
 def _commit_scan_records(connection, batch, registered, conflicts, identities, observations, registered_added):
     from .library_new_assets import enqueue
-    inserted = _upsert_records(connection, batch, registered, conflicts, registered_added=registered_added)
+    from .pt_protection import reserved_paths
+    # 断点续扫也会走到这里；上次目录列表中的路径可能刚被入库整理占用。
+    protected = reserved_paths(connection) if batch else set()
+    current = [record for record in batch if record[1].casefold() not in protected] if protected else batch
+    inserted = _upsert_records(connection, current, registered, conflicts, registered_added=registered_added)
     if identities is not None:
         for location, path, native, stat in observations:
             identities.observe(connection, location, registered.get(path.casefold(), path), native, stat)

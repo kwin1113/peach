@@ -18,8 +18,10 @@ from peach.segments import SessionPlans
 from peach.task_runs import TaskRunStore
 
 
-class OrganizationTests(unittest.TestCase):
+class OrganizationFixture(unittest.TestCase):
     """只替换网络与本机配置来源，文件、会话和账本使用实际实现。"""
+
+    names = None
 
     def setUp(self):
         """准备两卷、配套字幕与已完成的两轮做种观测。"""
@@ -31,7 +33,7 @@ class OrganizationTests(unittest.TestCase):
         self.library = data.base / 'library'
         self.library.mkdir()
         self.enterContext(patch('peach.settings_file.active', return_value=data.config))
-        self.worker = data.make_worker()
+        self.worker = data.make_worker(self.names)
         self.worker.tick()
         data.clock = 5
         self.worker.tick()
@@ -76,6 +78,39 @@ class OrganizationTests(unittest.TestCase):
         self.assertNotIn(str(self.data.base), result.text)
         return result.json()
 
+    def preview(self, strategy='hardlink', **extra):
+        """以公开任务 ID 和当前映射发起预览，拒绝预览阶段创建文件。"""
+        task = self.get('tasks/5')
+        result = self.client.post('organization/preview', json=dict(
+            task_id='5', mapping_id=task['mapping_id'], strategy=strategy, template_revision=1, **extra))
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertNotIn(str(self.data.base), result.text)
+        return result.json()
+
+    def submit(self, draft, key='apply-request-key-01', status=202):
+        """操作受理后由后台唤醒，校验重放不生成第二个回执。"""
+        body = dict(plan_id=draft['plan_id'], confirmation_id=draft['confirmation_id'],
+                    expected_revision=draft['revision'], idempotency_key=key)
+        response = self.client.post('organization/apply', json=body)
+        self.assertEqual(response.status_code, status, response.text)
+        return response.json()
+
+    def run_worker(self):
+        """重启后和正常派发均从持久回执读取未完成的项目。"""
+        from peach import pt_organize
+        pt_organize.recover(self.state)
+
+    def revert(self, plan, key='revert-key-000001'):
+        """通过公开撤回端点提交指定修订。"""
+        result = self.client.post('organization/plans/' + plan['plan_id'] + '/revert',
+                                  json=dict(expected_revision=plan['revision'], idempotency_key=key))
+        self.assertEqual(result.status_code, 202, result.text)
+        return result.json()
+
+
+class OrganizationTests(OrganizationFixture):
+    """分卷与双路径的公开行为。"""
+
     def test_task_file_indices(self):
         """任务暴露最新可用映射；客户端文件索引与种子索引可以不同。"""
         with self.db.write_transaction() as conn:
@@ -85,15 +120,6 @@ class OrganizationTests(unittest.TestCase):
         self.assertEqual(task['mapping_id'], '2')
         self.assertEqual(task['mapping_mode'], 'hardlink')
         self.assertEqual(task['files'][2]['remote_index'], 19)
-
-    def preview(self, strategy='hardlink', **extra):
-        """以公开任务 ID 和当前映射发起预览，拒绝预览阶段创建文件。"""
-        task = self.get('tasks/5')
-        result = self.client.post('organization/preview', json=dict(
-            task_id='5', mapping_id=task['mapping_id'], strategy=strategy, template_revision=1, **extra))
-        self.assertEqual(result.status_code, 200, result.text)
-        self.assertNotIn(str(self.data.base), result.text)
-        return result.json()
 
     def test_preview_and_history(self):
         """只规划正片及其字幕，样片不入库。历史不得带一次性票据。"""
@@ -108,19 +134,6 @@ class OrganizationTests(unittest.TestCase):
         detail = self.get('organization/plans/' + draft['plan_id'])
         self.assertEqual(detail['items'], draft['items'])
         self.assertNotIn('confirmation_id', detail)
-
-    def submit(self, draft, key='apply-request-key-01', status=202):
-        """操作受理后由后台唤醒，校验重放不生成第二个回执。"""
-        body = dict(plan_id=draft['plan_id'], confirmation_id=draft['confirmation_id'],
-                    expected_revision=draft['revision'], idempotency_key=key)
-        response = self.client.post('organization/apply', json=body)
-        self.assertEqual(response.status_code, status, response.text)
-        return response.json()
-
-    def run_worker(self):
-        """重启后和正常派发均从持久回执读取未完成的项目。"""
-        from peach import pt_organize
-        pt_organize.recover(self.state)
 
     def test_hardlink_commit_and_replay(self):
         """核实硬链接、分卷、字幕和播放会话。操作完成后同键只重放回执。"""
@@ -206,13 +219,6 @@ class OrganizationTests(unittest.TestCase):
             self.assertTrue(lineage['playable'])
             self.assertFalse(lineage['paths'][0]['library_root'])
         self.assertEqual(self.revert(current)['operation_id'], result['operation_id'])
-
-    def revert(self, plan, key='revert-key-000001'):
-        """通过公开撤回端点提交指定修订。"""
-        result = self.client.post('organization/plans/' + plan['plan_id'] + '/revert',
-                                  json=dict(expected_revision=plan['revision'], idempotency_key=key))
-        self.assertEqual(result.status_code, 202, result.text)
-        return result.json()
 
     def test_selected_subtitles_and_index(self):
         """原地模式不生成库文件；只选择分卷时不写字幕，撤回仍能恢复原关联。"""
@@ -313,3 +319,50 @@ class OrganizationTests(unittest.TestCase):
             self.run_worker()
             self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'succeeded')
             self.assertEqual(len(list(other.rglob('*.mp4'))), 2)
+
+
+class SidecarTests(OrganizationFixture):
+    """真实单片清单与本地元数据读取。"""
+
+    names = ['Pack/ABC-123.mp4', 'Pack/movie.nfo', 'Pack/poster.jpg']
+
+    def test_independent_artwork(self):
+        """硬链接仅用于媒体和字幕，旁车始终独立且能被原生读取。"""
+        from peach.library_nfo import SidecarIndex, directory_files
+        draft = self.preview()
+        self.assertEqual(draft['required_bytes'], 8)
+        self.submit(draft)
+        self.run_worker()
+        folder = self.library / 'ABC-123'
+        nfo, posters = SidecarIndex(directory_files(folder)).for_video(folder / 'ABC-123.mp4')
+        self.assertEqual(nfo.name, 'movie.nfo')
+        self.assertEqual(posters[0].name, 'poster.jpg')
+        for item in (nfo, *posters):
+            self.assertFalse(item.samefile(self.source / item.name))
+        self.revert(self.get('organization/plans/' + draft['plan_id']))
+        self.run_worker()
+        self.assertEqual(list(folder.iterdir()), [])
+
+    def test_scan_cannot_claim_after_reservation(self):
+        """扫描已经列过目录、尚未提交时新增预览，扫描写入前须重查路径占用。"""
+        from peach import pt_protection, pt_staging, scan
+        pt_protection.configure(self.db.db_path, pt_staging.REGISTRY.source_root)
+        self.addCleanup(pt_protection.reset)
+        target = self.library / 'ABC-123/ABC-123.mp4'
+        target.parent.mkdir()
+        target.hardlink_to(self.source / 'ABC-123.mp4')
+        plans = []
+
+        def reserve(_count, _size):
+            """模拟另一会话在文件枚举和扫描登记之间抢先获得授权。"""
+            if not plans:
+                plans.append(self.preview())
+
+        result = scan.scan_location(self.db.db_path, 'local', r'L:\Library',
+                                    declared_roots=self.data.config.locations, mounts=self.data.config.mounts,
+                                    progress=reserve, windows=False, report=lambda _: None)
+        self.assertEqual(len(plans), 1)
+        self.assertFalse(result.new_ids)
+        op = self.submit(plans[0])
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + op['operation_id'])['state'], 'succeeded')

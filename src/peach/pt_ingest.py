@@ -97,7 +97,7 @@ def consistent(spec, files, snapshot) -> bool:
     return not entries
 
 
-def inspect_sources(registry, spec, files, snapshot) -> list[SourceFile]:
+def inspect_sources(registry, spec, files, snapshot, *, sidecars=False) -> list[SourceFile]:
     """仅接受原映射下稳定、完整、已选择的普通文件，不沿符号链接到达另一目录。"""
     root = registry.source_root(spec['source_root_id'])
     if not any(r.path == root and r.library_id == spec['library_id'] for r in registry.roots()):
@@ -121,7 +121,9 @@ def inspect_sources(registry, spec, files, snapshot) -> list[SourceFile]:
         info = path.stat(follow_symlinks=False)
         if not stat.S_ISREG(info.st_mode) or info.st_size != entry.size or not fingerprint(info):
             raise ValueError('unexpected file identity')
-        if path.suffix.lower() not in catalog_rules.VIDEO_EXTENSIONS and not subtitles.subtitle_format(path.name):
+        companion = sidecars and path.suffix.lower() in ('.nfo', '.jpg', '.jpeg', '.png', '.tbn')
+        if (path.suffix.lower() not in catalog_rules.VIDEO_EXTENSIONS and not companion
+                and not subtitles.subtitle_format(path.name)):
             continue
         if path.suffix.lower() == '.strm' or not info.st_size:
             continue

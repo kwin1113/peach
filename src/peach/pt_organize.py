@@ -124,6 +124,26 @@ def _videos(ctx, spec, rows, sources, selected):
     return result
 
 
+def _artwork(source, videos):
+    """只采纳同目录中能明确归属的本地说明与封面，不枚举下载器清单以外的文件。"""
+    name = source.path.name.casefold()
+    suffix = source.path.suffix.casefold()
+    for video in videos:
+        original = Path(video['source_path'])
+        if original.parent != source.path.parent:
+            continue
+        target = Path(video['target_rel_path'])
+        if name == 'movie.nfo' or (suffix in ('.jpg', '.jpeg', '.png', '.tbn')
+                                   and source.path.stem.casefold() in ('poster', 'cover', 'folder')):
+            return target.with_name(name).as_posix()
+        stem = original.stem.casefold()
+        if name == stem + '.nfo':
+            return target.with_suffix('.nfo').as_posix()
+        if name == stem + '-poster' + suffix and suffix in ('.jpg', '.jpeg', '.png', '.tbn'):
+            return target.with_name(target.stem + '-poster' + suffix).as_posix()
+    return None
+
+
 def _companions(conn, ctx, rows, sources, videos, indices):
     """只使用原地已配对的字幕，按对应分卷重命名，避免同编号不同卷串轨。"""
     paired = {v['asset_id']: v for v in videos}
@@ -131,6 +151,10 @@ def _companions(conn, ctx, rows, sources, videos, indices):
     for row in rows:
         source = sources.get(row['id'])
         if not source or row['asset_id']:
+            continue
+        artwork = _artwork(source, videos)
+        if artwork:
+            result.append(_item(ctx, row, source, indices[str(row['file_index'])], 'sidecar', artwork, None))
             continue
         sub = conn.execute("SELECT asset_id FROM asset_subtitle WHERE path=? AND location='pt_staging'",
                            (source.ledger_path,)).fetchone()
@@ -167,7 +191,7 @@ def _inspect_targets(ctx):
         seen.add(key)
         try:
             item['existing'] = files.existing(ctx, item)
-            if not item['existing'] and ctx['strategy'] == 'copy':
+            if not item['existing'] and files.independent(ctx, item):
                 ctx['required_bytes'] += item['size_bytes']
         except (OSError, V1Error):
             _conflict(ctx, 'FILE_CONFLICT', item)
@@ -215,7 +239,7 @@ def preview(state, task_id, mapping_id, strategy, selected, template_revision):
                generation=task['downloader_generation'], task_generation=task['task_generation'],
                expires_at=utc_now_text(datetime.now(UTC) + timedelta(minutes=10)), conflicts=[])
     # 原地资产已经经两轮间隔五秒的完成观测，再用本轮实际文件状态核对。
-    sources = {item.file_id: item for item in pt_ingest.inspect_sources(pt_staging.REGISTRY, spec, rows, snap)}
+    sources = {item.file_id: item for item in pt_ingest.inspect_sources(pt_staging.REGISTRY, spec, rows, snap, sidecars=True)}
     videos = _videos(ctx, spec, rows, sources, selected)
     with state.database.read_connection() as conn:
         companions = _companions(conn, ctx, rows, sources, videos, json.loads(spec['budget_json'])['remote_indices'])
@@ -224,7 +248,8 @@ def preview(state, task_id, mapping_id, strategy, selected, template_revision):
     if selected is not None and (len(selected_set) != len(selected)
                                  or not selected_set.issubset(i['remote_index'] for i in all_items)):
         raise V1Error(INVALID_INPUT, status_code=422)
-    ctx['items'] = [i for i in all_items if selected is None or i['remote_index'] in selected_set]
+    ctx['items'] = [i for i in all_items if selected is None or i['remote_index'] in selected_set
+                    or i['kind'] == 'sidecar']
     ctx['omitted'] = [i for i in companions if i not in ctx['items']]
     _inspect_targets(ctx)
     now = utc_now_text()
@@ -274,7 +299,7 @@ def _apply(state, row, ctx, checkpoint):
     try:
         # 恢复时只占用尚待写入的容量，已落盘的分卷已计入磁盘使用量。
         todo = [item for item in ctx['items'] if item['state'] != 'verified']
-        remaining = sum(i['size_bytes'] for i in todo if not i.get('existing')) if ctx['strategy'] == 'copy' else 0
+        remaining = sum(i['size_bytes'] for i in todo if not i.get('existing') and files.independent(ctx, i))
         BUDGETER.require(ctx['target'], remaining)
         for item in todo:
             if state.pt.paused():
@@ -283,7 +308,7 @@ def _apply(state, row, ctx, checkpoint):
             BUDGETER.require(ctx['target'], 0)
             files.publish(ctx, item, row['id'], lambda: checkpoint('writing'))
             checkpoint('writing')
-            if not item.get('existing'):
+            if not item.get('existing') and files.independent(ctx, item):
                 remaining = max(0, remaining - item['size_bytes'])
     finally:
         BUDGETER.release(key)

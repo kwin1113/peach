@@ -107,6 +107,11 @@ def _copy(stream, original, dst, tmp, new, item, save):
     return True
 
 
+def independent(ctx, item):
+    """封面、NFO 的后续修改必须与下载原件隔离。"""
+    return ctx['strategy'] == 'copy' or (ctx['strategy'] == 'hardlink' and item['kind'] == 'sidecar')
+
+
 def publish(ctx, item, plan_id, save):
     """发布前冻结源摘要。已有路径只可复用，不能据此推定创建权。"""
     with parent(ctx, item, source=True) as (src, old), reader(src, old) as (stream, original):
@@ -119,7 +124,7 @@ def publish(ctx, item, plan_id, save):
             item.update(target_id=item['source_id'], state='verified')
             return
         with parent(ctx, item, create=True) as (dst, new):
-            if ctx['strategy'] == 'copy':
+            if independent(ctx, item):
                 tmp = f".peach-copy-{plan_id}-{item['file_index']}.tmp"
                 created = _copy(stream, original, dst, tmp, new, item, save)
             else:
@@ -134,7 +139,7 @@ def publish(ctx, item, plan_id, save):
                 except FileExistsError:
                     created = False
             with reader(dst, new) as (published, result):
-                if ctx['strategy'] == 'hardlink':
+                if not independent(ctx, item):
                     if fingerprint(result) != item['source_id']:
                         raise V1Error('FILE_CONFLICT', status_code=409)
                 elif hashlib.file_digest(published, 'sha256').hexdigest() != digest:
@@ -146,7 +151,7 @@ def existing(ctx, item):
     """预览查证现有文件。相同 inode 或相同摘要的独立副本可以复用，不能授予删除权。"""
     try:
         with parent(ctx, item) as (fd, name), reader(fd, name) as (stream, info):
-            if ctx['strategy'] == 'copy':
+            if independent(ctx, item):
                 with parent(ctx, item, source=True) as (src, old), reader(src, old) as (source, original):
                     same = (not os.path.samestat(original, info) and info.st_size == original.st_size
                             and hashlib.file_digest(stream, 'sha256').digest()

@@ -55,7 +55,7 @@ def switch(conn, ctx, stats, now, *, reverse=False):
         if item['kind'] == 'video':
             _move(conn, item, origin, library, now, info)
             videos[item['asset_id']] = library[1]
-        else:
+        elif item['kind'] == 'subtitle':
             _subtitle(conn, item, videos[item['asset_id']], origin, library, now, info)
         count = conn.execute(
             "UPDATE pt_task_file SET library_path=?,created_here=?,updated_at=? "

@@ -51,6 +51,21 @@ def _targets(raw):
         yield _absolute(item.get('target_path') or item.get('target_abs_path') or item['library_path'])
 
 
+def reserved_paths(conn):
+    """在扫描的短写事务中按账本路径复核占用，堵住枚举目录后才出现的新计划。"""
+    if not conn.execute("SELECT 1 FROM sqlite_schema WHERE name='pt_organization_plan'").fetchone():
+        return set()
+    if not conn.in_transaction:
+        conn.execute('BEGIN IMMEDIATE')
+    targets = set()
+    for row in conn.execute("SELECT items_json FROM pt_organization_plan WHERE organization_state IN "
+                            "('planned','writing','verified') OR json_extract(items_json,'$.revert_phase')='cleanup'"):
+        data = json.loads(row[0])
+        if isinstance(data, dict):
+            targets.update(i['target_ledger'].casefold() for i in data['items'] if i.get('target_ledger'))
+    return targets
+
+
 def _known_roots(connection, resolver):
     """映射按版本冻结，不能仅保护最新版本，也不能把远端路径直接当本地路径。"""
     roots = {}
