@@ -1508,6 +1508,27 @@
         "invalidArgument": "The request for the downloader {{label}} is invalid: {{details}}",
         "pathOutsideMapping": "The remote path {{path}} is outside every registered path mapping. Add the mapping first.",
         "mappingEscape": "The path {{path}} tries to escape its mapping root and was not translated."
+      },
+      "ops": {
+        "backupDestinationNotDirectory": "The backup destination is not a directory: {{path}}.",
+        "backupIntegrityFailed": "Backup integrity check failed: {{check}}.",
+        "backupLedgerIntegrity": "Database integrity check failed: {{check}}.",
+        "backupLedgerMissing": "The database file does not exist.",
+        "backupManifestUnreadable": "The backup manifest is missing or damaged.",
+        "backupNameTaken": "The backup already contains an entry named {{name}}.",
+        "backupPreflightFailed": "Backup preflight failed ({{count}} problem(s)); nothing was written.",
+        "backupSchemaMismatch": "The backup database schema cannot be migrated: {{error}}.",
+        "backupSnapshotMissing": "The snapshot writer produced no file: {{name}}.",
+        "backupSourceMissing": "A backup source is missing: {{name}}.",
+        "backupTargetNotEmpty": "The rehearsal-restore target directory must be empty: {{path}}.",
+        "backupVerifyFailed": "Backup manifest verification failed ({{count}} file(s) mismatch).",
+        "capacityInsufficient": "Insufficient volume budget: {{needed}} bytes needed, {{available}} available.",
+        "configSourceUntrusted": "The request source failed the trust check (untrusted forwarded headers, a missing source, or an entry conflict).",
+        "migrationCircuitOpen": "The database migration for version {{version}} failed before and is circuit-broken; inspect the logs or restore a backup, then clear the marker.",
+        "mountFrozen": "Storage mount verification failed ({{state}}); scanning, organizing and submissions stay frozen until recovery and reconciliation complete.",
+        "openModeLocalOnly": "In open-access mode the PT API is limited to local management sources.",
+        "proxyConfigNotTrusted": "Management through a reverse proxy requires a trusted gateway, a private source and PEACH_TRUST_PROXY_FOR_CONFIG=1.",
+        "readonlyRecovery": "Read-only recovery mode is active; migrations and writes are skipped."
       }
     },
     "ledger": {

@@ -211,23 +211,29 @@ def serve(app, sock: socket.socket, **options) -> None:
 
     先在 uvicorn 的事件循环上装好 Peach 的 asyncio 处理器。处理器拿着 Server：Windows 上客户端
     在 accept 完成前断开时，标准库会关掉监听套接字，`error_reporting.asyncio_handler` 靠它按原地址重新监听。
+
+    代理头不再交给 uvicorn 的 `ProxyHeadersMiddleware`：转发链的解析（原始对端保留、
+    受信网段、登记入口核对）统一由应用内的 `proxy_trust.ProxyTrustMiddleware` 完成，
+    连接边界只剩 `LanBoundary`。启动前先校验 `FORWARDED_ALLOW_IPS`，``*`` 或非法
+    网段直接拒绝启动，不静默放宽。
     """
     import asyncio
     import functools
 
     import uvicorn
-    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-    from . import startup_diagnostics
+    from . import proxy_trust, startup_diagnostics
     from .error_reporting import asyncio_handler
     try:
         extra = configured_ipv6_networks(os.environ.get("PEACH_LAN_IPV6_PREFIXES", ""))
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
-    # 代理头在连接边界之内处理，保持 uvicorn 默认只信任 127.0.0.1 的口径。
-    trusted = os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1")
+    try:
+        proxy_trust.validate_environment()
+    except proxy_trust.TrustConfigurationError as exc:
+        raise SystemExit(str(exc)) from None
     config = uvicorn.Config(
-        LanBoundary(ProxyHeadersMiddleware(app, trusted_hosts=trusted), extra=extra),
+        LanBoundary(app, extra=extra),
         host=str(sock.getsockname()[0]), port=int(sock.getsockname()[1]),
         workers=1, proxy_headers=False, **options,
     )

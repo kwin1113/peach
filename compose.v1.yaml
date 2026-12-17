@@ -1,0 +1,60 @@
+# Peach v1 · NAS 部署编排（T003 第 11 章「部署运维与恢复」）。
+#
+# 与上游 compose.yaml 的差别：
+#   - 镜像固定到个人仓库的构建标签（可用 digest 钉死），不使用会漂移的 edge/latest；
+#   - 移除 Watchtower 与 /var/run/docker.sock：升级按构建号显式执行，容器不持有宿主 root;
+#   - 媒体与下载的共同父目录以单条 RW bind mount 挂入 /storage（同文件系统是硬链
+#     接档的前提），非 FUSE 普通目录不再声明 bind.propagation: rslave;
+#   - 身份用 PUID/PGID（与下载器一致；PEACH_UID/PEACH_GID 仍受支持，冲突即拒绝启动）;
+#   - 反向代理信任必须显式列出网关 CIDR（FORWARDED_ALLOW_IPS，禁止 `*`），需要经代
+#     理执行配置动作时再开 PEACH_TRUST_PROXY_FOR_CONFIG=1（第 11 章表格）。
+#
+# 最小启动：
+#   PEACH_STORAGE_ROOT=/volume1/peach-media FORWARDED_ALLOW_IPS=192.0.2.0/24 \
+#     docker compose -f compose.v1.yaml up -d
+services:
+  peach:
+    # 个人仓库固定标签；生产建议在 .env 里改写为 digest 形式，如
+    # PEACH_V1_IMAGE=ghcr.io/kwin1113/peach:v1@sha256:<digest>
+    image: ${PEACH_V1_IMAGE:-ghcr.io/kwin1113/peach:v1}
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 75s
+    healthcheck:
+      interval: ${PEACH_HEALTHCHECK_INTERVAL:-30s}
+      timeout: ${PEACH_HEALTHCHECK_TIMEOUT:-5s}
+      start_period: ${PEACH_HEALTHCHECK_START_PERIOD:-60s}
+      retries: ${PEACH_HEALTHCHECK_RETRIES:-3}
+    logging:
+      driver: ${PEACH_LOG_DRIVER:-json-file}
+      options:
+        max-size: ${PEACH_LOG_MAX_SIZE:-10m}
+        max-file: ${PEACH_LOG_MAX_FILE:-3}
+    environment:
+      # 与下载器相同的运行身份；别名 PUID/PGID 供 NAS 生态沿用，冲突会拒绝启动。
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      # 可信反代网关（地址或最小网段，逗号分隔）。禁止 `*`：网关清单必须显式登记。
+      # 私网直连部署保持默认（只信任本机回环上的本地反代）即可。
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      # 经可信代理执行配置/引导动作的显式开关；不需要代理管理时可保持注释。
+      # PEACH_TRUST_PROXY_FOR_CONFIG: "1"
+      # 登记的外部入口（协议/主机/端口），设置后转发头与它冲突即拒绝配置访问。
+      # PEACH_EXTERNAL_ORIGIN: "https://peach.example.test"
+      # 迁移失败熔断后的只读维护模式：跳过迁移写入与后台任务，供排障和备份还原。
+      # PEACH_READONLY_RECOVERY: "1"
+    ports:
+      - "${PEACH_BIND:-127.0.0.1}:${PEACH_PORT:-8900}:8900"
+    volumes:
+      - peach-data:/data
+      # 单条 RW 共享挂载：媒体与下载的共同父目录。同文件系统（同 st_dev）是硬链接
+      # 档的前提；跨卷时 Peach 会按卷独立核算并退回复制/原地索引策略。
+      - type: bind
+        source: ${PEACH_STORAGE_ROOT:?set PEACH_STORAGE_ROOT to the shared media/downloads parent}
+        target: /storage
+        read_only: false
+        bind:
+          create_host_path: false
+
+volumes:
+  peach-data:

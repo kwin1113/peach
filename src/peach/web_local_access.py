@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Request
 
-from . import distribution, listening, tunnel
+from . import distribution, listening, proxy_trust, tunnel
 
 from .ai_endpoints import is_private_lan
 
@@ -16,6 +16,30 @@ def managed_configuration() -> bool:
     """托盘或无桌面入口负责消费配置保存后的重载标记。"""
     return (distribution.standalone() or os.environ.get("PEACH_TRAY_MANAGED") == "1"
             or os.environ.get("PEACH_HEADLESS_MANAGED") == "1")
+
+
+def actual_source(request: Request) -> str | None:
+    """实际来源主机：经可信代理时是转发链解析出的来源，否则是原始对端。
+
+    第 11 章要求登录限流、同源检查与登录 Cookie 共用这一份结果；
+    `proxy_trust` 的中间件在每个请求上只解析一次。
+    """
+    return proxy_trust.verdict_for(request).actual
+
+
+def original_client_host(request: Request) -> str | None:
+    """代理头改写之前的原始对端；诊断与登录限流取证用。"""
+    return proxy_trust.original_peer(request)
+
+
+def trusted_proxy_request(request: Request) -> bool:
+    """请求是否经可信网关转发（来源判定可用，不含信任开关与私网要求）。"""
+    return proxy_trust.verdict_for(request).via_trusted_proxy
+
+
+def approved_external_origin(request: Request) -> tuple[str, str, int | None] | None:
+    """核准的外部 Origin 三元组（协议, 主机, 端口）；仅可信链且无冲突时存在。"""
+    return proxy_trust.verdict_for(request).external_origin
 
 
 def tunnel_forwarded(request: Request) -> bool:

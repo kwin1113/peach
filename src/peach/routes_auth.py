@@ -11,14 +11,16 @@ from __future__ import annotations
 
 import hmac
 import ipaddress
+import os
 from collections import OrderedDict
 import threading
 import time
 from urllib.parse import urlsplit
-from . import access, distribution, interface_text, tunnel
+from . import access, distribution, interface_text, proxy_trust, tunnel
+from .pt_types import ACTION_DENIED, V1Error
 from .user_messages import message_fields
 from .web_entry import page_shell
-from .web_local_access import local_client
+from .web_local_access import local_client, tunnel_forwarded
 from starlette.concurrency import run_in_threadpool
 from urllib.parse import parse_qs
 
@@ -230,7 +232,8 @@ def origin_allowed(request, *, guard: str, tunnels: bool = True) -> bool:
     浏览器自己标的 ``Sec-Fetch-Site: same-origin`` 直接放行：这个头页面脚本改不了，
     本机代理或安全软件改写 Host、``X-Forwarded-Proto`` 翻转协议、浏览器发 ``Origin: null``
     时它仍然准确。标成 ``cross-site`` 一律拒绝。其余情况比较 Origin：没带就放行（非浏览器
-    客户端），带了就要和本机地址或当前隧道地址一致。比较对不上时写一条取证，放行的也记。
+    客户端），带了就要和本机地址、当前隧道地址或核准的外部入口一致（第 11 章：反代
+    部署里 CSRF 判据共用转发链解析出的外部 Origin）。比较对不上时写一条取证，放行的也记。
     """
     headers = request.headers
     origin = headers.get("origin")
@@ -240,6 +243,10 @@ def origin_allowed(request, *, guard: str, tunnels: bool = True) -> bool:
     supplied = _origin_key(origin) if origin else None
     local = _origin_key(str(request.base_url))
     allowed = {local}
+    from .web_local_access import approved_external_origin
+    external = approved_external_origin(request)
+    if external is not None:
+        allowed.add(external)
     if tunnels:
         allowed |= {_tunnel_origin(request), _named_origin(request)}
     matched = supplied is not None and supplied in allowed
@@ -269,6 +276,80 @@ def require_auth(request: Request) -> dict[str, str]:
     if not _authorized(request, request.app.state.settings.token, args):
         raise HTTPException(status_code=401, detail="unauthorized")
     return args
+
+
+#: 经可信代理执行管理动作的显式开关（第 11 章「开放模式经代理」一行）。
+PROXY_TRUST_FOR_CONFIG_ENV = proxy_trust.TRUST_PROXY_FOR_CONFIG_ENV
+
+
+def proxy_management_source(request: Request) -> bool:
+    """经可信代理的管理来源：链路核验通过、实际来源是私网、且显式开启信任开关。
+
+    第 11 章表格的第三行。开关未开、来源是公网访客或链路不可判定（全为代理、
+    来源缺失、与登记入口冲突）都不算；浏览与播放不受此函数影响。
+    """
+    verdict = proxy_trust.verdict_for(request)
+    if not verdict.via_trusted_proxy or not verdict.config_usable:
+        return False
+    if os.environ.get(PROXY_TRUST_FOR_CONFIG_ENV) != "1":
+        return False
+    return verdict.actual_private
+
+
+def local_management_source(request: Request) -> bool:
+    """开放模式下的「本地管理主体」：未经公网隧道，转发头可信或不存在，实际来源是本机或私网。
+
+    第 15 章「公开浏览没有 PT 权限」的执行判据。经可信代理时按同一口径判定
+    实际来源；不可信转发头让请求失去直连管理身份（不得回退）。
+    """
+    if tunnel_forwarded(request):
+        return False
+    verdict = proxy_trust.verdict_for(request)
+    if not verdict.identity_usable:
+        return False
+    return verdict.actual_private
+
+
+def require_v1_access(request: Request) -> dict[str, str]:
+    """/api/v1 的 R 档鉴权器（第 15 章）：密码与 legacy 模式沿用 `require_auth`。
+
+    开放模式只放行本地管理主体：公网访客、隧道访客与携带不可信转发头的请求
+    一律 403，公开浏览会话不再隐式获得 PT 读取权。由组合根注入
+    `app.state.v1_authenticator`。
+    """
+    if _policy(request)["mode"] == "open":
+        if not local_management_source(request):
+            raise V1Error(ACTION_DENIED, status_code=403,
+                          message_code="errors.pt.ops.openModeLocalOnly")
+        return {}
+    return require_auth(request)
+
+
+def require_v1_config_source(request: Request) -> None:
+    """C 档来源校验器（第 11 章表格）；由组合根注入 `app.state.v1_verify_config_source`。
+
+    逐请求执行，不通过时由这里抛 403。密码模式直连只依赖 R 档会话；其余入口
+    按表格逐行判定：经代理要可信链 + 私网来源 + 信任开关，开放模式直连要私网
+    实际来源，隧道访客与不可信转发头一律拒绝。
+    """
+    verdict = proxy_trust.verdict_for(request)
+    open_mode = _policy(request)["mode"] == "open"
+    if verdict.via_trusted_proxy:
+        if not verdict.config_usable:
+            # 链路本身不可判定：全为代理、来源缺失或与登记入口冲突。
+            raise V1Error(ACTION_DENIED, status_code=403,
+                          message_code="errors.pt.ops.configSourceUntrusted")
+        if not proxy_management_source(request):
+            # 链路可用但缺私网来源或显式信任开关（第 11 章表格第三行）。
+            raise V1Error(ACTION_DENIED, status_code=403,
+                          message_code="errors.pt.ops.proxyConfigNotTrusted")
+        return
+    if not verdict.config_usable or tunnel_forwarded(request):
+        raise V1Error(ACTION_DENIED, status_code=403,
+                      message_code="errors.pt.ops.configSourceUntrusted")
+    if open_mode and not verdict.actual_private:
+        raise V1Error(ACTION_DENIED, status_code=403,
+                      message_code="errors.pt.ops.openModeLocalOnly")
 
 
 def require_page_auth(request: Request) -> dict[str, str]:
@@ -359,7 +440,9 @@ def login_mode(request: Request) -> str:
         return "password"
     if not distribution.docker():
         return "legacy"
-    return "setup" if local_client(request) else "denied"
+    # 经可信代理的首次设置按第 11 章表格放行（可信链 + 私网来源 + 信任开关），
+    # 与直连本机一样给出设置页；其余来源仍是 `denied`。
+    return "setup" if (local_client(request) or proxy_management_source(request)) else "denied"
 
 
 def login_html(next_path: str, *, mode: str = "password", invalid: bool = False, error: str = "",

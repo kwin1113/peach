@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sqlite3
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePath, PureWindowsPath
 from urllib.parse import quote, urlencode
 
+from .fsutil import atomic_write_text
 from .user_messages import UserRuntimeError
 
 MIGRATION_TABLE_SQL = """
@@ -18,6 +20,59 @@ CREATE TABLE IF NOT EXISTS schema_migration(
   applied_at TEXT NOT NULL
 );
 """
+
+#: 只读恢复开关（第 11 章）：开启后进程跳过迁移写入、扫描与任务提交，供排障与恢复。
+READONLY_RECOVERY_ENV = "PEACH_READONLY_RECOVERY"
+#: 同版本迁移失败熔断标记，写在账本旁边；命中后重启不再重复全量备份与重试。
+CIRCUIT_MARKER_NAME = "ledger.migration-failed.json"
+
+
+class MigrationCircuitOpen(UserRuntimeError):
+    """同一目标版本的迁移此前已失败并熔断；需人工排障或恢复备份后清除标记。"""
+
+    def __init__(self, marker: dict):
+        super().__init__("errors.pt.ops.migrationCircuitOpen", {
+            "version": str(marker.get("version", "")),
+            "failed_at": str(marker.get("failed_at", "")),
+            "error": str(marker.get("error", ""))[:400]})
+
+
+def readonly_recovery_active(environ: dict | None = None) -> bool:
+    """`PEACH_READONLY_RECOVERY=1` 时为真；其余取值（含未设置）一律为假。"""
+    environment = os.environ if environ is None else environ
+    return environment.get(READONLY_RECOVERY_ENV, "").strip() == "1"
+
+
+def circuit_marker_path(db_path: Path) -> Path:
+    return db_path.with_name(CIRCUIT_MARKER_NAME)
+
+
+def read_circuit_marker(db_path: Path) -> dict | None:
+    """读取熔断标记；不存在或损坏时按无标记处理（不放宽也不误熔断）。"""
+    try:
+        data = json.loads(circuit_marker_path(db_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("version") else None
+
+
+def record_circuit_marker(db_path: Path, migration: Migration, error: BaseException) -> None:
+    """迁移失败时把同版本熔断标记写进应用卷；写失败只记日志，不影响原异常上抛。"""
+    marker = {
+        "version": migration.version,
+        "name": migration.name,
+        "checksum": migration.checksum,
+        "error": f"{type(error).__name__}: {error}"[:1000],
+        "failed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        atomic_write_text(circuit_marker_path(db_path), json.dumps(marker, ensure_ascii=False))
+    except OSError:
+        pass
+
+
+def clear_circuit_marker(db_path: Path) -> None:
+    circuit_marker_path(db_path).unlink(missing_ok=True)
 
 
 @dataclass(frozen=True)
@@ -156,13 +211,26 @@ def needs_foreign_keys_off(sql: str) -> bool:
 BACKUP_PAGES = 1024
 
 
-def upgrade(db_path: Path, directory: Path, backup_path: Path | None = None, *, progress=None) -> list[Migration]:
+def upgrade(db_path: Path, directory: Path, backup_path: Path | None = None, *, progress=None,
+            environ: dict | None = None) -> list[Migration]:
     """执行待做的迁移；给了 `backup_path` 就先整份备份。
 
-    `progress(stage, percent)`：备份时按页报 `("backup", 0–100)`，开始执行迁移脚本时报一次 `("apply", None)`。"""
+    `progress(stage, percent)`：备份时按页报 `("backup", 0–100)`，开始执行迁移脚本时报一次 `("apply", None)`。
+
+    熔断顺序（第 11 章）：只读恢复模式下直接拒绝；同版本失败标记命中时在任何备份
+    之前抛 `MigrationCircuitOpen`，`restart: unless-stopped` 的容器不会反复整份备份。
+    全部待做迁移成功后清除标记。迁移器自身始终用隔离的写连接，不经统一写入口
+    （它要临时关闭外键重建父表，见 `FOREIGN_KEYS_OFF_MARKER`）。
+    """
     _, pending = plan(db_path, directory)
     if not pending:
+        clear_circuit_marker(db_path)
         return []
+    if readonly_recovery_active(environ):
+        raise UserRuntimeError("errors.pt.ops.readonlyRecovery")
+    marker = read_circuit_marker(db_path)
+    if marker is not None and marker.get("version") in {migration.version for migration in pending}:
+        raise MigrationCircuitOpen(marker)
     if backup_path is not None:
         if progress is None:
             sqlite_backup(db_path, backup_path)
@@ -199,15 +267,17 @@ def upgrade(db_path: Path, directory: Path, backup_path: Path | None = None, *, 
                             f"migration {migration.version} left {len(broken)} foreign key"
                             f" violations with foreign keys off: {broken[:5]}")
                 connection.commit()
-            except BaseException:
+            except BaseException as exc:
                 if connection.in_transaction:
                     connection.rollback()
+                record_circuit_marker(db_path, migration, exc)
                 raise
             finally:
                 connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("PRAGMA optimize")
     finally:
         connection.close()
+    clear_circuit_marker(db_path)
     return pending
 
 

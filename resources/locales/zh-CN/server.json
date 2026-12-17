@@ -1508,6 +1508,27 @@
         "invalidArgument": "提交给下载器 {{label}} 的请求不合法：{{details}}",
         "pathOutsideMapping": "远端路径 {{path}} 不在任何已登记的路径映射内，请先补全映射。",
         "mappingEscape": "路径 {{path}} 试图越出映射根目录，已拒绝翻译。"
+      },
+      "ops": {
+        "backupDestinationNotDirectory": "备份目标不是目录：{{path}}。",
+        "backupIntegrityFailed": "备份完整性检查未通过：{{check}}。",
+        "backupLedgerIntegrity": "账本完整性检查未通过：{{check}}。",
+        "backupLedgerMissing": "账本文件不存在，无法备份。",
+        "backupManifestUnreadable": "备份清单缺失或损坏。",
+        "backupNameTaken": "备份里已有同名条目：{{name}}。",
+        "backupPreflightFailed": "备份预检未通过（{{count}} 项问题），未产生任何备份。",
+        "backupSchemaMismatch": "备份的数据库结构无法迁移：{{error}}。",
+        "backupSnapshotMissing": "快照写入器没有产出文件：{{name}}。",
+        "backupSourceMissing": "备份来源缺失：{{name}}。",
+        "backupTargetNotEmpty": "演练恢复的目标目录必须为空：{{path}}。",
+        "backupVerifyFailed": "备份清单校验失败（{{count}} 个文件不符）。",
+        "capacityInsufficient": "卷可用预算不足：需要 {{needed}} 字节，可用 {{available}} 字节。",
+        "configSourceUntrusted": "请求来源未通过信任校验（转发头不可信、来源缺失或与登记入口冲突），已拒绝。",
+        "migrationCircuitOpen": "版本 {{version}} 的数据库迁移此前已失败并熔断；请排查日志或恢复备份后清除熔断标记。",
+        "mountFrozen": "存储挂载校验未通过（{{state}}），扫描、整理与提交已冻结，恢复并完成对账后自动解除。",
+        "openModeLocalOnly": "开放访问模式下仅本机或局域网管理来源可以使用 PT 接口。",
+        "proxyConfigNotTrusted": "经反向代理的管理动作需要可信网关、私网来源并开启 PEACH_TRUST_PROXY_FOR_CONFIG。",
+        "readonlyRecovery": "只读恢复模式已开启，迁移与写入被跳过。"
       }
     },
     "ledger": {

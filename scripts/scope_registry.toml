@@ -135,6 +135,8 @@ core = [
     "test_pt_sites_bencode.py", "test_pt_sites_base.py", "test_pt_sites_mteam.py",
     "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
     "test_pt_clients_mapping.py", "test_pt_clients_qbittorrent.py", "test_pt_clients_transmission.py",
+    "test_pt_ops_mount.py", "test_pt_ops_migration.py", "test_pt_ops_capacity.py",
+    "test_pt_ops_entrypoint.py", "test_pt_ops_trust.py", "test_pt_ops_backup.py",
 ]
 packaging = [
     "test_dependency_policy.py", "test_buildinfo.py", "test_onboarding.py", "test_macos_standalone.py",
@@ -195,6 +197,11 @@ follow = [
 "tests/fixtures/pt_clients/tr_session_risky.json" = ["core"]
 "tests/fixtures/pt_clients/tr_torrent_detail.json" = ["core"]
 "tests/fixtures/pt_clients/tr_torrent_states.json" = ["core"]
+# T003 P02 运维底座：容量/备份的行为验收在 test_pt_ops*.py（core）；
+# proxy_trust 同时是 web 层（routes_auth/api/listening）的信任边界依赖。
+"src/peach/pt_capacity.py" = ["core"]
+"src/peach/pt_backup.py" = ["core"]
+"src/peach/proxy_trust.py" = ["web", "core"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]

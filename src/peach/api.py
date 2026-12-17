@@ -40,7 +40,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
-from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, pt_runtime, tunnel, web_contract,
+from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, proxy_trust, pt_runtime, tunnel, web_contract,
                web_feeds, web_follow, web_settings, web_v1_common)
 from . import routes_api, routes_auth, routes_configuration, routes_feedback, routes_jav_browser, routes_media, routes_pages, routes_subtitles
 from .buildinfo import frozen_build
@@ -169,7 +169,9 @@ class FirstSetupSourceMiddleware:
             settings = request.app.state.settings
             if (not settings.configured
                     and (scope["path"].startswith("/api/") or scope["method"] not in {"GET", "HEAD"})
-                    and not local_client(request)):
+                    and not (local_client(request) or routes_auth.proxy_management_source(request))):
+                # 经可信代理的首次设置按第 11 章放行（可信链 + 私网来源 + 信任开关），
+                # 与直连本机同等对待；其余来源维持 403。
                 if web_v1_common.is_v1_path(scope["path"]):
                     # v1 首启期拒绝同样走嵌套信封，原因码按访问拒绝归类。
                     response = web_v1_common.v1_error_response(
@@ -274,7 +276,14 @@ def _gated(scope) -> bool:
 
 
 def _migration_pending(settings, contract) -> bool:
-    """这次启动要先迁移：结构待迁移，且本机是能写账本的已配置写入端（与 `_start_ledger_services` 同一判据）。"""
+    """这次启动要先迁移：结构待迁移，且本机是能写账本的已配置写入端（与 `_start_ledger_services` 同一判据）。
+
+    `PEACH_READONLY_RECOVERY=1` 的只读恢复模式跳过迁移写入：迁移失败熔断后的排障
+    进程不再触发备份与重试（第 11 章），账本结构未就绪时后台服务保持停止。
+    """
+    from .migrations import readonly_recovery_active
+    if readonly_recovery_active():
+        return False
     if not getattr(getattr(contract, "upgrade_repairs", None), "available", False):
         return False
     return inspect_database(settings.db_path)["schema"] == "pending"
@@ -1163,7 +1172,9 @@ def create_app(
     app.state.tunnel = tunnel_manager
     # v1 的鉴权原语由组合根注入：web 层共享模块不反向依赖 routes_*，
     # 注入缺失时 `require_v1_read` 按拒绝处理（web_v1_common）。
-    app.state.v1_authenticator = routes_auth.require_auth
+    # P02：开放模式下 R 档只认本地管理主体；C 档来源校验器逐请求执行（第 11 章）。
+    app.state.v1_authenticator = routes_auth.require_v1_access
+    app.state.v1_verify_config_source = routes_auth.require_v1_config_source
 
     # 媒体三异常的统一出口，路由里不再手抄同一组 try/except。
     # 404/503/404 是逐个异常的状态码契约，不许并成一种。
@@ -1236,6 +1247,10 @@ def create_app(
     app.add_middleware(
         GZipMiddleware, exclude_content_types=COMPRESSION_EXCLUDED_TYPES,
     )
+    # 转发链信任边界（第 11 章）：保留原始对端、按 FORWARDED_ALLOW_IPS 解析一次
+    # 可信链、核准外部入口，结果写入请求 scope 供登录限流、同源检查、Cookie 与
+    # PT 配置权限共用。最后添加即在最外层，先于首启与迁移闸门看到实际来源。
+    app.add_middleware(proxy_trust.ProxyTrustMiddleware)
 
     # 健康检查常被 HEAD 探测（`curl -I`、各种 uptime 工具）。本仓库其他公开端点
     # 都显式声明了 GET+HEAD，只有这个漏了，HEAD 会拿到 405。
