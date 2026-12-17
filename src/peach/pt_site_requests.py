@@ -1,0 +1,77 @@
+"""搜索、详情与取种共用的持久预算，连接只持有自己消费的请求。"""
+from __future__ import annotations
+
+import json
+import threading
+from collections import defaultdict
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
+
+from .pt_sites.base import (
+    BudgetLedger, SiteAuthError, SiteRateLimited, parse_utc_text, utc_now_text,
+)
+from .pt_sites.mteam import BUDGET_WINDOWS
+from .pt_types import V1Error
+
+# 同账号跨分区只允许一条活动请求。协议层仍负责站点最小间隔。
+_LOCKS = defaultdict(threading.Lock)
+
+
+def connection(con, connection_id: int, revision: int | None = None):
+    """每次请求都要重新核对连接代次与启用状态。"""
+    row = con.execute("SELECT * FROM pt_site_connection WHERE id=? AND enabled=1",
+                      (connection_id,)).fetchone()
+    if not row or (revision is not None and revision != row["revision"]):
+        raise V1Error("CONFIG_SOURCE_UNVERIFIED", status_code=409)
+    return row
+
+
+def charge(con, row, kind: str, now: datetime) -> None:
+    """调用方持有短事务。合计同站同账号全部窗口，计入已停用分区的历史消耗。"""
+    ms = int(now.timestamp() * 1000)
+    combined = BudgetLedger(BUDGET_WINDOWS)
+    histories = con.execute("SELECT budget_json,cooldown_until FROM pt_site_connection "
+                            "WHERE site_id=? AND account_key IS ?", (row["site_id"], row["account_key"]))
+    waits = [0]
+    for other in histories:
+        until = parse_utc_text(other["cooldown_until"] or "")
+        if until:
+            waits.append(int((until - now).total_seconds() * 1000))
+        events = json.loads(other["budget_json"]).get("events", {})
+        combined.state["events"].setdefault(kind, []).extend(events.get(kind, []))
+    waits.append(combined.check(kind, ms) or 0)
+    if max(waits) > 0:
+        raise SiteRateLimited("shared budget exhausted", retry_after_ms=max(waits))
+    ledger = BudgetLedger(BUDGET_WINDOWS, json.loads(row["budget_json"]))
+    ledger.prune(ms)
+    ledger.consume(kind, ms)
+    con.execute("UPDATE pt_site_connection SET budget_json=? WHERE id=?",
+                (json.dumps(ledger.state), row["id"]))
+
+
+@contextmanager
+def site_slot(database, row):
+    """串行 API 操作。失败时仅更新发生故障的旧修订，绝不覆盖用户刚修改的配置。"""
+    key = (database.db_path, row["site_id"], row["account_key"])
+    with _LOCKS[key]:
+        try:
+            yield
+        except SiteAuthError:
+            with database.write_transaction(notify=False) as con:
+                con.execute("UPDATE pt_site_connection SET enabled=0,revision=revision+1 "
+                            "WHERE id=? AND revision=?", (row["id"], row["revision"]))
+            raise
+        except SiteRateLimited as error:
+            until = utc_now_text(datetime.now(UTC) + timedelta(milliseconds=error.retry_after_ms or 60000))
+            with database.write_transaction(notify=False) as con:
+                con.execute("UPDATE pt_site_connection SET cooldown_until=max(coalesce(cooldown_until,''),?) "
+                            "WHERE id=? AND revision=?", (until, row["id"], row["revision"]))
+            raise
+
+
+def reserve_read(database, row, kind: str) -> None:
+    """只读站点请求也须先登记再发出，失败同样计费。"""
+    with database.write_transaction(notify=False) as con:
+        con.execute("BEGIN IMMEDIATE")
+        current = connection(con, row["id"], row["revision"])
+        charge(con, current, kind, datetime.now(UTC))

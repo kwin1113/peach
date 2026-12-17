@@ -137,6 +137,7 @@ core = [
     "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
     "test_pt_clients_mapping.py", "test_pt_clients_qbittorrent.py", "test_pt_clients_transmission.py",
     "test_pt_ops_mount.py", "test_pt_ops_migration.py", "test_pt_ops_capacity.py",
+    "test_pt_search.py",
     "test_pt_ops_entrypoint.py", "test_pt_ops_trust.py", "test_pt_ops_backup.py",
 ]
 packaging = [
@@ -172,6 +173,10 @@ follow = [
 "src/peach/pt_types.py" = ["core"]
 "src/peach/pt_receipts.py" = ["core"]
 "src/peach/pt_runtime.py" = ["core"]
+# T003 P05 搜索、统一决策与站点预算。
+"src/peach/pt_decision.py" = ["core"]
+"src/peach/pt_search.py" = ["core"]
+"src/peach/pt_site_requests.py" = ["core"]
 "src/peach/web_v1_common.py" = ["core", "web"]
 # T003 P03 站点协议层：严格 Bencode、M-Team/Torznab/RSS 适配器与旧索引器桥接的
 # 行为验收都在 test_pt_sites*.py（core）。

@@ -1,0 +1,182 @@
+"""T003 P05 搜索与决策，临时账本与离线站点。"""
+import json
+import time
+import unittest
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+
+from support.ledger import fresh_ledger
+
+from peach.pt_decision import decide, rank_key
+from peach.pt_search import SearchService
+from peach.pt_sites.base import SearchPage, SiteRateLimited, SiteRelease, utc_now_text
+from peach.pt_types import V1Error
+from peach.repository import LedgerDatabase
+
+
+class DecisionTests(unittest.TestCase):
+    """自动与手动使用同样的硬规则和排序。"""
+
+    def test_hard_filters_and_end_evidence(self):
+        """无截止只放行已核实的枚举，严格模式仍要求时间。"""
+        now = datetime.now(UTC)
+        rule = {"require": {"min_seeders": 3, "free_only": True, "promo_margin_s": 300}}
+        release = SiteRelease("77", utc_now_text(), title="ABC-123 1080p", seeders=3,
+                              download_factor="0", promo_end_kind="indefinite")
+        self.assertNotEqual(decide(release, rule, now=now).outcome, "eligible")
+        release = replace(release, promo_evidence={"reason": "indefinite_verified"})
+        self.assertEqual(decide(release, rule, now=now).outcome, "eligible")
+        rule["require"]["require_known_end_time"] = True
+        self.assertNotEqual(decide(release, rule, now=now).outcome, "eligible")
+        release = replace(release, promo_end_kind="fixed",
+                          promo_until=utc_now_text(now + timedelta(seconds=301)))
+        self.assertEqual(decide(release, rule, now=now).outcome, "eligible")
+        self.assertIn("MISSING_EVIDENCE", decide(replace(release, seeders=None), rule).reasons)
+        self.assertIn("LOW_SEEDERS", decide(replace(release, seeders=0), rule).reasons)
+        self.assertIn("NOT_FREE", decide(replace(release, download_factor="0.5"), rule).reasons)
+        self.assertNotEqual(decide(release, rule, now=now + timedelta(seconds=2)).outcome, "eligible")
+        self.assertNotEqual(decide(release, rule, now=now + timedelta(minutes=10)).outcome, "eligible")
+
+    def test_code_exact_and_stable_sort(self):
+        """编号边界、字幕版优先和体积升降序都不能依赖结果返回顺序。"""
+        release = SiteRelease("3", utc_now_text(), title="ABC-1234 4K", size_bytes=80)
+        self.assertIn("CODE_CONFLICT", decide(release, {}, code="ABC-123").reasons)
+        a = replace(release, title="ABC-123-C 1080p", remote_id="1", size_bytes=40)
+        b = replace(a, remote_id="2", size_bytes=20)
+        for rows in ([a, b, release], [release, b, a]):
+            for order, expected in [("size_asc", [b, a, release]), ("size_desc", [a, b, release])]:
+                rule = {"prefer": ["chinese-subtitles", order]}
+                self.assertEqual(sorted(rows, key=lambda r: rank_key(r, rule)), expected)
+
+
+class FakeSource:
+    """按需挂起以验证异步返回、局部失败和重试。"""
+
+    def __init__(self):
+        self.calls = []
+        self.ready = Event()
+        self.ready.set()
+        self.fail = False
+
+    def search(self, keyword, *, categories, page, **kwargs):
+        """同一发布跨站同 ID，第二页更新原发布并追加一条。"""
+        self.calls.append((keyword, categories, page))
+        self.ready.wait(3)
+        if self.fail:
+            raise SiteRateLimited("test", retry_after_ms=1000)
+        release = SiteRelease("42", utc_now_text(), title="ABC-123 1080p", size_bytes=10, seeders=page)
+        rows = (release,) if page == 1 else (release, replace(release, remote_id="43"))
+        return SearchPage(rows, "fake", requested_page=page, complete=page > 1, raw_count=len(rows))
+
+    def resolve(self, *_args):
+        """搜索行为绝不能触发取种。"""
+        raise AssertionError("no resolve during search")
+
+
+class SearchTests(unittest.TestCase):
+    """多站并行搜索保留每个来源的失败与进度。"""
+
+    def setUp(self):
+        """准备两个独立连接的站点。"""
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = LedgerDatabase(fresh_ledger(Path(tmp.name)))
+        with self.db.write_transaction() as con:
+            for i in (1, 2):
+                con.execute("INSERT INTO pt_site_connection(id,site_id,kind,name,label,account_key,"
+                            "created_at,updated_at) VALUES(?,'test','mteam',?,'site',?,'t','t')",
+                            (i, f"site{i}", str(i)))
+        self.sources = {i: FakeSource() for i in (1, 2)}
+        self.magnets = []
+        self.service = SearchService(self.db.db_path, site=lambda i, **kw: self.sources[i],
+                                     magnets=lambda q: self.magnets.append(q) or [])
+        self.addCleanup(self.service.close)
+        self.params = dict(library_id="lib", query="ABC-123", query_type="code", scope="pt",
+                           idempotency_key="search-session-0001")
+
+    def wait(self, sid):
+        """限定等待异步结果的时间。"""
+        until = time.monotonic() + 4
+        while time.monotonic() < until:
+            result = self.service.get(sid)
+            if result["state"] != "running":
+                return result
+            time.sleep(0.01)
+        self.fail("search did not complete")
+
+    def test_pages_isolation_and_expiry(self):
+        """慢站不挡快站，失败重试、翻页、短缓存与候选权限隔离。"""
+        self.sources[2].ready.clear()
+        self.sources[2].fail = True
+        sid = self.service.start(**self.params)["search_id"]
+        self.assertEqual(sid, self.service.start(**self.params)["search_id"])
+        self.assertEqual(self.service.get(sid)["state"], "running")
+        self.sources[2].ready.set()
+        result = self.wait(sid)
+        self.assertEqual(result["state"], "partial")
+        self.assertEqual(len(result["items"]), 1)
+        self.assertEqual(self.magnets, [])
+        self.assertEqual(result["sources"][1]["status"], "rate_limited")
+        first = result["items"][0]["candidate_id"]
+        self.assertEqual(self.service.candidate(first)["library_id"], "lib")
+        token = result["sources"][0]["source_cursor"]
+        with self.assertRaises(V1Error):
+            self.service.page(sid, connection_id="2", source_cursor=token, idempotency_key="wrong-token-0001")
+        self.service.page(sid, connection_id="1", source_cursor=token, idempotency_key="right-token-0001")
+        result = self.wait(sid)
+        self.assertEqual(len(result["items"]), 2)
+        self.assertEqual(result["items"][0]["candidate_id"], first)
+        self.assertEqual(result["items"][0]["seeders"], 2)
+        cursor = self.service.get(sid, limit=1)["next_cursor"]
+        self.assertEqual(len(self.service.get(sid, cursor=cursor)["items"]), 1)
+        self.assertEqual(len(self.sources[1].calls), 2)
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_release_observation").fetchone()[0], 2)
+            budget = json.loads(con.execute("SELECT budget_json FROM pt_site_connection WHERE id=1").fetchone()[0])
+            self.assertEqual(len(budget["events"]["search"]), 2)
+        with self.assertRaises(V1Error) as err:
+            self.service.get("expired")
+        self.assertEqual(err.exception.reason, "SEARCH_EXPIRED")
+        with self.assertRaises(V1Error) as err:
+            self.service.get(sid, cursor="bogus")
+        self.assertEqual(err.exception.reason, "CURSOR_EXPIRED")
+
+    def test_two_sources_and_magnet_no_short_circuit(self):
+        """同一发布 ID 在两个入口中不混同，缓存不跨类别。"""
+        self.params["scope"] = "all"
+        first = self.service.start(**self.params)
+        result = self.wait(first["search_id"])
+        self.assertEqual(len(result["items"]), 2)
+        self.assertEqual(len(self.magnets), 1)
+        self.params["idempotency_key"] = "search-session-0002"
+        self.wait(self.service.start(**self.params)["search_id"])
+        self.assertEqual(len(self.sources[1].calls), 1)
+
+    def test_account_budget_counts_disabled_connections(self):
+        """同一账号下，停用分区过去一天的请求也占用总额度。"""
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET enabled=0,account_key='1',budget_json=? WHERE id=2",
+                        (json.dumps({"events": {"search": [int(time.time()*1000)] * 240}}),))
+        result = self.wait(self.service.start(**self.params)["search_id"])
+        self.assertEqual(result["sources"][0]["status"], "rate_limited")
+        self.assertFalse(self.sources[1].calls)
+
+    def test_retry_first_page_and_invalidated_candidate(self):
+        """首屏失败仅重试指定来源。会话终止后候选不能重用。"""
+        self.sources[1].fail = True
+        sid = self.service.start(**self.params)["search_id"]
+        self.assertEqual(self.wait(sid)["state"], "partial")
+        self.sources[1].fail = False
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET cooldown_until=NULL WHERE id=1")
+        self.service.page(sid, connection_id="1", source_cursor=None, idempotency_key="retry-first-0001")
+        result = self.wait(sid)
+        self.assertEqual(len(result["items"]), 2)
+        self.assertEqual(len(self.sources[2].calls), 1)
+        self.service.close()
+        with self.assertRaises(V1Error) as err:
+            self.service.candidate(result["items"][0]["candidate_id"])
+        self.assertEqual(err.exception.reason, "CANDIDATE_EXPIRED")
