@@ -6,7 +6,7 @@ import json
 import logging
 import threading
 
-from . import pt_ingest, pt_receipts
+from . import pt_import_bindings, pt_ingest, pt_receipts
 from .pt_capacity import BUDGETER
 from .pt_clients import AUTH_FAILED, CIRCUIT_OPEN, INVALID_ARGUMENT, REQUEST_REJECTED, DownloaderError
 from .pt_sites.base import utc_now_text
@@ -23,8 +23,9 @@ _WORKER = threading.Lock()
 def task_row(conn, task_id):
     """读取实际下载实例及其授权状态，禁止把旧代次映射到新实例。"""
     row = conn.execute(
-        "SELECT t.*,d.generation,d.label,d.enabled,d.capabilities_json FROM pt_client_task t "
-        "JOIN pt_downloader d ON d.id=t.downloader_id WHERE t.id=?", (task_id,)).fetchone()
+        "SELECT t.*,b.binding_json,d.generation,d.label,d.enabled,d.capabilities_json FROM pt_client_task t "
+        "JOIN pt_downloader d ON d.id=t.downloader_id LEFT JOIN pt_import_binding b ON b.client_task_id=t.id "
+        "WHERE t.id=?", (task_id,)).fetchone()
     if not row:
         raise V1Error(NOT_FOUND, status_code=404)
     return row
@@ -53,8 +54,8 @@ def online(row):
 
 
 def allowed(row):
-    """展示、受理与发送共用权限规则。接管任务须等 P10 逐项授权后另行放行。"""
-    if not online(row) or row['ownership'] != 'peach_managed':
+    """展示、受理与发送共用权限规则。接管任务只能使用明确授权的范围。"""
+    if not online(row) or not pt_import_bindings.can_index(row):
         return []
     download, seed = row['download_state'], row['seeding_state']
     if 'unknown' in (download, seed):
@@ -63,7 +64,16 @@ def allowed(row):
     actions = ['start' if stopped else 'stop']
     if download != 'checking':
         actions.append('verify')
-    return [*actions, *CONFIRM]
+    return [a for a in (*actions, *CONFIRM) if _granted(row, a)]
+
+
+def _granted(row, action):
+    """按明示动作逐项授权；只读确认阶段不再用已经改变的启停状态判断授权。"""
+    if row['ownership'] == 'peach_managed':
+        return True
+    grant = pt_import_bindings.grant(row)
+    return bool(grant and (action == 'release_control'
+                           or row['ownership'] == 'adopted_manage' and action in grant['actions']))
 
 
 def _target(row, ref, *, removing=False):
@@ -71,7 +81,7 @@ def _target(row, ref, *, removing=False):
     # 移除后的只读核对仍允许已标为失踪的任务，避免慢回读与轮询竞争后永远无法结算。
     available = (row['active_flag'] and row['enabled'] and row['generation'] == row['downloader_generation']
                  if removing else online(row))
-    return (available and row['ownership'] == 'peach_managed'
+    return (available and _granted(row, ref['action'])
             and row['generation'] == ref['generation'] and row['task_generation'] == ref['task_generation']
             and row['downloader_id'] == ref['downloader_id'] and row['info_hash'] == ref['info_hash'])
 
@@ -130,6 +140,7 @@ def _claim(state, receipt, ref):
         if not claimed:
             return False
         if ref['action'] == 'release_control':
+            pt_import_bindings.revoke(conn, row['id'], utc_now_text())
             conn.execute("UPDATE pt_client_task SET ownership='adopted_observe',revision=revision+1,"
                          "updated_at=? WHERE id=?", (utc_now_text(), row['id']))
             _finish(conn, receipt, ref, OperationState.SUCCEEDED)

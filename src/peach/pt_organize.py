@@ -11,7 +11,7 @@ from pathlib import Path, PureWindowsPath
 import re
 import unicodedata
 
-from . import media_identity, pt_ingest, pt_staging, pt_submission, pt_task_actions, settings_file
+from . import media_identity, pt_import_bindings, pt_ingest, pt_staging, pt_submission, pt_task_actions, settings_file
 from .file_identity import fingerprint
 from .pt_capacity import BUDGETER, DERIVATIVE
 from .pt_sites.base import utc_now_text
@@ -37,12 +37,15 @@ def plan(conn, plan_id):
 def authorize(conn, task_id, mapping_id, strategy):
     """新映射限相同下载实例、保存目录、源根和目标库，代次与写探测必须有效。"""
     task = pt_task_actions.task_row(conn, task_id)
-    if (not pt_task_actions.online(task) or task['ownership'] != 'peach_managed'
+    if (not pt_task_actions.online(task) or not pt_import_bindings.can_index(task)
             or task['download_state'] != 'completed' or task_id in pt_task_actions.busy_ids(conn, include_organization=False)):
         raise V1Error(ACTION_DENIED, status_code=403)
     mapping = pt_submission.mapping_for(conn, task['downloader_id'], mapping_id)
     old = conn.execute("SELECT m.* FROM pt_download_intent i JOIN pt_path_mapping m ON i.mapping_id=m.id "
                        "WHERE i.client_task_id=? AND i.submission_state='submitted'", (task_id,)).fetchone()
+    if not old and pt_import_bindings.grant(task):
+        old = conn.execute("SELECT m.* FROM pt_import_binding b JOIN pt_path_mapping m ON b.mapping_id=m.id "
+                           "WHERE b.client_task_id=?", (task_id,)).fetchone()
     if not old or any(old[k] != mapping[k] for k in ('source_root_id', 'remote_root', 'library_root_id')):
         raise V1Error('MAPPING_STALE', status_code=409)
     probe = json.loads(mapping['probe_result_json'] or '{}')
@@ -108,6 +111,8 @@ def _item(ctx, row, native, remote_index, kind, target, asset_id):
 
 def _videos(ctx, spec, rows, sources, selected):
     """按真实远端索引选片，多卷必须整组确认，不能将样片或填充文件充当正片。"""
+    if not spec['code_key']:
+        raise V1Error('SOURCE_CHANGED', status_code=409)
     code = _safe(spec['code_key'])
     indices = json.loads(spec['budget_json'])['remote_indices']
     mains = [r for r in rows if r['is_main'] and r['asset_id']]

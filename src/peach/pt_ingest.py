@@ -86,6 +86,11 @@ def read_binding(c, task_id):
 def consistent(spec, files, snapshot) -> bool:
     """回读时按种子文件索引与下载器索引对照匹配，拒绝同哈希换代或被移动的任务。"""
     budget = json.loads(spec['budget_json'] or '{}')
+    # 纯 v2 不能只核对下载器的 40 位截断值；混合种子必须两部分身份都稳定。
+    if 'infohash_v2' in budget and (budget['infohash_v2'] != snapshot.infohash_v2
+            or budget['info_hash'] != snapshot.info_hash or budget['hash_version'] != snapshot.hash_version
+            or snapshot.hash_version == 3 and snapshot.infohash_v1 != snapshot.info_hash):
+        return False
     if budget.get('task_added_at') and budget['task_added_at'] != snapshot.added_at:
         return False
     if not snapshot.save_root or snapshot.save_root.rstrip('/') != spec['remote_root'].rstrip('/'):
@@ -200,6 +205,17 @@ def _bind(conn, item, code, now):
     return asset_id
 
 
+def _advance_index(conn, task, spec, state, now):
+    """原生意图更新关联目标，独立导入只更新对应授权中的登记状态。"""
+    if spec['target_id'] is not None:
+        conn.execute("UPDATE pt_target SET target_state=?,revision=revision+1,updated_at=? "
+                     "WHERE id=? AND target_state='reserved'", (state, now, spec['target_id']))
+    else:
+        conn.execute("UPDATE pt_import_binding SET binding_json=json_set(binding_json,'$.index_state',?),"
+                     "updated_at=? WHERE client_task_id=? AND binding_json=?",
+                     (state, now, task['id'], spec['budget_json']))
+
+
 def _register(database, task, spec, candidates, videos):
     """写锁内只核对代次并登记视频、字幕和目标，文件身份缓存放在提交之后。"""
     identities = FileIdentityIndex(database.db_path)
@@ -221,8 +237,7 @@ def _register(database, task, spec, candidates, videos):
         _subtitles(conn, candidates, videos, now)
         for item in videos:
             identities.observe(conn, LOCATION, item.ledger_path, item.path, item.info)
-        conn.execute("UPDATE pt_target SET target_state='satisfied',revision=revision+1,updated_at=? "
-                     "WHERE id=? AND target_state='reserved'", (now, spec['target_id']))
+        _advance_index(conn, task, spec, 'satisfied', now)
     identities.save()
     return bound
 
@@ -252,8 +267,7 @@ class Ingest:
         if not videos:
             self.forget(key)
             with self.db.write_transaction(notify=False) as conn:
-                conn.execute("UPDATE pt_target SET target_state='review',revision=revision+1,updated_at=? "
-                             "WHERE id=? AND target_state='reserved'", (_now(), spec['target_id']))
+                _advance_index(conn, task, spec, 'review', _now())
             return False
         signature = [(item.file_id, item.ledger_path, fingerprint(item.info)) for item in candidates]
         previous, since = self.samples.get(key, (None, 0))
