@@ -14,6 +14,8 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from support.ledger import fresh_ledger
+
 from peach.mount_reachability import (
     FREEZE_RECOVERY_PASSES,
     MountFrozenError,
@@ -187,7 +189,6 @@ class MountSentinelTests(unittest.TestCase):
     def test_scan_refuses_drift_until_complete_incremental_pass(self):
         """用临时账本验证挂载切换、阻止登记、恢复后增量对账再放行。"""
         from peach.scan import scan_location
-        from support.ledger import fresh_ledger
         db = fresh_ledger(self.root.parent)
         guard = self.sentinel()
         guard.probe()
