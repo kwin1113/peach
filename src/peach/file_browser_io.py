@@ -87,3 +87,24 @@ def _atomic_rename(rename, args, target):
     if rename(*args) != 0:
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code), str(target))
+
+
+def publish_exclusive(directory, temporary, final):
+    """同目录的独占发布。相对已打开的目录操作，避免父路径在核验后被替换。"""
+    if not all(name == Path(name).name and name not in ('', '.', '..') for name in (temporary, final)):
+        raise ValueError('invalid directory entry')
+    libc = ctypes.CDLL(None, use_errno=True)
+    # macOS 的 renameatx_np 是 renamex_np 的目录描述符版本，同样使用 RENAME_EXCL。
+    if sys.platform == 'darwin':
+        rename, flag = getattr(libc, 'renameatx_np', None), 4
+    else:
+        rename, flag = getattr(libc, 'renameat2', None), 1
+    try:
+        _atomic_rename(rename, (directory, os.fsencode(temporary), directory, os.fsencode(final), flag), final)
+    except OSError as exc:
+        if exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP, errno.ENOTSUP, errno.ENOSYS):
+            raise
+        # 不能退化成先判断再覆盖；文件系统连同目录建链也不支持时必须拒绝。
+        os.link(temporary, final, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+        os.unlink(temporary, dir_fd=directory)
+    os.fsync(directory)

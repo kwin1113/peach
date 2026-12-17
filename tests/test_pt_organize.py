@@ -146,3 +146,67 @@ class OrganizationTests(unittest.TestCase):
         path = self.get(f'assets/{movie}/lineage')['paths'][0]
         self.assertEqual(path['library_rel_path'], 'ABC-123/ABC-123.CD1.mp4')
         self.assertTrue(path['created_here'])
+
+    def test_copy_is_independent(self):
+        """复制保留源时间与字节，使用不同 inode；临时文件收净。"""
+        self.mapping('copy')
+        draft = self.preview('copy')
+        self.assertEqual(draft['required_bytes'], 12)
+        response = self.submit(draft)
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + response['operation_id'])['state'], 'succeeded')
+        target = self.library / 'ABC-123/ABC-123.CD1.mp4'
+        original = self.source / 'ABC-123-CD1.mp4'
+        self.assertFalse(target.samefile(original))
+        self.assertEqual(target.stat().st_mtime_ns, original.stat().st_mtime_ns)
+        self.assertEqual(target.read_bytes(), original.read_bytes())
+        self.assertEqual(list(target.parent.glob('*.tmp')), [])
+
+    def test_conflict_and_replaced_ticket(self):
+        """预览后插入同名文件不能覆盖；重新预览会使旧预览失效。"""
+        self.preview()
+        first = self.preview()
+        second = self.preview()
+        self.submit(first, status=409)
+        self.submit(second)
+        destination = self.library / 'ABC-123/ABC-123.CD1.mp4'
+        destination.parent.mkdir()
+        destination.write_bytes(b'user')
+        self.run_worker()
+        self.assertEqual(self.get('organization/plans/' + second['plan_id'])['organization_state'], 'conflict')
+        blocked = self.preview()
+        self.assertTrue(blocked['conflicts'])
+        self.assertFalse(blocked['confirmation_id'])
+        self.assertEqual(destination.read_bytes(), b'user')
+        self.assertFalse(self.get(f'assets/{self.data.callbacks[0]}/lineage')['paths'][0]['library_root'])
+
+    def test_revert_retains_external_entries(self):
+        """撤回先回切整组分卷与字幕，再移除本计划创建的名字。已有同 inode 链接保留。"""
+        existing = self.library / 'ABC-123/ABC-123.CD2.mp4'
+        existing.parent.mkdir()
+        existing.hardlink_to(self.source / 'ABC-123-CD2.mp4')
+        draft = self.preview()
+        self.submit(draft)
+        self.run_worker()
+        url = 'organization/plans/' + draft['plan_id']
+        current = self.get(url)
+        self.assertTrue(current['revertible'])
+        result = self.revert(current)
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'succeeded')
+        self.assertEqual(self.get(url)['organization_state'], 'reverted')
+        self.assertEqual(list(existing.parent.iterdir()), [existing])
+        self.assertEqual(len(list(self.source.iterdir())), 5)
+        self.assertEqual(self.get('tasks/5')['asset_ids'], self.data.callbacks)
+        for asset in self.data.callbacks:
+            lineage = self.get(f'assets/{asset}/lineage')
+            self.assertTrue(lineage['playable'])
+            self.assertFalse(lineage['paths'][0]['library_root'])
+        self.assertEqual(self.revert(current)['operation_id'], result['operation_id'])
+
+    def revert(self, plan, key='revert-key-000001'):
+        """通过公开撤回端点提交指定修订。"""
+        result = self.client.post('organization/plans/' + plan['plan_id'] + '/revert',
+                                  json=dict(expected_revision=plan['revision'], idempotency_key=key))
+        self.assertEqual(result.status_code, 202, result.text)
+        return result.json()
