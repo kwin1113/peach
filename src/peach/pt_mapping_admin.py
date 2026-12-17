@@ -1,9 +1,11 @@
 """PT 路径探测与映射版本管理。只接收受信任根 ID，不使用浏览器提交的本机路径。"""
 from __future__ import annotations
 
+import errno
 import json
 import os
 import shutil
+import stat
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -124,18 +126,84 @@ def _check_paths(service, values):
     return origin, target, identity, {"remote_path": sample, "source_path": path}
 
 
-def _test_files(origin, target):
-    """用户单独授权后才创建文件，两个隔离子目录退出时都清理。"""
-    with TemporaryDirectory(prefix=".peach-probe-", dir=origin) as first, \
-            TemporaryDirectory(prefix=".peach-probe-", dir=target) as second:
-        src = Path(first) / "sample"
-        src.write_bytes(b"peach")
-        dst = Path(second) / "link"
+def _owner_check(service, client, source):
+    """只读当前实例已完成文件的元数据。绝不对种子原件建试验链接或改权限。"""
+    with service.db.read_connection() as con:
+        rows = con.execute(
+            "SELECT f.source_abs_path,f.source_rel_path FROM pt_task_file f "
+            "JOIN pt_client_task t ON t.id=f.client_task_id "
+            "WHERE t.downloader_id=? AND t.downloader_generation=? AND t.active_flag=1 "
+            "AND t.missing_flag=0 AND t.download_state='completed' AND f.is_padding=0 "
+            "ORDER BY f.is_main DESC,t.id DESC,f.file_index",
+            (client["id"], client["generation"])).fetchall()
+    for row in rows:
+        path = Path(row["source_abs_path"])
+        if not path.is_relative_to(source) or source / row["source_rel_path"] != path:
+            continue
         try:
-            os.link(src, dst)
-        except OSError:
+            if path.resolve(strict=True) != path:
+                continue
+            info = path.lstat()
+        except (OSError, RuntimeError):
+            continue
+        if not stat.S_ISREG(info.st_mode) or not info.st_size:
+            continue
+        # 同一挂载不代表下载器与进程身份相同，无法核实 Unix 身份时不签发授权。
+        if not hasattr(os, "geteuid") or (info.st_uid, info.st_gid) != (os.geteuid(), os.getegid()):
+            return "OWNER_MISMATCH"
+        if not info.st_mode & stat.S_IRUSR or not os.access(path, os.R_OK):
+            return "EACCES"
+        return None
+    return "SAMPLE_REQUIRED"
+
+
+def _test_link(source, library):
+    """模拟两个目录项位于不同挂载的真实情形，按内核结果判定并清理双方测试目录。"""
+    with TemporaryDirectory(prefix=".peach-probe-", dir=source) as first, (
+            TemporaryDirectory(prefix=".peach-probe-", dir=library)) as second:
+        test = Path(first) / "sample"
+        target = Path(second) / "link"
+        with test.open("xb") as output:
+            output.write(b"peach")
+        os.link(test, target, follow_symlinks=False)
+        if not os.path.samestat(test.lstat(), target.lstat()):
+            raise OSError(errno.EIO, "probe mismatch")
+
+
+def _probe_write(service, client, values, source, library, checks):
+    """原地映射不要求写权限。复制只在目标挂载的排他临时目录中创建、刷盘并回读样本。"""
+    mode = values["mode"]
+    if mode == "index_in_place":
+        return True
+    kind = "hardlink" if mode == "hardlink" else "write"
+    if not values["allow_test_files"]:
+        checks.append(dict(name=kind, state="unknown", reason="WRITE_PROBE_REQUIRED"))
+        return False
+    if mode == "hardlink":
+        try:
+            _test_link(source, library)
+        except OSError as error:
+            checks.append(dict(name=kind, state="failed", reason=errno.errorcode.get(error.errno, "EIO")))
             return False
-        return os.path.samefile(src, dst)
+        checks.append(dict(name=kind, state="ok", reason=None))
+        reason = _owner_check(service, client, source)
+        state = "unknown" if reason == "SAMPLE_REQUIRED" else ("failed" if reason else "ok")
+        checks.append(dict(name="ownership", state=state, reason=reason))
+        return not reason
+    try:
+        with TemporaryDirectory(prefix=".peach-probe-", dir=library) as directory:
+            target = Path(directory) / "sample"
+            with target.open("xb") as output:
+                output.write(b"peach")
+                output.flush()
+                os.fsync(output.fileno())
+            if target.read_bytes() != b"peach":
+                raise OSError(errno.EIO, "probe mismatch")
+    except OSError as error:
+        checks.append(dict(name=kind, state="failed", reason=errno.errorcode.get(error.errno, "EIO")))
+        return False
+    checks.append(dict(name=kind, state="ok", reason=None))
+    return True
 
 
 def _reserve_probe(service, payload, values):
@@ -188,15 +256,7 @@ def probe(service, payload):
         checks = result["checks"]
         for name in ("client", "mount", "translation"):
             checks.append({"name": name, "state": "ok", "reason": None})
-        linked = False
-        if values["allow_test_files"]:
-            linked = _test_files(source, library)
-            checks.append({"name": "hardlink", "state": "ok" if linked else "failed",
-                           "reason": None if linked else "LINK_UNAVAILABLE"})
-        if values["mode"] == "hardlink" and not linked:
-            if not values["allow_test_files"]:
-                checks.append({"name": "hardlink", "state": "unknown", "reason": "WRITE_PROBE_REQUIRED"})
-        else:
+        if _probe_write(service, client, values, source, library, checks):
             token = opaque_id("mp_")
             result.update(ok=True, probe_id=token,
                           expires_at=utc_now_text(datetime.now(UTC) + timedelta(seconds=_TTL)))
@@ -223,7 +283,9 @@ def save(service, payload):
         _, client, values, identity, checks = ticket
         if any(payload.get(k) != values[k] for k in ("downloader_id", "mode")):
             conflict("MAPPING_STALE")
-        if _check_paths(service, values)[2] != identity:
+        # 票据存续期间目录或真实下载文件可能已被更换或收回读权限。
+        source, _, current_identity, _ = _check_paths(service, values)
+        if current_identity != identity or (values["mode"] == "hardlink" and _owner_check(service, client, source)):
             conflict("MAPPING_STALE")
         with service.write() as con:
             current = get_row(con, CLIENT, values["downloader_id"])

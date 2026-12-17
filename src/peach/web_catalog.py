@@ -1391,6 +1391,9 @@ def q_item(contract: WebContract, aid):
         if not r:
             return {"error": "not found"}
         d = dict(r)
+        # 整理后存储位置会转为普通媒体库，保留外键才能正确展示原件保护和血缘入口。
+        d["pt_managed"] = bool(c.execute("SELECT 1 FROM pt_task_file WHERE asset_id=? LIMIT 1",
+                                         (aid,)).fetchone())
         d["sample_images"] = sample_images.detail_refs(c, d.get("code"))
         # 真相字段的字段级归属随详情一起下发：页面要显示某个值是谁写的、还能不能
         # 被自动写入者改，`mutation_revision` 则是编辑时回传的乐观并发凭据。
