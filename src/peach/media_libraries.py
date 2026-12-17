@@ -1,5 +1,5 @@
 """媒体库按持久身份分组，来源与挂载归存储根目录。"""
-from . import media_identity
+from . import media_identity, pt_staging
 
 LIBRARY_ICONS = frozenset({"hard-drive", "database", "heart", "star", "tags", "115", "pikpak",
                          "heart-hand", "flame", "cherry", "gem", "crown", "shirt", "footprints",
@@ -25,14 +25,19 @@ def libraries(config):
 def predicate(config, library):
     """路径边界精确匹配；未知库返回空集。"""
     roots = next((row["roots"] for row in libraries(config) if row["id"] == library), [])
-    return _root_scope((item["location"], item["root"]) for item in roots)
+    paths = [(item["location"], item["root"]) for item in roots]
+    if paths:
+        paths.extend((pt_staging.LOCATION, root.declared) for root in pt_staging.REGISTRY.roots()
+                     if root.library_id == library)
+    return _root_scope(paths)
 
 
 def catalog_predicate(config):
     """已配置实例的全部媒体库只包含当前根目录和在线条目。"""
     if not config.present:
         return "1", []
-    roots = ((location, root) for location, paths in config.locations.items() for root in paths)
+    roots = [(location, root) for location, paths in config.locations.items() for root in paths]
+    roots.extend((pt_staging.LOCATION, root.declared) for root in pt_staging.REGISTRY.roots())
     return _root_scope(roots, include_online=True)
 
 

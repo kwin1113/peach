@@ -164,6 +164,16 @@ class MountSentinel:
 
     # —— 探测与状态机 ——————————————————————————————————————
 
+    def set_roots(self, roots) -> None:
+        """增量注册，保持既有根的冻结状态和探测锁，允许旧一轮在途探测结束。"""
+        with self._lock:
+            updated = tuple(dict.fromkeys(roots))
+            for path in updated:
+                self._watch.setdefault(path, _RootWatch())
+                self._probe_locks.setdefault(path, threading.Lock())
+            self.roots = updated
+            self._wake.set()
+
     def _probe_root(self, root: Path, watch: _RootWatch) -> tuple[str, str, RootBaseline | None]:
         """执行三指标校验；返回 (判定, 说明, 新基线)。基线只在首次成功时建立。"""
         try:
@@ -242,7 +252,7 @@ class MountSentinel:
             rows = [{"root": str(target), "state": watch.verdict, "detail": watch.detail,
                      "checked_at": watch.checked_at}
                     for target, watch in sorted(self._watch.items(), key=lambda item: str(item[0]))
-                    if root is None or target == root]
+                    if target in self.roots and (root is None or target == root)]
             verdicts = [row["state"] for row in rows]
         if not rows:
             overall = "online"
@@ -352,6 +362,18 @@ class MountReachability:
     def freeze_state(self, root: Path | None = None) -> dict:
         """空挂载离线冻结的查询接口；扫描、整理与资源同步在动作前调用。"""
         return self.sentinel.freeze_state(root)
+
+    def set_staging_roots(self, roots) -> None:
+        """更新下载监控根，播放后端与挂载监控使用同一快照。"""
+        with self._lock:
+            base = tuple(root for root in self.roots if root.location != 'pt_staging')
+            staged = tuple(MountRoot('pt_staging', 'PT', item.declared, item.path,
+                                     item.root_id, item.library_id) for item in roots)
+            self.roots = base + staged
+            self._states = {root.path: self._states.get(root.path, _Probe())
+                            for root in self.roots if root.path is not None}
+            self.sentinel.set_roots(self._states)
+            self._wake.set()
 
     def require_source_writable(self, location: str, declared: str = "") -> None:
         """按来源和可选账本根匹配真实挂载，下载器端路径不能当成本机路径。"""

@@ -137,6 +137,7 @@ core = [
     "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
     "test_pt_clients_mapping.py", "test_pt_clients_qbittorrent.py", "test_pt_clients_transmission.py",
     "test_pt_ops_mount.py", "test_pt_ops_migration.py", "test_pt_ops_capacity.py",
+    "test_pt_reconciler.py",
     "test_pt_ops_entrypoint.py", "test_pt_ops_trust.py", "test_pt_ops_backup.py",
 ]
 packaging = [
@@ -202,6 +203,7 @@ follow = [
 # proxy_trust 同时是 web 层（routes_auth/api/listening）的信任边界依赖。
 "src/peach/pt_capacity.py" = ["core"]
 "src/peach/pt_backup.py" = ["core"]
+"src/peach/pt_staging.py" = ["core", "media", "catalog"]
 "src/peach/proxy_trust.py" = ["web", "core"]
 # T003 P01 云通道探测拆分：行为验收在 test_downloads_channels.py 与 test_cloud_decouple.py（catalog）。
 "src/peach/downloads_channels_cloud.py" = ["catalog"]

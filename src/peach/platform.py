@@ -289,6 +289,9 @@ def translate_ledger_path(raw: str | os.PathLike[str]) -> Path:
         return UNMAPPED_ROOT / 'smb'
     if not is_windows_path(text):
         return Path(text)
+    from .pt_staging import REGISTRY
+    if staged := REGISTRY.resolve(text):
+        return staged[0].path.joinpath(*staged[1])
     location, index, tail = resolve_root(text)
     if location is not None:
         mounts = location_mounts().get(location, ())
@@ -300,6 +303,20 @@ def translate_ledger_path(raw: str | os.PathLike[str]) -> Path:
     # 保留盘符和其余层级，方便日志中定位原路径。
     parts = PureWindowsPath(text).parts
     return UNMAPPED_ROOT.joinpath(parts[0][0].upper(), *parts[1:])
+
+
+def staging_ledger_path(path: Path) -> str:
+    """仅为已登记的下载文件产生 Windows 账本路径；拒绝符号链接穿越和歧义文件名。"""
+    from .pt_staging import REGISTRY
+    for root in REGISTRY.roots():
+        if not path.is_relative_to(root.path):
+            continue
+        tail = path.relative_to(root.path).parts
+        if (not tail or any(part in ('.', '..') or '\\' in part or ':' in part for part in tail)
+                or path.resolve() != path):
+            break
+        return str(PureWindowsPath(root.declared).joinpath(*tail))
+    raise ValueError('outside mapped staging area')
 
 
 def translate_roots(roots) -> tuple[Path, ...]:
