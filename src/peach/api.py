@@ -43,7 +43,7 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddle
 from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, proxy_trust, pt_runtime, tunnel, web_contract,
                web_feeds, web_follow, web_settings, web_v1_common, web_wants)
 from . import routes_api, routes_auth, routes_configuration, routes_feedback, routes_jav_browser, routes_media, routes_pages, routes_subtitles
-from . import routes_v1_core, routes_v1_organize, routes_v1_settings, routes_v1_subscriptions, routes_v1_tasks
+from . import routes_v1_core, routes_v1_imports, routes_v1_organize, routes_v1_settings, routes_v1_subscriptions, routes_v1_tasks
 from .buildinfo import frozen_build
 from .config import LOCATION_ROOT_DECLARATIONS, MEDIA_ROOT_DECLARATIONS, PeachSettings
 from .ffmpeg import FFmpegResolver
@@ -1218,6 +1218,8 @@ def create_app(
                                          available=lambda: upgrade_repairs.available and contract.task_runs.enabled)
     app.state.push_discovery = push_discovery
     app.state.downloads = downloads
+    # 旧入口逐次读取当前账本的执行方。角色切换或尚未激活时不借用已关闭的意图引擎。
+    downloads.pt_engine = lambda: getattr(getattr(app.state, 'pt', None), 'intents', None)
     app.state.jav_browser = jav_browser
     app.state.mount_reachability = mount_reachability
     app.state.network_reachability = network_reachability
@@ -1337,6 +1339,7 @@ def create_app(
     # 共享依赖走 web_v1_common）；兜底路由保证未知 v1 路径也回嵌套错误信封，
     # 两者都必须排在旧 catch-all 之前。
     app.include_router(routes_v1_core.router)
+    app.include_router(routes_v1_imports.router)
     app.include_router(routes_v1_organize.router)
     app.include_router(routes_v1_settings.router)
     app.include_router(routes_v1_subscriptions.router)

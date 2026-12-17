@@ -5232,6 +5232,12 @@ class RouteAuthContractTests(unittest.TestCase):
             ("POST", "/api/v1/mappings"): web_v1_common.require_v1_config,
             ("POST", "/api/v1/mappings/probe"): web_v1_common.require_v1_config,
             # 整理预览会固定计划与目录状态，必须使用可写账本。
+            ("GET", "/api/v1/dispatch/bindings"): web_v1_common.require_v1_config,
+            ("POST", "/api/v1/dispatch/switch"): web_v1_common.require_v1_config,
+            ("GET", "/api/v1/imports/{preview_id}"): web_v1_common.require_v1_config,
+            ("POST", "/api/v1/imports/preview"): web_v1_common.require_v1_config,
+            ("POST", "/api/v1/imports/{preview_id}/confirmation"): web_v1_common.require_v1_config,
+            ("POST", "/api/v1/imports/confirm"): web_v1_common.require_v1_config,
             ("GET", "/api/v1/organization/plans"): web_v1_common.require_v1_read,
             ("GET", "/api/v1/organization/plans/{plan_id}"): web_v1_common.require_v1_read,
             ("POST", "/api/v1/organization/preview"): web_v1_common.require_v1_write,

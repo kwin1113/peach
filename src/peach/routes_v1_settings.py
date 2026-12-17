@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import threading
+from typing import Annotated, Literal
+
+from pydantic import Field
 
 from fastapi import APIRouter, Depends, Request, Response
 
 from . import pt_mapping_admin, web_v1_common
+from .pt_types import Name, StrictBody
 from .pt_settings import CLIENT, SITE, Settings
 
 _LOCK = threading.Lock()
@@ -105,3 +109,33 @@ def probe_mapping(request: Request, payload: dict, service: Settings = Depends(_
 def create_mapping(request: Request, payload: dict, service: Settings = Depends(_service)):
     """仅接受未过期且目录与实例均未变更的探测票据。"""
     return _reply(request, pt_mapping_admin.save(service, payload))
+
+_DispatchID = Annotated[str, Field(pattern=r"^[1-9][0-9]{0,17}$")]
+
+
+class DispatchSwitch(StrictBody):
+    """只允许引用本机已验证的 BT 配置，禁止传入远端地址、路径或替用户指定旧记录。"""
+
+    library_id: Name
+    entry: Literal["web", "browser"]
+    provider: Literal["qbittorrent", "transmission"]
+    downloader_id: _DispatchID
+    mapping_id: _DispatchID
+    owner: Literal["frozen", "v1", "legacy"]
+    expected_revision: int = Field(ge=0, le=2**63-1)
+
+
+@router.get("/dispatch/bindings")
+def dispatch_bindings(request: Request, response: Response):
+    """只有可信配置来源能看到切换快照与待核对的旧任务编号。"""
+    from . import pt_legacy
+    response.headers["Cache-Control"] = "no-store"
+    return _reply(request, dict(items=pt_legacy.bindings(request.app.state.downloads)))
+
+
+@router.post("/dispatch/switch")
+def dispatch_switch(request: Request, response: Response, body: DispatchSwitch):
+    """冻结、切换与回退都使用服务端快照和修订锁，不允许隐式接管。"""
+    from . import pt_legacy
+    response.headers["Cache-Control"] = "no-store"
+    return _reply(request, pt_legacy.switch(request.app.state.downloads, **body.model_dump()))

@@ -86,6 +86,20 @@ class SettingsTests(unittest.TestCase):
         self.request("connections/probe", self.site, status=409)
         self.mt.probe.assert_not_called()
 
+    def test_dispatch_configuration_requires_local_admin_and_writable_ledger(self):
+        """切换派发入口须逐次验证来源，允许读配置的副本也不能修改归属。"""
+        original = self.app.state.v1_verify_config_source
+        self.app.state.v1_verify_config_source = None
+        draft = dict(library_id="lib", entry="web", provider="qbittorrent", downloader_id="1",
+                     mapping_id="2", owner="frozen", expected_revision=0)
+        self.request("dispatch/bindings", method="get", status=403)
+        self.request("dispatch/switch", draft, status=403)
+        self.app.state.v1_verify_config_source = original
+        self.request("dispatch/switch", dict(draft, owner="both"), status=422)
+        self.request("dispatch/switch", dict(draft, endpoint="https://untrusted.invalid"), status=422)
+        self.app.state.sync = SimpleNamespace(read_only=True)
+        self.request("dispatch/switch", draft, status=409)
+
     def test_secret_stays_local_patch_needs_revision_and_explicit_reprobe(self):
         """草稿不落库，凭据只保存在本机，修改后过期修订不能复用。"""
         result = self.request("connections/probe", self.site)

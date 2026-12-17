@@ -672,6 +672,7 @@
     "unsupportedLanguage": "字幕语言只支持 zh 或 en"
   },
   "task": {
+    "pt-imports": "接管下载任务",
     "pt-organize": "入库整理",
     "pt-task-action": "下载任务控制",
     "amane-bridge": "amane 桥重建",

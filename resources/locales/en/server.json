@@ -672,6 +672,7 @@
     "unsupportedLanguage": "Subtitle language must be zh or en."
   },
   "task": {
+    "pt-imports": "Adopt download tasks",
     "pt-organize": "Library organization",
     "pt-task-action": "Download task control",
     "amane-bridge": "amane bridge rebuild",
