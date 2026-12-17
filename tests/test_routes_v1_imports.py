@@ -125,3 +125,36 @@ class ImportsTests(unittest.TestCase):
         self.post('imports/confirm', final, 409)
         self.assertEqual(self.client.get('tasks').json()['items'], [])
         self.assertFalse(self.calls)
+
+    def run_import(self, body):
+        """通过接管工作线程的公开恢复入口跑到操作结果。"""
+        from peach import pt_imports
+        operation = self.post('imports/confirm', body, 202)['operation_id']
+        pt_imports.recover(self.state)
+        return self.client.get('operations/'+operation).json()
+
+    def test_observe_recovers_partially_without_promoting(self):
+        """跨页确认后重启，未变化项成功，外部重建项拒绝，重放不能二次接管。"""
+        preview = self.preview('?limit=1')
+        second = self.client.get('imports/'+preview['preview_id']+'?cursor='+preview['next_cursor']).json()
+        body = self.sign(preview, rows=preview['items']+second['items'])
+        operation = self.post('imports/confirm', body, 202)['operation_id']
+        self.assertTrue(self.state.pt.imports.is_set())
+        self.items['b'*40] = replace(self.items['b'*40], added_at='2026-08-01T00:00:00.000Z')
+        self.restart()
+        result = self.run_import(body)
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual([r['state'] for r in result['results']], ['succeeded', 'failed'])
+        self.assertEqual(operation, self.post('imports/confirm', body, 202)['operation_id'])
+        self.post('imports/confirm', dict(body, choices=body['choices'][:1]), 409)
+        task_id = result['results'][0]['task_id']
+        self.clock = 6
+        self.state.pt.reconciler.tick(force=True)
+        task = self.client.get('tasks/'+task_id).json()
+        self.assertEqual(task['ownership'], 'adopted_observe')
+        self.assertEqual(task['files'][0]['remote_index'], 7)
+        self.assertEqual(task['mapping_id'], '1')
+        self.assertFalse(task['asset_ids'])
+        self.assertFalse(task['allowed_actions'])
+        self.assertFalse(self.calls)
+        self.assertEqual(len(self.client.get('tasks').json()['items']), 1)

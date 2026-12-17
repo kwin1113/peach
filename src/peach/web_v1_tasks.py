@@ -14,15 +14,18 @@ from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, Tra
 # 所有视图共用同一份血缘。观察任务可能没有意图，清理发布观测也不能丢失资产。
 _TASKS = """
 SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
-       g.library_id,g.code_key,g.target_state,m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
-       selected.id mapping_id,selected.mode mapping_mode,json_extract(i.budget_json,'$.remote_indices') indices,
+       COALESCE(g.library_id,json_extract(b.binding_json,'$.library_id')) library_id,
+       COALESCE(g.code_key,json_extract(b.binding_json,'$.code_key')) code_key,
+       g.target_state,b.binding_json,m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
+       selected.id mapping_id,selected.mode mapping_mode,json_extract(COALESCE(i.budget_json,b.binding_json),'$.remote_indices') indices,
        (SELECT organization_state FROM pt_organization_plan
          WHERE client_task_id=t.id ORDER BY id DESC LIMIT 1) plan_state
   FROM pt_client_task t JOIN pt_downloader d ON t.downloader_id=d.id
   LEFT JOIN (SELECT client_task_id,MIN(id) intent_id FROM pt_download_intent
              WHERE submission_state='submitted' GROUP BY client_task_id) x ON x.client_task_id=t.id
   LEFT JOIN pt_download_intent i ON i.id=x.intent_id
-  LEFT JOIN pt_target g ON g.id=i.target_id LEFT JOIN pt_path_mapping m ON m.id=i.mapping_id
+  LEFT JOIN pt_import_binding b ON b.client_task_id=t.id
+  LEFT JOIN pt_target g ON g.id=i.target_id LEFT JOIN pt_path_mapping m ON m.id=COALESCE(i.mapping_id,b.mapping_id)
   LEFT JOIN pt_path_mapping selected ON selected.id=(
        SELECT newer.id FROM pt_path_mapping newer WHERE newer.downloader_id=m.downloader_id
           AND newer.source_root_id=m.source_root_id AND newer.library_root_id=m.library_root_id
@@ -135,7 +138,7 @@ def _filters(request):
     """过滤字段由固定映射选择，用户值只进入 SQLite 参数。"""
     clauses, args = [], []
     for name, expression, enum in (
-        ('library_id', 'g.library_id', None), ('downloader_id', 't.downloader_id', None),
+        ('library_id', "COALESCE(g.library_id,json_extract(b.binding_json,'$.library_id'))", None), ('downloader_id', 't.downloader_id', None),
         ('download_state', 't.download_state', DownloadState), ('seeding_state', 't.seeding_state', SeedingState),
     ):
         value = request.query_params.get(name)
