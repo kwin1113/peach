@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from . import pt_mapping_admin, web_v1_common
 from .pt_settings import CLIENT, SITE, Settings
+from .pt_types import V1Error
 
 _LOCK = threading.Lock()
 
@@ -97,7 +98,9 @@ def mappings(request: Request, downloader_id: str | None = None, active_only: bo
 
 @router.post("/mappings/probe")
 def probe_mapping(request: Request, payload: dict, service: Settings = Depends(_service)):
-    """默认只读，写文件探针要求幂等键及显式授权。"""
+    """本阶段只有原地入库，拒绝任何要求写目录的公开探测。"""
+    if payload.get("allow_test_files") or payload.get("mode") in ("hardlink", "copy"):
+        raise V1Error("ACTION_DENIED", status_code=403)
     return _reply(request, pt_mapping_admin.probe(service, payload))
 
 

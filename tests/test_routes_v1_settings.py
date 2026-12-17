@@ -138,20 +138,13 @@ class SettingsTests(unittest.TestCase):
         self.request("mappings", request, status=410)
         self.assertEqual(len(self.request("mappings?active_only=true", method="get")["items"]), 1)
 
-    def test_probe_key_and_mapping_revision(self):
-        """写探针显式授权、幂等，探测后配置变化阻断保存。"""
+    def test_readonly_probe_before_organization(self):
+        """S1 的公开接口不能授权写探测，即使给出幂等键。"""
         self.request("downloaders", self.downloader, status=201)
-        request = {**self.mapping, "allow_test_files": True, "mode": "hardlink"}
-        self.request("mappings/probe", request, status=422)
-        request["idempotency_key"] = "probe-test-file-0001"
-        probe = self.request("mappings/probe", request)
-        self.assertTrue(probe["ok"])
-        self.assertEqual(self.request("mappings/probe", request)["probe_id"], probe["probe_id"])
-        self.request("mappings/probe", {**request, "remote_root": "/elsewhere"}, status=409)
+        request = {**self.mapping, "allow_test_files": True, "idempotency_key": "probe-test-file-0001"}
+        self.request("mappings/probe", request, status=403)
+        self.request("mappings/probe", {**self.mapping, "mode": "hardlink"}, status=403)
         self.assertFalse(list(self.source.iterdir()) + list(self.library.iterdir()))
-        self.request("downloaders/1", {"expected_revision": 1, "label": "new"}, method="patch")
-        self.request("mappings", {"probe_id": probe["probe_id"], "downloader_id": "1", "mode": "hardlink"},
-                     status=409)
 
     def test_client_auth_failure_survives_credential_change(self):
         """更换凭据后不能绕过熔断，只有显式探测成功才可恢复。"""
