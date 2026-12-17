@@ -84,21 +84,27 @@ def reserve_target(con, target_id):
                 (utc_now_text(), target_id))
 
 
+def active_mappings(con, downloader_id, mapping_id=None):
+    """列出当前实例代次可用的最新映射。实例启停和熔断仍由调用者检查。"""
+    # 旧版映射只保留用于核对在途任务，新接单只能使用当前下载器代次中该组根的最新版本。
+    return con.execute("SELECT m.* FROM pt_path_mapping m JOIN pt_downloader d ON d.id=m.downloader_id "
+                       "WHERE m.downloader_id=? AND (? IS NULL OR m.id=?) "
+                       "AND coalesce(json_extract(m.probe_result_json,'$.generation'),1)=d.generation "
+                       "AND NOT EXISTS(SELECT 1 FROM pt_path_mapping newer "
+                       "WHERE newer.downloader_id=m.downloader_id AND newer.version>m.version "
+                       "AND newer.source_root_id=m.source_root_id AND newer.library_root_id=m.library_root_id)",
+                       (downloader_id, mapping_id, mapping_id)).fetchall()
+
+
 def mapping_for(con, downloader_id, mapping_id):
     """要求显式绑定下载端的映射，只有唯一候选可省略版本 ID。"""
-    rows = con.execute("SELECT * FROM pt_path_mapping WHERE downloader_id=? AND (? IS NULL OR id=?)",
-                       (downloader_id, mapping_id, mapping_id)).fetchall()
+    rows = active_mappings(con, downloader_id, mapping_id)
     if len(rows) != 1:
         conflict("MAPPING_STALE")
     row = rows[0]
     path = row["remote_root"]
     if (not path.startswith("/") or "//" in path or ".." in path.split("/") or "." in path.split("/")
             or "\\" in path or not path.strip("/")):
-        conflict("MAPPING_STALE")
-    newer = con.execute("SELECT 1 FROM pt_path_mapping WHERE downloader_id=? AND version>? "
-                        "AND source_root_id=? AND library_root_id=?",
-                        (downloader_id, row["version"], row["source_root_id"], row["library_root_id"])).fetchone()
-    if newer:
         conflict("MAPPING_STALE")
     return row
 
