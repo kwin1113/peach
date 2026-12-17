@@ -463,6 +463,11 @@ function usePlaylistReorder(queue: DetailQueue, itemId: number, actions: ItemDet
 
 /* ── 侧栏 ── */
 
+/** 硬链接或复制后 location 已指向媒体库，原件仍由下载器管理。 */
+function managedDownload(item: DetailItem) {
+  return item.location === 'pt_staging' || item.pt_managed === true;
+}
+
 function Side({ item, queue, write, helpers, actions }: {
   item: DetailItem; queue: DetailQueue | null; write: DetailWrite; helpers: ItemDetailHelpers; actions: ItemDetailActions;
 }) {
@@ -473,7 +478,7 @@ function Side({ item, queue, write, helpers, actions }: {
     <div data-stage-side="" data-item-side="">
       <div data-stage-side-content="">
         <ItemTitle item={item} queue={queue} helpers={helpers} actions={actions} onStatus={write.setSourceState}
-          deleteAction={item.location === 'pt_staging' ? null : <button type="button" data-item-delete="" data-kind="dispose" data-fb="dispose"
+          deleteAction={managedDownload(item) ? null : <button type="button" data-item-delete="" data-kind="dispose" data-fb="dispose"
             aria-label={t(item.disposal === 'trash' ? 'catalog:mediaActions.restore' : 'catalog:shared.moveToTrash')}
             title={t(item.disposal === 'trash' ? 'catalog:mediaActions.restore' : 'catalog:shared.moveToTrash')}
             {...busy('dispose')} onClick={() => write.feedback('dispose')}><Glyph name={item.disposal === 'trash' ? 'rotate-ccw' : 'trash'} /></button>} />
@@ -501,7 +506,7 @@ function Side({ item, queue, write, helpers, actions }: {
         <LibraryCompletionPrompt assetIds={missingPreviewIds([item], helpers.javImage())}
           onComplete={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }) }} />
         <Trace item={item} />
-        {item.location === 'pt_staging' && <PtLineage key={'pt-' + item.id} id={item.id} />}
+        {managedDownload(item) && <PtLineage key={'pt-' + item.id} id={item.id} />}
         <ResourceSearch key={'pt-search-' + item.id} initial={item.code} />
         <div data-stage-actions="" data-item-feedback="">
           <button type="button" id="likeBtn" data-fb="like" aria-label={item.liked ? t('catalog:detailFeedback.removeLike') : t('catalog:catalogList.flagLiked')} title={t('catalog:detailFeedback.likeTip')}
@@ -551,7 +556,7 @@ function ItemTitle({ item, queue, helpers, actions, onStatus, deleteAction }: {
               <ItemCoverCrop item={item} />
             </span>
           ) : null}
-          {item.location === 'online' ? null : <SourceTools staging={item.location === 'pt_staging'} id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}
+          {item.location === 'online' ? null : <SourceTools staging={managedDownload(item)} id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}
           {!item.disposal && (item.medium || 'video') === 'video' ? <LibraryAIPanel key={item.id} id={item.id} code={item.code}
             cover={coverUrl(item, 2)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }); }} /> : null}
           <ItemEditButton item={item} helpers={helpers} onSaved={(saved) => {

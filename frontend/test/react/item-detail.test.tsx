@@ -791,3 +791,17 @@ describe('侧栏怎么读', () => {
     await vi.waitFor(() => expect(picker.hidden).toBe(true));
   });
 });
+
+it('硬链接或复制入库后仍展示血缘，仅可控制媒体库显示，不提供回收和同步删除', async () => {
+  serve(undefined, {
+    '/api/v1/status': { writable: true, downloaders: [] },
+    '/api/v1/assets/12/lineage': { source: { label: 'Test site' }, client_task_id: '81', trackers: [],
+      paths: [{ source_root: 'downloads', source_rel_path: 'original.mkv', library_root: 'library', library_rel_path: 'new.mkv' }] },
+  });
+  const { host } = await show(item(12, { location: 'local', pt_managed: true }));
+  expect(host.textContent).toContain('original.mkv');
+  expect(host.textContent).toContain('new.mkv');
+  expect(host.textContent).toContain('从媒体库隐藏');
+  expect(host.querySelector('[data-item-delete]')).toBeNull();
+  expect(host.querySelector('[data-sync]')).toBeNull();
+});
