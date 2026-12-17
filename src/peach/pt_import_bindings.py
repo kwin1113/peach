@@ -75,3 +75,26 @@ def apply(conn, stamp, mapping, item, snap):
                  "binding_json=excluded.binding_json,updated_at=excluded.updated_at",
                  (task_id, mapping['id'], json.dumps(grant), now, now))
     return task_id
+
+
+def grant(row):
+    """持久授权必须与当前实例、任务代次、完整身份及权限档位一致。"""
+    if row['ownership'] not in ('adopted_index', 'adopted_manage') or not row['binding_json']:
+        return None
+    data = json.loads(row['binding_json'])
+    if any(data.get(k) != row[k] for k in ('downloader_id', 'downloader_generation', 'task_generation',
+                                           'info_hash', 'hash_version', 'ownership')):
+        return None
+    return data
+
+
+def can_index(row):
+    """只有本机任务或具有有效接管凭据的任务可以登记、申请整理。"""
+    return row['ownership'] == 'peach_managed' or bool(grant(row))
+
+
+def revoke(conn, task_id, now):
+    """撤回权限保留血缘和原始授权时间，旧范围不再生效。"""
+    conn.execute("UPDATE pt_import_binding SET binding_json=json_set(binding_json,"
+                 "'$.ownership','adopted_observe','$.actions',json('[]'),'$.revoked_at',?),"
+                 "updated_at=? WHERE client_task_id=?", (now, now, task_id))

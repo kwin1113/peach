@@ -3,16 +3,19 @@ from dataclasses import replace
 from threading import Event
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+import test_pt_organize
 import test_pt_reconciler
-from peach import routes_v1_imports, routes_v1_tasks, web_v1_common
+from peach import routes_v1_imports, routes_v1_organize, routes_v1_tasks, web_v1_common
 from peach.pt_clients import FileEntry, TorrentSnapshot
 from peach.pt_clients.base import ProbeReport
 from peach.pt_reconciler import Reconciler
 from peach.pt_types import DownloadState, SeedingState, V1Error
+from peach.segments import SessionPlans
 from peach.task_runs import TaskRunStore
 
 
@@ -25,6 +28,10 @@ class ImportsTests(unittest.TestCase):
         data.setUp()
         self.addCleanup(data.doCleanups)
         data.refresh()
+        self.monitor = data.monitor
+        self.library = data.base / 'library'
+        self.library.mkdir()
+        self.enterContext(patch('peach.settings_file.active', return_value=data.config))
         self.db, self.root = data.db, data.root
         self.clock = 0
         self.items = {}
@@ -50,12 +57,15 @@ class ImportsTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(routes_v1_imports.router)
         app.include_router(routes_v1_tasks.router)
+        app.include_router(routes_v1_organize.router)
         self.state = app.state
         self.state.database = self.db
+        self.state.mount_reachability = self.monitor
+        self.state.hls_session_plans = SessionPlans()
         self.state.web_contract = SimpleNamespace(task_runs=TaskRunStore(self.db))
         self.state.pt = SimpleNamespace(
             reconciler=Reconciler(self.db, lambda _: self.remote, clock=lambda: self.clock),
-            adapters=SimpleNamespace(client=lambda *a, **kw: self.remote), imports=Event(),
+            adapters=SimpleNamespace(client=lambda *a, **kw: self.remote), imports=Event(), organize=Event(), collect=Event(),
             paused=lambda: self.state.sync.read_only)
         self.state.sync = SimpleNamespace(read_only=False)
         self.state.v1_authenticator = lambda request: None
@@ -158,3 +168,76 @@ class ImportsTests(unittest.TestCase):
         self.assertFalse(task['allowed_actions'])
         self.assertFalse(self.calls)
         self.assertEqual(len(self.client.get('tasks').json()['items']), 1)
+
+    def test_index_requires_separate_organization(self):
+        """接管不创建虚假来源，原地稳定后可播，另签整理才发布派生副本。"""
+        from peach import pt_organize
+        result = self.run_import(self.sign(self.preview(), 'adopted_index'))
+        task_id = result['results'][0]['task_id']
+        url = 'tasks/' + task_id
+        self.assertFalse(self.client.get(url).json()['asset_ids'])
+        self.clock = 5
+        self.state.pt.reconciler.tick()
+        task = self.client.get(url).json()
+        aid = task['asset_ids'][0]
+        lineage = self.client.get(f'assets/{aid}/lineage').json()
+        self.assertIsNone(lineage['source'])
+        self.assertTrue(lineage['playable'])
+        self.assertEqual(task['allowed_actions'], ['release_control'])
+        self.post(url+'/actions', dict(action='stop', expected_revision=task['revision'],
+                                       idempotency_key='stop-unauthorized-01'), 403)
+        test_pt_organize.OrganizationFixture.mapping(self, 'hardlink')
+        plan = self.post('organization/preview', dict(task_id=task_id, mapping_id='2', strategy='hardlink',
+                                                     selected_files=[7], template_revision=1))
+        self.assertFalse(list(self.library.iterdir()))
+        reply = self.post('organization/apply', dict(plan_id=plan['plan_id'], confirmation_id=plan['confirmation_id'],
+                                                    expected_revision=plan['revision'], idempotency_key='apply-request-001'), 202)
+        pt_organize.recover(self.state)
+        self.assertEqual(self.client.get('operations/'+reply['operation_id']).json()['state'], 'succeeded')
+        self.assertTrue((self.root / 'ABC-123.mp4').samefile(next(self.library.rglob('*.mp4'))))
+        self.assertFalse(self.calls)
+
+    def test_manage_subset_and_release(self):
+        """重启后只能执行获准的动作。释放权不会向客户端发送指令。"""
+        from peach.pt_clients import ControlResult
+
+        def control(action, info_hash):
+            """下载器在网络边界记录实际指令并更新做种状态。"""
+            self.calls.append(action)
+            self.items[info_hash] = replace(self.items[info_hash], seeding_state=SeedingState.STOPPED)
+            return ControlResult(action, True, info_hash)
+
+        self.remote.control = control
+        body = self.sign(self.preview(), 'adopted_manage', ['stop'])
+        task_id = self.run_import(body)['results'][0]['task_id']
+        self.restart()
+        self.state.pt.reconciler.tick()
+        url = 'tasks/'+task_id
+        detail = self.client.get(url).json()
+        self.assertEqual(detail['allowed_actions'], ['stop', 'release_control'])
+        for action in ['start', 'verify', 'remove_keep_files', 'stop']:
+            self.post(url+'/actions', dict(action=action, expected_revision=detail['revision'],
+                                          idempotency_key='user-control-key-'+action), 202 if action == 'stop' else 403)
+        self.assertEqual(self.calls, ['stop'])
+        detail = self.client.get(url).json()
+        self.assertEqual(detail['allowed_actions'], ['release_control'])
+        command = dict(action='release_control', expected_revision=detail['revision'])
+        token = self.post(url+'/preview', command)['confirmation_id']
+        self.post(url+'/actions', dict(command, idempotency_key='user-release-key-001', confirmation_id=token), 202)
+        released = self.client.get(url).json()
+        self.assertFalse(released['allowed_actions'])
+        self.assertEqual(released['ownership'], 'adopted_observe')
+        self.assertEqual(self.calls, ['stop'])
+
+    def test_hybrid_identity_drift_revokes_control(self):
+        """外部混合种子的 v2 部分漂移，即使 v1 未变，重启后也不能继续管理。"""
+        self.items['a'*40] = replace(self.items['a'*40], hash_version=3, infohash_v1='a'*40, infohash_v2='f'*64)
+        result = self.run_import(self.sign(self.preview(), 'adopted_manage', ['verify']))
+        self.assertEqual(result['state'], 'succeeded')
+        self.items['a'*40] = replace(self.items['a'*40], infohash_v2='e'*64)
+        self.restart()
+        self.state.pt.reconciler.tick()
+        task = self.client.get('tasks/'+result['results'][0]['task_id']).json()
+        self.assertEqual(task['ownership'], 'adopted_observe')
+        self.assertFalse(task['allowed_actions'])
+        self.assertFalse(self.calls)

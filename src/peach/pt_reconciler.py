@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from . import pt_ingest
 from .pt_capacity import BUDGETER
 from .pt_clients import AUTH_FAILED, CIRCUIT_OPEN, DownloaderError
+from . import pt_import_bindings
 from .pt_staging import REGISTRY
 from .pt_types import V1Error
 
@@ -87,11 +88,13 @@ class Reconciler:
         now = self.clock()
         with self.database.read_connection() as c:
             rows = c.execute(
-                "SELECT t.*,d.generation,d.capabilities_json,d.revision AS config_revision FROM pt_client_task t "
-                "JOIN pt_downloader d ON t.downloader_id=d.id WHERE d.enabled=1 AND t.active_flag=1").fetchall()
+                "SELECT t.*,b.binding_json,d.generation,d.capabilities_json,d.revision AS config_revision FROM pt_client_task t "
+                "JOIN pt_downloader d ON t.downloader_id=d.id LEFT JOIN pt_import_binding b ON b.client_task_id=t.id "
+                "WHERE d.enabled=1 AND t.active_flag=1").fetchall()
         groups = defaultdict(list)
         for row in rows:
-            if row['generation'] != row['downloader_generation']:
+            if (row['generation'] != row['downloader_generation']
+                    or row['ownership'] != 'adopted_observe' and not pt_import_bindings.can_index(row)):
                 if row['ownership'] != 'adopted_observe':
                     self._demote(row)
                 continue
@@ -184,9 +187,11 @@ class Reconciler:
         self.ingest.forget(task['id'])
         self._last.pop(task['id'], None)
         with self.database.write_transaction(notify=False) as c:
-            c.execute("UPDATE pt_client_task SET ownership='adopted_observe',download_state='unknown',"
+            changed = c.execute("UPDATE pt_client_task SET ownership='adopted_observe',download_state='unknown',"
                       "seeding_state='unknown',revision=revision+1,updated_at=? WHERE id=? AND revision=? "
-                      "AND ownership!='adopted_observe'", (_now(), task['id'], task['revision']))
+                      "AND ownership!='adopted_observe'", (_now(), task['id'], task['revision'])).rowcount
+            if changed:
+                pt_import_bindings.revoke(c, task['id'], _now())
 
     def _store(self, task, snap, stamp):
         """仅写任务镜像；在途的用户控制动作和配置代次优先于旧轮询结果。"""
