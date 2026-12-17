@@ -149,6 +149,7 @@ def _group(rows, proofs, mappings, peers):
         if row['shared_files']:
             row['conflicts'].append('shared_files')
         row['affected_tasks'] = sorted(affected)
+        proofs[candidate]['shared_with'] = sorted(int(v) for v in affected if v.isdecimal())
         _permissions(row)
 
 
@@ -176,14 +177,21 @@ def scan(state, downloader_id, mapping_ids, *, snapshots=None):
             snap = replace(summary, error_kind=DEPENDENCY_OFFLINE, files=())
         if not snap or snap.info_hash != summary.info_hash or snap.save_root != summary.save_root:
             continue
-        row, proof = _candidate(snap, mapping, existing.get(snap.info_hash))
+        previous = existing.get(snap.info_hash)
+        row, proof = _candidate(snap, mapping, previous)
+        if previous and previous['downloader_generation'] != stamp['generation']:
+            proof['previous_generation'] = previous['downloader_generation']
+            row['conflicts'].append('hash_conflict')
         rows.append(row)
         proofs[row['candidate_id']] = proof
         if snapshots is not None:
             snapshots[snap.info_hash] = (snap, row, proof, mapping)
     _group(rows, proofs, mappings, peers)
     for row in rows:
-        if proofs[row['candidate_id']]['info_hash'] in occupied:
+        proof = proofs[row['candidate_id']]
+        if 'previous_generation' in proof:
+            row['affected_tasks'].append(row['existing_task_id'])
+        if proof['info_hash'] in occupied:
             if 'hash_conflict' not in row['conflicts']:
                 row['conflicts'].append('hash_conflict')
             row.update(allowed_ownership=[], allowed_actions=[])

@@ -38,6 +38,7 @@ def authorize(conn, task_id, mapping_id, strategy):
     """新映射限相同下载实例、保存目录、源根和目标库，代次与写探测必须有效。"""
     task = pt_task_actions.task_row(conn, task_id)
     if (not pt_task_actions.online(task) or not pt_import_bindings.can_index(task)
+            or task['ownership'] != 'peach_managed' and task['import_conflict']
             or task['download_state'] != 'completed' or task_id in pt_task_actions.busy_ids(conn, include_organization=False)):
         raise V1Error(ACTION_DENIED, status_code=403)
     mapping = pt_submission.mapping_for(conn, task['downloader_id'], mapping_id)
