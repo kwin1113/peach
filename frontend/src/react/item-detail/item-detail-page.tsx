@@ -54,6 +54,8 @@ import { busyProps } from '../settings/use-action';
 import { LIBRARY_PROCESSING_URL } from '../library-processing/library-processing';
 import { ExternalPlayback } from './external-playback';
 import { isPlayerGuidePreview } from '../../player/guide-preview';
+import { PtLineage } from '../pt/lineage';
+import { PtSearch } from '../pt/search';
 import { queryClient } from '../query';
 import { LibraryCompletionPrompt, missingPreviewIds } from '../library-processing/library-completion';
 import {
@@ -471,7 +473,7 @@ function Side({ item, queue, write, helpers, actions }: {
     <div data-stage-side="" data-item-side="">
       <div data-stage-side-content="">
         <ItemTitle item={item} queue={queue} helpers={helpers} actions={actions} onStatus={write.setSourceState}
-          deleteAction={<button type="button" data-item-delete="" data-kind="dispose" data-fb="dispose"
+          deleteAction={item.location === 'pt_staging' ? null : <button type="button" data-item-delete="" data-kind="dispose" data-fb="dispose"
             aria-label={t(item.disposal === 'trash' ? 'catalog:mediaActions.restore' : 'catalog:shared.moveToTrash')}
             title={t(item.disposal === 'trash' ? 'catalog:mediaActions.restore' : 'catalog:shared.moveToTrash')}
             {...busy('dispose')} onClick={() => write.feedback('dispose')}><Glyph name={item.disposal === 'trash' ? 'rotate-ccw' : 'trash'} /></button>} />
@@ -499,6 +501,8 @@ function Side({ item, queue, write, helpers, actions }: {
         <LibraryCompletionPrompt assetIds={missingPreviewIds([item], helpers.javImage())}
           onComplete={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }) }} />
         <Trace item={item} />
+        {item.location === 'pt_staging' && <PtLineage key={'pt-' + item.id} id={item.id} />}
+        <ResourceSearch key={'pt-search-' + item.id} initial={item.code} />
         <div data-stage-actions="" data-item-feedback="">
           <button type="button" id="likeBtn" data-fb="like" aria-label={item.liked ? t('catalog:detailFeedback.removeLike') : t('catalog:catalogList.flagLiked')} title={t('catalog:detailFeedback.likeTip')}
             aria-pressed={!!item.liked} {...busy('like')} onClick={() => write.preference({ liked: !item.liked })}><Glyph name="thumbs-up" /></button>
@@ -876,4 +880,15 @@ function useDetailWrite(item: DetailItem, actions: ItemDetailActions) {
       });
     },
   };
+}
+
+/** 在已有作品浮窗展开资源面板，收起时卸载查询和轮询。 */
+function ResourceSearch({ initial }: { initial?: string }) {
+  const [open, setOpen] = useState(false);
+  return <div className="flex min-w-0 flex-col gap-3 py-2">
+    <Button size="small" variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {t(open ? 'manage:pt.collapse' : 'manage:pt.findResources')}
+    </Button>
+    {open && <PtSearch initial={initial} />}
+  </div>;
 }

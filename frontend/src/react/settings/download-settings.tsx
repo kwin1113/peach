@@ -32,6 +32,7 @@ import { ConfigurationNumber } from '../components/configuration-fields';
 import { NavigationOrderRows } from '../components/navigation-order';
 import { Note } from '../components/note';
 import { SourceLabel, providerIcon } from '../components/source-label';
+import { PtDownloaders } from '../pt/settings';
 import { ConfigurationContents } from './configuration-contents';
 import { useCheckReceipt } from './use-check-receipt';
 import {
@@ -80,6 +81,7 @@ export function DownloadGroup({ initial, receipt, active, issues }: {
   return (
     <>
       {issues}
+      {active && <PtDownloaders />}
       {initial ? <DownloadSettings initial={initial} receipt={receipt} active={active} /> : null}
     </>
   );

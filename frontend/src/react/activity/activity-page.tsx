@@ -35,6 +35,7 @@ import { AnimatedNumber } from '../components/animated-number';
 import { activityKind } from '../../activity-kinds';
 import { DataTableFooter } from '../components/table-controls';
 import { Disclosure } from '../settings/section';
+import { PtActivity } from '../pt/tasks';
 import { BackgroundIssues } from './background-issues';
 import { DownloadsPanel } from './downloads-panel';
 import { IndexSearch } from '../index/index-search';
@@ -403,6 +404,7 @@ export function ActivityPage() {
   return <Page>
     <TaskControlFeedback>
       <BackgroundIssues />
+      <PtActivity />
       <TaskRuns />
       <DownloadsPanel />
     </TaskControlFeedback>

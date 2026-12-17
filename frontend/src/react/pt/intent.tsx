@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import { Button, ButtonLink } from '@/components/base/buttons/button';
+import type { IntentAccepted } from '../../api/v1-types';
+import { block, date, enc, label, note, Problem, pt, requestKey, row, useAction, useRead, write } from './shared';
+
+export interface Intent extends IntentAccepted {
+  target_id: string; code_key?: string; downloader_id: string; reason?: string; revision: number;
+  allowed_actions: string[]; updated_at: string;
+}
+
+/** 仅按服务端授权操作。提交结果未知只能核对，重取种子需再次告知配额风险。 */
+export function IntentRow({ value, writable, destination }: { value: Intent; writable: boolean; destination?: string }) {
+  const action = useAction();
+  const [consent, setConsent] = useState<number>();
+  const allowed = value.submission_state === 'submit_unknown' ? ['reconcile'] : ['confirm', 'reconcile', 'retry_acquire', 'cancel'];
+  const send = (name: string) => action.run(async () => {
+    if (name === 'retry_acquire' && consent !== value.revision) { setConsent(value.revision); return }
+    setConsent(undefined);
+    await write('intents/' + enc(value.intent_id) + '/actions', { action: name, expected_revision: value.revision, idempotency_key: requestKey() });
+  });
+  return <div className={block}>
+    <strong>{value.code_key || value.target_id} · {label(value.submission_state)}</strong>
+    <span className={note}>{destination || value.downloader_id} · {date(value.updated_at)} {value.reason && label(value.reason)}</span>
+    {consent !== undefined && consent === value.revision && <span role="alert">{pt('quotaWarning')}</span>}
+    {writable && <div className={row}>
+      {allowed.filter(name => value.allowed_actions?.includes(name)).map(name =>
+        <Button key={name} size="small" variant="secondary" disabled={action.busy} onClick={() => send(name)}>
+          {pt(name === 'retry_acquire' && consent === value.revision ? 'acceptRisk' : name)}
+        </Button>)}
+    </div>}
+    <Problem error={action.error} />
+  </div>;
+}
+
+/** 提交获受理后只读取意图进度，进入任务中心后再控制下载器。 */
+export function Receipt({ accepted }: { accepted: IntentAccepted }) {
+  const intent = useRead<Intent>('intents/' + enc(accepted.intent_id), 5000);
+  const current = intent.data || accepted;
+  return <div className={row} role="status">
+    <span>{current.intent_id} · {label(current.submission_state)}</span>
+    {!current.client_task_id && !['rejected', 'cancelled', 'blocked'].includes(current.submission_state) && <span>{pt('recheckingHint')}</span>}
+    <ButtonLink href="/tasks" size="small">{pt('viewTasks')}</ButtonLink>
+    <Problem error={intent.error} retry={intent.refetch} />
+  </div>;
+}
