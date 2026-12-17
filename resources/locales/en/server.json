@@ -3716,6 +3716,10 @@
       "accepted": "Uninstalling. Peach will quit. You can close this page when it's done."
     },
     "backgroundIssues": {
+      "ptDownloads": {
+        "title": "Download tasks to review · {{count}}",
+        "link": "View download tasks"
+      },
       "mediaCapacity": {
         "title": "Media repairs paused for storage capacity",
         "link": "Open repair settings"

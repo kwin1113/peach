@@ -3716,6 +3716,10 @@
       "accepted": "正在卸载，Peach 将退出。完成后可关闭此页。"
     },
     "backgroundIssues": {
+      "ptDownloads": {
+        "title": "有 {{count}} 个下载任务需要核对",
+        "link": "查看下载任务"
+      },
       "mediaCapacity": {
         "title": "存储容量不足，媒体修复已暂停",
         "link": "打开修复设置"

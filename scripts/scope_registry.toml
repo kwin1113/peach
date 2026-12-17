@@ -139,7 +139,7 @@ core = [
     "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
     "test_pt_clients_mapping.py", "test_pt_clients_qbittorrent.py", "test_pt_clients_transmission.py",
     "test_pt_ops_mount.py", "test_pt_ops_migration.py", "test_pt_ops_capacity.py",
-    "test_pt_magnets.py",
+    "test_pt_magnets.py", "test_pt_legacy.py",
     "test_pt_search.py", "test_pt_intents.py", "test_pt_subscriptions.py",
     "test_pt_reconciler.py",
     "test_pt_protection.py", "test_routes_v1_tasks.py", "test_pt_organize.py",
@@ -183,6 +183,7 @@ follow = [
 "src/peach/pt_decision.py" = ["core"]
 "src/peach/pt_imports.py" = ["core", "web"]
 "src/peach/pt_import_bindings.py" = ["core", "web", "catalog"]
+"src/peach/pt_legacy.py" = ["core", "web"]
 "src/peach/pt_magnets.py" = ["core"]
 "src/peach/routes_v1_imports.py" = ["web"]
 "src/peach/pt_intents.py" = ["core"]
