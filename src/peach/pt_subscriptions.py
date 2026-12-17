@@ -105,7 +105,7 @@ def enqueue(con, row, src, item, known, now, baseline):
     observed = save_observation(con, src["id"], item)
     evidence = dict(connection_id=str(src["id"]), connection_revision=src["revision"],
                     code=code, release=asdict(item))
-    key = digest([src["id"], src["revision"], {k: v for k, v in asdict(item).items()
+    key = digest([src["id"], src["revision"], code in known, {k: v for k, v in asdict(item).items()
                                               if k not in {"observed_at", "topping_level"}}])
     if not code or code not in known:
         return record(con, row, key, observed, None, evidence, "skipped", "NO_MATCH", now)
@@ -148,36 +148,10 @@ class Subscriptions:
             if self.paused():
                 return
             number = state.get("page", 1)
-            if use not in profile.get("uses", ["search"]) or (query and src["kind"] == "rss"):
-                raise V1Error("ACTION_DENIED", status_code=403)
-            key = (cid, src["revision"], number, query, state.get("offset"))
-            if key not in cache:
-                # 一次轮询按连接、账号授权修订取一次。分页快照分发给全部匹配规则。
-                with site_slot(self.db, src):
-                    reserve_read(self.db, src, "search")
-                    adapter = self.site(src["id"], revision=src["revision"])
-                    options = {}
-                    categories = tuple(map(str,profile.get("categories", [])))
-                    if src["kind"] == "torznab":
-                        options.update(offset=state.get("offset", 0))
-                    if query or src["kind"] == "torznab":
-                        cache[key] = adapter.search(query or "", page=number, categories=categories, **options)
-                    elif categories and src["kind"] == "mteam":
-                        cache[key] = adapter.search("", page=number, categories=categories, page_size=50,
-                                                    sort={"sortField":"CREATED_DATE","sortDirection":"DESC"})
-                    else:
-                        if src["kind"] == "rss":
-                            options.update(full_page=True)
-                        cache[key] = adapter.latest(page=number, **options)
+            result = self._fetch(src, cid, query, number, state, profile, use, cache)
             if self.paused():
                 return
-            result = cache[key]
-            if (result.raw_count != len(result.releases) or result.returned_page not in (number, None)
-                    or result.requested_page != number or (not result.complete and not result.raw_count)):
-                raise SiteProtocolDrift("invalid page")
-            fingerprint = digest([r.remote_id for r in result.releases])
-            if number > 1 and fingerprint in state.get("pages", []):
-                raise SiteProtocolDrift("repeated page")
+            fingerprint = self._validate_page(result, number, state)
             now = utc_now_text(self.clock())
             with self.db.write_transaction(notify=False) as con:
                 con.execute("BEGIN IMMEDIATE")
@@ -185,54 +159,104 @@ class Subscriptions:
                 if not con.execute("SELECT 1 FROM pt_subscription_rule WHERE id=? AND enabled=1 AND revision=?",
                                    (row["id"], row["revision"])).fetchone():
                     return
-                # 匹配包含置顶项，水位和短路条件只取非置顶的完整页。
-                fresh = False
-                dates = []
-                for release in result.releases:
-                    added = enqueue(con, row, src, release, known, now, state.get("baseline"))
-                    if not release.topping_level:
-                        dates.append(release.published_at or "")
-                        fresh |= added
-                prior = state.get("watermark") or ""
-                state["high"] = max([state.get("high") or prior, *dates])
-                crossed = bool(not query and number > 1 and prior and dates and min(dates) and max(dates) < prior and not fresh)
-                complete = result.complete or crossed
-                state.pop("reason",None)
-                state.update(page=1 if complete else number+1, complete=complete, fingerprint=fingerprint)
-                state.setdefault("pages", []).append(fingerprint)
-                if result.next_offset is not None:
-                    state["offset"] = 0 if complete else result.next_offset
-                if query and any(identity(r) == query for r in result.releases):
-                    state["hit"] = True
+                complete = self._advance(con, row, src, result, known, query, now, state, number, fingerprint)
                 if complete:
-                    state["watermark"] = state.pop("high")
-                    state.setdefault("baseline", now)
-                    state.pop("pages")
-                    delay = timedelta(minutes=30, seconds=random.randint(0, 120))
-                    if query:
-                        # 仅完成有效查询后才推进未命中计数，授权或限流失败停留原页。
-                        hit = state.pop("hit", False)
-                        misses = 0 if hit else state.get("misses", 0)
-                        delay = timedelta(hours=(6,24,72,168)[min(3,misses)])
-                        state["misses"] = 0 if hit else misses+1
-                        if not hit:
-                            work = target(con,row,query,now)
-                            record(con,row,digest([cid,query,now]),None,work,
-                                   {"connection_id":cid,"code":query},"wait","NO_RELEASE",now)
-                            con.execute("UPDATE pt_target SET target_state='waiting_match',updated_at=? "
-                                        "WHERE id=? AND target_state='searching'", (now,work["id"]))
-                    state["due"] = utc_now_text(self.clock()+delay)
+                    self._complete(con, row, cid, query, state, now)
                 row["cursor_json"] = json.dumps(cursor)
                 con.execute("UPDATE pt_subscription_rule SET cursor_json=? WHERE id=?", (row["cursor_json"], row["id"]))
             if complete:
                 return
 
+    def _fetch(self, src, cid, query, number, state, profile, use, cache):
+        """授权站点取页，一轮多条订阅按版本共用同一请求。"""
+        if use not in profile.get("uses", ["search"]) or (query and src["kind"] == "rss"):
+            raise V1Error("ACTION_DENIED", status_code=403)
+        key = (cid, src["revision"], number, query, state.get("offset"))
+        if key not in cache:
+            # 一次轮询按连接、账号授权修订取一次。分页快照分发给全部匹配规则。
+            with site_slot(self.db, src):
+                reserve_read(self.db, src, "search")
+                adapter = self.site(src["id"], revision=src["revision"])
+                options = {}
+                categories = tuple(map(str,profile.get("categories", [])))
+                if src["kind"] == "torznab":
+                    options.update(offset=state.get("offset", 0))
+                if query or src["kind"] == "torznab":
+                    cache[key] = adapter.search(query or "", page=number, categories=categories, **options)
+                elif categories and src["kind"] == "mteam":
+                    cache[key] = adapter.search("", page=number, categories=categories, page_size=50,
+                                                sort={"sortField":"CREATED_DATE","sortDirection":"DESC"})
+                else:
+                    if src["kind"] == "rss":
+                        options.update(full_page=True)
+                    cache[key] = adapter.latest(page=number, **options)
+        return cache[key]
+
+    @staticmethod
+    def _validate_page(result, number, state):
+        """拒绝缺项、错误页码和重复页，绝不跨过不完整的观测。"""
+        if (result.raw_count != len(result.releases) or result.returned_page not in (number, None)
+                or result.requested_page != number or (not result.complete and not result.raw_count)):
+            raise SiteProtocolDrift("invalid page")
+        fingerprint = digest([r.remote_id for r in result.releases])
+        if number > 1 and fingerprint in state.get("pages", []):
+            raise SiteProtocolDrift("repeated page")
+        return fingerprint
+
+    @staticmethod
+    def _advance(con, row, src, result, known, query, now, state, number, fingerprint):
+        """同一事务写入整页条目并更新这一轮的指纹、位置和水位。"""
+        # 匹配包含置顶项，水位和短路条件只取非置顶的完整页。
+        fresh = False
+        dates = []
+        for release in result.releases:
+            added = enqueue(con, row, src, release, known, now, state.get("baseline"))
+            if not release.topping_level:
+                dates.append(release.published_at or "")
+                fresh |= added
+        prior = state.get("watermark") or ""
+        state["high"] = max([state.get("high") or prior, *dates])
+        crossed = bool(not query and number > 1 and prior and dates and min(dates) and max(dates) < prior and not fresh)
+        complete = result.complete or crossed
+        state.pop("reason",None)
+        state.update(page=1 if complete else number+1, complete=complete, fingerprint=fingerprint)
+        state.setdefault("pages", []).append(fingerprint)
+        if result.next_offset is not None:
+            state["offset"] = 0 if complete else result.next_offset
+        if query and any(identity(r) == query for r in result.releases):
+            state["hit"] = True
+        return complete
+
+    def _complete(self, con, row, cid, query, state, now):
+        """只有采集完成的查询才更新退避时间。"""
+        state["watermark"] = state.pop("high")
+        state.setdefault("baseline", now)
+        state.pop("pages")
+        delay = timedelta(minutes=30, seconds=random.randint(0, 120))
+        if query:
+            # 仅完成有效查询后才推进未命中计数，授权或限流失败停留原页。
+            hit = state.pop("hit", False)
+            misses = 0 if hit else state.get("misses", 0)
+            delay = timedelta(hours=(6,24,72,168)[min(3,misses)])
+            state["misses"] = 0 if hit else misses+1
+            if not hit:
+                work = target(con,row,query,now)
+                record(con,row,digest([cid,query,now]),None,work,
+                       {"connection_id":cid,"code":query},"wait","NO_RELEASE",now)
+                con.execute("UPDATE pt_target SET target_state='waiting_match',updated_at=? "
+                            "WHERE id=? AND target_state='searching'", (now,work["id"]))
+        state["due"] = utc_now_text(self.clock()+delay)
+
     def _settle(self, entry, outcome, reason, intent=None):
         """消费条件只匹配待处理行，不覆盖用户已暂停的决定。"""
         with self.db.write_transaction(notify=False) as con:
-            con.execute("UPDATE pt_subscription_decision SET outcome=?,reason_code=?,decided_at=?,intent_id=? "
+            changed = con.execute("UPDATE pt_subscription_decision SET outcome=?,reason_code=?,decided_at=?,intent_id=? "
                         "WHERE id=? AND outcome='pending'", (outcome, reason, utc_now_text(self.clock()),
                                                             intent, entry["id"]))
+            if changed.rowcount and outcome == "review":
+                con.execute("UPDATE pt_target SET target_state='review',revision=revision+1,updated_at=? "
+                            "WHERE id=? AND target_state IN ('searching','waiting_match','waiting_release')",
+                            (utc_now_text(self.clock()),entry["target_id"]))
 
     def _submit(self, entry, rule, ev):
         """用持久业务身份调用 P05。来源链接不进入证据、参数或幂等键。"""

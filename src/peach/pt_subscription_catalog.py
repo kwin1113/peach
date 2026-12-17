@@ -5,7 +5,7 @@ import re
 from datetime import timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from . import feeds, web_feeds
+from . import feeds, javdb
 from .content_words import JAVDB_WORK_COUNT
 from .pt_sites.base import utc_now_text
 
@@ -26,8 +26,13 @@ def _page(source, state, reader, cache):
     if key not in cache:
         url = _address(source,page)
         body = reader(url)
-        parsed = web_feeds._parse_source(source["kind"],body,url)
-        count = re.search(JAVDB_WORK_COUNT, body.decode("utf-8","replace"))
+        html = body.decode("utf-8","replace")
+        if javdb.login_page(html):
+            raise ValueError("login required")
+        parsed = feeds.parse(source["kind"],body,url)
+        if parsed is None:
+            raise ValueError("invalid actor page")
+        count = re.search(JAVDB_WORK_COUNT, html)
         total = int(count.group(1)) if count else None
         cache[key] = parsed,total
     parsed,total = cache[key]

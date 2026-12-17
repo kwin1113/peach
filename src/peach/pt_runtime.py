@@ -145,7 +145,6 @@ class Workers:
         """传递工厂而非固定连接，配置变更后下一次调用即可看见。"""
         from apscheduler.schedulers.background import BackgroundScheduler
         from .pt_subscriptions import Subscriptions
-        from .web_feeds import subscription_page_reader
         from .pt_intents import IntentEngine
         from .pt_reconciler import Reconciler
         from .pt_metadata import MetadataQueue
@@ -172,8 +171,14 @@ class Workers:
         self.collect = threading.Event()
         self.threads = []
         self.subscriptions = Subscriptions(state.database,site=self.adapters.site,intents=self.intents,
-                                           actor_page=subscription_page_reader(state.web_contract), paused=self.paused)
+                                           actor_page=state.subscription_reader, paused=self.paused)
         self.scheduler = BackgroundScheduler(timezone=UTC)
+        self.intents_ready = threading.Event()
+
+    def recover_intents(self):
+        """只有恢复未知窗口和重建容量表均成功后才放行自动派发。"""
+        self.intents.recover()
+        self.intents_ready.set()
 
     def resume_organization(self):
         """重启、回执提交后和定期补偿时检查在途计划。引擎按已核验的文件检查点续做。"""
@@ -210,7 +215,7 @@ class Workers:
     def start(self):
         """将慢站点和下载器隔离，取种限流不阻塞对账。"""
         for name, wake, tick, recovery in (
-            ('pt-intents', self.wake, self.intents.tick, self.intents.recover),
+            ('pt-intents', self.wake, self.intents.tick, self.recover_intents),
             ('pt-reconciler', self.poll, self.reconciler.tick, None),
             ('pt-organize', self.organize, self.resume_organization, None),
             ('pt-actions', self.actions, self.recover_actions, None),
@@ -230,11 +235,9 @@ class Workers:
 
     def subscription_tick(self):
         """旧想要保留其可恢复任务和来源限速，仅从统一调度入口发起。"""
-        from . import web_wants
-        if self.paused():
+        if not self.intents_ready.is_set() or self.paused():
             return
-        if contract := getattr(self.state, "web_contract", None):
-            web_wants.start_search(contract)
+        self.state.subscription_wants()
         if not self.paused():
             self.subscriptions.tick()
 

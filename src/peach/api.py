@@ -41,7 +41,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, proxy_trust, pt_runtime, tunnel, web_contract,
-               web_feeds, web_follow, web_settings, web_v1_common)
+               web_feeds, web_follow, web_settings, web_v1_common, web_wants)
 from . import routes_api, routes_auth, routes_configuration, routes_feedback, routes_jav_browser, routes_media, routes_pages, routes_subtitles
 from . import routes_v1_core, routes_v1_organize, routes_v1_settings, routes_v1_subscriptions, routes_v1_tasks
 from .buildinfo import frozen_build
@@ -1174,6 +1174,9 @@ def create_app(
     from .runtime_diagnostics import MediaDeliveryTimings, RuntimeDiagnostics
     app.state.runtime_diagnostics = RuntimeDiagnostics()
     app.state.web_contract = contract
+    # 组合根负责串联旧资料源和想要任务，PT 调度器只依赖已授权的窄回调。
+    app.state.subscription_reader = web_feeds.subscription_page_reader(contract)
+    app.state.subscription_wants = lambda: web_wants.start_search(contract)
     app.state.library_sharing = sharing
     app.state.seed_sharing = seed_sharing
     app.state.repository = repository
