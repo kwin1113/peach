@@ -123,6 +123,10 @@ def publish(ctx, item, plan_id, save):
                 tmp = f".peach-copy-{plan_id}-{item['file_index']}.tmp"
                 created = _copy(stream, original, dst, tmp, new, item, save)
             else:
+                # 映射探测使用的是样本；每个实际文件都要核实运行身份与属主，绝不放宽权限。
+                if (not hasattr(os, 'geteuid') or not original.st_mode & stat.S_IRUSR
+                        or (original.st_uid, original.st_gid) != (os.geteuid(), os.getegid())):
+                    raise V1Error('LINK_UNAVAILABLE', status_code=409)
                 try:
                     os.link(old, new, src_dir_fd=src, dst_dir_fd=dst, follow_symlinks=False)
                     os.fsync(dst)

@@ -29,11 +29,19 @@ def task_row(conn, task_id):
     return row
 
 
-def busy_ids(conn):
+def busy_ids(conn, *, include_organization=True):
     """未知外部结果同样占用任务，直到回读确认。"""
-    return {json.loads(row[0])['task_id'] for row in conn.execute(
+    ids = {json.loads(row[0])['task_id'] for row in conn.execute(
         "SELECT business_ref_json FROM pt_request_receipt WHERE actor='owner' AND operation=? "
         "AND state IN (?,?,?)", (OPERATION, *_RUNNING))}
+    if include_organization:
+        # 整理、撤回和下载器控制必须互斥，否则核验后可能被另一次请求停种或换代。
+        ids.update(row[0] for row in conn.execute(
+            "SELECT p.client_task_id FROM pt_request_receipt r JOIN pt_organization_plan p "
+            "ON p.id=json_extract(r.business_ref_json,'$.plan_id') WHERE r.actor='owner' "
+            "AND r.operation IN ('pt.organization.apply','pt.organization.revert') "
+            "AND r.state IN (?,?,?)", _RUNNING))
+    return ids
 
 
 def online(row):

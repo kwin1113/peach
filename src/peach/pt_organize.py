@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import errno
 import json
 import ntpath
+import os
 import threading
 from pathlib import Path, PureWindowsPath
 import re
@@ -34,7 +35,7 @@ def authorize(conn, task_id, mapping_id, strategy):
     """新映射限相同下载实例、保存目录、源根和目标库，代次与写探测必须有效。"""
     task = pt_task_actions.task_row(conn, task_id)
     if (not pt_task_actions.online(task) or task['ownership'] != 'peach_managed'
-            or task['download_state'] != 'completed' or task_id in pt_task_actions.busy_ids(conn)):
+            or task['download_state'] != 'completed' or task_id in pt_task_actions.busy_ids(conn, include_organization=False)):
         raise V1Error(ACTION_DENIED, status_code=403)
     mapping = pt_submission.mapping_for(conn, task['downloader_id'], mapping_id)
     old = conn.execute("SELECT m.* FROM pt_download_intent i JOIN pt_path_mapping m ON i.mapping_id=m.id "
@@ -157,6 +158,8 @@ def _inspect_targets(ctx):
     """生成预览时逐文件确认既有目标和容量，不能在持有数据库写锁时访问 NAS。"""
     ctx['required_bytes'] = 0
     seen = set()
+    if ctx['strategy'] == 'index_in_place':
+        return
     for item in ctx['items']:
         key = item['target_abs_path'].casefold()
         if key in seen:
@@ -215,8 +218,14 @@ def preview(state, task_id, mapping_id, strategy, selected, template_revision):
     sources = {item.file_id: item for item in pt_ingest.inspect_sources(pt_staging.REGISTRY, spec, rows, snap)}
     videos = _videos(ctx, spec, rows, sources, selected)
     with state.database.read_connection() as conn:
-        ctx['items'] = videos + _companions(conn, ctx, rows, sources, videos,
-                                             json.loads(spec['budget_json'])['remote_indices'])
+        companions = _companions(conn, ctx, rows, sources, videos, json.loads(spec['budget_json'])['remote_indices'])
+    selected_set = set(selected or ())
+    all_items = videos + companions
+    if selected is not None and (len(selected_set) != len(selected)
+                                 or not selected_set.issubset(i['remote_index'] for i in all_items)):
+        raise V1Error(INVALID_INPUT, status_code=422)
+    ctx['items'] = [i for i in all_items if selected is None or i['remote_index'] in selected_set]
+    ctx['omitted'] = [i for i in companions if i not in ctx['items']]
     _inspect_targets(ctx)
     now = utc_now_text()
     with state.database.write_transaction(notify=False) as conn:
@@ -248,6 +257,9 @@ def _validate(state, row, ctx):
         task, mapping = authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])
     spec, _, snap = _snapshot(state, task)
     current = _root(state, mapping, spec)
+    # 根权限在预览之后可能被撤销；旧子目录仍可写也不能越过根授权。
+    if ctx['strategy'] != 'index_in_place' and not os.access(ctx['target'], os.W_OK | os.X_OK):
+        raise V1Error(ACTION_DENIED, status_code=403)
     if any(ctx[key] != value for key, value in current.items()) or state.pt.paused():
         raise V1Error('MAPPING_STALE', status_code=409)
     complete = {f.index for f in snap.files if f.selected and f.completed == f.size}
@@ -280,11 +292,15 @@ def _apply(state, row, ctx, checkpoint):
     stats = {}
     for item in ctx['items']:
         files.verify(ctx, item, source=True)
-        stats[item['file_id']] = files.verify(ctx, item)
+        if ctx['strategy'] != 'index_in_place':
+            stats[item['file_id']] = files.verify(ctx, item)
     with state.database.write_transaction() as conn:
         conn.execute('BEGIN IMMEDIATE')
         authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])
-        catalog.switch(conn, ctx, stats, utc_now_text())
+        if ctx['strategy'] == 'index_in_place':
+            ctx['post'] = []
+        else:
+            catalog.switch(conn, ctx, stats, utc_now_text())
         save(conn, row['id'], ctx, 'registered')
 
 
@@ -318,6 +334,8 @@ def _revert(state, row, ctx, checkpoint):
     ctx['conflicts'] = []
     if ctx.get('revert_phase') != 'cleanup':
         stats = {i['file_id']: files.original(ctx, i) for i in ctx['items']}
+        for item in ctx['omitted']:
+            stats[item['file_id']] = files.verify(ctx, item, source=True)
         with state.database.write_transaction() as conn:
             conn.execute('BEGIN IMMEDIATE')
             authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])

@@ -1,5 +1,8 @@
 """以真实迁移库、隔离文件和 P06 入库流程验证 P08 公开接口。"""
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 from types import SimpleNamespace
 import unittest
@@ -210,3 +213,103 @@ class OrganizationTests(unittest.TestCase):
                                   json=dict(expected_revision=plan['revision'], idempotency_key=key))
         self.assertEqual(result.status_code, 202, result.text)
         return result.json()
+
+    def test_selected_subtitles_and_index(self):
+        """原地模式不生成库文件；只选择分卷时不写字幕，撤回仍能恢复原关联。"""
+        draft = self.preview('index_in_place')
+        op = self.submit(draft)
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + op['operation_id'])['state'], 'succeeded')
+        self.assertEqual(list(self.library.iterdir()), [])
+        choice = self.preview(selected_files=[0, 1])
+        self.assertEqual([i['kind'] for i in choice['items']], ['video', 'video'])
+        self.submit(choice, key='second-request-key-02')
+        self.run_worker()
+        self.assertEqual(list(self.library.rglob('*.srt')), [])
+        self.revert(self.get('organization/plans/' + choice['plan_id']))
+        self.run_worker()
+        self.assertEqual(len(self.preview()['items']), 3)
+
+    def test_power_loss_after_link_before_checkpoint(self):
+        """系统刚创建目录项即断电，恢复只能补登记，撤回保留来源未能确认的项。"""
+        draft = self.preview()
+        result = self.submit(draft)
+        link = os.link
+
+        def power_loss(*args, **kwargs):
+            """真实 link 成功后模拟进程退出。"""
+            link(*args, **kwargs)
+            raise SystemExit
+
+        with patch('os.link', power_loss), self.assertRaises(SystemExit):
+            self.run_worker()
+        self.assertFalse(self.get('tasks/5')['allowed_actions'])
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'succeeded')
+        plan = self.get('organization/plans/' + draft['plan_id'])
+        self.assertFalse(plan['items'][0]['created_here'])
+        self.revert(plan)
+        self.run_worker()
+        self.assertEqual([p.name for p in (self.library / 'ABC-123').iterdir()], ['ABC-123.CD1.mp4'])
+
+    def test_revert_interruption_and_source_loss(self):
+        """回切前若丢失原件，所有副本保留；清理后重启只能继续撤回。"""
+        draft = self.preview()
+        self.submit(draft)
+        self.run_worker()
+        url = 'organization/plans/' + draft['plan_id']
+        part = self.source / 'ABC-123-CD1.mp4'
+        away = self.source / 'outside'
+        part.rename(away)
+        result = self.revert(self.get(url))
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'failed')
+        self.assertEqual(len(list(self.library.rglob('*.mp4'))), 2)
+        away.rename(part)
+        result = self.revert(self.get(url), key='revert-after-recover')
+        unlink = os.unlink
+
+        def power_loss(name, **kwargs):
+            """摘除一个已登记的派生项后模拟断电。"""
+            unlink(name, **kwargs)
+            if str(name).endswith('.mp4'):
+                raise SystemExit
+
+        with patch('os.unlink', power_loss), self.assertRaises(SystemExit):
+            self.run_worker()
+        self.assertEqual(self.get(url)['revert_phase'], 'cleanup')
+        self.assertEqual(len(list(self.library.rglob('*.mp4'))), 1)
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'succeeded')
+        self.assertEqual(len(list(self.library.rglob('*.mp4'))), 0)
+        self.assertTrue(part.exists())
+
+    def test_cross_device_and_read_only(self):
+        """Linux 两个真实 tmpfs 上执行跨盘建链，随后手动选独立复制。"""
+        from dataclasses import replace
+        mount = Path('/dev/shm')
+        if not mount.is_dir() or not os.access(mount, os.W_OK) or mount.stat().st_dev == self.source.stat().st_dev:
+            self.skipTest('need a second writable volume')
+        other = Path(self.enterContext(TemporaryDirectory(dir=mount)))
+        config = replace(self.data.config, mounts={'local': (str(other),)})
+        with patch('peach.settings_file.active', return_value=config):
+            result = self.submit(self.preview())
+            self.run_worker()
+            self.assertEqual(self.get('operations/' + result['operation_id'])['reason'], 'LINK_UNAVAILABLE')
+            self.assertEqual(list(other.rglob('*.mp4')), [])
+            self.mapping('copy')
+            draft = self.preview('copy')
+            if os.geteuid():
+                other.chmod(0o555)
+                try:
+                    result = self.submit(draft, key='readonly-copy-key')
+                    self.run_worker()
+                    self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'failed')
+                    self.assertFalse(list(other.rglob('*.mp4')))
+                finally:
+                    other.chmod(0o755)
+                draft = self.preview('copy')
+            result = self.submit(draft, key='success-copy-key')
+            self.run_worker()
+            self.assertEqual(self.get('operations/' + result['operation_id'])['state'], 'succeeded')
+            self.assertEqual(len(list(other.rglob('*.mp4'))), 2)

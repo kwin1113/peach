@@ -64,6 +64,15 @@ def switch(conn, ctx, stats, now, *, reverse=False):
              now, item['file_id'], item['source_path'], item['target_abs_path'] if reverse else None)).rowcount
         if count != 1:
             raise V1Error('FILE_CONFLICT', status_code=409)
+    for item in ctx['omitted']:
+        # 未选字幕不写入正式目录，但必须跟随规范路径解绑，回切时再恢复原配对。
+        origin = ('pt_staging', item['source_ledger'])
+        if reverse:
+            _subtitle(conn, item, videos[item['asset_id']], (ctx['location'], item['target_ledger']),
+                      origin, now, stats[item['file_id']])
+        else:
+            conn.execute('DELETE FROM asset_subtitle WHERE asset_id=? AND location=? AND path=?',
+                         (item['asset_id'], *origin))
     if reverse:
         # 回切与清理阶段标识在同一事务内提交，恢复不得再创建派生文件。
         ctx['revert_phase'] = 'cleanup'
