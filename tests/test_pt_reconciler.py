@@ -153,3 +153,150 @@ class StagingTests(unittest.TestCase):
             self.assertEqual([tuple(row) for row in c.execute('SELECT entity_id,enabled FROM pt_subscription_rule '
                                                              'ORDER BY id')], [(2, 0), (2, 1)])
             self.assertEqual(c.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def make_worker(self, names=None):
+        """用真实写事务创建 T3 文件血缘，只替换下载器的网络传输。"""
+        import json
+        from peach.pt_clients import FileEntry, TorrentSnapshot, TrackerSummary
+        from peach.pt_reconciler import Reconciler
+        from peach.pt_types import DownloadState, SeedingState, TrackerState
+        self.refresh()
+        self.callbacks = []
+        self.clock = 0
+        self.remote = FakeDownloader(self.db)
+        names = names or ['Pack/ABC-123-CD1.mp4', 'Pack/ABC-123-CD2.mp4', 'Pack/ABC-123-CD1.chs.srt',
+                          'Pack/ABC-123-sample.mp4', 'Pack/README.txt']
+        entries = tuple(FileEntry(i, name, 4, 4, True) for i, name in enumerate(names))
+        self.snapshot = TorrentSnapshot('b'*40, 1, DownloadState.COMPLETED, SeedingState.SEEDING, STAMP,
+                                        added_at=STAMP, save_root='/data', files=entries, trackers=(
+                                            TrackerSummary('https://tracker.test/passkey/secret', TrackerState.WORKING),))
+        self.remote.snapshot = self.snapshot
+        files = []
+        with self.db.write_transaction() as c:
+            c.execute("INSERT INTO pt_client_task(id,downloader_id,downloader_generation,info_hash,ownership,"
+                      "download_state,seeding_state,observed_at,created_at,updated_at)"
+                      " VALUES(5,1,1,?,'peach_managed','downloading','not_ready',?,?,?)",
+                      (self.snapshot.info_hash, STAMP, STAMP, STAMP))
+            c.execute("INSERT INTO pt_target(id,library_id,code_key,target_state,created_at,updated_at)"
+                      " VALUES(1,?,'ABC-123','reserved',?,?)", (next(iter(self.library)), STAMP, STAMP))
+            for i, name in enumerate(names):
+                native = self.root / name
+                native.parent.mkdir(exist_ok=True)
+                native.write_bytes(b'file')
+                files.append(dict(file_index=i, source_rel_path=name, size_bytes=4, is_padding=False))
+                c.execute("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
+                          "created_at,updated_at) VALUES(5,?,?,?,?,?)", (i, name, str(native), STAMP, STAMP))
+            c.execute("INSERT INTO pt_download_intent(target_id,downloader_id,downloader_generation,mapping_id,"
+                      "submission_state,strategy,manifest_json,budget_json,client_task_id,created_at,updated_at)"
+                      " VALUES(1,1,1,1,'submitted','index_in_place',?,?,5,?,?)",
+                      (json.dumps({'version': 1, 'files': files}), json.dumps({'task_added_at': STAMP}), STAMP, STAMP))
+        return Reconciler(self.db, lambda _: self.remote, on_ingested=self.callbacks.append, clock=lambda: self.clock)
+
+    def test_stable_multipart_ingest_and_trackers(self):
+        """至少两轮核验，每卷一条，字幕和样片不生成资产，重复轮询无媒体通知。"""
+        worker = self.make_worker()
+        commits = []
+        self.db.after_commit = lambda: commits.append(True)
+        worker.tick()
+        self.clock = 4
+        worker.tick()
+        self.assertEqual(self.callbacks, [])
+        self.clock = 5
+        worker.tick()
+        self.assertEqual(len(self.callbacks), 2)
+        self.clock = 306
+        worker.tick()
+        self.assertEqual(len(commits), 1)
+        self.assertEqual(len(self.callbacks), 2)
+        with self.db.read_connection() as c:
+            assets = list(c.execute("SELECT id,location,path,name,medium FROM asset ORDER BY id"))
+            self.assertEqual(len(assets), 2)
+            for aid, loc, path, name, medium in assets:
+                self.assertEqual((loc, medium), ('pt_staging', 'video'))
+                self.assertEqual(platform.translate_ledger_path(path), self.root / 'Pack' / name)
+                self.assertIn(aid, self.callbacks)
+            sub = c.execute("SELECT asset_id,location FROM asset_subtitle").fetchone()
+            self.assertEqual(tuple(sub), (assets[0][0], 'pt_staging'))
+            self.assertEqual(c.execute("SELECT count(*) FROM pt_task_file WHERE is_main").fetchone()[0], 2)
+            self.assertEqual(c.execute("SELECT target_state FROM pt_target").fetchone()[0], 'satisfied')
+            trackers = c.execute("SELECT trackers_json FROM pt_client_task").fetchone()[0]
+            self.assertNotIn('secret', trackers)
+            self.assertIn('tracker.test', trackers)
+            self.assertEqual(c.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_another_generation_is_not_automatically_adopted(self):
+        """同哈希但添加时间变化，立刻降级而不沿用控制授权。"""
+        from dataclasses import replace
+        worker = self.make_worker()
+        self.remote.snapshot = replace(self.snapshot, added_at='2026-01-02T00:00:00.000Z')
+        worker.tick()
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute('SELECT ownership FROM pt_client_task').fetchone()[0], 'adopted_observe')
+        self.assertFalse(self.callbacks)
+
+    def test_ambiguous_or_non_contiguous_movies_held(self):
+        """分卷不连续，禁止最大文件法误判。"""
+        worker = self.make_worker(['ABC-123-CD1.mkv', 'ABC-123-CD3.mkv'])
+        worker.tick()
+        self.clock = 306
+        worker.tick()
+        self.assertEqual(self.callbacks, [])
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute("SELECT target_state FROM pt_target").fetchone()[0], 'review')
+
+    def test_missing_requires_second_successful_scan(self):
+        """断网不算缺失，成功两次查无也保留做种原件血缘。"""
+        from peach.pt_clients import DownloaderError, UNREACHABLE
+        worker = self.make_worker()
+        self.remote.snapshot = None
+        worker.tick()
+        self.clock = 29
+        worker.tick()
+        self.remote.error = DownloaderError(UNREACHABLE)
+        self.clock = 30
+        worker.tick()
+        with self.db.read_connection() as c:
+            self.assertFalse(c.execute('SELECT missing_flag FROM pt_client_task').fetchone()[0])
+        self.remote.error = None
+        self.clock = 91
+        worker.tick()
+        with self.db.read_connection() as c:
+            self.assertEqual(tuple(c.execute("SELECT missing_flag,download_state FROM pt_client_task").fetchone()),
+                             (1, 'unknown'))
+            self.assertEqual(c.execute('SELECT count(*) FROM pt_task_file').fetchone()[0], 5)
+
+    def test_credentials_failure_survives_restart(self):
+        """首次认证失败后停轮询，重启也不能再次登录。"""
+        from peach.pt_clients import AUTH_FAILED, DownloaderError
+        from peach.pt_reconciler import Reconciler
+        worker = self.make_worker()
+        self.remote.error = DownloaderError(AUTH_FAILED)
+        worker.tick()
+        self.clock = 99999
+        worker.tick()
+        Reconciler(self.db, lambda _: self.remote).tick()
+        self.assertEqual(len(self.remote.calls), 1)
+
+
+class FakeDownloader:
+    """非模拟数据库的可变只读下载器，禁用写锁内 I/O。"""
+
+    def __init__(self, database):
+        """保留查询参数便于验证节流与熔断。"""
+        self.database = database
+        self.snapshot = None
+        self.error = None
+        self.calls = []
+
+    def list_torrents(self, hashes=None):
+        """支持完整枚举和限定哈希列表。"""
+        if self.database.write_lock.locked():
+            raise AssertionError('write lock during request')
+        self.calls.append(hashes)
+        if self.error:
+            raise self.error
+        return [self.snapshot] if self.snapshot else []
+
+    def inspect(self, info_hash):
+        """回读指定哈希的完整清单。"""
+        return next(iter(self.list_torrents([info_hash])), None)
