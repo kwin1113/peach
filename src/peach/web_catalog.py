@@ -1365,6 +1365,13 @@ def _network_playback_only(path: str | None) -> bool:
             or configured_root(path, settings_file.active()) is not None)
 
 
+def _pt_managed(conn, aid):
+    """按原件绑定识别整理到普通媒体库的资产，兼容尚无 PT 表的只读旧账本。"""
+    if not conn.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pt_task_file'").fetchone():
+        return False
+    return bool(conn.execute("SELECT 1 FROM pt_task_file WHERE asset_id=? LIMIT 1", (aid,)).fetchone())
+
+
 def q_item(contract: WebContract, aid):
     """按 id 直取。
     ⚠️ 没有这个接口时，前端只能用「带筛选条件再查一遍然后 find」的绕法：
@@ -1391,11 +1398,7 @@ def q_item(contract: WebContract, aid):
         if not r:
             return {"error": "not found"}
         d = dict(r)
-        # 整理后存储位置会转为普通媒体库，保留外键才能正确展示原件保护和血缘入口。
-        # 只读旧账本仍可查看媒体，此时不能查询尚未迁移的 PT 表。
-        managed_table = c.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pt_task_file'")
-        d["pt_managed"] = bool(managed_table.fetchone() and c.execute(
-            "SELECT 1 FROM pt_task_file WHERE asset_id=? LIMIT 1", (aid,)).fetchone())
+        d["pt_managed"] = _pt_managed(c, aid)
         d["sample_images"] = sample_images.detail_refs(c, d.get("code"))
         # 真相字段的字段级归属随详情一起下发：页面要显示某个值是谁写的、还能不能
         # 被自动写入者改，`mutation_revision` 则是编辑时回传的乐观并发凭据。
