@@ -1,0 +1,242 @@
+"""P07 任务路由。采用真实迁移账本、真实 T3 文件与受控下载器，禁止访问真实网络。"""
+from dataclasses import replace
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+import test_pt_reconciler
+from peach import pt_task_actions, routes_v1_tasks, web_v1_common
+from peach.pt_clients import ControlResult
+from peach.task_runs import TaskRunStore
+from peach.pt_types import DownloadState, SeedingState, V1Error
+
+
+class TaskRoutesTests(unittest.TestCase):
+    """从公开 HTTP 入口核对任务、回执、资产和权限边界。"""
+
+    def setUp(self):
+        """复用 P06 的真实入库过程，仅替换 RPC 和权限来源。"""
+        data = test_pt_reconciler.StagingTests()
+        data.setUp()
+        self.addCleanup(data.doCleanups)
+        self.data = data
+        self.worker = data.make_worker(['Pack/ABC-123.mp4'])
+        self.worker.tick()
+        data.clock = 5
+        self.worker.tick()
+        self.db = data.db
+        self.aid = data.callbacks[0]
+        self.calls = []
+        self.remote = data.remote
+        self.remote.control = self.control
+        app = FastAPI()
+        app.include_router(routes_v1_tasks.router)
+        self.state = app.state
+        self.state.database = self.db
+        self.state.web_contract = SimpleNamespace(task_runs=TaskRunStore(self.db))
+        self.state.pt = SimpleNamespace(
+            reconciler=self.worker, adapters=SimpleNamespace(client=lambda *a, **kw: self.remote),
+            paused=lambda: self.state.sync.read_only)
+        self.state.sync = SimpleNamespace(read_only=False)
+        self.state.v1_authenticator = lambda request: None
+
+        @app.exception_handler(V1Error)
+        async def error(request, exc):
+            """复现组合根的统一领域错误映射。"""
+            return web_v1_common.v1_error_response(request, exc.reason, status=exc.status_code,
+                                                   current_revision=exc.current_revision)
+        self.client = TestClient(app, base_url='http://testserver/api/v1/')
+        self.addCleanup(self.client.close)
+        self.revision = self.get('tasks/5')['revision']
+
+    def control(self, action, info_hash):
+        """网络阶段不得持有账本写锁，移除只解除关联。"""
+        self.assertFalse(self.db.write_lock.locked())
+        self.assertEqual(info_hash, self.data.snapshot.info_hash)
+        self.calls.append(action)
+        if action == 'remove_keep_files':
+            self.remote.snapshot = None
+        elif action == 'verify':
+            self.remote.snapshot = replace(self.remote.snapshot, download_state=DownloadState.CHECKING)
+        else:
+            state = SeedingState.STOPPED if action == 'stop' else SeedingState.SEEDING
+            self.remote.snapshot = replace(self.remote.snapshot, seeding_state=state)
+        return ControlResult(action, True, info_hash)
+
+    def get(self, url):
+        """验证成功读请求均带追踪号。"""
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()['request_id'].startswith('req_'))
+        return response.json()
+
+    def preview(self, action):
+        """以当前修订预览影响范围。"""
+        response = self.client.post('tasks/5/preview', json=dict(action=action, expected_revision=self.revision))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()['impact']['keep_files'])
+        return response.json()['confirmation_id']
+
+    def send(self, action, status=202, **kwargs):
+        """同一键用于重放，预期的非成功统一检查信封。"""
+        body = dict(action=action, expected_revision=self.revision, idempotency_key='a'*20)
+        response = self.client.post('tasks/5/actions', json={**body, **kwargs})
+        self.assertEqual(response.status_code, status, response.text)
+        if status != 202:
+            return response.json()['error']['code']
+        return 'operations/' + response.json()['operation_id']
+
+    def test_task_views_and_access(self):
+        """任务中心过滤、详情文件清单、过时与只读快照不能诱导控制。"""
+        self.assertEqual(self.get('tasks?download_state=paused')['items'], [])
+        result = self.get('tasks?download_state=completed&downloader_id=1')
+        self.assertEqual([row['id'] for row in result['items']], ['5'])
+        self.assertEqual(result['items'][0]['trackers'][0]['state'], 'working')
+        self.assertEqual(result['items'][0]['metadata_state'], 'pending')
+        detail = self.get('tasks/5')
+        self.assertEqual(detail['files'][0]['asset_id'], self.aid)
+        self.assertIn('stop', detail['allowed_actions'])
+        self.assertNotIn(str(self.data.root), str(detail))
+        self.state.sync.read_only = True
+        self.assertFalse(self.get('tasks/5')['allowed_actions'])
+        self.assertEqual(self.send('stop', 409), 'READ_ONLY_REPLICA')
+        self.state.sync.read_only = False
+        self.data.clock += 700
+        self.assertTrue(self.get('tasks/5')['stale'])
+        self.assertFalse(self.get('tasks/5')['allowed_actions'])
+        self.assertEqual(self.send('stop', 403), 'ACTION_DENIED')
+        self.state.v1_authenticator = None
+        self.assertEqual(self.client.get('tasks').status_code, 403)
+        self.assertEqual(self.client.get('operations/absent').status_code, 403)
+
+    def test_lineage_and_visibility(self):
+        """R 读者仅见相对路径，C 可核实路径。隐藏不移除原件或改变下载器。"""
+        url = f'assets/{self.aid}'
+        lineage = self.get(url + '/lineage')
+        self.assertNotIn(str(self.data.root), str(lineage))
+        self.assertTrue(lineage['playable'])
+        self.assertEqual(lineage['paths'][0]['source_rel_path'], 'Pack/ABC-123.mp4')
+        self.state.v1_verify_config_source = lambda request: None
+        absolute = self.get(url + '/lineage')['paths'][0]['source_abs_path']
+        self.assertEqual(absolute, str(self.data.root / 'Pack/ABC-123.mp4'))
+        commits = []
+        self.db.after_commit = lambda: commits.append(1)
+        for hidden in (True, True, False):
+            response = self.client.put(url + '/visibility', json={'hidden': hidden})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(self.get(url + '/lineage')['hidden'], hidden)
+        self.assertEqual(len(commits), 2)
+        self.assertEqual((self.data.root / 'Pack/ABC-123.mp4').read_bytes(), b'file')
+        self.assertFalse(self.calls)
+        with self.db.write_transaction() as c:
+            c.execute("INSERT INTO asset(id,location,path) VALUES(501,'local','b.mp4')")
+        self.assertEqual(self.client.get('assets/501/lineage').status_code, 404)
+        self.assertEqual(self.client.put('assets/501/visibility', json={'hidden': True}).status_code, 404)
+        self.assertEqual(self.client.put(url + '/visibility', json={'hidden': 1}).status_code, 422)
+
+    def test_remove_only_once_and_replay(self):
+        """失去响应后同键返回同一回执，操作对象、版本和参数按票据绑定。"""
+        self.assertEqual(self.send('remove_keep_files', 403), 'ACTION_DENIED')
+        token = self.preview('remove_keep_files')
+        self.worker.tick(force=True)
+        self.assertEqual(self.get('tasks/5')['revision'], self.revision)
+        self.send('release_control', 410, confirmation_id=token)
+        url = self.send('remove_keep_files', confirmation_id=token)
+        self.assertEqual(self.send('remove_keep_files'), url)
+        self.assertEqual(self.send('release_control', 409), 'KEY_REUSED')
+        self.assertEqual(self.get(url)['state'], 'succeeded')
+        self.assertEqual(self.calls, ['remove_keep_files'])
+        self.assertFalse(self.get('tasks/5')['allowed_actions'])
+        self.assertEqual(self.get('tasks/5')['asset_ids'], [self.aid])
+        self.assertEqual((self.data.root / 'Pack/ABC-123.mp4').read_bytes(), b'file')
+
+    def test_release_and_revision(self):
+        """释放控制只写授权状态，旧版票据不能再调用下载器。"""
+        self.assertEqual(self.send('stop', 409, expected_revision=self.revision+1), 'REVISION_CONFLICT')
+        url = self.send('release_control', confirmation_id=self.preview('release_control'))
+        task = self.get('tasks/5')
+        self.assertEqual(task['ownership'], 'adopted_observe')
+        self.assertFalse(task['allowed_actions'])
+        self.assertFalse(self.calls)
+        self.assertEqual(self.get(url)['state'], 'succeeded')
+        self.assertEqual(self.send('stop', 403, expected_revision=task['revision'],
+                                   idempotency_key='b'*20), 'ACTION_DENIED')
+
+    def test_simple_actions_and_operations(self):
+        """简单控制只需一次请求，必须实际回读且异步结果可以查询。"""
+        for action in ('stop', 'start', 'verify'):
+            self.revision = self.get('tasks/5')['revision']
+            operation = self.get(self.send(action, idempotency_key=action*5))
+            self.assertEqual(operation['state'], 'succeeded')
+            self.assertEqual(operation['progress'], 1)
+            self.assertEqual(operation['results'][0]['task_id'], '5')
+        self.assertEqual(self.calls, ['stop', 'start', 'verify'])
+        self.assertEqual(self.client.get('operations/absent').status_code, 404)
+
+    def test_unknown_never_resends(self):
+        """网络不确定时查证回读；未决期间拒绝另一键，重启恢复不能重发控制。"""
+        with patch.object(self.remote, 'control', side_effect=TimeoutError) as rpc:
+            url = self.send('stop')
+            self.assertEqual(self.get(url)['state'], 'unknown')
+            pt_task_actions.recover(self.state)
+            self.assertEqual(self.send('stop'), url)
+            self.send('stop', 409, idempotency_key='b'*20)
+            self.remote.snapshot = replace(self.remote.snapshot, seeding_state=SeedingState.STOPPED)
+            pt_task_actions.recover(self.state)
+            self.assertEqual(self.get(url)['state'], 'succeeded')
+            self.assertEqual(rpc.call_count, 1)
+
+    def test_swapped_remote_rejected(self):
+        """同哈希异目录或任务换代禁止调用控制。"""
+        self.remote.snapshot = replace(self.remote.snapshot, save_root='/swapped')
+        url = self.send('stop')
+        self.assertEqual(self.get(url)['state'], 'failed')
+        self.assertFalse(self.calls)
+
+    def test_execution_history_cleanup(self):
+        """删除执行历史仅置空 run_id，保留业务结果和操作 ID。"""
+        url = self.send('stop')
+        operation = self.get(url)
+        self.assertEqual(operation['progress'], 1)
+        with self.db.write_transaction(notify=False) as conn:
+            conn.execute("DELETE FROM task_run")
+        after = self.get(url)
+        self.assertEqual(after['results'], operation['results'])
+        self.assertEqual(after['state'], 'succeeded')
+        self.assertIsNone(after['progress'])
+
+    def test_interruption_before_and_after_attempt(self):
+        """受理后、发送前中断可以恢复，尝试后中断只能只读核对。"""
+        with patch.object(pt_task_actions, 'recover'):
+            url = self.send('stop')
+        self.assertEqual(self.get(url)['state'], 'pending')
+        self.assertFalse(self.calls)
+        with patch.object(pt_task_actions, '_record', side_effect=RuntimeError):
+            pt_task_actions.recover(self.state)
+        self.assertEqual(self.get(url)['state'], 'running')
+        self.assertEqual(self.calls, ['stop'])
+        pt_task_actions.recover(self.state)
+        self.assertEqual(self.get(url)['state'], 'succeeded')
+        self.assertEqual(self.calls, ['stop'])
+
+    def test_transaction_rollback_and_expiry(self):
+        """未提交成功的票据可重用，过期和实例换代均阻止发送。"""
+        token = self.preview('release_control')
+        with patch.object(pt_task_actions.pt_receipts, 'accept', side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.send('release_control', confirmation_id=token)
+        self.send('release_control', confirmation_id=token)
+        self.assertFalse(self.calls)
+
+    def test_expired_and_replaced(self):
+        """过期票据、实例代次变化不能继续操作。"""
+        self.state.v1_confirmation_tickets = web_v1_common.ConfirmationTickets(ttl=-1)
+        token = self.preview('remove_keep_files')
+        self.assertEqual(self.send('remove_keep_files', 410, confirmation_id=token), 'PREVIEW_EXPIRED')
+        with self.db.write_transaction(notify=False) as c:
+            c.execute("UPDATE pt_downloader SET generation=generation+1")
+        self.assertEqual(self.send('stop', 403), 'ACTION_DENIED')
+        self.assertFalse(self.calls)

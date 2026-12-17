@@ -1,0 +1,222 @@
+"""任务中心与单资产血缘共用的只读投影。只返回契约允许的字段与路径。"""
+from __future__ import annotations
+
+from collections import defaultdict
+import json
+from pathlib import PureWindowsPath
+import re
+
+from starlette.exceptions import HTTPException
+
+from . import pt_staging, pt_task_actions as actions, web_v1_common as common
+from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, TrackerState, V1Error
+
+# 所有视图共用同一份血缘。观察任务可能没有意图，清理发布观测也不能丢失资产。
+_TASKS = """
+SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
+       g.library_id,g.code_key,g.target_state,m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
+       (SELECT organization_state FROM pt_organization_plan
+         WHERE client_task_id=t.id ORDER BY id DESC LIMIT 1) plan_state
+  FROM pt_client_task t JOIN pt_downloader d ON t.downloader_id=d.id
+  LEFT JOIN (SELECT client_task_id,MIN(id) intent_id FROM pt_download_intent
+             WHERE submission_state='submitted' GROUP BY client_task_id) x ON x.client_task_id=t.id
+  LEFT JOIN pt_download_intent i ON i.id=x.intent_id
+  LEFT JOIN pt_target g ON g.id=i.target_id LEFT JOIN pt_path_mapping m ON m.id=i.mapping_id
+  LEFT JOIN pt_release_observation o ON o.id=i.observation_id
+  LEFT JOIN pt_site_connection s ON s.id=COALESCE(o.connection_id,json_extract(i.budget_json,'$.connection_id'))
+"""
+_FILES = """
+SELECT f.*,a.medium,a.disposal,a.location,v.asset_id IS NOT NULL hidden
+  FROM pt_task_file f LEFT JOIN asset a ON a.id=f.asset_id
+  LEFT JOIN pt_asset_visibility v ON v.asset_id=f.asset_id
+"""
+
+
+def _relative(path):
+    """处理旧库与跨平台路径，意外绝对路径、盘符或上跳均不对普通读者展示。"""
+    value = PureWindowsPath(path or '')
+    if value.anchor or '..' in value.parts or not value.parts:
+        return ''
+    return value.as_posix()
+
+
+def _trackers(row):
+    """只返回状态、有效主机名和时间，不把种子地址与客户端错误传给浏览器。"""
+    result = []
+    for item in json.loads(row['trackers_json']):
+        if not isinstance(item, dict):
+            continue
+        host = str(item.get('host') or '')
+        state = item.get('status')
+        result.append(dict(site_id=host if re.fullmatch(r'[A-Za-z0-9.:-]+', host) else None,
+                           state=state if state in TrackerState else 'unknown',
+                           observed_at=row['observed_at'], last_success_at=item.get('last_success_at')))
+    return result
+
+
+def _metadata(conn):
+    """资料采集与下载结果独立。取每份资产最后一张回执，忽略退避进度的私有字段。"""
+    return {row[0]: row[1] for row in conn.execute(
+        "SELECT json_extract(business_ref_json,'$.asset_id'),state FROM pt_request_receipt "
+        "WHERE actor='owner' AND operation='pt.metadata.collect' ORDER BY id")}
+
+
+def _metadata_state(metadata, ids):
+    """多卷完成度不一致时呈现部分完成。"""
+    states = {metadata.get(key) for key in ids}
+    if not states or states == {None}:
+        return 'none'
+    if states == {'succeeded'}:
+        return 'ready'
+    if 'succeeded' in states or 'partial' in states:
+        return 'partial'
+    return 'pending' if states.intersection(('pending', 'running', 'unknown')) else 'failed'
+
+
+def _media(state, row, bound):
+    """播放可用性依据已登记的视频与挂载巡检，不能用下载成功、资料齐全代替。"""
+    if not bound:
+        return ('review' if row['target_state'] == 'review' else 'unbound'), False, False
+    hidden = all(file['hidden'] for file in bound)
+    candidates = [f for f in bound if f['medium'] == 'video' and not f['disposal']]
+    playable = bool(candidates)
+    if candidates and all(f['location'] == pt_staging.LOCATION for f in candidates):
+        try:
+            root = pt_staging.REGISTRY.source_root(row['source_root_id'])
+            monitor = getattr(state, 'mount_reachability', None)
+            playable = not monitor or not monitor.freeze_state(root)['frozen']
+        except KeyError:
+            playable = False
+    media = 'hidden' if hidden else ('registered' if playable else 'offline')
+    return media, playable, hidden
+
+
+def _status(state, row):
+    """旧快照供展示，配置变化、失联和只读端均不提供控制入口。"""
+    runtime = getattr(state, 'pt', None)
+    sample = runtime.reconciler.status(row['id']) if runtime else {}
+    stale = bool(sample.get('stale', True) or not actions.online(row))
+    writable = (not stale and not getattr(getattr(state, 'sync', None), 'read_only', False)
+                and not runtime.paused())
+    return sample, stale, writable
+
+
+def _view(state, row, files, metadata, busy):
+    """统一单条任务与任务中心的状态，禁止拼入配置、原始回执或绝对路径。"""
+    sample, stale, writable = _status(state, row)
+    bound = [file for file in files if file['asset_id'] is not None]
+    ids = sorted({file['asset_id'] for file in bound})
+    media, playable, hidden = _media(state, row, bound)
+    title = row['code_key'] or (_relative(files[0]['source_rel_path']) if files else '')
+    return dict(id=str(row['id']), revision=row['revision'], title=title, library_id=row['library_id'],
+                downloader_id=str(row['downloader_id']), downloader_label=row['label'],
+                ownership=row['ownership'], observed_at=row['observed_at'], stale=stale,
+                download_state=row['download_state'], seeding_state=row['seeding_state'],
+                trackers=_trackers(row), progress=sample.get('progress'), hidden=hidden,
+                organization_state=row['plan_state'] or ('registered' if ids else 'waiting'),
+                media=media, playable=playable, metadata_state=_metadata_state(metadata, ids), asset_ids=ids,
+                allowed_actions=actions.allowed(row) if writable and row['id'] not in busy else [])
+
+
+def _filters(request):
+    """过滤字段由固定映射选择，用户值只进入 SQLite 参数。"""
+    clauses, args = [], []
+    for name, expression, enum in (
+        ('library_id', 'g.library_id', None), ('downloader_id', 't.downloader_id', None),
+        ('download_state', 't.download_state', DownloadState), ('seeding_state', 't.seeding_state', SeedingState),
+    ):
+        value = request.query_params.get(name)
+        if value is None:
+            continue
+        if not value or (enum and value not in enum):
+            raise V1Error(INVALID_INPUT, status_code=422)
+        clauses.append(expression + '=?')
+        args.append(value)
+    return (' WHERE ' + ' AND '.join(clauses) if clauses else ''), args
+
+
+def list_tasks(request, *, paginate_result=True):
+    """任务中心复用未分页版本。按创建时间和 ID 稳定排序，采样不改变页序。"""
+    state = request.app.state
+    where, args = _filters(request)
+    with state.database.read_connection() as conn:
+        conn.execute('BEGIN')
+        tasks = conn.execute(_TASKS + where + ' ORDER BY t.created_at DESC,t.id DESC', args).fetchall()
+        files = defaultdict(list)
+        for file in conn.execute(_FILES + ' ORDER BY f.client_task_id,f.file_index'):
+            files[file['client_task_id']].append(file)
+        metadata, busy = _metadata(conn), actions.busy_ids(conn)
+    items = [_view(state, row, files[row['id']], metadata, busy) for row in tasks]
+    return common.paginate(request, items, scope='tasks') if paginate_result else items
+
+
+def detail(request, task_id):
+    """任务详情附相对文件清单，绝对路径只能从通过 C 验证的资产血缘取得。"""
+    state = request.app.state
+    with state.database.read_connection() as conn:
+        conn.execute('BEGIN')
+        row = conn.execute(_TASKS + ' WHERE t.id=?', (task_id,)).fetchone()
+        if not row:
+            raise V1Error(NOT_FOUND, status_code=404)
+        files = conn.execute(_FILES + ' WHERE f.client_task_id=? ORDER BY f.file_index', (task_id,)).fetchall()
+        result = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
+    result['files'] = [dict(file_index=f['file_index'], source_rel_path=_relative(f['source_rel_path']),
+                            is_main=bool(f['is_main']), is_padding=bool(f['is_padding']),
+                            asset_id=f['asset_id'], created_here=bool(f['created_here'])) for f in files]
+    return result
+
+
+def _path(row, file, absolute):
+    """普通访问仅见逻辑根与相对名，已整理的库内路径无法锚定时只露文件名。"""
+    library = file['library_path']
+    result = dict(source_root=row['source_root_id'], source_rel_path=_relative(file['source_rel_path']),
+                  library_root=row['library_root_id'] if library else None,
+                  library_rel_path=PureWindowsPath(library).name if library else None,
+                  created_here=bool(file['created_here']))
+    if absolute:
+        result.update(source_abs_path=file['source_abs_path'], library_abs_path=library)
+    return result
+
+
+def lineage(request, asset_id):
+    """多任务共享资产时优先返回当前代，不将其他资产的路径误并入结果。"""
+    state = request.app.state
+    try:
+        common.require_v1_config(request)
+        absolute = True
+    except (V1Error, HTTPException) as exc:
+        if exc.status_code != 403:
+            raise
+        absolute = False
+    with state.database.read_connection() as conn:
+        conn.execute('BEGIN')
+        row = conn.execute(_TASKS + ' WHERE t.id IN (SELECT client_task_id FROM pt_task_file WHERE asset_id=?)'
+                           ' ORDER BY t.active_flag DESC,t.id DESC LIMIT 1', (asset_id,)).fetchone()
+        if not row:
+            raise V1Error(NOT_FOUND, status_code=404)
+        files = conn.execute(_FILES + ' WHERE f.asset_id=? AND f.client_task_id=? ORDER BY f.file_index',
+                             (asset_id, row['id'])).fetchall()
+        view = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
+    source = dict(site_id=row['site_id'], label=row['source_label']) if row['site_id'] else None
+    result = {k: view[k] for k in ('downloader_id', 'download_state', 'seeding_state', 'trackers',
+                                   'organization_state', 'playable', 'metadata_state', 'hidden', 'observed_at', 'stale')}
+    return dict(result, asset_id=asset_id, source=source, client_task_id=view['id'],
+                paths=[_path(row, f, absolute) for f in files])
+
+
+def operation(request, operation_id):
+    """运行记录只提供进度，业务状态来自回执，运行过期后仍能读到确定结果。"""
+    with request.app.state.database.read_connection() as conn:
+        row = conn.execute(
+            "SELECT r.state,r.revision,r.results_json,t.progress_current,t.progress_total "
+            "FROM pt_request_receipt r LEFT JOIN task_run t ON t.id=r.run_id "
+            "WHERE r.actor='owner' AND r.operation_id=?", (operation_id,)).fetchone()
+    if not row:
+        raise V1Error(NOT_FOUND, status_code=404)
+    current, total = row['progress_current'], row['progress_total']
+    progress = min(1, max(0, current / total)) if current is not None and total and total > 0 else None
+    raw = json.loads(row['results_json'] or '[]')
+    results = raw if isinstance(raw, list) else []
+    reason = next((item.get('reason') for item in results if item.get('reason')), None)
+    return dict(state=row['state'], revision=row['revision'], progress=progress, results=results,
+                reason=reason, next_action='poll' if row['state'] in ('pending', 'running', 'unknown') else None)
