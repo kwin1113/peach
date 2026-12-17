@@ -110,7 +110,7 @@ class Adapters:
             self._clients.clear()
 
 
-def run_loop(stop, wake, tick, *, recover=None):
+def run_loop(stop, wake, tick, *, recover=None, interval=1):
     """每条循环单独串行执行。恢复失败时只能重试恢复，不能越过恢复直接下发。"""
     while not stop.is_set():
         wake.clear()
@@ -126,7 +126,7 @@ def run_loop(stop, wake, tick, *, recover=None):
                          type(error).__name__)
             stop.wait(5)
         if not stop.is_set():
-            wake.wait(1)
+            wake.wait(interval)
 
 
 def _writable(state):
@@ -160,9 +160,16 @@ class Workers:
                                      on_ingested=self.on_ingested)
         self.metadata = MetadataQueue(state, self.paused)
         self.actions = threading.Event()
+        # 复制可能持续很久，不能占用下载器控制、轮询或资料采集线程。
+        self.organize = threading.Event()
         self.next_recovery = 0.0
         self.collect = threading.Event()
         self.threads = []
+
+    def resume_organization(self):
+        """重启、回执提交后和定期补偿时检查在途计划。引擎按已核验的文件检查点续做。"""
+        from .pt_organize import recover
+        recover(self.state)
 
     def recover_actions(self):
         """每十秒查一次未决回执，独立于下载轮询，重启后不会再次派发未知命令。"""
@@ -196,12 +203,14 @@ class Workers:
         for name, wake, tick, recovery in (
             ('pt-intents', self.wake, self.intents.tick, self.intents.recover),
             ('pt-reconciler', self.poll, self.reconciler.tick, None),
+            ('pt-organize', self.organize, self.resume_organization, None),
             ('pt-actions', self.actions, self.recover_actions, None),
             ('pt-metadata', self.collect, self.metadata.tick, None),
         ):
             thread = threading.Thread(target=run_loop, name=name, daemon=True,
                                       args=(self.stop, wake, self._checked(tick)),
-                                      kwargs={'recover': self._checked(recovery) if recovery else None})
+                                      kwargs={'recover': self._checked(recovery) if recovery else None,
+                                              'interval': 10 if wake is self.organize else 1})
             self.threads.append(thread)
             thread.start()
 
@@ -221,6 +230,7 @@ class Workers:
         self.poll.set()
         self.collect.set()
         self.actions.set()
+        self.organize.set()
         self.search.close()
         for thread in self.threads:
             thread.join()
@@ -242,7 +252,7 @@ def activate(state):
         if _writable(state):
             state.pt = Workers(state)
             state.pt.start()
-            COMPONENTS.update(intents='running', reconciler='running', metadata='running')
+            COMPONENTS.update(intents='running', reconciler='running', metadata='running', organize='running')
 
 
 def start(app_state):

@@ -672,6 +672,7 @@
     "unsupportedLanguage": "字幕语言只支持 zh 或 en"
   },
   "task": {
+    "pt-organize": "入库整理",
     "pt-task-action": "下载任务控制",
     "amane-bridge": "amane 桥重建",
     "batch": "批量操作",
@@ -1478,6 +1479,12 @@
       "protected": "文件受保护或无法核实归属，已停止修改。",
       "invalidInput": "请求参数不符合要求，请修正后重试。",
       "loginRequired": "需要重新登录后再操作。",
+      "fileConflict": "目标已存在，请检查同名文件。",
+      "sourceChanged": "下载原件已变化，请重新预览。",
+      "linkUnavailable": "无法创建硬链接，请检查挂载和权限。",
+      "insufficientSpace": "可用空间不足，请检查存储卷。",
+      "mappingStale": "路径映射已失效，请重新探测。",
+      "revertBlocked": "无法安全撤回，已保留相关文件。",
       "previewExpired": "确认已过期，请重新预览。",
       "cursorExpired": "列表已更新，请从首页重新加载。",
       "searchExpired": "搜索已过期，请重新搜索。",

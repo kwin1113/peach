@@ -82,6 +82,7 @@ class OrganizationTests(unittest.TestCase):
         self.assertEqual(task['mapping_id'], '2')
         self.assertEqual(task['mapping_mode'], 'hardlink')
         self.assertEqual(task['files'][2]['remote_index'], 19)
+        self.assertEqual([f['kind'] for f in task['files']], ['video', 'video', 'subtitle', 'other', 'other'])
 
     def preview(self, strategy='hardlink', **extra):
         """以公开任务 ID 和当前映射发起预览，拒绝预览阶段创建文件。"""

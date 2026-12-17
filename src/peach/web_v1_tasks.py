@@ -163,6 +163,26 @@ def list_tasks(request, *, paginate_result=True):
     return common.paginate(request, items, scope='tasks') if paginate_result else items
 
 
+def _selection_kinds(conn, row, files):
+    """按 T3 既有绑定识别可整理的正片和字幕，不按扩展名猜测样片或未配对字幕。"""
+    paired = {r[0] for r in conn.execute(
+        "SELECT s.path FROM asset_subtitle s JOIN pt_task_file f ON f.asset_id=s.asset_id "
+        "WHERE f.client_task_id=? AND f.is_main=1 AND s.location='pt_staging'", (row['id'],))}
+    root = next((r for r in pt_staging.REGISTRY.roots() if r.root_id == row['source_root_id']), None)
+    result = {}
+    for file in files:
+        kind = 'other'
+        if file['is_main'] and file['asset_id']:
+            kind = 'video'
+        elif root and paired and not file['is_padding']:
+            # 这里只比较账本路径，执行时另行向下载器和文件系统核对原件身份。
+            name = _relative(file['source_rel_path'])
+            if name and str(PureWindowsPath(root.declared) / name) in paired:
+                kind = 'subtitle'
+        result[file['file_index']] = kind
+    return result
+
+
 def detail(request, task_id):
     """任务详情附相对文件清单，绝对路径只能从通过 C 验证的资产血缘取得。"""
     state = request.app.state
@@ -173,9 +193,11 @@ def detail(request, task_id):
             raise V1Error(NOT_FOUND, status_code=404)
         files = conn.execute(_FILES + ' WHERE f.client_task_id=? ORDER BY f.file_index', (task_id,)).fetchall()
         result = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
+        kinds = _selection_kinds(conn, row, files)
     # 填充项可被下载器省略，前端选片应传真实远端索引。
     indices = json.loads(row['indices'] or '{}')
-    result['files'] = [dict(file_index=f['file_index'], remote_index=indices.get(str(f['file_index'])),
+    result['files'] = [dict(file_index=f['file_index'], kind=kinds[f['file_index']],
+                            remote_index=indices.get(str(f['file_index'])),
                             source_rel_path=_relative(f['source_rel_path']),
                             is_main=bool(f['is_main']), is_padding=bool(f['is_padding']),
                             asset_id=f['asset_id'], created_here=bool(f['created_here'])) for f in files]

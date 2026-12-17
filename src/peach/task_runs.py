@@ -91,7 +91,7 @@ MAX_FOLLOWUP_DEPTH = 2
 #: 任务登记表。名字在 `resources/locales/<语言>/server.json` 的 `task.<key>`（ADR-0159）；
 #: 不在表里的 key 由界面原样显示，不猜。
 TASK_KEYS = (
-    "pt-task-action",
+    "pt-task-action", "pt-organize",
     "follow-check", "follow-resolve", "library-processing", "taste-refresh", "link-check", "link-prune",
     "resource-scan", "resource-apply", "scraping-cover", "media-repair", "mp4-header-repair",
     "jav-discovery-metadata", "diagnostic-export", "ledger-backup", "ledger-restore", "upgrade-repairs",
