@@ -45,8 +45,9 @@ class DispatchTests(unittest.TestCase):
         with self.assertRaises(V1Error):
             self.switch("v1", 0)
         self.assertEqual(self.switch("frozen", 0)["revision"], 1)
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as blocked:
             self.submit()
+        self.assertEqual(blocked.exception.code, "errors.pt.ownershipConflict")
         with self.assertRaises(V1Error):
             self.switch("frozen", 0, idx=2)
         self.switch("v1", 1)
