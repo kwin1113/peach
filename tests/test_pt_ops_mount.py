@@ -21,7 +21,7 @@ from peach.mount_reachability import (
     MountRoot,
     MountSentinel,
 )
-from peach.platform import mount_entry_for, root_online, root_status
+from peach.platform import mount_entry_for, root_status
 
 
 def _mountinfo_for(root: Path, source: str) -> str:
@@ -74,21 +74,13 @@ class MountSentinelTests(unittest.TestCase):
         sentinel = self.sentinel()
         sentinel.probe()
         self.sample.unlink()
-        # 根上还剩空目录：目录可读不代表挂载正常，样本缺失即冻结（V12）。
+        # 目录可读不代表挂载正常：已知样本缺失即冻结（V12）。`root_status`
+        # 只回答可读性（同步播种等合法空目录流程不受影响），空挂载的裁决在哨兵。
         self.assertEqual(root_status(self.root), "ok")
         self.assertEqual(sentinel.probe(), {str(self.root): "sample_missing"})
         self.assertTrue(sentinel.freeze_state()["frozen"])
         with self.assertRaises(MountFrozenError):
             sentinel.require_writable(self.root / "library" / "next.bin")
-
-    def test_a_root_with_no_entries_at_all_is_not_online(self):
-        bare = Path(self.tmp.name).resolve() / "dropped"
-        bare.mkdir()
-        self.assertEqual(root_status(bare), "empty")
-        self.assertFalse(root_online(bare), "掉盘后剩下的空根不算在线（V12）")
-        (bare / "sample.bin").write_bytes(b"x")
-        self.assertEqual(root_status(bare), "ok")
-        self.assertTrue(root_online(bare))
 
     def test_missing_root_and_permission_loose_their_baseline(self):
         sentinel = self.sentinel()
@@ -156,9 +148,9 @@ class MountSentinelTests(unittest.TestCase):
         outside = Path(self.tmp.name).resolve() / "elsewhere" / "file.bin"
         sentinel.require_writable(outside)
 
-    def test_reachability_snapshot_maps_empty_to_reachable_and_keeps_sentinel(self):
+    def test_reachability_snapshot_keeps_the_sentinel_attached(self):
         monitor = MountReachability(
-            [MountRoot("local", "Local", "R:/media", self.root)], probe=lambda _path: "empty",
+            [MountRoot("local", "Local", "R:/media", self.root)], probe=lambda _path: "ok",
             retry_delay=0)
         self.addCleanup(monitor.stop)
         deadline = time.monotonic() + 2
@@ -169,7 +161,7 @@ class MountSentinelTests(unittest.TestCase):
             if state != "checking":
                 break
             time.sleep(0.005)
-        self.assertEqual(state, "ok", "空根在可达性快照里仍是可读（冻结由哨兵裁决）")
+        self.assertEqual(state, "ok")
         monitor.sentinel.probe()
         self.assertEqual(monitor.freeze_state()["state"], "online")
         self.assertEqual([str(root) for root in monitor.sentinel.roots], [str(self.root)])

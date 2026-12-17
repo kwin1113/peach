@@ -386,12 +386,9 @@ class MountReachability:
     def _read(self, path: Path, future: Future) -> None:
         try:
             state = self.probe(path)
-            if state not in ("ok", "empty") and not self._stop.wait(self.retry_delay):
+            if state != "ok" and not self._stop.wait(self.retry_delay):
                 state = self.probe(path)
-            if state == "empty":
-                # 可达性只回答「能不能读」；空不空由三指标哨兵裁决（V12）。
-                state = "ok"
-            elif state not in FAILURES and state != "ok":
+            if state not in FAILURES and state != "ok":
                 state = "unavailable"
             future.set_result(state)
         except Exception:

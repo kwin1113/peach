@@ -145,20 +145,20 @@ _UNREACHABLE_WINERRORS = frozenset({
 
 
 def root_status(root: Path) -> str:
-    """以目录首条读取判断挂载状态；空目录可读但不算在线（T003 V12）。
+    """以目录首条读取判断挂载状态；空目录可读也算在线。
 
-    存储池掉盘后挂载点常剩一个可读的空目录：把它当在线会让扫描与资源同步把
-    整库误标 `vanished`。这里多区分一个 ``empty``——可读但一个条目都没有。
-    挂载周期快照把它并入可达（能不能读），空挂载的冻结由
-    `mount_reachability.MountSentinel` 的三指标哨兵裁决。
+    这里只回答「目录能不能读」。空根是否是掉盘后的空挂载，由
+    `mount_reachability.MountSentinel` 的三指标哨兵裁决（T003 第 11 章：
+    挂载源、`st_dev` 与已知样本）；同步播种、新库整理等合法的空目录流程
+    不受影响。
     """
     try:
         from .smb_media import SmbResource
         if isinstance(root, SmbResource):
-            populated = next(iter(root.scandir()), None) is not None
-            return "ok" if populated else "empty"
+            root.scandir()
+            return 'ok'
         with os.scandir(root) as entries:
-            populated = next(iter(entries), None) is not None
+            next(iter(entries), None)
     except OSError as error:
         if getattr(error, "winerror", None) in _UNREACHABLE_WINERRORS:
             return "unavailable"
@@ -169,11 +169,11 @@ def root_status(root: Path) -> str:
         if isinstance(error, NotADirectoryError):
             return "not_directory"
         return "unavailable"
-    return "ok" if populated else "empty"
+    return "ok"
 
 
 def root_online(root: Path) -> bool:
-    """即时确认挂载目录可读且非空；用于文件访问与扫描的安全判断。"""
+    """即时确认挂载目录可读；用于文件访问与扫描的安全判断。"""
     return root_status(root) == "ok"
 
 
