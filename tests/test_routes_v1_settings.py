@@ -1,0 +1,227 @@
+"""P07 C 级配置端点，真实依赖与临时账本，不连接外部服务。"""
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from support.ledger import fresh_ledger
+
+from peach import pt_settings, pt_staging, pt_submission, routes_v1_settings, web_v1_common
+from peach.pt_types import V1Error
+from peach.api import create_app
+from peach.config import PeachSettings
+from peach.pt_clients import ProbeReport
+from peach.pt_sites import ProbeReport as SiteReport
+
+
+class SettingsTests(unittest.TestCase):
+    """权限、凭据与映射探测使用同一 FastAPI 调用路径。"""
+
+    def setUp(self):
+        """独立下载目录和正式库目录使用两个临时路径，保留正式库身份。"""
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = root = Path(temp.name).resolve()
+        self.source = root / "complete"
+        self.library = root / "media"
+        self.source.mkdir()
+        self.library.mkdir()
+        config = SimpleNamespace(storage_roots={"media": {"library_id": "lib", "root": "R:/media",
+                                                          "mount": str(self.library), "location": "local"}},
+                                 library_catalog={"lib": {"name": "Library"}})
+        settings = PeachSettings(db_path=fresh_ledger(root), configured=True, secrets_root=root,
+                                 follow_state_root=root / "state", token="local-test")
+        with patch.object(web_v1_common, "v1_router", routes_v1_settings.router):
+            app = create_app(settings)
+        self.app = app
+        self.db = app.state.database
+        app.state.v1_authenticator = lambda req: None
+        app.state.v1_verify_config_source = lambda req: None
+        app.state.mount_reachability = None
+        self.enterContext(patch("peach.settings_file.active", return_value=config))
+        self.enterContext(patch("peach.pt_staging.source_roots", return_value={"downloads": self.source}))
+        self.enterContext(patch.object(pt_staging, "REGISTRY", pt_staging.StagingRootsRegistry()))
+        if not hasattr(web_v1_common, "paginate"):
+            self.enterContext(patch.object(web_v1_common, "paginate",
+                lambda request, items, scope: dict(items=items, next_cursor=None, as_of="now"), create=True))
+        self.client = TestClient(app, base_url="http://testserver/api/v1/")
+        self.addCleanup(self.client.close)
+        self.site = {"site_id": "mteam", "kind": "mteam", "label": "Site",
+                     "endpoint_profile": "https://site.example/api",
+                     "profile": {"mode": "normal", "tracker_hosts": ["tracker.example"]},
+                     "secret": {"x_api_key": "site-private-token"}, "categories": ["410"], "uses": ["search"]}
+        self.downloader = {"driver": "qbittorrent", "label": "Client", "endpoint": "http://localhost:18080",
+                           "auth": {"username": "u", "password": "client-private-token"}, "mapping_ids": []}
+        self.mapping = {"downloader_id": "1", "remote_root": "/complete", "source_root_id": "downloads",
+                        "library_root_id": "media", "mode": "index_in_place", "allow_test_files": False}
+        self.mt = self.enterContext(patch.object(pt_settings, "MTeamAdapter")).return_value
+        self.mt.probe.return_value = SiteReport(source="Site", auth="verified", search="verified")
+        self.qb = self.enterContext(patch.object(pt_settings, "QBittorrentAdapter")).return_value
+        self.qb.probe.return_value = ProbeReport(True, app_version="5.3.1", protocol_version="2.11.0",
+                                                default_save_path="/complete")
+
+    def request(self, url, payload=None, *, method="post", status=200):
+        """所有返回值必须符合统一信封，凭据不回显。"""
+        response = self.client.request(method, url, json=payload)
+        self.assertEqual(response.status_code, status, response.text)
+        self.assertNotIn("private-token", response.text)
+        data = response.json()
+        if status < 400:
+            self.assertIn("request_id", data)
+            self.assertIn("no-store", response.headers.get("cache-control", ""))
+        else:
+            self.assertIn("error", data)
+        return data
+
+    def test_c_permission_and_replica(self):
+        """来源验证和只读限制在任何出网调用之前。"""
+        original = self.app.state.v1_verify_config_source
+        self.app.state.v1_verify_config_source = None
+        for name in ("connections", "downloaders", "roots", "mappings"):
+            self.request(name, method="get", status=403)
+        self.request("connections/probe", self.site, status=403)
+        self.app.state.v1_verify_config_source = original
+        self.app.state.sync = SimpleNamespace(read_only=True)
+        self.request("connections/probe", self.site, status=409)
+        self.mt.probe.assert_not_called()
+
+    def test_secret_stays_local_patch_needs_revision_and_explicit_reprobe(self):
+        """草稿不落库，凭据只保存在本机，修改后过期修订不能复用。"""
+        result = self.request("connections/probe", self.site)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["capabilities"]["resolve"]["state"], "unknown")
+        self.mt.resolve.assert_not_called()
+        self.assertFalse(list((self.root / "follow").glob("*.json")))
+        created = self.request("connections", self.site, status=201)
+        self.assertEqual(created["id"], "1")
+        self.assertTrue(created["secret_present"])
+        self.assertNotIn("endpoint_profile", created)
+        with self.db.read_connection() as con:
+            self.assertNotIn("private-token", str(tuple(con.execute("SELECT * FROM pt_site_connection").fetchone())))
+        self.assertEqual(len(self.request("connections?site_id=mteam", method="get")["items"]), 1)
+        request = dict(expected_revision=1, enabled=False)
+        self.request("connections/1", request, method="patch")
+        self.request("connections/1", request, method="patch", status=409)
+        self.request("connections/1", dict(expected_revision=2, enabled=True), method="patch", status=409)
+        result = self.request("connections/probe", {"connection_id": "1"})
+        active = self.request("connections/1", dict(expected_revision=result["revision"], enabled=True), method="patch")
+        self.assertTrue(active["enabled"])
+        clear = dict(expected_revision=active["revision"], secret_action="clear")
+        cleared = self.request("connections/1", clear, method="patch")
+        self.assertFalse(cleared["secret_present"])
+        self.assertFalse(cleared["enabled"])
+        self.assertFalse(list((self.root / "follow").glob("*.json")))
+
+    def test_reject_http_site_and_draft_with_stored_id(self):
+        """M-Team 只发 HTTPS 请求，不能拿已有凭据改投另一个端点。"""
+        self.request("connections/probe", {**self.site, "endpoint_profile": "http://site.example"}, status=422)
+        self.request("connections/probe", {**self.site, "connection_id": "1"}, status=422)
+        self.request("connections", {**self.site, "profile": {}}, status=422)
+        self.request("downloaders", {**self.downloader, "endpoint": "http://a:b@host.example"}, status=422)
+        self.mt.probe.assert_not_called()
+
+    def test_mapping_readonly_and_hot_reload(self):
+        """未启用实例也可完成首次映射，保存后原子刷新播放根；旧探针不能再用。"""
+        self.request("downloaders/probe", self.downloader)
+        client = self.request("downloaders", self.downloader, status=201)
+        self.assertFalse(client["enabled"])
+        roots = self.request("roots", method="get")
+        self.assertEqual({r["kind"] for r in roots["items"]}, {"library", "source"})
+        probe = self.request("mappings/probe", self.mapping)
+        self.assertTrue(probe["ok"])
+        self.assertEqual(list(self.source.iterdir()), [])
+        self.assertFalse(pt_staging.REGISTRY.roots())
+        request = dict(downloader_id="1", mode="index_in_place", probe_id=probe["probe_id"])
+        result = self.request("mappings", request, status=201)
+        self.assertEqual(result["mapping_id"], "1")
+        self.assertEqual(pt_staging.REGISTRY.source_root("downloads"), self.source)
+        self.assertTrue(self.request("downloaders", method="get")["items"][0]["enabled"])
+        self.request("mappings", request, status=410)
+        self.assertEqual(len(self.request("mappings?active_only=true", method="get")["items"]), 1)
+
+    def test_probe_key_and_mapping_revision(self):
+        """写探针显式授权、幂等，探测后配置变化阻断保存。"""
+        self.request("downloaders", self.downloader, status=201)
+        request = {**self.mapping, "allow_test_files": True, "mode": "hardlink"}
+        self.request("mappings/probe", request, status=422)
+        request["idempotency_key"] = "probe-test-file-0001"
+        probe = self.request("mappings/probe", request)
+        self.assertTrue(probe["ok"])
+        self.assertEqual(self.request("mappings/probe", request)["probe_id"], probe["probe_id"])
+        self.request("mappings/probe", {**request, "remote_root": "/elsewhere"}, status=409)
+        self.assertFalse(list(self.source.iterdir()) + list(self.library.iterdir()))
+        self.request("downloaders/1", {"expected_revision": 1, "label": "new"}, method="patch")
+        self.request("mappings", {"probe_id": probe["probe_id"], "downloader_id": "1", "mode": "hardlink"},
+                     status=409)
+
+    def test_client_auth_failure_survives_credential_change(self):
+        """更换凭据后不能绕过熔断，只有显式探测成功才可恢复。"""
+        from peach.pt_clients import AUTH_FAILED, DownloaderError
+        self.request("downloaders", self.downloader, status=201)
+        self.qb.probe.return_value = ProbeReport(False, error=DownloaderError(AUTH_FAILED))
+        self.assertFalse(self.request("downloaders/probe", {"downloader_id": "1"})["ok"])
+        row = self.request("downloaders/1", {"expected_revision": 2, "auth": {"password": "new-secret"},
+                                             "secret_action": "replace"}, method="patch")
+        self.assertTrue(row["auth_failed"])
+        self.request("mappings/probe", self.mapping, status=409)
+        self.qb.probe.return_value = ProbeReport(True, protocol_version="2.11.0")
+        self.assertTrue(self.request("downloaders/probe", {"downloader_id": "1"})["ok"])
+        self.assertFalse(self.request("downloaders", method="get")["items"][0]["auth_failed"])
+        self.assertTrue(self.request("mappings/probe", self.mapping)["ok"])
+
+    def test_private_feed_url_is_local_only(self):
+        """RSS 地址整串敏感，连接行和管理员列表都不泄露路径或查询令牌。"""
+        with patch.object(pt_settings, "RssFeedAdapter") as adapter:
+            adapter.return_value.probe.return_value = SiteReport(source="feed", auth="verified", search="unsupported")
+            draft = dict(kind="rss", label="feed", site_id="rss", endpoint_profile="https://feed.example/"
+                         "private-token/rss?token=private-token", uses=["latest"], secret={})
+            self.request("connections", draft, status=201)
+            self.request("connections/probe", {"connection_id": "1"})
+            self.assertEqual(adapter.call_args.args[0].endpoint_profile, draft["endpoint_profile"])
+        with self.db.read_connection() as con:
+            row = con.execute("SELECT * FROM pt_site_connection").fetchone()
+            self.assertEqual(row["endpoint_profile"], "https://feed.example")
+            self.assertNotIn("private-token", json.dumps(dict(row)))
+
+    def test_inactive_old_mapping_and_generation(self):
+        """更新映射不可覆盖尚被任务使用的旧版本，重指端点后旧映射失效。"""
+        self.request("downloaders", self.downloader, status=201)
+        for i in (1, 2):
+            token = self.request("mappings/probe", {**self.mapping, "remote_root": f"/complete{i}"})["probe_id"]
+            change = dict(downloader_id="1", mode="index_in_place", probe_id=token)
+            if i == 2:
+                self.request("mappings", {**change, "expected_revision": 99}, status=409)
+                change["expected_revision"] = 1
+            self.request("mappings", change, status=201)
+        self.assertEqual(len(self.request("mappings", method="get")["items"]), 2)
+        self.assertEqual(self.request("mappings?active_only=true", method="get")["items"][0]["mapping_id"], "2")
+        self.request("downloaders/1", {"expected_revision": 2, "endpoint": "http://localhost:18082"},
+                     method="patch", status=409)
+        row = self.request("downloaders/1", {"expected_revision": 2, "endpoint": "http://localhost:18082",
+                            "secret_action": "replace", "auth": {"password": "new"}}, method="patch")
+        self.assertEqual(row["generation"], 2)
+        self.assertFalse(row["enabled"])
+        self.assertFalse(self.request("mappings?active_only=true", method="get")["items"])
+        with self.db.read_connection() as con:
+            self.assertEqual(pt_submission.active_mappings(con, 1), [])
+            with self.assertRaises(V1Error) as failure:
+                pt_submission.mapping_for(con, 1, 2)
+            self.assertEqual(failure.exception.reason, "MAPPING_STALE")
+        fresh = self.request("downloaders/probe", {"downloader_id": "1"})
+        self.request("downloaders/1", {"expected_revision": fresh["revision"], "enabled": True},
+                     method="patch", status=409)
+
+    def test_replaced_directory_and_overlap_fail_closed(self):
+        """探测目录被替换或与正式库重叠时不能保存映射。"""
+        self.request("downloaders", self.downloader, status=201)
+        ticket = self.request("mappings/probe", self.mapping)
+        self.source.rename(self.root / "unmounted")
+        self.source.mkdir()
+        request = dict(downloader_id="1", mode="index_in_place", probe_id=ticket["probe_id"])
+        self.request("mappings", request, status=409)
+        with patch("peach.pt_staging.source_roots", return_value={"downloads": self.library}):
+            self.assertFalse(self.request("mappings/probe", self.mapping)["ok"])
+        self.assertFalse(pt_staging.REGISTRY.roots())

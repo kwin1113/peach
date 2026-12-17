@@ -115,6 +115,7 @@ delivery = [
 # 所以本域也要登记它们：改了 `web/app.js` 却漏跑读它的测试，`test_test_planning.py`
 # 的域映射门槛会在本地就红。
 web = [
+    "test_routes_v1_settings.py",
     "test_ai_inference.py", "test_ai_library.py", "test_ai_openai_oauth.py",
     "test_web_media_directory.py",
     "test_frontend_build.py", "test_frontend_preflight.py", "test_web_ui.py", "test_web_js.py",
@@ -183,6 +184,9 @@ follow = [
 "src/peach/pt_search.py" = ["core"]
 "src/peach/pt_site_requests.py" = ["core"]
 "src/peach/web_v1_common.py" = ["core", "web"]
+"src/peach/routes_v1_settings.py" = ["web"]
+"src/peach/pt_settings.py" = ["web"]
+"src/peach/pt_mapping_admin.py" = ["web"]
 # T003 P03 站点协议层：严格 Bencode、M-Team/Torznab/RSS 适配器与旧索引器桥接的
 # 行为验收都在 test_pt_sites*.py（core）。
 "src/peach/pt_sites/__init__.py" = ["core"]
