@@ -186,16 +186,19 @@ class Reconciler:
     def _store(self, task, snap, stamp):
         """仅写任务镜像；在途的用户控制动作和配置代次优先于旧轮询结果。"""
         trackers = _trackers(snap, task, stamp) if snap.files or snap.trackers else task['trackers_json']
+        # 观测时间、进度和 Tracker 心跳单独更新，不作废用户刚签发的控制票据。
+        increment = int(bool(task['missing_flag']) or task['download_state'] != snap.download_state
+                        or task['seeding_state'] != snap.seeding_state)
         with self.database.write_transaction(notify=False) as c:
             changed = c.execute(
                 "UPDATE pt_client_task SET missing_flag=0,download_state=?,seeding_state=?,trackers_json=?,"
-                "revision=revision+1,observed_at=?,updated_at=? WHERE id=? AND revision=? AND active_flag=1 "
+                "revision=revision+?,observed_at=?,updated_at=? WHERE id=? AND revision=? AND active_flag=1 "
                 "AND EXISTS(SELECT 1 FROM pt_downloader WHERE id=? AND generation=? AND enabled=1 AND revision=?)",
-                (str(snap.download_state), str(snap.seeding_state), trackers, stamp, stamp,
+                (str(snap.download_state), str(snap.seeding_state), trackers, increment, stamp, stamp,
                  task['id'], task['revision'], task['downloader_id'], task['generation'],
                  task['config_revision'])).rowcount
         if changed:
-            task['revision'] += 1
+            task['revision'] += increment
         return bool(changed)
 
     def _present(self, task, snap, now, scan_id):
