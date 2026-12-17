@@ -174,6 +174,16 @@ follow = [
 "src/peach/pt_clients/mapping.py" = ["core"]
 "src/peach/pt_clients/qbittorrent.py" = ["core"]
 "src/peach/pt_clients/transmission.py" = ["core"]
+# 协议层离线桩的数据文件：按文件名推不出域，登记到 core 才不会把 auto 顶成 full。
+"tests/fixtures/pt_clients/qb_files.json" = ["core"]
+"tests/fixtures/pt_clients/qb_preferences_risky.json" = ["core"]
+"tests/fixtures/pt_clients/qb_preferences_safe.json" = ["core"]
+"tests/fixtures/pt_clients/qb_torrent_info_matrix.json" = ["core"]
+"tests/fixtures/pt_clients/qb_trackers.json" = ["core"]
+"tests/fixtures/pt_clients/tr_session_legacy.json" = ["core"]
+"tests/fixtures/pt_clients/tr_session_risky.json" = ["core"]
+"tests/fixtures/pt_clients/tr_torrent_detail.json" = ["core"]
+"tests/fixtures/pt_clients/tr_torrent_states.json" = ["core"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]
