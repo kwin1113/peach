@@ -555,6 +555,10 @@ def _move_one(connection: sqlite3.Connection, asset_id: int,
         # 来自命令行、来自一份被人编辑过的 CSV；跨盘「改名」在这台机器上会退化成
         # 拷贝加删除，中断就是半个文件。
         return _skipped(SKIP_CROSS_VOLUME)
+    from .pt_protection import FileProtectionGuard, PROTECTED
+    guard = FileProtectionGuard(connection)
+    if guard.protected(old_path, asset_id=asset_id) or guard.protected(new_path):
+        return _failure(PROTECTED)
     if worker is None:
         with media_io.MountWorker() as worker:
             return _move_one(connection, asset_id, old_path, new_path, worker)
@@ -588,6 +592,10 @@ def _settle(connection: sqlite3.Connection, asset_id: int, ledger_path: str | No
     """一条要从 `old_path` 改到 `new_path` 的结果：账本与文件都已在新位置就算做完
     （上一轮提交了账本、没来得及记日志），否则动一次。"""
     if cloud is not None:
+        from .pt_protection import FileProtectionGuard, PROTECTED
+        guard = FileProtectionGuard(connection)
+        if guard.protected(old_path, asset_id=asset_id) or guard.protected(new_path):
+            return _failure(PROTECTED)
         from .organize_cloud_batch import settle
         return settle(cloud, connection, asset_id, ledger_path, old_path, new_path, pending, save)
     key = str(asset_id)

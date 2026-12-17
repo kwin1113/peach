@@ -250,6 +250,9 @@ def _recover(contract, worker: media_io.MountWorker, asset_id: int, raw: str,
         return False
     untrunc, ffmpeg, ffprobe = tools
     source = translate_ledger_path(raw)
+    from .pt_protection import FileProtectionGuard
+    if FileProtectionGuard(contract.db_path).protected(source, asset_id=asset_id):
+        return False
     references = [translate_ledger_path(path) for path in
                   mp4recover.pick_references(raw, _reference_candidates(contract, asset_id, raw))]
     work = Path(contract.transcode_root) / "recover" / str(asset_id)
@@ -257,9 +260,12 @@ def _recover(contract, worker: media_io.MountWorker, asset_id: int, raw: str,
         total = mp4recover.payload_size(worker.call('boxes', str(source)))
         recovery = mp4recover.recover(source, references, untrunc=untrunc, ffmpeg=ffmpeg,
                                       ffprobe=ffprobe, work=work, total=total)
+        # 修复可能耗时很长，重新加载保护关系再交给挂载子进程。
+        FileProtectionGuard(contract.db_path).require(source, asset_id=asset_id)
         staged = _stage(worker, source, recovery.path)
         from .task_control import committing
         with committing():
+            FileProtectionGuard(contract.db_path).require(source, asset_id=asset_id)
             worker.call('swap', str(source), staged)
             _record_replacement(contract, asset_id, source, ffprobe)
     except (RepairUnavailable, OSError, subprocess.SubprocessError):
@@ -273,6 +279,9 @@ def _stage(worker: media_io.MountWorker, source: Path, repaired: Path) -> str:
     """把修好的文件写到原片旁的临时名；写的时候能暂停、取消。没写完就把临时名删掉。"""
     try:
         return worker.call('stage', str(source), str(repaired), timeout=STAGE_IDLE_SECONDS, interruptible=True)
+    except (FileExistsError, PermissionError):
+        # 同名临时件可能不属于本次修复，不能在独占创建失败后反向删除它。
+        raise
     except BaseException:
         try:
             worker.call('unstage', str(source))

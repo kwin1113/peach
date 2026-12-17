@@ -26,7 +26,7 @@ from .downloads import (
     CLOUDDRIVE_CREDENTIAL, INGESTED, POSTPROCESS_RETRYABLE, POSTPROCESS_PENDING, POSTPROCESS_QUEUED,
     POSTPROCESS_RUNNING, REMOTE_RUNNING, RESUBMITTABLE_STATES, TRACKED_STATES, iso,
     CHANNEL_FAILURES, never_seen, submit_offline_download, parse_magnet,
-    parse_iso, storage_full, DownloadError,
+    parse_iso, storage_full, DownloadError, is_cloud_provider,
 )
 from .task_retry import RETRY_DELAYS, RetryableTaskError, retry_delay
 from .follow_secrets import CredentialError
@@ -927,6 +927,9 @@ class JavBrowser:
             task = self.downloads.store.get(row["task_id"])
             if task is None or not (task.state in RESUBMITTABLE_STATES or task.blocked_at):
                 continue
+            # 下载器提交失败或回执丢失只能等用户复核，不能自动换源或再次提交。
+            if not is_cloud_provider(task.provider):
+                continue
             if _failure_projection(task)["cause"] == "magnet":
                 switched = row.get("magnet_switches", 0)
                 if switched >= MAGNET_SWITCH_LIMIT or not task.info_hash:
@@ -1001,7 +1004,8 @@ class JavBrowser:
     def _settle_submission(row: dict, submitted: dict) -> None:
         """按提交结果更新队列行。额度、空间、配置问题不怪这个番号：放回队列等渠道恢复，位置不变。"""
         task = submitted["task"]
-        if submitted["outcome"] == "failed" and task["failure"] in CHANNEL_FAILURES:
+        if (submitted["outcome"] == "failed" and task["failure"] in CHANNEL_FAILURES
+                and is_cloud_provider(row["provider"])):
             row["state"] = "queued"
             for key in ("task_id", "message"):
                 row.pop(key, None)
@@ -1034,6 +1038,7 @@ class JavBrowser:
             self._hold_for_channel(row, provider, error)
             return True
         self.downloads.note_channel(provider, None, self.downloads.clock(), probe=True)
+        should_submit = False
         try:
             skip = list(row.get("skip", ()))
             result = self.search(self.contract, {"code": code, "goal": "quality", **({"skip": skip} if skip else {})})
@@ -1041,7 +1046,6 @@ class JavBrowser:
                                             row.get("edition", ""))
             if not (result.get('state') in {'error', 'unavailable'} or result.get('error')):
                 self._search_pause = None
-            should_submit = False
             with self._lock:
                 if row["state"] != "searching" or not _browser_hashes(self._config()):
                     return True
@@ -1075,6 +1079,12 @@ class JavBrowser:
             with self._lock:
                 self._submitting.discard(code)
                 if row["state"] == "searching":
+                    # 提交调用本身抛出超时时不能把整段搜索、提交重放。
+                    if should_submit and not is_cloud_provider(provider):
+                        row.update(state="failed", **_message(Said("labels.javBrowser.submitFailed")),
+                                   ended_at=iso(self.downloads.clock()))
+                        self._save()
+                        return True
                     retry_error = (RetryableTaskError(error.code, error.params)
                                    if isinstance(error, DownloadError) and error.retryable else error)
                     self._schedule_retry(row, retry_error)

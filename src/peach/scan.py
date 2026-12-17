@@ -441,6 +441,11 @@ def ingest_path(
         location, str(ledger_dir), declared_roots=declared_roots,
         mounts=mounts or {}, windows=windows)
     from . import media_io
+    from .pt_protection import FileProtectionGuard, is_transient_media_file
+    guard = FileProtectionGuard(db_path)
+    if (location == 'pt_staging' or is_transient_media_file(str(directory / name), guard)
+            or (move_from and guard.covers(move_from))):
+        return IngestResult(location, str(ledger_path), False)
     try:
         stat = media_io.file_stat(directory / name)
     except OSError:
@@ -456,7 +461,8 @@ def ingest_path(
     # 不能落在锁里，否则同一账本的其他写入者全部跟着超时。
     here = None
     if medium == "video" or subtitles.subtitle_format(name):
-        here = _directory_stats(directory)
+        here = {entry: data for entry, data in _directory_stats(directory).items()
+                if not is_transient_media_file(str(directory / entry), guard)}
     connection = _open_ledger(db_path)
     try:
         registered, conflicts = _registered_paths(connection, location, str(ledger_dir))
@@ -544,7 +550,7 @@ class ScanResult:
 
 
 def _walk(top: Path, pending: list[str] | None = None, *, onerror=lambda error: None, read_directory=None,
-          timings=None):
+          timings=None, protection=None):
     """自顶向下遍历，每个目录给出它里面的非目录条目（`os.DirEntry`）。
 
     与 `os.walk` 的差别只在一处：条目的大小与时间从 `DirEntry.stat()` 拿。Windows 的目录
@@ -563,7 +569,9 @@ def _walk(top: Path, pending: list[str] | None = None, *, onerror=lambda error: 
     while stack:
         checkpoint('scan')
         directory = stack.pop()
-        if system_path(directory):
+        # 原件区不列目录，不能仅在写库时才跳过。
+        from .pt_protection import is_transient_media_file
+        if system_path(directory) or is_transient_media_file(directory, protection.guard if protection else None):
             continue
         try:
             with timings.measure('directory_read'):
@@ -854,6 +862,30 @@ class _ScanMountGuard:
             self.sentinel.note_reconciled(self.root)
 
 
+class _ScanProtection:
+    """全量扫描仅在账本外部写入或日志重开连接之后重读保护快照。"""
+
+    def __init__(self, connection):
+        """建立首个快照，遍历入口也用它提前排除原件区。"""
+        self.revision = None
+        self.refresh(connection)
+
+    def refresh(self, connection):
+        """PRAGMA data_version 只有同一连接的返回值可比较。"""
+        from .pt_protection import FileProtectionGuard
+        current = (connection, connection.execute('PRAGMA data_version').fetchone()[0])
+        if current != self.revision:
+            self.guard = FileProtectionGuard(connection)
+            self.revision = current
+
+    def entries(self, connection, directory, entries):
+        """在字幕配对和文件身份比对之前排除在途目标。"""
+        from .pt_protection import is_transient_media_file
+        self.refresh(connection)
+        return [entry for entry in entries
+                if not is_transient_media_file(str(Path(directory) / entry.name), self.guard)]
+
+
 def _scan_location(
     db_path: str | os.PathLike[str], location: str, root: str, *,
     declared_roots: Mapping[str, str], mounts: Mapping[str, str | Path] | None = None,
@@ -918,9 +950,11 @@ def _scan_location(
         for conflict in conflicts.values():
             onerror(conflict)
             report(str(conflict))
+        protection = _ScanProtection(connection)
         for directory, entries in _walk(walk_root, pending, read_directory=read_directory, onerror=onerror,
-                                        timings=timings):
+                                        timings=timings, protection=protection):
             checkpoint('scan')
+            entries = protection.entries(connection, directory, entries)
             relative = _relative_directory(directory, walk_root)
             continuing = directory == previous.get('current_directory')
             here = dict(previous.get('here') or {}) if continuing else {}

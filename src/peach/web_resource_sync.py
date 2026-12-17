@@ -85,7 +85,8 @@ def source_is_online(location: str) -> bool:
 def _source_available(contract, location: str) -> bool:
     """普通可达性通过后再核验卷与样本；异常或未完成对账时不产生删除候选。"""
     from .mount_reachability import MountFrozenError
-    if not source_is_online(location):
+    from .pt_protection import FileProtectionGuard
+    if location == 'pt_staging' or not source_is_online(location):
         return False
     monitor = getattr(contract, "mount_reachability", None)
     try:
@@ -93,7 +94,8 @@ def _source_available(contract, location: str) -> bool:
             monitor.require_source_writable(location)
     except MountFrozenError:
         return False
-    return True
+    guard = FileProtectionGuard(getattr(contract, 'db_path', None))
+    return guard.ready and not any(guard.covers(root) for root in _source_roots(location))
 
 
 RESOURCE_SCAN_WORKERS = 8
@@ -244,6 +246,9 @@ def vanished_asset_rows(
             "WHERE path IS NOT NULL AND location=? AND COALESCE(disposal,'')<>? ORDER BY id",
             (location, VANISHED),
         ).fetchall()
+    if location == 'pt_staging':
+        return []
+    rows = _unprotected_rows(contract, rows)
     missing, _unreadable = _missing_resource_ids(rows, unreadable_dirs, visited)
     gone = set(missing)
     return _confirm_vanished([row for row in rows if int(row["id"]) in gone], visited)
@@ -769,6 +774,13 @@ def _rows_by_id(contract: ResourceSyncContract, asset_ids: Sequence[int]) -> lis
     return rows
 
 
+def _unprotected_rows(contract, rows):
+    """失联、正在做种或提交未决的记录不参与 vanished、迁移和清理。"""
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard(getattr(contract, 'db_path', None))
+    return [row for row in rows if row['id'] not in guard.assets and not guard.covers(row['path'])]
+
+
 def _recheck_vanished(contract: ResourceSyncContract, asset_ids: Sequence[int]) -> list:
     """检查给的候选逐条重新 `stat`，只留仍在线来源上、这一次仍答不在的行。
 
@@ -780,13 +792,13 @@ def _recheck_vanished(contract: ResourceSyncContract, asset_ids: Sequence[int]) 
     locations = configured_resource_locations()
     online = {location for location in locations if _source_available(contract, location)}
     rows = [row for row in _rows_by_id(contract, asset_ids) if row["location"] in online]
-    confirmed = _confirm_vanished(rows)
+    confirmed = _confirm_vanished(_unprotected_rows(contract, rows))
     still_online = {location for location in online if _source_available(contract, location)}
     return [row for row in confirmed if row["location"] in still_online]
 
 
 def _remove_empty_directories(paths: Sequence[Path], roots: Sequence[Path],
-                              progress: Callable[[int, int], None] | None = None) -> tuple[int, int]:
+                              progress: Callable[[int, int], None] | None = None, *, database=None) -> tuple[int, int]:
     """按深度从深到浅删检查报出的空目录；来源根和根外的路径一律不碰。
 
     `rmdir` 只删得掉空目录：检查之后又放进东西的目录、目录链接照样留着，不算失败。删除交给
@@ -794,8 +806,11 @@ def _remove_empty_directories(paths: Sequence[Path], roots: Sequence[Path],
     剩下的照删；每删完一个过一次停点，取消在下一个目录前生效。
     """
     from .task_control import checkpoint
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard(database)
     targets = [path for path in sorted(paths, key=lambda item: len(item.parts), reverse=True)
-               if path not in roots and any(within_root(path, root) for root in roots)]
+               if path not in roots and not guard.covers(path, subtree=True)
+               and any(within_root(path, root) for root in roots)]
     removed = errors = done = 0
     with closing(media_io.remove_directories(targets)) as results:
         for _path, result in results:
@@ -898,7 +913,7 @@ def w_resource_sync_apply(contract: ResourceSyncContract, body, *, progress=None
         if location not in configured_resource_locations() or not _source_available(contract, location):
             continue
         removed, errors = _remove_empty_directories([Path(path) for path in paths],
-                                                    _source_roots(location), removing)
+                                                    _source_roots(location), removing, database=contract.db_path)
         dirs_removed += removed
         dir_errors += errors
     contract.cache_bust()
@@ -962,6 +977,7 @@ def w_purge_missing(contract: ResourceSyncContract, body):
             (location, directory),
         ).fetchall()
 
+    rows = _unprotected_rows(contract, rows)
     missing_ids, unreadable = _missing_resource_ids(rows)
     gone = set(missing_ids)
     confirmed = _confirm_vanished([row for row in rows if int(row["id"]) in gone])

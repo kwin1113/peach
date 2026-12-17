@@ -429,7 +429,7 @@ def _online_source_roots(online=None) -> dict[str, tuple[Path, ...]]:
     return roots
 
 
-def _remove_empty_ancestors(parent: Path, source_roots: Sequence[Path]) -> list[Path]:
+def _remove_empty_ancestors(parent: Path, source_roots: Sequence[Path], *, database=None) -> list[Path]:
     """Remove empty parents up to, but never including, a declared source root."""
     source_root = next(
         (root for root in sorted(source_roots, key=lambda item: len(item.parts), reverse=True)
@@ -439,9 +439,11 @@ def _remove_empty_ancestors(parent: Path, source_roots: Sequence[Path]) -> list[
     if source_root is None:
         return []
     removed: list[Path] = []
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard.io_check(database)
     current = parent
     while current != source_root and within_root(current, source_root):
-        if current.is_symlink():
+        if current.is_symlink() or guard.covers(str(current), subtree=True):
             break
         next_parent = current.parent
         try:
@@ -458,7 +460,7 @@ def _remove_empty_ancestors(parent: Path, source_roots: Sequence[Path]) -> list[
     return removed
 
 
-def _remove_empty_ancestors_bounded(parents: Sequence, source_roots: Sequence[Path]) -> list[Path]:
+def _remove_empty_ancestors_bounded(parents: Sequence, source_roots: Sequence[Path], *, database=None) -> list[Path]:
     """`_remove_empty_ancestors` 的同一范围，删除交给可终止的子进程（`media_io.remove_directories`）。
 
     各级上级目录从深到浅一起交出去：`rmdir` 只删得掉空目录，不空的、目录链接照旧留着，
@@ -472,7 +474,7 @@ def _remove_empty_ancestors_bounded(parents: Sequence, source_roots: Sequence[Pa
     targets: set[Path] = set()
     for parent in parents:
         if isinstance(parent, SmbResource):
-            removed.extend(_remove_empty_ancestors(parent, source_roots))
+            removed.extend(_remove_empty_ancestors(parent, source_roots, database=database))
             continue
         source_root = next(
             (root for root in sorted(source_roots, key=lambda item: len(item.parts), reverse=True)
@@ -483,7 +485,11 @@ def _remove_empty_ancestors_bounded(parents: Sequence, source_roots: Sequence[Pa
         while source_root is not None and current != source_root and within_root(current, source_root):
             targets.add(current)
             current = current.parent
-    ordered = sorted(targets, key=lambda item: len(item.parts), reverse=True)
+    # 只下发确认不包含受保护路径的目录。空目录也可能是仍待下载的任务父目录。
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard.io_check(database)
+    ordered = sorted((item for item in targets if not guard.covers(item, subtree=True)),
+                     key=lambda item: len(item.parts), reverse=True)
     with closing(media_io.remove_directories(ordered)) as results:
         removed.extend(Path(path) for path, result in results if result == "removed")
     return removed
@@ -518,7 +524,7 @@ def _purge_outside_lock(contract: WebContract, rows, *, missing_only: bool = Fal
         changed = []
         if eligible is not None and ids:
             rows, changed = _still_eligible(contract, rows, eligible)
-        outcome = stage_purge(rows, missing_only=missing_only)
+        outcome = stage_purge(rows, missing_only=missing_only, database=contract.db_path)
         outcome["blocked"].extend(changed)
         try:
             with contract.write_transaction() as connection:
@@ -603,7 +609,8 @@ def _finish_purge(outcome, contract=None, *, bounded: bool = False):
     if parents:
         source_roots = tuple(root for roots in _online_source_roots(_bounded_online if bounded else None).values()
                              for root in roots)
-        removed_directories.update(_remove_empty_ancestors_bounded(parents, source_roots))
+        removed_directories.update(_remove_empty_ancestors_bounded(
+            parents, source_roots, database=getattr(contract, 'db_path', None)))
     outcome["cleanup_pending"] = cleanup_pending
     outcome["empty_dirs_removed"] = len(removed_directories)
     return outcome
@@ -657,7 +664,7 @@ def purge_assets(connection, rows, *, missing_only: bool = False):
     服务里的删除不走这里：先在写事务外 `stage_purge`，再开事务 `commit_purge`，网盘上逐个
     stat、改名不占着写锁（`_purge_outside_lock`）。
     """
-    outcome = stage_purge(rows, missing_only=missing_only)
+    outcome = stage_purge(rows, missing_only=missing_only, database=connection)
     try:
         commit_purge(connection, outcome)
     except BaseException:
@@ -677,7 +684,23 @@ def _blocked(asset_id, path, error: OSError | None = None, *, code: str | None =
     return {**item, "reason": error.strerror or str(error)}
 
 
-def stage_purge(rows, *, missing_only: bool = False, deferred_direct: list | None = None) -> dict:
+def stage_purge(rows, *, missing_only: bool = False, deferred_direct: list | None = None, database=None) -> dict:
+    """所有永久删除共享同一入口，在改名隔离前筛掉做种文件及失联的保留项。"""
+    from .pt_protection import FileProtectionGuard, PROTECTED
+    guard = FileProtectionGuard(database)
+    allowed, blocked = [], []
+    for row in rows:
+        if (('location' in row.keys() and row['location'] == 'pt_staging')
+                or guard.protected(row['path'], asset_id=row['id'], purge=not missing_only)):
+            blocked.append(_blocked(row['id'], row['path'], code=PROTECTED))
+        else:
+            allowed.append(row)
+    outcome = _stage_checked(allowed, missing_only, deferred_direct)
+    outcome['blocked'].extend(blocked)
+    return outcome
+
+
+def _stage_checked(rows, missing_only, deferred_direct):
     """在写事务外处理媒体文件：核对路径与来源、stat、同目录隔离。
 
     本地文件同目录隔离，账本事务失败时恢复。rclone FUSE 直接删除，避免远端改名
@@ -1052,6 +1075,10 @@ def _write_batch_state(connection, rows, operation, now, disposal_reason):
         )
         return {"restored_reasons": {str(row["id"]): row["disposal_reason"] for row in rows}}
     if operation == "dispose":
+        from .pt_protection import FileProtectionGuard
+        guard = FileProtectionGuard(connection)
+        for row in rows:
+            guard.require(row['path'], asset_id=row['id'], purge=True)
         connection.execute(
             f"UPDATE asset SET disposal='trash',disposal_reason=?,feedback_at=? WHERE id IN ({marks})",
             [disposal_reason, now, *ids],

@@ -1423,7 +1423,8 @@ class BrowserTests(unittest.TestCase):
         self.service.search.assert_not_called()
         self.remote.submit.assert_not_called()
 
-    def test_paired_userscript_can_queue_and_submit_to_qbittorrent(self):
+    def _pair_qb(self):
+        """复用真实用户脚本配对和已配置的模拟下载器。"""
         target = "D:/Media/Peach"
         self.downloads.config = dl.DownloadConfig(
             qbittorrent_address="http://127.0.0.1:8085",
@@ -1441,7 +1442,34 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(paired.status_code, 200, paired.text)
         self.script_headers["Authorization"] = "Bearer " + paired.json()["token"]
         catalog.reset_mock()
+        return catalog, target
 
+    def test_qb_timeout_never_replays_or_switches_candidate(self):
+        """入口 10。回执丢失或任务失败不能导致旧队列自动换种。"""
+        self._pair_qb()
+        self.assertEqual(self.add().json()["state"], "queued")
+        with patch("peach.jav_browser.submit_offline_download", side_effect=TimeoutError) as submit:
+            self.assertTrue(self.service.process_one())
+            self.assertEqual(self.status().json()["state"], "failed")
+            self.assertFalse(self.service.process_one())
+            submit.assert_called_once()
+        self.assertEqual(self.service.search.call_count, 1)
+
+    def test_qb_failure_does_not_automatically_select_another_source(self):
+        """任务失败时等待人工复核，即使还有其他同编号候选。"""
+        self._pair_qb()
+        self.add()
+        self.service.process_one()
+        task = self.downloads.store.get(self.status().json()["task_id"])
+        task.state, task.failure = dl.FAILED, "no_source"
+        self.downloads.store.save(task)
+        self.service._swept_at = float("-inf")
+        self.assertFalse(self.service.process_one())
+        self.assertEqual(self.service.search.call_count, 1)
+        self.remote.submit.assert_called_once()
+
+    def test_paired_userscript_can_queue_and_submit_to_qbittorrent(self):
+        catalog, target = self._pair_qb()
         added = self.add()
         self.assertEqual(added.status_code, 200, added.text)
         self.assertEqual(added.json()["state"], "queued")

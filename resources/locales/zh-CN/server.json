@@ -1474,6 +1474,7 @@
       "invalidEvidence": "请使用公开的 HTTPS 链接，移除账号或跟踪参数后再提交。"
     },
     "pt": {
+      "protected": "文件受保护或无法核实归属，已停止修改。",
       "invalidInput": "请求参数不符合要求，请修正后重试。",
       "loginRequired": "需要重新登录后再操作。",
       "actionDenied": "当前身份没有执行这项操作的权限。",

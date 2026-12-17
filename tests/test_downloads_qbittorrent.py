@@ -146,11 +146,13 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(status.adopted)
         self.assertEqual(status.target, "/vol1/media/Peach/Other")
 
-    def test_a_failed_existing_torrent_is_replaced(self):
+    def test_a_failed_existing_torrent_is_preserved(self):
+        """同哈希错误任务仍属于用户，旧接口不能擅删再添加。"""
         handler = _Handler(torrents=[_torrent(state="error", progress=0)])
-        self.provider(handler).submit(parse_magnet(MAGNET), TARGET)
-        self.assertEqual(len(handler.calls("/api/v2/torrents/delete")), 1)
-        self.assertEqual(len(handler.calls("/api/v2/torrents/add")), 1)
+        with self.assertRaises(DownloadError):
+            self.provider(handler).submit(parse_magnet(MAGNET), TARGET)
+        self.assertEqual(handler.calls("/api/v2/torrents/delete"), [])
+        self.assertEqual(handler.calls("/api/v2/torrents/add"), [])
 
     def test_status_maps_running_complete_error_and_missing(self):
         task = DownloadTask(1, HASH, "qbittorrent", MAGNET, "ABC-123", TARGET, "submitted")

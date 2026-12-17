@@ -93,6 +93,8 @@ def _content_ids(connection, rows) -> list[int]:
 
 def _set_disposal(connection, ids: list[int], trash: bool) -> list[int]:
     """把这批作品移进或移出回收站，只动处于相反状态的那几份。"""
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard(connection) if trash else None
     changed = []
     now = time.time()
     for start in range(0, len(ids), 500):
@@ -100,7 +102,8 @@ def _set_disposal(connection, ids: list[int], trash: bool) -> list[int]:
         marks = ",".join("?" for _ in chunk)
         if trash:
             found = [row[0] for row in connection.execute(
-                f"SELECT id FROM asset WHERE id IN ({marks}) AND disposal IS NULL", chunk)]
+                f"SELECT id,path,location FROM asset WHERE id IN ({marks}) AND disposal IS NULL", chunk)
+                     if row[2] != 'pt_staging' and not guard.protected(row[1], asset_id=row[0], purge=True)]
             sql = "UPDATE asset SET disposal='trash',disposal_reason='manual',feedback_at=? WHERE id IN ({})"
         else:
             found = [row[0] for row in connection.execute(

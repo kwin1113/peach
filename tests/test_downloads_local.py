@@ -234,6 +234,30 @@ class SubmitTests(unittest.TestCase):
         self.assertEqual(dl.parse_iso(task.next_check_at) - self.clock.now,
                          dl.LOCAL_POLL_CEILING)
 
+    def test_local_cancel_and_lost_reply_never_remove_or_reissue(self):
+        """首轮添加超时后仅对账；旧的待重试状态也不重发。"""
+        from unittest.mock import patch
+        error = dl.DownloadError('network', 'errors.downloads.remoteRejectedNoReason')
+        with (patch.object(self.provider, 'submit', side_effect=error) as submit,
+              patch.object(self.provider, 'status', wraps=self.provider.status) as status,
+              patch.object(self.provider, 'cancel') as cancel):
+            result = dl.submit_offline_download(self.service, magnet=MAGNET, provider='qbittorrent')
+            task = self.service.store.get(result['task']['id'])
+            self.clock.advance(120)
+            self.service.poll_once()
+            self.assertEqual(submit.call_count, 1)
+            status.assert_called_once()
+            self.assertEqual(self.service.cancel(task.id).state, dl.CANCELLED)
+            cancel.assert_not_called()
+
+    def test_local_cancel_without_confirmation_only_stops_tracking(self):
+        """旧接口无预览确认票据，即使自建任务也不拥有移除权限。"""
+        from unittest.mock import patch
+        result = dl.submit_offline_download(self.service, magnet=MAGNET, provider='qbittorrent')
+        with patch.object(self.provider, 'cancel') as cancel:
+            self.service.cancel(result['task']['id'])
+            cancel.assert_not_called()
+
     def test_an_adopted_task_records_the_actual_save_path(self):
         self.provider.adopt_target = QB_SAVE + "/Other"
         result = dl.submit_offline_download(self.service, magnet=MAGNET, provider="qbittorrent")
