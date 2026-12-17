@@ -1702,6 +1702,7 @@
     "CODE_CONFLICT": "Code mismatch",
     "COMPILATION": "Compilation",
     "CONFIG_SOURCE_UNVERIFIED": "Unverified site",
+    "VERIFY_UNCONFIRMED": "Verification unconfirmed. The downloader still reports complete files.",
     "DEPENDENCY_OFFLINE": "Required service offline",
     "EDITION_MISMATCH": "Edition mismatch",
     "END_TIME_REQUIRED": "Missing promotion end time",

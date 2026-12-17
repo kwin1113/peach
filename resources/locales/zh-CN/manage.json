@@ -1579,6 +1579,7 @@
     "CODE_CONFLICT": "番号不匹配",
     "COMPILATION": "合集",
     "CONFIG_SOURCE_UNVERIFIED": "站点未验证",
+    "VERIFY_UNCONFIRMED": "未能确认校验结果，下载器仍报告文件完整",
     "DEPENDENCY_OFFLINE": "依赖服务离线",
     "EDITION_MISMATCH": "版本不符合要求",
     "END_TIME_REQUIRED": "缺少优惠截止时间",

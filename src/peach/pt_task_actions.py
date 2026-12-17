@@ -1,6 +1,7 @@
 """PT 单任务控制。回执是唯一发送凭据，重启后只核对已开始的外部动作。"""
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 import json
 import logging
 import threading
@@ -168,6 +169,16 @@ def _send(client, action, info_hash):
         return True
 
 
+def _missed_verify(state, receipt, task, snap):
+    """错过短暂校验态时，只有原任务仍完整且稳定、身份未变才能终结本次核验。"""
+    if (receipt['state'] != 'unknown' or not snap or snap.download_state != 'completed'
+            or snap.error_kind or snap.raw_state == 'moving' or snap.seeding_state == 'unknown'
+            or datetime.now(UTC) - datetime.fromisoformat(receipt['created_at']) < timedelta(seconds=60)):
+        return False
+    return _same(state.database, task, snap) and all(
+        entry.completed == entry.size for entry in snap.files if entry.selected)
+
+
 def _execute(state, receipt):
     """只允许 pending 发出一次 RPC。提交检查点后即便进程中断，也只能核对。"""
     ref = json.loads(receipt['business_ref_json'])
@@ -200,6 +211,13 @@ def _execute(state, receipt):
             return
     try:
         snap = client.inspect(task['info_hash'])
+        if ref['action'] == 'verify' and _missed_verify(state, receipt, task, snap):
+            # 校验不改变任务身份。回读仅能证明当前文件完整，不能把协议受理当作校验成功。
+            with state.database.write_transaction(notify=False) as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                if _target(task_row(conn, ref['task_id']), ref):
+                    _finish(conn, receipt, ref, OperationState.FAILED, 'VERIFY_UNCONFIRMED')
+            return
         confirmed = _matches(ref['action'], snap) and (snap is None or _same(state.database, task, snap))
     except (V1Error, OSError, ValueError, KeyError):
         snap, confirmed = None, False

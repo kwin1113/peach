@@ -176,6 +176,23 @@ class TaskRoutesTests(unittest.TestCase):
         self.assertEqual(self.calls, ['stop', 'start', 'verify'])
         self.assertEqual(self.client.get('operations/absent').status_code, 404)
 
+    def test_missed_verify_does_not_permanently_lock_task(self):
+        """小文件可能跳过可观测的 checking，核验超时须保留失败语义并解除控制锁。"""
+        with patch.object(self.remote, 'control', return_value=ControlResult(
+                'verify', True, self.data.snapshot.info_hash)) as rpc:
+            url = self.send('verify')
+            self.assertEqual(self.get(url)['state'], 'unknown')
+            self.assertFalse(self.get('tasks/5')['allowed_actions'])
+            with self.db.write_transaction(notify=False) as conn:
+                conn.execute("UPDATE pt_request_receipt SET created_at='2020-01-01T00:00:00Z' "
+                             "WHERE operation='pt.task.action'")
+            pt_task_actions.recover(self.state)
+            self.assertEqual(self.get(url)['state'], 'failed')
+            self.assertEqual(self.get(url)['reason'], 'VERIFY_UNCONFIRMED')
+            self.assertIn('verify', self.get('tasks/5')['allowed_actions'])
+            self.assertEqual(self.send('verify'), url)
+            self.assertEqual(rpc.call_count, 1)
+
     def test_unknown_never_resends(self):
         """网络不确定时查证回读；未决期间拒绝另一键，重启恢复不能重发控制。"""
         with patch.object(self.remote, 'control', side_effect=TimeoutError) as rpc:
