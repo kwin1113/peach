@@ -53,6 +53,7 @@ from .follow_stream import FollowMediaResolver
 from .http import HttpxTransport
 from .remote_media_cache import MEDIA_SECURITY_HEADERS
 from .health import inspect_database
+from .migrations import readonly_recovery_active
 from .media import (
     FilesystemBackend,
     MediaEngine,
@@ -240,6 +241,22 @@ def ledger_migrating(app) -> bool:
     return bool(migration is not None and migration.running)
 
 
+# 恢复模式只开放登录、诊断和显式备份恢复。原路由仍负责鉴权、同源与确认检查。
+_RECOVERY_POSTS = frozenset({
+    "/login", "/logout", "/api/diagnostics/exports",
+    "/api/configuration/ledger-backups/backup", "/api/configuration/ledger-backups/restore",
+})
+
+
+def _recovery_blocked(scope) -> bool:
+    """普通写入在进入路由前被拒绝，防止网络提交和文件操作先于数据库写入。"""
+    if scope["type"] != "http" or not readonly_recovery_active():
+        return False
+    method = scope["method"]
+    return method not in ("GET", "HEAD", "OPTIONS") and not (
+        method == "POST" and scope["path"] in _RECOVERY_POSTS)
+
+
 class LedgerMigrationGate:
     """启动迁移进行中，挡下需要账本的请求：`/api/` 与媒体路由回 503，带 `api.ledger.migrating`。
 
@@ -251,6 +268,15 @@ class LedgerMigrationGate:
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        if _recovery_blocked(scope):
+            code = "errors.pt.ops.readonlyRecovery"
+            if web_v1_common.is_v1_path(scope["path"]):
+                response = web_v1_common.v1_error_response(
+                    Request(scope), "DEPENDENCY_OFFLINE", status=503, message_code=code)
+            else:
+                response = JSONResponse(message_fields(code, key="error"), status_code=503)
+            await response(scope, receive, send)
+            return
         if scope["type"] == "http" and ledger_migrating(scope["app"]) and _gated(scope):
             if web_v1_common.is_v1_path(scope["path"]):
                 # v1 迁移中：嵌套信封里的 message_code 仍是 api.ledger.migrating，
@@ -281,7 +307,6 @@ def _migration_pending(settings, contract) -> bool:
     `PEACH_READONLY_RECOVERY=1` 的只读恢复模式跳过迁移写入：迁移失败熔断后的排障
     进程不再触发备份与重试（第 11 章），账本结构未就绪时后台服务保持停止。
     """
-    from .migrations import readonly_recovery_active
     if readonly_recovery_active():
         return False
     if not getattr(getattr(contract, "upgrade_repairs", None), "available", False):
@@ -323,7 +348,7 @@ def _offline_response(exc: MediaOffline) -> JSONResponse:
 
 def _writer(sync: LedgerSync | None) -> bool:
     """这台是不是账本写入端。只读端不起任何会往账本里写的后台通道。"""
-    return sync is None or not sync.read_only
+    return not readonly_recovery_active() and (sync is None or not sync.read_only)
 
 
 def _start_tunnel(settings: PeachSettings, manager: tunnel.TunnelManager) -> None:
@@ -428,6 +453,9 @@ def _start_ledger_services(settings: PeachSettings, contract, services, migratio
 
     结构待迁移的写入端先整份备份再迁移；`migration` 记下进行中与失败，供请求闸门与状态接口读。
     写入端在迁移之后、升级补修之前按保留份数清退账本备份（`_prune_ledger_backups`）。"""
+    # 即使结构已经是最新，也不执行恢复标记、清理、补修或任务接回。
+    if readonly_recovery_active():
+        return False
     try:
         # 上次从备份恢复没走完：先把账本收拾到确定的状态，再判它能不能用（ADR-0138）。
         ledger_backups.recover(settings.db_path)
@@ -931,7 +959,7 @@ def create_app(
     follow_scheduler = FollowUpdateScheduler(
         settings.follow_state_root,
         lambda: web_follow.w_follow_check(contract, {"automatic": True}),
-        available=sync is None or not sync.read_only,
+        available=_writer(sync),
     )
     push_discovery = PushDiscoveryService(
         state_root=settings.follow_state_root,
@@ -981,7 +1009,7 @@ def create_app(
     # 只读端不写任务中心：`task_run` 也在账本里，reader 往里写会造成无法自动合并的
     # 分叉。活动页在只读端照常能看——读不受影响，只是看到的是写入端那台的记录。
     contract.task_runs.enabled = (
-        (sync is None or not sync.read_only) and contract.task_runs.available())
+        _writer(sync) and contract.task_runs.available())
     from .library_sharing import Service as LibrarySharing
     from . import product_usage, settings_file
     sharing = LibrarySharing(settings_file.active(), contract)
@@ -1017,6 +1045,23 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         from . import startup_diagnostics
+
+        if readonly_recovery_active():
+            # 单独的维护生命周期，不启动定时任务、迁移、媒体扫描或自动更新。
+            _app.state.ledger_background_ready = False
+            _app.state.ledger_background_deferred = False
+            try:
+                yield
+            finally:
+                contract.stop_background_jobs()
+                header_repairs.stop()
+                from . import face_models
+                face_models.detach(contract.task_runs)
+                http_transport.close()
+                follow_media_resolver.close()
+                hls_plan_executor.shutdown(wait=False, cancel_futures=True)
+                shutdown_stream_executor()
+            return
 
         # asyncio 异常处理器由 `listening.serve` 装在 uvicorn 的事件循环上：它要拿着 uvicorn
         # 的 Server，才能在监听被标准库关掉后重新监听。

@@ -222,12 +222,13 @@ def upgrade(db_path: Path, directory: Path, backup_path: Path | None = None, *, 
     全部待做迁移成功后清除标记。迁移器自身始终用隔离的写连接，不经统一写入口
     （它要临时关闭外键重建父表，见 `FOREIGN_KEYS_OFF_MARKER`）。
     """
+    # 恢复期间连已有失败标记也要保留，不做清理性写入。
+    if readonly_recovery_active(environ):
+        raise UserRuntimeError("errors.pt.ops.readonlyRecovery")
     _, pending = plan(db_path, directory)
     if not pending:
         clear_circuit_marker(db_path)
         return []
-    if readonly_recovery_active(environ):
-        raise UserRuntimeError("errors.pt.ops.readonlyRecovery")
     marker = read_circuit_marker(db_path)
     if marker is not None and marker.get("version") in {migration.version for migration in pending}:
         raise MigrationCircuitOpen(marker)

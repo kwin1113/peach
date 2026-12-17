@@ -78,6 +78,35 @@ class MigrationCircuitTests(unittest.TestCase):
         self.assertFalse((self.root / "should-not-exist.db").exists())
         self.assertFalse(self.db.exists(), "只读恢复模式不得创建或迁移账本")
 
+    def test_readonly_current_ledger_rejects_writes_and_background_services(self):
+        """已完成迁移也必须拒绝普通写入，保留诊断与授权恢复入口。"""
+        from unittest.mock import Mock
+        from fastapi.testclient import TestClient
+        from peach.api import create_app, _start_ledger_services
+        from peach.config import PeachSettings
+        from peach.repository import LedgerDatabase, ledger_write
+        from support.ledger import fresh_ledger
+
+        db = fresh_ledger(self.root)
+        settings = PeachSettings(db_path=db, configured=True, follow_state_root=self.root / "state",
+                                 secrets_root=self.root / "secrets")
+        with patch.dict(os.environ, {"PEACH_READONLY_RECOVERY": "1"}):
+            app = create_app(settings)
+            worker = Mock()
+            self.assertFalse(_start_ledger_services(settings, app.state.web_contract, [worker]))
+            worker.start.assert_not_called()
+            with self.assertRaises(UserFacingError), ledger_write(db):
+                self.fail("恢复模式不应创建写连接")
+            with self.assertRaises(UserFacingError):
+                LedgerDatabase(db).connect(write=True)
+            with TestClient(app) as client:
+                self.assertFalse(app.state.ledger_background_ready)
+                self.assertFalse(app.state.downloads.available)
+                self.assertEqual(client.get("/healthz").status_code, 200)
+                self.assertEqual(client.post("/api/configuration/downloads").status_code, 503)
+                self.assertEqual(client.post("/api/v1/intents").status_code, 503)
+                self.assertNotEqual(client.post("/api/configuration/ledger-backups/restore").status_code, 503)
+
     def test_readonly_recovery_flag_only_accepts_one(self):
         self.assertFalse(migrations.readonly_recovery_active({"PEACH_READONLY_RECOVERY": ""}))
         self.assertFalse(migrations.readonly_recovery_active({"PEACH_READONLY_RECOVERY": "0"}))

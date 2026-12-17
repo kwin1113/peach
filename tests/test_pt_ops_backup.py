@@ -96,6 +96,23 @@ class BundleLifecycleTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "errors.pt.ops.backupPreflightFailed")
         self.assertFalse(self.destination.exists())
 
+    def test_manifest_must_prove_one_ledger_before_restore(self):
+        """缺失、重复、冒名或无效摘要的账本都不能进入恢复阶段。"""
+        bundle = pt_backup.create_bundle(self.destination, ledger=self.ledger,
+                                         extra_files={"config.toml": self.config}).directory
+        path = bundle / pt_backup.MANIFEST_NAME
+        manifest = json.loads(path.read_text())
+        ledger, config = manifest["files"]
+        for files in ([], [config], [ledger, ledger], [dict(ledger, role="config")],
+                      [dict(ledger, sha256="")], [ledger, dict(config, name="../config.toml")]):
+            with self.subTest(files=files):
+                path.write_text(json.dumps(dict(manifest, files=files)), encoding="utf-8")
+                with self.assertRaises(pt_backup.BackupRejected):
+                    pt_backup.verify_bundle(bundle)
+                with self.assertRaises(pt_backup.BackupRejected):
+                    pt_backup.rehearsal_restore(bundle, self.root / "restore", migrations_dir=self.root)
+                self.assertFalse((self.root / "restore").exists())
+
     def test_tampered_file_fails_manifest_verification(self):
         result = pt_backup.create_bundle(
             self.destination, ledger=self.ledger, extra_files={"config.toml": self.config})

@@ -11,9 +11,9 @@ from pathlib import Path
 
 from .catalog_rules import is_jav_code, normalise_code_key, sql_is_local_extra
 from .entities import normalize_entity_name
-from .migrations import readonly_uri
+from .migrations import readonly_recovery_active, readonly_uri
 from .regions import infer_region
-from .user_messages import UserFacingError
+from .user_messages import UserFacingError, UserRuntimeError
 
 LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +73,9 @@ def ledger_write(db_path, *, timeout: float = 30):
     扫描、探测、整理与搬运各自开连接走短事务，不经过进程内写锁（见各调用点的
     说明）。共用的约束只有一条：写之前外键必须已经开启并回读过。
     """
+    # 必须先拒绝再 connect，否则 SQLite 会在不存在的路径创建空账本。
+    if readonly_recovery_active():
+        raise UserRuntimeError("errors.pt.ops.readonlyRecovery")
     with closing(sqlite3.connect(db_path, timeout=timeout)) as connection:
         enable_foreign_keys(connection)
         yield connection
@@ -123,6 +126,8 @@ class LedgerDatabase:
         )
 
     def connect(self, *, write: bool = False, timeout: float = 30) -> sqlite3.Connection:
+        if write and readonly_recovery_active():
+            raise UserRuntimeError("errors.pt.ops.readonlyRecovery")
         if write and self.corrupted:
             raise LedgerWriteCorrupt()
         target = (

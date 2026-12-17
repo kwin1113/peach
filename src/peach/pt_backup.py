@@ -226,14 +226,38 @@ def read_manifest(bundle_dir: Path) -> dict:
     return manifest
 
 
+def _manifest_files(directory: Path, entries: list) -> dict[str, str]:
+    """先验证完整清单再读取文件，禁止空集合、重复路径及漏列或冒名的账本。"""
+    files = {}
+    root = directory.resolve()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+        name, digest = entry.get("name"), entry.get("sha256")
+        if not isinstance(name, str) or not name or name in files or chr(0) in name:
+            raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts or str(path) != name or name == ".":
+            raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+        # 清单列出的文件必须是包内的普通副本，不能借符号链接换成外部文件。
+        if (root / path).resolve() != root / path:
+            raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+        if (name == LEDGER_NAME) != (entry.get("role") == LEDGER_ROLE):
+            raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+        if not isinstance(digest, str) or len(digest) != 64 or set(digest) - set("0123456789abcdef"):
+            raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+        files[name] = digest
+    if LEDGER_NAME not in files:
+        raise BackupRejected("errors.pt.ops.backupManifestUnreadable")
+    return files
+
+
 def verify_bundle(bundle_dir: Path) -> dict:
     """按清单核对每个文件的 SHA-256；返回逐文件结果，任何不符即整体不通过。"""
     bundle_dir = Path(bundle_dir)
     manifest = read_manifest(bundle_dir)
     rows = []
-    for entry in manifest["files"]:
-        name = str(entry.get("name", ""))
-        expected = str(entry.get("sha256", ""))
+    for name, expected in _manifest_files(bundle_dir, manifest["files"]).items():
         target = bundle_dir / name
         if not target.is_file():
             rows.append({"name": name, "ok": False, "reason": "missing"})
