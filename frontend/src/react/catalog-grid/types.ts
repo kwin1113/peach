@@ -9,6 +9,8 @@ export interface MediaEntityRef extends FaceRef { id: number; name?: string }
 
 /** `/api/items` 的一条。只列卡片读到的字段，其余原样带着，壳的缓存要的是整条。 */
 export interface MediaItem {
+  /** PT 资产可见性，与回收标记互相独立。 */
+  pt_hidden?: boolean;
   id: number;
   root_id?: string;
   library_id?: string;

@@ -1,0 +1,171 @@
+/** 连接和下载器共用探测、新建、修订锁与凭据生命周期。路径映射单独固化版本。 */
+import { useState } from 'react';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
+import { v1Send } from '../../api/v1';
+import { Mappings } from './mappings';
+import { API, block, card, Choice, choices, date, enc, fields, label, note, type Option, Problem, pt,
+  row, type Status, useAction, useOptions, useRead, write } from './shared';
+
+interface Report {
+  ok: boolean; state: string; reason?: string; revision: number;
+  capabilities?: Record<string, { state: string; reason?: string; checked_at?: string }>;
+  risks?: string[]; protocol?: string; app_version?: string; default_save_path?: string;
+}
+export interface Endpoint extends Option, Report {
+  enabled: boolean; site_id?: string; kind?: string; driver?: string; categories?: string[]; secret_present: boolean;
+}
+type Kind = 'connections' | 'downloaders';
+const list = (value: string) => value.split(/[,，\s]+/).filter(Boolean);
+
+/** 探测仅报告可验证的能力，未测试项保留未知状态。 */
+function ProbeInfo({ data }: { data?: Report }) {
+  return data ? <div className={note} role="status">
+    <p>{label(data.state)} {data.reason && label(data.reason)} {data.app_version} {data.protocol} {data.default_save_path}</p>
+    <div className={row}>
+      {Object.entries(data.capabilities || {}).map(([name, item]) => <span key={name} title={date(item.checked_at)}>
+        {label(name)} · {label(item.state)} {item.reason && label(item.reason)}
+      </span>)}
+    </div>
+    {data.risks?.map(risk => <p key={risk}>{label(risk)}</p>)}
+  </div> : null;
+}
+
+/** 草稿凭据只放组件内，离开或成功保存即销毁。编辑时空地址不覆盖已存端点。 */
+function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close(): void }) {
+  const site = kind === 'connections';
+  const [driver, setDriver] = useState(saved?.kind || saved?.driver || (site ? 'mteam' : 'qbittorrent'));
+  const [name, setName] = useState(saved?.label || '');
+  const [id, setId] = useState(saved?.site_id || 'mteam');
+  const [mode, setMode] = useState(saved ? 'keep' : 'normal');
+  const [address, setAddress] = useState('');
+  const [trackers, setTrackers] = useState('');
+  const [hosts, setHosts] = useState('');
+  const [categories, setCategories] = useState(saved?.categories?.join(', ') || '');
+  const [user, setUser] = useState('');
+  const [secret, setSecret] = useState('');
+  const [change, setChange] = useState(saved ? 'keep' : 'replace');
+  const [report, setReport] = useState<Report>();
+  const action = useAction();
+  const rss = driver === 'rss';
+  const mteam = driver === 'mteam';
+  const replace = change === 'replace';
+  const valid = name.trim() && (!site || id.trim()) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
+    && (!saved || !address.trim() || change !== 'keep') && (!replace || rss || (site ? secret || (!saved && !mteam) : !saved || user || secret));
+
+  // 探测与新建从同一份表单取值，旧站点的授权范围和未编辑的主机白名单不变。
+  const body = () => ({
+    label: name.trim(),
+    ...(saved ? { expected_revision: saved.revision, secret_action: change } : {}),
+    ...(site ? {
+      ...(!saved ? { site_id: id.trim(), kind: driver, uses: [rss ? 'latest' : 'search'] } : {}),
+      ...(address.trim() ? { endpoint_profile: address.trim() } : {}),
+      profile: {
+        ...(mteam && mode !== 'keep' ? { mode } : {}),
+        ...(trackers.trim() ? { tracker_hosts: list(trackers) } : {}),
+        ...(hosts.trim() ? { download_hosts: list(hosts) } : {}),
+      },
+      categories: list(categories),
+      ...(replace && !rss ? { secret: { [mteam ? 'x_api_key' : 'api_key']: secret } } : {}),
+    } : {
+      ...(!saved ? { driver, mapping_ids: [] } : {}),
+      ...(address.trim() ? { endpoint: address.trim() } : {}),
+      ...(replace ? { auth: { username: user, password: secret } } : {}),
+    }),
+  });
+  const save = () => action.run(async () => {
+    if (saved) await write(kind + '/' + enc(saved.id), body(), 'PATCH');
+    else await write(kind, body());
+    close();
+  });
+  return <div className={block} onInput={() => setReport(undefined)}>
+    <strong>{pt(saved ? 'edit' : site ? 'addSite' : 'addClient')}</strong>
+    <div className={fields}>
+      <Choice name="protocol" disabled={!!saved || action.busy} value={driver}
+        options={site ? choices('mteam', 'torznab', 'rss') : choices('qbittorrent', 'transmission')}
+        select={value => { setDriver(value); setId(value); setReport(undefined); setAddress(''); setSecret(''); setUser('') }} />
+      <Input label={pt('label')} value={name} onChange={setName} isDisabled={action.busy} />
+      {site && <Input label={pt('siteId')} value={id} onChange={setId} isDisabled={!!saved || action.busy} />}
+      {mteam && <Choice name="mode" value={mode} disabled={action.busy} options={saved ? choices('keep', 'normal', 'adult') : choices('normal', 'adult')}
+        select={value => { setMode(value); setReport(undefined) }} />}
+      {saved && <Choice name="credentials" value={change} options={choices('keep', 'replace', 'clear')} disabled={action.busy}
+        select={value => { setChange(value); setSecret(''); setUser(''); setAddress('') }} />}
+      {(!saved || replace || (!rss && change === 'clear')) && <Input label={pt(rss ? 'feed' : 'endpoint')} type={rss ? 'password' : 'text'}
+        placeholder={saved ? pt('unchanged') : mteam ? pt('defaultMteam') : undefined} autoComplete="off"
+        value={address} onChange={setAddress} isDisabled={action.busy} />}
+      {!site && replace && <Input label={pt('user')} value={user} onChange={setUser} isDisabled={action.busy} autoComplete="off" />}
+      {replace && !rss && <Input label={pt(site ? 'apiKey' : 'password')} type="password" autoComplete="new-password"
+        value={secret} onChange={setSecret} isDisabled={action.busy} />}
+      {site && <>
+        <Input label={pt('trackerHosts')} value={trackers} onChange={setTrackers} isDisabled={action.busy} />
+        {mteam && <Input label={pt('downloadHosts')} value={hosts} onChange={setHosts} isDisabled={action.busy} />}
+        <Input label={pt('categories')} value={categories} onChange={setCategories} isDisabled={action.busy} />
+      </>}
+    </div>
+    <p className={note}>{pt(site ? 'hostHelp' : 'clientHelp')}</p>
+    {saved && change !== 'keep' && <p>{pt('changedSecret')}</p>}
+    <div className={row}>
+      {!saved && <Button size="small" variant="secondary" disabled={action.busy || !valid}
+        onClick={() => action.run(async () => setReport(await v1Send<Report>(API + kind + '/probe', body())))}>{pt('probe')}</Button>}
+      <Button size="small" disabled={action.busy || !valid || (!saved && !report?.ok)} onClick={save}>{pt('save')}</Button>
+      {saved && <Button size="small" variant="secondary" disabled={action.busy} onClick={close}>{pt('back')}</Button>}
+    </div>
+    <ProbeInfo data={report} />
+    <Problem error={action.error} />
+  </div>;
+}
+
+/** 复启必须用刚探测得到的 revision，停用则保留原任务与引用。 */
+function Saved({ item, kind }: { item: Endpoint; kind: Kind }) {
+  const [edit, setEdit] = useState(false);
+  const [report, setReport] = useState<Report>();
+  const action = useAction();
+  const probe = () => write<Report>(kind + '/probe', { [kind === 'connections' ? 'connection_id' : 'downloader_id']: item.id });
+  const toggle = () => action.run(async () => {
+    let revision = item.revision;
+    if (!item.enabled) {
+      const tested = await probe();
+      setReport(tested);
+      if (!tested.ok) return;
+      revision = tested.revision;
+    }
+    await write(kind + '/' + enc(item.id), { enabled: !item.enabled, expected_revision: revision }, 'PATCH');
+  });
+  return <article className={block}>
+    <strong>{item.label} · {label(item.kind || item.driver)} · {pt(item.enabled ? 'enabled' : 'disabled')}</strong>
+    <span className={note}>{pt(item.secret_present ? 'savedSecret' : 'noSecret')}</span>
+    <ProbeInfo data={report || item} />
+    {edit ? <Editor kind={kind} saved={item} close={() => { setEdit(false); setReport(undefined) }} /> : <div className={row}>
+      <Button size="small" variant="secondary" disabled={action.busy} onClick={() => action.run(async () => setReport(await probe()))}>{pt('probe')}</Button>
+      <Button size="small" variant="secondary" disabled={action.busy} onClick={() => setEdit(true)}>{pt('edit')}</Button>
+      <Button size="small" variant="secondary" disabled={action.busy} onClick={toggle}>{pt(item.enabled ? 'disable' : 'enable')}</Button>
+    </div>}
+    <Problem error={action.error} />
+  </article>;
+}
+
+/** 挂载时验证配置权限，未获授权不加载凭据状态或路径清单。 */
+function Settings({ kind }: { kind: Kind }) {
+  const status = useRead<Status>('status');
+  if (status.error) return <Problem error={status.error} retry={status.refetch} />;
+  if (!status.data) return null;
+  return status.data.configurable && status.data.writable ? <Endpoints kind={kind} /> : <p className={note}>{pt('permission')}</p>;
+}
+
+/** 成功后更换编辑器实例，清除浏览器内暂存的密码或 RSS 地址。 */
+function Endpoints({ kind }: { kind: Kind }) {
+  const entries = useOptions<Endpoint>(kind);
+  const [iteration, reset] = useState(0);
+  return <section className={card}>
+    <h2 className="text-title-2-medium text-text-primary">{pt(kind)}</h2>
+    <Problem error={entries.error} retry={entries.refetch} />
+    {entries.data?.map(item => <Saved key={item.id} item={item} kind={kind} />)}
+    <Editor key={iteration} kind={kind} close={() => reset(iteration + 1)} />
+    {kind === 'downloaders' && entries.data?.length ? <Mappings clients={entries.data} /> : null}
+  </section>;
+}
+
+/** 站点设置入口。 */
+export function PtConnections() { return <Settings kind="connections" /> }
+/** 下载器与路径设置入口。 */
+export function PtDownloaders() { return <Settings kind="downloaders" /> }

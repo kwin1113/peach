@@ -83,6 +83,11 @@ const issuePosts: string[] = [];
 afterEach(() => { issues = []; issuePosts.length = 0 });
 function stubFetch(tasks: (input: string, init?: RequestInit) => Promise<unknown>) {
   vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+    // PT 下载也有独立的轮询，仅把旧任务请求交给下方计数器。
+    if (input === '/api/v1/status') return Promise.resolve(Response.json({ writable: false }));
+    if (input === '/api/v1/activity-downloads') return Promise.resolve(Response.json({
+      pending_intents: [], client_tasks: { items: [] }, legacy_tasks: [],
+    }));
     if (input.startsWith(DOWNLOADS_URL)) return Promise.resolve({ ok: true, status: 200, json: async () => DOWNLOADS_IDLE });
     if (input.startsWith(BACKGROUND_ISSUES_URL)) return Promise.resolve({ ok: true, status: 200, json: async () => ({ issues }) });
     if (input.endsWith('/schedule/run')) {

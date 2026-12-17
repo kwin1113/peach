@@ -1,10 +1,10 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "bdf6b912-63e3-4dc5-8968-14255abc81df", e._sentryDebugIdIdentifier = "sentry-dbid-bdf6b912-63e3-4dc5-8968-14255abc81df");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e1652d92-1813-4e39-87aa-2ce7e7edc712", e._sentryDebugIdIdentifier = "sentry-dbid-e1652d92-1813-4e39-87aa-2ce7e7edc712");
 	} catch {}
 })();
-import { E3 as e, ErrorText as t, HintText as n, IconButton as r, InputBase as i, Label as a, PICK_FOLDER_URL as o, TextField as s, __toESM as c, apiSend as l, busyProps as u, cx as d, pickServerFolder as f, require_jsx_runtime as p, require_react as m, t as h, useAction as g } from "./peach-app.js";
+import { E3 as e, ErrorText as t, HintText as n, IconButton as r, InputBase as i, Label as a, PICK_FOLDER_URL as o, TextField as s, __toESM as c, apiSend as l, busyProps as u, cx as d, pickServerFolder as f, require_jsx_runtime as p, require_react as m, t as h, useAction$1 as g } from "./peach-app.js";
 import { FolderSearchIcon as _ } from "./peach-app.folder-rows-DnYZvEtf.js";
 // src/react/settings/directory-input.tsx
 var v = p();
@@ -875,4 +875,4 @@ function T({ name: t, className: n }) {
 }
 export { T as BrowserIcon, y as DirectoryInput, w as browserIconId };
 
-//# debugId=bdf6b912-63e3-4dc5-8968-14255abc81df
+//# debugId=e1652d92-1813-4e39-87aa-2ce7e7edc712

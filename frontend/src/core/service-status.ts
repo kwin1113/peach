@@ -14,8 +14,10 @@ export function noticeServiceUnavailable(): void {
 
 /** 一次非 2xx 响应：是迁移期间的 503 才算。 */
 export function noticeFailedResponse(status: number, payload: unknown): void {
-  const code = payload && typeof payload === 'object' ? (payload as { message_code?: unknown }).message_code : undefined;
-  if (status === 503 && code === LEDGER_MIGRATING_CODE) noticeServiceUnavailable();
+  if (status !== 503 || !payload || typeof payload !== 'object') return;
+  // 老接口扁平，v1 的错误位于 error 中，二者只派发一次。
+  const body = payload as { message_code?: unknown; error?: { message_code?: unknown } };
+  if ((body.error?.message_code ?? body.message_code) === LEDGER_MIGRATING_CODE) noticeServiceUnavailable();
 }
 
 /** 请求没发出去：中止不算，别的（断网、服务没在监听）都算连不上。 */
