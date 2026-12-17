@@ -1474,6 +1474,7 @@
       "invalidEvidence": "Use a public HTTPS link and remove any account or tracking parameters."
     },
     "pt": {
+      "protected": "This file is protected or its ownership could not be verified. No change was made.",
       "invalidInput": "The request parameters are invalid. Correct them and try again.",
       "loginRequired": "Sign in again to continue.",
       "actionDenied": "This account is not allowed to perform the action.",
