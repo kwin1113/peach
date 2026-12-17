@@ -130,7 +130,14 @@ def dispatch_bindings(request: Request, response: Response):
     """只有可信配置来源能看到切换快照与待核对的旧任务编号。"""
     from . import pt_legacy
     response.headers["Cache-Control"] = "no-store"
-    return _reply(request, dict(items=pt_legacy.bindings(request.app.state.downloads)))
+    service = request.app.state.downloads
+    # 配置页展示本机已配置的目标。不触发远程登录，也不返回渠道完整配置。
+    catalog = service.channel_catalog
+    local = catalog.local_snapshot() if hasattr(catalog, "local_snapshot") else {"providers": []}
+    channels = [dict(provider=row["key"], library_id=row["library_id"]) for row in local["providers"]
+                if row.get("kind") == "local" and row.get("configured") and row.get("library_id")
+                and row.get("key") in {"qbittorrent", "transmission"}]
+    return _reply(request, dict(items=pt_legacy.bindings(service), channels=channels))
 
 
 @router.post("/dispatch/switch")

@@ -86,6 +86,18 @@ class SettingsTests(unittest.TestCase):
         self.request("connections/probe", self.site, status=409)
         self.mt.probe.assert_not_called()
 
+    def test_dispatch_catalog_exposes_only_configured_local_ids(self):
+        """派发配置只需本地渠道和库标识。不得联系云端或透出端点、凭据及目录。"""
+        local = dict(key="qbittorrent", configured=True, kind="local",
+                     library_id="lib", endpoint="private-token", root="private-token")
+        providers = [local, dict(local, key="transmission", configured=False),
+                     dict(local, key="cloud", kind="cloud"), dict(local, key="aria2")]
+        catalog = SimpleNamespace(local_snapshot=lambda: dict(providers=providers))
+        with patch.object(self.app.state.downloads, "channel_catalog", catalog):
+            result = self.request("dispatch/bindings", method="get")
+        self.assertEqual(result["channels"], [dict(provider="qbittorrent", library_id="lib")])
+        self.assertEqual(result["items"], [])
+
     def test_dispatch_configuration_requires_local_admin_and_writable_ledger(self):
         """切换派发入口须逐次验证来源，允许读配置的副本也不能修改归属。"""
         original = self.app.state.v1_verify_config_source

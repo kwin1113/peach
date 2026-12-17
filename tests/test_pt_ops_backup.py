@@ -7,12 +7,13 @@ SHA-256 清单与版本/迁移号元数据、清单被篡改后的校验失败�
 from __future__ import annotations
 
 import json
+import shutil
 import unittest
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from peach import pt_backup
+from peach import migrations, pt_backup
 from peach.user_messages import UserFacingError
 
 from support.ledger import fresh_ledger
@@ -61,6 +62,45 @@ class BundleLifecycleTests(unittest.TestCase):
 
         self.snapshot_writer = snapshot_writer
         self.destination = self.root / "backups"
+
+    def test_pre_pt_upgrade_repeat_and_rollback_with_external_delta(self):
+        """从旧版迁移集合建库。回退时另取原备份，并清点新账本之外的下载器增量。"""
+        old = self.root / "before.db"
+        previous = self.root / "previous"
+        previous.mkdir()
+        for script in MIGRATIONS.glob("*.sql"):
+            if script.name[:4] <= "0060":
+                shutil.copyfile(script, previous / script.name)
+        migrations.upgrade(old, previous)
+        _seed_download_task(old)
+        bundle = pt_backup.create_bundle(
+            self.destination, ledger=old, extra_files={"config.toml": self.config},
+            snapshot_writers={"downloaders.json": self.snapshot_writer}).directory
+        self.assertTrue(pt_backup.verify_bundle(bundle)["ok"])
+        trial = self.root / "trial"
+        report = pt_backup.rehearsal_restore(bundle, trial, migrations_dir=MIGRATIONS)
+        self.assertEqual(report["migrated"][:2], ["0061", "0062"])
+        self.assertEqual(report["foreign_keys"], "ok")
+        db = trial / pt_backup.LEDGER_NAME
+        self.assertFalse(migrations.upgrade(db, MIGRATIONS))
+        # 模拟冻结前另一端新到达的任务。不能仅靠恢复后的数据库推断它是否存在。
+        remote = {"test-hash", "new-hash"}
+        with closing(sqlite3_connect(db)) as con, con:
+            con.execute("UPDATE download_task SET state='failed' WHERE id=1")
+            self.assertEqual(con.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+            self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
+        restored = self.root / "rollback"
+        rollback = pt_backup.rehearsal_restore(bundle, restored, migrations_dir=previous)
+        self.assertEqual(rollback["migrated"], [])
+        for file in (old, restored / pt_backup.LEDGER_NAME):
+            self.assertEqual(pt_backup.migration_version(file), "0060")
+            with closing(sqlite3_connect(file)) as con:
+                rows = con.execute("SELECT id,remote_id,state,target FROM download_task").fetchall()
+                self.assertEqual(rows, [(1, "test-hash", "completed", "R:/downloads")])
+        snapshot = json.loads((bundle / "downloaders.json").read_text())
+        self.assertEqual(remote - {row["hash"] for row in snapshot["torrents"]}, {"new-hash"})
+        self.assertEqual((bundle / "config.toml").read_bytes(), self.config.read_bytes())
+        self.assertTrue(pt_backup.verify_bundle(bundle)["ok"])
 
     def test_create_bundle_packs_everything_with_manifest(self):
         result = pt_backup.create_bundle(
