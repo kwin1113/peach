@@ -1485,7 +1485,17 @@
       "internalError": "Internal server error. Retry later or report the request ID.",
       "dependencyOffline": "A required service is unavailable. It recovers automatically.",
       "configSourceUnverified": "The proxy source is not verified yet; configuration is closed.",
-      "invalidIdempotencyKey": "The idempotency key must be {{min}}–{{max}} random characters."
+      "invalidIdempotencyKey": "The idempotency key must be {{min}}–{{max}} random characters.",
+      "sites": {
+        "credentialsMissing": "The site connection has no credentials yet. Configure them in the credential store and retry.",
+        "authFailed": "The site rejected the current credentials. Update them and retry.",
+        "rateLimited": "The site is rate limiting requests. Try again later.",
+        "protocolDrift": "The site response no longer matches the expected protocol; the operation was paused.",
+        "torrentRejected": "The torrent file failed strict validation ({{reason}}) and was rejected.",
+        "xmlRejected": "The indexer response was rejected ({{reason}}).",
+        "acquisitionUnknown": "The torrent acquisition result is unknown; confirm manually before retrying.",
+        "torrentMissing": "This source only offers a magnet link; the original torrent required for PT download is missing."
+      }
     },
     "ledger": {
       "writeBusy": "The local database is busy: this write waited more than {{seconds}} s and was not saved. Try again later.",
