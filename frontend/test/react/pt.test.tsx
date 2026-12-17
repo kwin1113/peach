@@ -6,7 +6,7 @@ import { queryClient } from '../../src/react/query';
 import { PtActivity } from '../../src/react/pt/tasks';
 import { PtLineage } from '../../src/react/pt/lineage';
 import { PtSearch } from '../../src/react/pt/search';
-import { PtDownloaders } from '../../src/react/pt/settings';
+import { PtConnections, PtDownloaders } from '../../src/react/pt/settings';
 import { mount, click, settle, type } from './render';
 
 notifyManager.setScheduler(notify => notify());
@@ -24,7 +24,7 @@ async function render(element: ReactElement, routes: Record<string, unknown>) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const path = url.replace(/^\/api\/v1\//, '');
     if (init.body) writes.push({ path, body: JSON.parse(String(init.body)) });
-    const value = path === 'status' ? status : routes[path];
+    const value = path === 'status' ? routes.status || status : routes[path];
     if (value instanceof Error) throw value;
     return value instanceof Response ? value.clone() : Response.json(value ?? {}, { status: value ? 200 : 404 });
   });
@@ -98,7 +98,9 @@ it('只读探测目录，通过后才能保存，修改路径即丢弃旧凭证'
   const { host, press, writes } = await render(<PtDownloaders />, {
     downloaders: { items: [{ id: 'D1', driver: 'transmission', label: 'TR', revision: 2 }] },
     roots: { items: [{ root_id: 'S1', label: '下载', kind: 'source' }, { root_id: 'L1', label: '电影', kind: 'library' }] },
-    mappings: { items: [] }, 'mappings/probe': { ok: true, checks: [], expires_at: new Date(Date.now() + 60000).toISOString(), probe_id: 'P' },
+    mappings: { items: [{ mapping_id: 'old', source_root_id: 'S1', library_root_id: 'L1',
+      downloader_id: 'D1', revision: 3, version: 2, active: false }] },
+    'mappings/probe': { ok: true, checks: [], expires_at: new Date(Date.now() + 60000).toISOString(), probe_id: 'P' },
   });
   const path = host.querySelector<HTMLInputElement>('input[name="remote_root"]');
   await type(path, '/data');
@@ -108,4 +110,79 @@ it('只读探测目录，通过后才能保存，修改路径即丢弃旧凭证'
   expect(save()?.disabled).toBe(false);
   await type(path, '/data/new');
   expect(save()?.disabled).toBe(true);
+  await press('检查路径');
+  await press('保存映射');
+  expect(writes[2].body).toEqual({ mode: 'index_in_place', probe_id: 'P', expected_revision: 3, downloader_id: 'D1' });
+});
+
+it('只读模式仍可看任务和 Tracker，不出现搜索、下载控制和凭据表单', async () => {
+  const { host, writes } = await render(<><PtActivity /><PtConnections /></>, {
+    status: { ...status, writable: false, configurable: false, mounts: [{ id: 'S1', state: 'frozen' }] },
+    'activity-downloads': { client_tasks: { items: [{ ...task, trackers: [{ state: 'working' }] }] },
+      pending_intents: [], legacy_tasks: [] },
+  });
+  expect(host.textContent).toContain('通信正常');
+  expect(host.textContent).toContain('挂载异常');
+  expect(host.textContent).not.toContain('暂停');
+  expect(host.textContent).not.toContain('搜索资源');
+  expect(host.querySelector('input[type=password]')).toBeNull();
+  expect(writes).toEqual([]);
+});
+
+it('普通任务控制直接发动作，未知提交只展示核对按钮', async () => {
+  const { press, host, writes } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [task] }, pending_intents: [{ intent_id: 'I2', revision: 4,
+      submission_state: 'submit_unknown', allowed_actions: ['cancel', 'retry_acquire', 'reconcile'] }], legacy_tasks: [] },
+    'tasks/T1/actions': { operation_id: 'O2' }, 'operations/O2': { state: 'succeeded' },
+    'intents/I2/actions': { intent_id: 'I2' },
+  });
+  expect(host.textContent).not.toContain('再次取种');
+  expect(host.textContent).not.toContain('取消提交');
+  await press('核对结果');
+  await press('暂停');
+  expect(writes).toEqual([
+    { path: 'intents/I2/actions', body: { action: 'reconcile', expected_revision: 4, idempotency_key: expect.any(String) } },
+    { path: 'tasks/T1/actions', body: { action: 'stop', expected_revision: 1, idempotency_key: expect.any(String) } },
+  ]);
+});
+
+it('恢复未决提交先查旧键，查无记录也不自动重试，人工重试保持原参数', async () => {
+  const pending = { idempotency_key: 'old', downloader_id: 'D1', target_id: 'M', mapping_id: 'X', candidate_id: 'Y',
+    strategy: 'index_in_place', start_mode: 'hold' };
+  sessionStorage.setItem('peach.pt.pending', JSON.stringify(pending));
+  const { writes, press } = await render(<PtSearch />, {
+    intents: { intent_id: 'I2', submission_state: 'queued' }, 'intents/I2': { intent_id: 'I2', submission_state: 'queued' },
+  });
+  expect(writes).toEqual([]);
+  await press('查回提交记录');
+  expect(writes).toEqual([{ path: 'intents/lookup', body: { idempotency_key: 'old' } }]);
+  await press('按原请求重试');
+  expect(writes[1]).toEqual({ path: 'intents', body: pending });
+  expect(sessionStorage.getItem('peach.pt.pending')).toBeNull();
+});
+
+it('启用站点使用已保存 ID 探测，并用探测后的新修订启用', async () => {
+  const { press, writes } = await render(<PtConnections />, {
+    connections: { items: [{ id: 'S1', kind: 'mteam', revision: 3, enabled: false, label: 'MT', secret_present: true }] },
+    'connections/probe': { ok: true, revision: 4, state: 'ok' }, 'connections/S1': { enabled: true },
+  });
+  await press('检查并启用');
+  expect(writes).toEqual([
+    { path: 'connections/probe', body: { connection_id: 'S1' } },
+    { path: 'connections/S1', body: { enabled: true, expected_revision: 4 } },
+  ]);
+});
+
+it('站点新建只提交已检查的配置，凭据不会进入查询缓存', async () => {
+  const { host, press, writes } = await render(<PtConnections />, {
+    connections: { items: [] }, 'connections/probe': { ok: true, state: 'ok' },
+  });
+  await type(host.querySelector<HTMLInputElement>('input[type=text]'), 'Test');
+  await type(host.querySelector<HTMLInputElement>('input[type=password]'), 'test-credential');
+  await press('检查连接');
+  await press('保存配置');
+  expect(writes[1].body).toEqual(writes[0].body);
+  expect(writes[1].body).toMatchObject({ kind: 'mteam', label: 'Test', secret: { x_api_key: 'test-credential' } });
+  expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
+  expect(JSON.stringify(queryClient.getQueriesData({ queryKey: ['pt'] }))).not.toContain('test-credential');
 });

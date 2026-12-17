@@ -129,6 +129,8 @@ export function PtActivity() {
     <div className={row}><h2 className="text-title-2-medium text-text-primary">{pt('tasks')}</h2>
       {first?.as_of && <span className={note}>{date(first.as_of)}</span>}</div>
     <Problem error={feed.error || status.error} retry={refreshPt} />
+    {status.data?.mounts?.filter(value => value.state !== 'online').map(value =>
+      <p key={value.id} role="status">{pt('mount')} · {value.id} · {label(value.state)}</p>)}
     {first?.pending_intents?.map(value => <IntentRow key={value.intent_id} value={value} writable={writable}
       destination={status.data?.downloaders.find(item => item.id === value.downloader_id)?.label} />)}
     {writable && <PtSearch />}

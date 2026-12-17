@@ -8,9 +8,9 @@ import type { Endpoint } from './settings';
 import { API, block, Choice, date, fields, label, note, Problem, pt, row, stack, useAction, useOptions, write } from './shared';
 
 interface Root { root_id: string; label: string; kind: string; mount_state: string; available_bytes?: number }
-interface Mapping {
+export interface Mapping {
   mapping_id: string; downloader_id: string; source_root_id: string; library_root_id: string;
-  remote_root: string; active: boolean; revision: number;
+  remote_root: string; active: boolean; version: number; revision: number;
 }
 interface Probe {
   probe_id: string; ok: boolean; expires_at: string; checks: { name: string; state: string; reason?: string }[];
@@ -41,8 +41,9 @@ export function Mappings({ clients }: { clients: Endpoint[] }) {
   const origin = source || (sources.length === 1 ? sources[0].id : '');
   const target = library || (libraries.length === 1 ? libraries[0].id : '');
   const valid = client && remote.trim() && mappings.data && sources.some(item => item.id === origin) && libraries.some(item => item.id === target);
-  const previous = mappings.data?.find(item => item.active && item.downloader_id === client?.id &&
-    item.source_root_id === origin && item.library_root_id === target);
+  // 下载器换代会让全部旧映射失效，重新保存仍须携带同一对根的最后版本。
+  const previous = mappings.data?.filter(item => item.downloader_id === client?.id &&
+    item.source_root_id === origin && item.library_root_id === target).sort((a, b) => b.version - a.version)[0];
   useEffect(() => setProbe(undefined), [client?.id, client?.revision, previous?.mapping_id, previous?.revision, origin, target, remote]);
   useEffect(() => {
     if (!probe?.ok) return;
