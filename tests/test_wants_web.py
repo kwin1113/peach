@@ -503,7 +503,7 @@ class ScheduledSearchTests(WantWebFixture):
         self.assertEqual((result['total'], result['none'], result['failed']), (1, 0, 0))
         self.assertEqual(self.outcomes(), {'DEMO-021': None})
 
-    def test_the_scheduled_feed_tick_no_longer_starts_a_parallel_search(self):
+    def test_scheduled_feed_tick_leaves_search_to_the_subscription_scheduler(self):
         """P09 统一调度，旧半小时回调不能再抢同一批次。"""
         from peach import web_feeds
         with patch.object(web_wants, 'start_search') as start:
