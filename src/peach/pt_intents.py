@@ -14,7 +14,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import pt_magnets, pt_receipts, pt_subscription_budget, pt_submission as tx
+from . import pt_legacy, pt_magnets, pt_receipts, pt_subscription_budget, pt_submission as tx
 from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
@@ -162,7 +162,7 @@ class IntentEngine:
 
     def create_intent(self, *, candidate_id, target_id, downloader_id, strategy, idempotency_key,
                       candidate_lookup, mapping_id=None, start_mode="after_verify", actor="owner",
-                      pending_confirm=False):
+                      pending_confirm=False, legacy=None):
         """T1。幂等键、候选和容量校验后，先持久化受理再唤醒。待确认入口没有投递权。"""
         _actor(actor)
         key = pt_receipts.validate_idempotency_key(idempotency_key)
@@ -205,6 +205,8 @@ class IntentEngine:
                     (target_id, candidate.get("observation_id"), downloader_id, draft["downloader_generation"],
                      draft["mapping_id"], state, strategy, start_mode, json.dumps(data), now, now, draft.get("info_hash"))).lastrowid
                 row = tx.load(con, intent_id)
+                if legacy is not None:
+                    pt_legacy.attach(con, row, data, legacy)
                 pt_subscription_budget.accept(con, data, row)
                 response = _accept(con, _CREATE, key, digest, row)
             if not pending_confirm:

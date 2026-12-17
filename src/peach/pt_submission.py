@@ -258,6 +258,9 @@ def insert_task(con, intent, data, snapshot, files, root, checkpoint):
                           (intent["downloader_id"], intent["downloader_generation"], generation,
                            snapshot.info_hash, ownership(intent, data, snapshot), snapshot.download_state,
                            snapshot.seeding_state, now, now, now)).lastrowid
+    if intent["legacy_download_task_id"]:
+        con.execute("UPDATE pt_client_task SET legacy_download_task_id=? WHERE id=?",
+                    (intent["legacy_download_task_id"], task_id))
     checkpoint("during_t3")
     con.executemany("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
                     "is_padding,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",

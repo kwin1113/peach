@@ -44,7 +44,7 @@ from .content_words import (CLOUD_BLOCKED, CLOUD_DUPLICATE_WORDS, CLOUD_INVALID_
 from .follow_secrets import CredentialError, CredentialStore
 from .fsutil import atomic_write_text
 from .push_discovery import CloudPathError, CloudPrefix, map_cloud_path, normalise_prefix
-from . import interface_text
+from . import interface_text, pt_legacy
 from .coded_text import Said, coded, columns, from_error, restored
 from .user_messages import UserFacingError, UserValueError, nested_message
 from .repository import LedgerDatabase, in_background
@@ -482,6 +482,14 @@ class DownloadTask:
     postprocess_run_id: int | None = None
     postprocessed_at: str | None = None
     postprocess_retries: int = 0
+    # 仅合并读取后存在，旧表的写入列永不携带新主键。
+    intent_id: str | None = None
+    client_task_id: str | None = None
+
+    @property
+    def linked(self):
+        """有明确新账本归属时，旧入口不再具有控制权。"""
+        return bool(self.intent_id or self.client_task_id)
 
     @property
     def postprocess_label_code(self) -> tuple[str, dict]:
@@ -549,6 +557,7 @@ class DownloadTask:
                                   if (title := jav_fallback_title(name, display_code))), "")
         return {
             "id": self.id, "info_hash": self.info_hash, "provider": self.provider,
+            **({"intent_id": self.intent_id, "client_task_id": self.client_task_id} if self.linked else {}),
             "provider_label": self.provider_label,
             "source_uri": self.source_uri, "display_name": self.display_name,
             "target": self.target, "code": self.code, "title": self.title, "origin": self.origin,
@@ -573,9 +582,15 @@ class DownloadTask:
             "postprocess_retry_at": self.next_check_at if self.postprocess_state == POSTPROCESS_PENDING else None,
             "postprocess_active": self.postprocess_state in {
                 POSTPROCESS_PENDING, POSTPROCESS_QUEUED, POSTPROCESS_RUNNING},
-            "postprocess_retryable": self.state == INGESTED and self.postprocess_state in POSTPROCESS_RETRYABLE,
-            "cancellable": self.state in TRACKED_STATES,
-            "resubmittable": self.state in RESUBMITTABLE_STATES and not self.blocked_at,
+            **self._available_actions(),
+        }
+
+    def _available_actions(self):
+        """旧控制按钮按明确归属生成，拒绝绕过新任务的确认或授权流程。"""
+        return {
+            "postprocess_retryable": not self.linked and self.state == INGESTED and self.postprocess_state in POSTPROCESS_RETRYABLE,
+            "cancellable": not self.linked and self.state in TRACKED_STATES,
+            "resubmittable": not self.linked and self.state in RESUBMITTABLE_STATES and not self.blocked_at,
         }
 
 
@@ -633,13 +648,13 @@ class DownloadStore:
     def get(self, task_id: int) -> DownloadTask | None:
         with self.database.read_connection() as connection:
             row = connection.execute("SELECT * FROM download_task WHERE id=?", (task_id,)).fetchone()
-        return DownloadTask.from_row(row) if row else None
+            return pt_legacy.project(connection, [DownloadTask.from_row(row)])[0] if row else None
 
     def by_hash(self, info_hash: str) -> DownloadTask | None:
         with self.database.read_connection() as connection:
             row = connection.execute(
                 "SELECT * FROM download_task WHERE info_hash=?", (info_hash,)).fetchone()
-        return DownloadTask.from_row(row) if row else None
+            return pt_legacy.project(connection, [DownloadTask.from_row(row)])[0] if row else None
 
     def active_by_code(self, code: str) -> DownloadTask | None:
         states = tuple(sorted(RESUBMITTABLE_STATES))
@@ -649,14 +664,14 @@ class DownloadStore:
                 "SELECT * FROM download_task WHERE normalise_code_key(code)=normalise_code_key(?) "
                 f"AND state NOT IN ({marks}) AND blocked_at IS NULL ORDER BY id DESC LIMIT 1",
                 (code, *states)).fetchone()
-        return DownloadTask.from_row(row) if row else None
+            return pt_legacy.project(connection, [DownloadTask.from_row(row)])[0] if row else None
 
     def recent(self, limit: int = 100) -> list[DownloadTask]:
         with self.database.read_connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM download_task ORDER BY updated_at DESC, id DESC LIMIT ?",
                 (max(1, min(int(limit), 500)),)).fetchall()
-        return [DownloadTask.from_row(row) for row in rows]
+            return pt_legacy.project(connection, [DownloadTask.from_row(row) for row in rows])
 
     @staticmethod
     def _search(q: str, reconciliation: bool) -> tuple[str, tuple[str, ...]]:
@@ -690,7 +705,7 @@ class DownloadStore:
         with self.database.read_connection() as connection:
             rows = connection.execute(
                 f"SELECT * FROM download_task{where} ORDER BY id DESC LIMIT ? OFFSET ?", (*args, offset)).fetchall()
-        return [DownloadTask.from_row(row) for row in rows]
+            return pt_legacy.project(connection, [DownloadTask.from_row(row) for row in rows])
 
     def display_assets(self, tasks: list[DownloadTask]) -> dict[int, dict]:
         """一页任务已绑定作品的只读标题资料。"""
@@ -717,7 +732,7 @@ class DownloadStore:
                 f"OR ({_CD2_PATH_RECOVERY} "
                 "AND (next_check_at IS NULL OR (finished_at>=? AND next_check_at<=?))) "
                 "OR (state=? AND postprocess_state=? AND next_check_at<=?)) "
-                f"{_local_only_providers(cloud)} ORDER BY next_check_at, id",
+                f"AND {pt_legacy.UNLINKED} {_local_only_providers(cloud)} ORDER BY next_check_at, id",
                 (*states, iso(now), STALLED, iso(now), STALLED, iso(_stall_cutoff(now)),
                  FAILED, CD2_OUTSIDE_TOKEN_ROOT, iso(_stall_cutoff(now)), iso(now),
                  INGESTED, POSTPROCESS_PENDING, iso(now))).fetchall()
@@ -733,7 +748,7 @@ class DownloadStore:
                 "OR (state=? AND next_check_at IS NULL AND finished_at>=?) "
                 f"OR ({_CD2_PATH_RECOVERY} AND (next_check_at IS NULL OR finished_at>=?)) "
                 "OR (state=? AND postprocess_state=? AND next_check_at IS NOT NULL))) "
-                f"{_local_only_providers(cloud)}",
+                f"AND {pt_legacy.UNLINKED} {_local_only_providers(cloud)}",
                 (*states, STALLED, STALLED, iso(_stall_cutoff(now)), FAILED, CD2_OUTSIDE_TOKEN_ROOT,
                  iso(_stall_cutoff(now)), INGESTED, POSTPROCESS_PENDING)).fetchone()
         if row is None or row[0] is None:
@@ -746,9 +761,15 @@ class DownloadStore:
                 f"SELECT 1 FROM download_task WHERE id=? AND ({_CD2_PATH_RECOVERY})",
                 (task_id, FAILED, CD2_OUTSIDE_TOKEN_ROOT)).fetchone() is not None
 
-    def save(self, task: DownloadTask) -> DownloadTask:
+    def save(self, task: DownloadTask, *, submitting=False) -> DownloadTask:
         names, values = _task_values(task)
         with self.database.write_transaction(notify=False) as connection:
+            if task.linked:
+                raise UserValueError("errors.downloads.taskFinished")
+            if submitting:
+                # 先锁住跨账本的哈希占用，再建旧任务；网络请求仅在事务完成后发出。
+                connection.execute("BEGIN IMMEDIATE")
+                pt_legacy.require_unclaimed(connection, task.info_hash)
             if task.id:
                 assignments = ",".join(f"{name}=?" for name in names)
                 connection.execute(f"UPDATE download_task SET {assignments} WHERE id=?",
@@ -816,7 +837,8 @@ class DownloadStore:
         with self.database.read_connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM download_task WHERE state=? AND postprocess_state=? "
-                f"AND (next_check_at IS NULL OR next_check_at<=?) {_local_only_providers(cloud)} ORDER BY id",
+                f"AND (next_check_at IS NULL OR next_check_at<=?) AND {pt_legacy.UNLINKED} "
+                f"{_local_only_providers(cloud)} ORDER BY id",
                 (INGESTED, POSTPROCESS_PENDING, iso(time.time() if now is None else now))).fetchall()
         return [DownloadTask.from_row(row) for row in rows]
 
@@ -866,7 +888,7 @@ class DownloadStore:
                 "UPDATE download_task SET postprocess_state=?,postprocess_detail=?,"
                 "postprocess_detail_code=?,postprocess_detail_params=?,postprocess_retries=0,"
                 "postprocess_run_id=NULL,postprocessed_at=NULL,next_check_at=NULL "
-                "WHERE id=? AND state=? AND postprocess_state IN (?,?)",
+                f"WHERE id=? AND state=? AND postprocess_state IN (?,?) AND {pt_legacy.UNLINKED}",
                 (POSTPROCESS_PENDING, detail, *columns(detail), task_id, INGESTED,
                  *POSTPROCESS_RETRYABLE)).rowcount > 0
 
@@ -1200,6 +1222,7 @@ class DownloadService:
         self.clock = clock
         self.after_ingest = after_ingest
         self.channel_catalog = channel_catalog
+        self.pt_engine = lambda: None
         self.config = self.settings.load()
         self._settings_lock = threading.RLock()
         #: 按 provider 记最近一次渠道级失败（`CHANNEL_FAILURES`），这个渠道下一次提交成功时撤掉。
@@ -1252,9 +1275,13 @@ class DownloadService:
                 self.store.record_submission(task=task, outcome="refused", now=now,
                                              failure="rejected", detail=task.failure_detail)
                 return SubmitResult("refused", task)
-            if task is not None and task.state not in RESUBMITTABLE_STATES:
+            if task is not None and (task.linked or task.state not in RESUBMITTABLE_STATES):
                 self.store.record_submission(task=task, outcome="adopted", now=now)
                 return SubmitResult("adopted", task)
+            # 入口由受信调用栈决定，浏览器脚本的来源文本不具备授权含义。
+            entry = "browser" if dedupe_code else "web"
+            if linked := pt_legacy.dispatch(self, entry, channel, folder, magnet, code, title, origin):
+                return SubmitResult("submitted", linked)
             self._check_submission_root(channel)
             task = self._fresh(task, magnet, provider, folder, code, title, origin, now)
             try:
@@ -1368,7 +1395,7 @@ class DownloadService:
             title=_short(title) or (task.title if task else None),
             origin=_short(origin) or (task.origin if task else None),
             submitted_at=iso(now), updated_at=iso(now), next_check_at=iso(now + SUBMIT_IN_FLIGHT))
-        return self.store.save(fresh)
+        return self.store.save(fresh, submitting=True)
 
     def _fail(self, task: DownloadTask, error: DownloadError, now: float, *, state: str = FAILED) -> None:
         task.state = state
@@ -1404,7 +1431,7 @@ class DownloadService:
         task = self.store.get(task_id)
         if task is None:
             raise UserValueError("errors.downloads.taskNotFound")
-        if task.state not in TRACKED_STATES:
+        if task.linked or task.state not in TRACKED_STATES:
             raise UserValueError("errors.downloads.taskFinished")
         if task.state in {SUBMITTED, REMOTE_RUNNING} and self._remote_cancellable(task):
             try:
@@ -1580,7 +1607,7 @@ class DownloadService:
         submit_guard = self._submit_lock if task.state == SUBMIT_PENDING else nullcontext()
         with submit_guard, self._task_lock(task.info_hash):
             current = self.store.get(task.id)
-            if current != task:
+            if current != task or current.linked:
                 return
             try:
                 self._advance(current)
