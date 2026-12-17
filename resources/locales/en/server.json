@@ -3251,6 +3251,9 @@
       "credentials": "Cannot read local connection settings for {{client}}.",
       "directory": "Choose or enter the save directory used by the downloader.",
       "address": "Enter the {{client}} address."
+    },
+    "cloud": {
+      "disabled": "Cloud download channels are disabled (PEACH_ENABLE_CLOUD_DOWNLOADS is off). Existing tasks and settings stay visible read-only; Peach will not contact 115/PikPak/CloudDrive2."
     }
   },
   "jobMessage": {

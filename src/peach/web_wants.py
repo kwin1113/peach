@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
 from . import feed_followup, wants, web_follow
+from .downloads import edition_preferences
 from .jobs import TaskRunConflict
 from .user_messages import UserInterruptedError, UserValueError
 
@@ -178,8 +179,8 @@ def _searched_at(result: dict) -> float:
 
 
 def _edition_preferences(contract) -> tuple[str, ...]:
-    downloads = getattr(contract, "downloads", None)
-    return downloads.config.edition_preferences if downloads is not None else ()
+    # 版本偏好是公共设置（S0 迁出云段）：云下载停用时「想要」的定时查资源照常带偏好。
+    return edition_preferences(getattr(contract, "downloads", None))
 
 
 def _search_one(contract, code: str, release_date: str | None,

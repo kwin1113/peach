@@ -1,5 +1,6 @@
 """资源搜索的只读 Web 契约；下载仍由云下载写入口接收。"""
 from .coded_text import parallel
+from .downloads import edition_preferences
 from .javdb_public import public_cache_scope
 from .magnet_chain import CHAIN, HIGH_QUALITY, edition_rank, rank_candidates, search as direct_search
 from .resource_search import Filters, Indexers, Search
@@ -18,7 +19,8 @@ def _merged_error(direct: dict, indexed: dict) -> dict:
 
 
 def auto_resource_search(contract, args) -> dict:
-    return q_resource_search(contract, args, edition_preferences=contract.downloads.config.edition_preferences)
+    # 版本偏好是公共设置（S0 迁出云段）：云下载停用时磁力搜索的排序偏好照常生效。
+    return q_resource_search(contract, args, edition_preferences=edition_preferences(contract.downloads))
 
 
 def _retry_indexer(credentials, source: str, code: str, filters: Filters, excluded: set[str]) -> dict:

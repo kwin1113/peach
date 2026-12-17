@@ -24,6 +24,7 @@ import base64
 import binascii
 import json
 import logging
+import os
 import re
 import sqlite3
 import stat
@@ -334,6 +335,60 @@ PROVIDER_LABELS = {"115": "115", "pikpak": "PikPak"}
 #: 本地下载器不参与云下载的默认渠道表；只在渠道发现里出现。
 LOCAL_PROVIDER_LABELS = {"qbittorrent": "qBittorrent", "transmission": "Transmission", "aria2": "aria2"}
 
+# ---------------------------------------------------------------- 云下载安装级开关（S0）
+
+
+#: 安装级开关的环境变量名：显式设置时一律按它；未设置时 Docker 分发默认关闭，其余环境沿用旧能力。
+CLOUD_DOWNLOADS_ENV = "PEACH_ENABLE_CLOUD_DOWNLOADS"
+_TRUTHY = frozenset({"1", "true", "yes", "on"})
+
+
+def cloud_downloads_enabled() -> bool:
+    """云下载（115/PikPak/CloudDrive2）是否启用。
+
+    显式环境值优先：`PEACH_ENABLE_CLOUD_DOWNLOADS=1/0` 直接生效。未设置时按分发形态取默认：
+    Docker 新装默认关闭（`PEACH_DISTRIBUTION=docker`），桌面与源码运行沿用旧能力，升级不改变行为。
+    关闭时进程内不得导入 `grpc`/`protobuf` 云依赖，旧云配置与任务只读追溯，不触发远端操作。
+    """
+    value = os.environ.get(CLOUD_DOWNLOADS_ENV)
+    if value is not None:
+        return value.strip().lower() in _TRUTHY
+    return os.environ.get("PEACH_DISTRIBUTION") != "docker"
+
+
+def is_cloud_provider(provider: str) -> bool:
+    """这个 provider 键是否属于云渠道：115、PikPak 与 `clouddrive:<来源>` 映射。"""
+    return provider in PROVIDER_LABELS or provider.startswith("clouddrive:")
+
+
+def add_problem(report: dict, problem: Problem) -> None:
+    """往检查报告里加一条问题：原句与 code 两侧一起长（ADR-0159）。"""
+    report["problems"].append(problem)
+    report.setdefault("problem_codes", []).extend(problem_codes([problem]))
+
+
+def empty_report(address: str, problems: list | None = None) -> dict:
+    """「检查」报告的形状。每一项各自报，一项失败不挡住其余几项。
+
+    与 `add_problem` 一样属于无云依赖的公共部分：云下载停用时本地客户端（qBittorrent）的
+    检查报告仍用它拼装，不导入 `downloads_clouddrive`。`problems` 与 `missing` 是按 zh-CN
+    渲染的原句，`problem_codes`、`missing_codes` 是与之一一对应的 code，页面按它取译文。
+    """
+    problems = list(problems or ())
+    return {"ok": not problems, "address": address, "permissions": [], "missing": [], "missing_codes": [],
+            "root": "", "folder": None, "quota": None, "suggested_target": None, "target_choices": [],
+            "suggested_pikpak_root": "", "problems": problems, "problem_codes": problem_codes(problems)}
+
+
+def edition_preferences(service) -> tuple[str, ...]:
+    """版本偏好是公共设置：与云下载是否启用无关，磁力搜索、想要与 PT 统一从这里读。
+
+    `service` 缺席（下载服务未装配）时回空序，排序退回默认规则。
+    """
+    config = getattr(service, "config", None)
+    return tuple(getattr(config, "edition_preferences", ()) or ())
+
+
 # ---------------------------------------------------------------- 时间
 
 
@@ -543,6 +598,13 @@ _CD2_PATH_RECOVERY = (
 )
 
 
+def _local_only_providers(cloud: bool) -> str:
+    """调度查询的 provider 过滤段：云渠道停用时旧 115/PikPak 任务不进轮询队列（S0）。"""
+    if cloud:
+        return ""
+    return "AND provider<>'115' AND provider<>'pikpak' AND provider NOT LIKE 'clouddrive:%'"
+
+
 def _task_values(task: "DownloadTask") -> tuple[tuple[str, ...], list]:
     """任务行要写的列与值：`_TASK_COLUMNS`，再加每个说明字段的 code 与参数两列。"""
     names = list(_TASK_COLUMNS)
@@ -641,35 +703,37 @@ class DownloadStore:
                 f"WHERE id IN ({','.join('?' for _ in ids)})", ids).fetchall()
         return {row["id"]: dict(row) for row in rows}
 
-    def due(self, now: float) -> list[DownloadTask]:
+    def due(self, now: float, *, cloud: bool = True) -> list[DownloadTask]:
         # 停滞的任务排了复查时间才算到期；时间为空表示已经不再复查。例外是停滞还没满复查期限、
         # 时间却为空的：那是有低频复查之前就判停滞的旧任务，当作到期，复查一次后照常排下一次。
         states = tuple(sorted(TRACKED_STATES))
         marks = ",".join("?" for _ in states)
         with self.database.read_connection() as connection:
             rows = connection.execute(
-                f"SELECT * FROM download_task WHERE (state IN ({marks}) "
+                f"SELECT * FROM download_task WHERE ((state IN ({marks}) "
                 "AND (next_check_at IS NULL OR next_check_at<=?)) "
                 "OR (state=? AND next_check_at IS NOT NULL AND next_check_at<=?) "
                 "OR (state=? AND next_check_at IS NULL AND finished_at>=?) "
                 f"OR ({_CD2_PATH_RECOVERY} "
                 "AND (next_check_at IS NULL OR (finished_at>=? AND next_check_at<=?))) "
-                "OR (state=? AND postprocess_state=? AND next_check_at<=?) ORDER BY next_check_at, id",
+                "OR (state=? AND postprocess_state=? AND next_check_at<=?)) "
+                f"{_local_only_providers(cloud)} ORDER BY next_check_at, id",
                 (*states, iso(now), STALLED, iso(now), STALLED, iso(_stall_cutoff(now)),
                  FAILED, CD2_OUTSIDE_TOKEN_ROOT, iso(_stall_cutoff(now)), iso(now),
                  INGESTED, POSTPROCESS_PENDING, iso(now))).fetchall()
         return [DownloadTask.from_row(row) for row in rows]
 
-    def next_due(self, now: float) -> float | None:
+    def next_due(self, now: float, *, cloud: bool = True) -> float | None:
         states = tuple(sorted(TRACKED_STATES))
         marks = ",".join("?" for _ in states)
         with self.database.read_connection() as connection:
             row = connection.execute(
-                f"SELECT min(coalesce(next_check_at,'')) FROM download_task WHERE state IN ({marks}) "
+                f"SELECT min(coalesce(next_check_at,'')) FROM download_task WHERE ((state IN ({marks}) "
                 "OR (state=? AND next_check_at IS NOT NULL) "
                 "OR (state=? AND next_check_at IS NULL AND finished_at>=?) "
                 f"OR ({_CD2_PATH_RECOVERY} AND (next_check_at IS NULL OR finished_at>=?)) "
-                "OR (state=? AND postprocess_state=? AND next_check_at IS NOT NULL)",
+                "OR (state=? AND postprocess_state=? AND next_check_at IS NOT NULL))) "
+                f"{_local_only_providers(cloud)}",
                 (*states, STALLED, STALLED, iso(_stall_cutoff(now)), FAILED, CD2_OUTSIDE_TOKEN_ROOT,
                  iso(_stall_cutoff(now)), INGESTED, POSTPROCESS_PENDING)).fetchone()
         if row is None or row[0] is None:
@@ -748,13 +812,25 @@ class DownloadStore:
             return (exact, not promo, duration, pixels, int(row.get("size") or 0), -int(row["id"]))
         return int(max(rows, key=rank)["id"])
 
-    def pending_postprocess(self, now: float | None = None) -> list[DownloadTask]:
+    def pending_postprocess(self, now: float | None = None, *, cloud: bool = True) -> list[DownloadTask]:
         with self.database.read_connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM download_task WHERE state=? AND postprocess_state=? "
-                "AND (next_check_at IS NULL OR next_check_at<=?) ORDER BY id",
+                f"AND (next_check_at IS NULL OR next_check_at<=?) {_local_only_providers(cloud)} ORDER BY id",
                 (INGESTED, POSTPROCESS_PENDING, iso(time.time() if now is None else now))).fetchall()
         return [DownloadTask.from_row(row) for row in rows]
+
+    def last_submission_outcome(self, task_id: int) -> str | None:
+        """这个任务最近一次提交的结局；没有提交记录时为 None。
+
+        `adopted_remote` 表示任务是接管网盘里已有的离线任务：取消时不能向远端发删种请求，
+        那会删掉不是 Peach 创建的远端任务。
+        """
+        with self.database.read_connection() as connection:
+            row = connection.execute(
+                "SELECT outcome FROM download_submission WHERE task_id=? ORDER BY id DESC LIMIT 1",
+                (task_id,)).fetchone()
+        return row["outcome"] if row else None
 
     @staticmethod
     def link_postprocess(connection, task_id: int, run_id: int) -> None:
@@ -981,15 +1057,21 @@ class DownloadSettings:
             address = str(body.get("clouddrive_address") or "").strip()
             problems = (Problem.of(error) if isinstance(error, UserFacingError) else str(error),)
         raw_order = body.get("edition_preferences", [])
-        order = tuple(dict.fromkeys(key for key in raw_order if key in EDITION_ORDER)) \
-            if isinstance(raw_order, list) else ()
-        if not saved and (not isinstance(raw_order, list) or len(order) != len(raw_order)):
-            raise UserValueError("errors.downloads.invalidEditionPreferences")
+        order = self._edition_order(raw_order, saved=saved)
         qb_values, problems = self._qbittorrent(body, declared_roots=declared_roots,
                                                 saved=saved, problems=problems)
         return DownloadConfig(address, targets, root, hours, problems, edition_preferences=order,
                               qbittorrent_address=qb_values[0], qbittorrent_save_path=qb_values[1],
                               qbittorrent_media_root=qb_values[2])
+
+    @staticmethod
+    def _edition_order(raw_order, *, saved: bool) -> tuple[str, ...]:
+        """版本偏好序列：去重、只认登记过的版本键。`saved` 时容忍旧文件里的坏值。"""
+        order = tuple(dict.fromkeys(key for key in raw_order if key in EDITION_ORDER)) \
+            if isinstance(raw_order, list) else ()
+        if not saved and (not isinstance(raw_order, list) or len(order) != len(raw_order)):
+            raise UserValueError("errors.downloads.invalidEditionPreferences")
+        return order
 
     def _qbittorrent(self, body: dict, *, declared_roots, saved: bool,
                      problems: tuple) -> tuple[tuple[str, str, str], tuple]:
@@ -1046,6 +1128,13 @@ class DownloadSettings:
             values, _ = self._qbittorrent(body, declared_roots=declared_roots, saved=False, problems=())
             return replace(previous, qbittorrent_address=values[0], qbittorrent_save_path=values[1],
                            qbittorrent_media_root=values[2])
+        if key == "common":
+            # 公共段：云下载停用时仍可改的那部分偏好（版本偏好迁出 cloud 段，S0）。
+            # 旧文件里已保存的值只读沿用：表单没带这一项就保持原样。
+            if "edition_preferences" not in body:
+                return previous
+            return replace(previous, edition_preferences=self._edition_order(
+                body.get("edition_preferences"), saved=False))
         cloud = self._parse({k: v for k, v in body.items() if not k.startswith("qbittorrent_")},
                             declared_roots=declared_roots)
         pending = frozenset(k for k in previous.legacy_cloud_targets if cloud.targets.get(k) == previous.targets[k])
@@ -1300,7 +1389,7 @@ class DownloadService:
             raise UserValueError("errors.downloads.taskNotFound")
         if task.state not in TRACKED_STATES:
             raise UserValueError("errors.downloads.taskFinished")
-        if task.state in {SUBMITTED, REMOTE_RUNNING}:
+        if task.state in {SUBMITTED, REMOTE_RUNNING} and self._remote_cancellable(task):
             try:
                 self.providers(task.provider).cancel(task)
             except DownloadError as error:
@@ -1312,6 +1401,16 @@ class DownloadService:
         task.next_check_at = None
         self.store.save(task)
         return task
+
+    def _remote_cancellable(self, task: DownloadTask) -> bool:
+        """取消前判断能不能向远端发删种请求。
+
+        两类不发：接管来的远端任务（`adopted_remote`，删掉的是网盘里原本就有的离线任务）；
+        云渠道停用时的旧云任务（发请求要先装配云客户端，与 S0 的零云依赖冲突，且远端任务不取消）。
+        """
+        if self.store.last_submission_outcome(task.id) == "adopted_remote":
+            return False
+        return cloud_downloads_enabled() or not is_cloud_provider(task.provider)
 
     def snapshot(self, limit: int = 100, *, before_id: int | None = None, page: int = 1, q: str = "",
                  reconciliation: bool = False) -> dict:
@@ -1410,7 +1509,7 @@ class DownloadService:
         pending = []
         if self.after_ingest is not None:
             try:
-                pending = self.store.pending_postprocess(self.clock())
+                pending = self.store.pending_postprocess(self.clock(), cloud=cloud_downloads_enabled())
                 with self.store.database.write_transaction(notify=False) as connection:
                     self.store.settle_cancelled_postprocess(connection)
             except sqlite3.Error:
@@ -1437,7 +1536,7 @@ class DownloadService:
             self._wake.clear()
             try:
                 self.poll_once()
-                upcoming = self.store.next_due(self.clock())
+                upcoming = self.store.next_due(self.clock(), cloud=cloud_downloads_enabled())
             except Exception:
                 # 一轮里出什么错都不能让线程退出：退出之后所有任务都不再推进，界面上只是不动。
                 LOGGER.exception("Cloud download reconciliation failed")
@@ -1446,10 +1545,15 @@ class DownloadService:
             self._wake.wait(timeout=min(max(delay, 1.0), POLL_DELAYS[-1]))
 
     def poll_once(self) -> int:
-        """推进所有到期的任务，返回推进了几条。测试直接调它。"""
-        if self.config.legacy_cloud_targets and self.channel_catalog is not None:
+        """推进所有到期的任务，返回推进了几条。测试直接调它。
+
+        云渠道停用时按启用 provider 集合过滤：旧 115/PikPak/CloudDrive2 任务不进队列，
+        不产生远端轮询，也不导入云依赖。
+        """
+        cloud = cloud_downloads_enabled()
+        if cloud and self.config.legacy_cloud_targets and self.channel_catalog is not None:
             self.channel_snapshot()
-        due = self.store.due(self.clock())
+        due = self.store.due(self.clock(), cloud=cloud)
         for task in due:
             self.advance(task)
         return len(due)

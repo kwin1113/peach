@@ -33,8 +33,10 @@ from . import interface_text
 from .content_words import SUGGESTED_CLOUD_FOLDER
 from .downloads import (
     CD2_OUTSIDE_TOKEN_ROOT, DONE, ERROR, MISSING, RUNNING, DownloadError, DownloadTask, Magnet, Problem, RemoteStatus,
-    classify_remote_message, clean_address, magnet_info_hash, problem_codes, storage_full,
+    add_problem, classify_remote_message, clean_address, empty_report, magnet_info_hash, storage_full,
 )
+# `add_problem` 与 `empty_report` 原本定义在这里；S0 网盘解耦时迁到无 gRPC 依赖的
+# `downloads` 公共模块（qBittorrent 检查报告也用它们），上面的导入即旧引用的兼容出口。
 from .push_discovery import CloudPrefix, normalise_prefix
 from .user_messages import UserValueError
 
@@ -522,23 +524,6 @@ class Hints:
     pikpak_root: str = ""
     pikpak_account: bool = False
     target_enabled: bool = True
-
-
-def empty_report(address: str, problems: list[str] | None = None) -> dict:
-    """「检查」报告的形状。每一项各自报，一项失败不挡住其余几项。
-
-    `problems` 与 `missing` 是按 zh-CN 渲染的原句，`problem_codes`、`missing_codes` 是与之一一对应的
-    code，页面按它取译文（ADR-0159）。往报告里加问题走 `add_problem`，两边一起长。
-    """
-    problems = list(problems or ())
-    return {"ok": not problems, "address": address, "permissions": [], "missing": [], "missing_codes": [],
-            "root": "", "folder": None, "quota": None, "suggested_target": None, "target_choices": [], "suggested_pikpak_root": "",
-            "problems": problems, "problem_codes": problem_codes(problems)}
-
-
-def add_problem(report: dict, problem: Problem) -> None:
-    report["problems"].append(problem)
-    report.setdefault("problem_codes", []).extend(problem_codes([problem]))
 
 
 def check(address: str, token: str, target: str, *, hints: Hints = Hints(),

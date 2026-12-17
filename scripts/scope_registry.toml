@@ -125,6 +125,7 @@ web = [
     "test_processing_control.py", "test_processing_traffic.py", "test_processing_inventory.py",
     "test_clouddrive_proxy.py", "test_studio_icon_variants.py", "test_web_settings.py",
     "test_web_library_shortcuts.py", "test_web_tutorial.py", "test_company_profiles.py",
+    "test_cloud_decouple.py",
 ]
 core = [
     "test_access.py", "test_auth.py", "test_config.py", "test_field_owners.py",
@@ -167,6 +168,8 @@ follow = [
 "src/peach/pt_receipts.py" = ["core"]
 "src/peach/pt_runtime.py" = ["core"]
 "src/peach/web_v1_common.py" = ["core", "web"]
+# T003 P01 云通道探测拆分：行为验收在 test_downloads_channels.py 与 test_cloud_decouple.py（catalog）。
+"src/peach/downloads_channels_cloud.py" = ["catalog"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]
