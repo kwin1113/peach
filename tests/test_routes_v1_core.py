@@ -45,6 +45,21 @@ class CoreRoutes(unittest.IsolatedAsyncioTestCase):
             pt_receipts.accept(c, actor='owner', operation='create_intent', idempotency_key=self.key,
                                digest='demo', response={'intent_id':'1'}, now=utc_now_text())
 
+    async def test_legacy_activity_is_shadowed_before_remote_binding(self):
+        """切换后已接单但尚未登记客户端时，历史任务也只能出现一次。"""
+        with self.db.write_transaction() as c:
+            for number in (1, 2):
+                c.execute("INSERT INTO download_task(id,provider,source_uri,target,state,remote_id,updated_at) "
+                          "VALUES(?,'qbittorrent',?,'R:/downloads','completed',?,'2026-12-17T00:00:00Z')",
+                          (number, f'magnet:?xt=test{number}', str(number)))
+            c.execute("UPDATE pt_download_intent SET legacy_download_task_id=1 WHERE id=1")
+        result = await self.client.get('activity-downloads')
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual([r['id'] for r in result.json()['legacy_tasks']], ['2'])
+        status = (await self.client.get('status')).json()
+        self.assertEqual(status['downloaders'][0]['driver'], 'qbittorrent')
+        self.assertEqual(status['downloaders'][0]['generation'], 1)
+
     async def test_read_only_lookup_and_non_disclosure(self):
         """只读副本不启动投递器，仍应从回执找回原意图，不下发请求。"""
         self.app.state.sync = SimpleNamespace(read_only=True)

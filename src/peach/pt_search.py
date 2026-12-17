@@ -407,6 +407,10 @@ class SearchService:
             reasons.append("MISSING_EVIDENCE")
         allowed = decision.outcome == "eligible" and not reasons
         actions = (["magnet"] if magnet else ["select"]) if allowed else []
+        # 只有独立公开磁力源才能签发下载候选。私站的 magnet_only 条目不借此绕过取种权限。
+        public = row["id"] is None and re.fullmatch(r"[0-9a-fA-F]{40}", release.remote_id)
+        if allowed and public:
+            actions.append("select")
         view = {"candidate_id": cid, "target_id": str(target), "code_key": identity(release),
                 "site_id": row["site_id"], "connection_id": str(row["id"] or "magnet"),
                 "release_id": release.remote_id, "transport": transport, "name": release.title,
@@ -417,5 +421,9 @@ class SearchService:
         candidate = {"observation_id": observation_id, "target_id": target, "library_id": session.library,
                      "connection_id": row["id"], "connection_revision": row["revision"],
                      "remote_id": release.remote_id, "rule": session.rule, "code": code}
+        if public:
+            # 只保留服务端观测的哈希和大小，下载端独立重建无参数磁力，不接受前端 URI。
+            candidate.update(transport="magnet", info_hash=release.remote_id.lower(), size_bytes=release.size_bytes,
+                             code=identity(release) or "")
         rank = rank_key(release, session.rule, site_id=row["site_id"], transport=transport)
         return {"view": view, "candidate": candidate, "rank": (*rank, view["connection_id"])}

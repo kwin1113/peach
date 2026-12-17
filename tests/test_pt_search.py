@@ -144,6 +144,34 @@ class SearchTests(unittest.TestCase):
             self.service.get(sid, cursor="bogus")
         self.assertEqual(err.exception.reason, "CURSOR_EXPIRED")
 
+    def test_public_magnet_uses_only_the_server_candidate(self):
+        """公开源允许选择下载器，仅传完整哈希，不使用来自前端的 URI 或站点身份。"""
+        release = SiteRelease("a"*40, utc_now_text(), title="ABC-123 1080p", size_bytes=42, magnet_only=True)
+        self.service.magnets = lambda query: [release]
+        sid = self.service.start(**dict(self.params, scope="magnet"))["search_id"]
+        item, = self.wait(sid)["items"]
+        self.assertEqual(item["allowed_actions"], ["magnet", "select"])
+        internal = self.service.candidate(item["candidate_id"])
+        self.assertEqual(internal["info_hash"], "a"*40)
+        self.assertEqual(internal["size_bytes"], 42)
+        self.assertEqual(internal["transport"], "magnet")
+        self.assertIsNone(internal["connection_id"])
+        self.assertEqual(internal["code"], "ABC-123")
+        self.assertNotIn("uri", internal)
+
+    def test_site_magnet_is_not_a_public_submission(self):
+        """私站的磁力条目不得越过取种校验借用公共通道。"""
+        remote = SiteRelease("b"*40, utc_now_text(), title="ABC-123", size_bytes=42, magnet_only=True)
+        for source in self.sources.values():
+            source.search = lambda *a, **kw: SearchPage((remote,), "test", 1, 1, 1, 1, 1, complete=True)
+        sid = self.service.start(**self.params)["search_id"]
+        items = self.wait(sid)["items"]
+        self.assertTrue(items)
+        for item in items:
+            self.assertNotIn("select", item["allowed_actions"])
+            with self.assertRaises(V1Error):
+                self.service.candidate(item["candidate_id"])
+
     def test_two_sources_and_magnet_no_short_circuit(self):
         """同一发布 ID 在两个入口中不混同，缓存不跨类别。"""
         self.params["scope"] = "all"

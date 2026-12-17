@@ -105,8 +105,9 @@ def status(request: Request):
                        state=monitor.freeze_state(r.path)["state"] if r.path else "unmapped")
                   for r in getattr(monitor, "roots", ())]
         frozen = {m["id"] for m in mounts if m["state"] != "online"}
-        for client in con.execute("SELECT id,label,name,enabled,capabilities_json FROM pt_downloader ORDER BY id"):
-            item = clients[client["id"]] = dict(**_option(client), mappings=[])
+        for client in con.execute("SELECT id,label,name,enabled,driver,generation,capabilities_json FROM pt_downloader ORDER BY id"):
+            item = clients[client["id"]] = dict(**_option(client), driver=client["driver"],
+                                                 generation=client["generation"], mappings=[])
             if json.loads(client["capabilities_json"] or "{}").get("auth_failed"):
                 item["enabled"] = False
             if not item["enabled"]:
@@ -230,6 +231,7 @@ def activity(request: Request):
             legacy = [dict(r) for r in con.execute(
                 "SELECT CAST(id AS TEXT) id,provider,code,state,progress,updated_at FROM download_task d "
                 "WHERE NOT EXISTS(SELECT 1 FROM pt_client_task WHERE legacy_download_task_id=d.id) "
+                "AND NOT EXISTS(SELECT 1 FROM pt_download_intent WHERE legacy_download_task_id=d.id) "
                 "ORDER BY updated_at DESC,d.id DESC")]
     return _reply(request, dict(as_of=page["as_of"], pending_intents=_intents(request, pending=True),
                                 client_tasks=page, legacy_tasks=legacy))
