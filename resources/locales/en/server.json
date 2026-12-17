@@ -1495,6 +1495,19 @@
         "xmlRejected": "The indexer response was rejected ({{reason}}).",
         "acquisitionUnknown": "The torrent acquisition result is unknown; confirm manually before retrying.",
         "torrentMissing": "This source only offers a magnet link; the original torrent required for PT download is missing."
+      },
+      "clients": {
+        "unreachable": "Cannot reach the downloader {{label}}. Check its address and the network, then retry.",
+        "authFailed": "Authentication with the downloader {{label}} failed and automatic retries stopped. Update the credentials and probe again.",
+        "circuitOpen": "The downloader {{label}} is suspended after an authentication failure. Update the credentials and probe again before submitting.",
+        "sessionExpired": "The session with the downloader {{label}} expired. Retry the operation.",
+        "versionUnsupported": "The {{protocol}} version {{version}} of {{label}} is below the minimum {{minimum}}. Upgrade the downloader.",
+        "badReply": "The downloader {{label}} returned an unrecognized reply. The attempt is kept for reconciliation.",
+        "requestRejected": "The downloader {{label}} rejected the request ({{action}}).",
+        "invalidFiles": "The file list returned by the downloader {{label}} is invalid. Organizing stopped.",
+        "invalidArgument": "The request for the downloader {{label}} is invalid: {{details}}",
+        "pathOutsideMapping": "The remote path {{path}} is outside every registered path mapping. Add the mapping first.",
+        "mappingEscape": "The path {{path}} tries to escape its mapping root and was not translated."
       }
     },
     "ledger": {

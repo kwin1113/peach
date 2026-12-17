@@ -134,6 +134,7 @@ core = [
     "test_windows_update.py", "test_buildinfo.py", "test_pt_foundation.py",
     "test_pt_sites_bencode.py", "test_pt_sites_base.py", "test_pt_sites_mteam.py",
     "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
+    "test_pt_clients_mapping.py", "test_pt_clients_qbittorrent.py", "test_pt_clients_transmission.py",
 ]
 packaging = [
     "test_dependency_policy.py", "test_buildinfo.py", "test_onboarding.py", "test_macos_standalone.py",
@@ -178,6 +179,22 @@ follow = [
 "src/peach/pt_sites/xml_parser.py" = ["core"]
 "src/peach/pt_sites/torznab.py" = ["core"]
 "src/peach/pt_sites/legacy_indexers_bridge.py" = ["core"]
+# T003 P04 下载器协议层：行为验收在 test_pt_clients_*.py（core）；两个适配器与底座同批消费。
+"src/peach/pt_clients/__init__.py" = ["core"]
+"src/peach/pt_clients/base.py" = ["core"]
+"src/peach/pt_clients/mapping.py" = ["core"]
+"src/peach/pt_clients/qbittorrent.py" = ["core"]
+"src/peach/pt_clients/transmission.py" = ["core"]
+# 协议层离线桩的数据文件：按文件名推不出域，登记到 core 才不会把 auto 顶成 full。
+"tests/fixtures/pt_clients/qb_files.json" = ["core"]
+"tests/fixtures/pt_clients/qb_preferences_risky.json" = ["core"]
+"tests/fixtures/pt_clients/qb_preferences_safe.json" = ["core"]
+"tests/fixtures/pt_clients/qb_torrent_info_matrix.json" = ["core"]
+"tests/fixtures/pt_clients/qb_trackers.json" = ["core"]
+"tests/fixtures/pt_clients/tr_session_legacy.json" = ["core"]
+"tests/fixtures/pt_clients/tr_session_risky.json" = ["core"]
+"tests/fixtures/pt_clients/tr_torrent_detail.json" = ["core"]
+"tests/fixtures/pt_clients/tr_torrent_states.json" = ["core"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]

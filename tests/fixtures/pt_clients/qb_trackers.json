@@ -1,0 +1,7 @@
+[
+  {"url": "[DHT]", "status": 2, "tier": 0, "num_seeds": 0, "num_peers": 0},
+  {"url": "[PeX]", "status": 2, "tier": 0, "num_peers": 0},
+  {"url": "[LSD]", "status": 2, "tier": 0, "num_peers": 0},
+  {"url": "https://tracker.mteam.test/announce.php?passkey=SECRET-PASSKEY-VALUE", "status": 2, "tier": 0, "num_seeds": 12},
+  {"url": "https://backup.example.test/announce", "status": 4, "tier": 1, "num_seeds": 0}
+]

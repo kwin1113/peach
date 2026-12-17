@@ -1,0 +1,5 @@
+[
+  {"index": 1, "name": "pure-v1-release/extra/sample.mkv", "size": 1000, "progress": 1.0, "priority": 0},
+  {"index": 0, "name": "pure-v1-release/main/movie.mkv", "size": 3000, "progress": 0.5, "priority": 7},
+  {"index": 2, "name": "pure-v1-release/main/sub.srt", "size": 96, "progress": 1.0, "priority": 1}
+]

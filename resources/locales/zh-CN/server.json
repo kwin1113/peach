@@ -1495,6 +1495,19 @@
         "xmlRejected": "索引器响应被拒绝（{{reason}}）。",
         "acquisitionUnknown": "取种结果未知，需人工确认后才能重试。",
         "torrentMissing": "该来源只提供磁力链接，缺少 PT 下载所需的原始种子。"
+      },
+      "clients": {
+        "unreachable": "无法连接下载器 {{label}}，请检查地址与网络后重试。",
+        "authFailed": "下载器 {{label}} 认证失败，已停止自动重试；请更新凭据并重新检测。",
+        "circuitOpen": "下载器 {{label}} 已因认证失败暂停操作；请更新凭据并重新检测后再提交。",
+        "sessionExpired": "与下载器 {{label}} 的会话已过期，请重试本次操作。",
+        "versionUnsupported": "{{label}} 的{{protocol}}版本 {{version}} 低于最低要求 {{minimum}}，请升级下载器。",
+        "badReply": "下载器 {{label}} 返回了无法识别的响应，本次结果已保留待核对。",
+        "requestRejected": "下载器 {{label}} 拒绝了本次请求（{{action}}）。",
+        "invalidFiles": "下载器 {{label}} 返回的文件清单不合法，已停止本次整理。",
+        "invalidArgument": "提交给下载器 {{label}} 的请求不合法：{{details}}",
+        "pathOutsideMapping": "远端路径 {{path}} 不在任何已登记的路径映射内，请先补全映射。",
+        "mappingEscape": "路径 {{path}} 试图越出映射根目录，已拒绝翻译。"
       }
     },
     "ledger": {

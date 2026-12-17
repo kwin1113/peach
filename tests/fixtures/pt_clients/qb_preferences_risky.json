@@ -1,0 +1,12 @@
+{
+  "save_path": "/downloads",
+  "temp_path_enabled": true,
+  "temp_path": "/incomplete-part",
+  "excluded_file_names_enabled": true,
+  "excluded_file_names": ["*.nfo"],
+  "max_ratio_enabled": true,
+  "max_ratio": 2,
+  "share_limit_action": 3,
+  "max_seeding_time_enabled": true,
+  "max_seeding_time_act": 1
+}
