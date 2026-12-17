@@ -20,6 +20,10 @@ DEFAULT_UID = 1000
 DEFAULT_GID = 1000
 MAX_ID = 2**32 - 2
 DATA_ROOT = Path("/data")
+#: v1 单条 RW 共享挂载的容器内落点（compose.v1.yaml，第 11 章）。
+STORAGE_ROOT = Path("/storage")
+#: 内核硬链接保护开关；只读取状态供部署核对，绝不为通过测试而关闭。
+PROTECTED_HARDLINKS_PATH = Path("/proc/sys/fs/protected_hardlinks")
 #: 一键更新令牌卷（ADR-0140），镜像里原本交给 UID 1000；换身份后 Peach 要能写令牌。
 UPDATE_DIR_ENV = "PEACH_UPDATE_DIR"
 #: nas_setup --prepare-render 写入；降权前把透传的渲染节点交给目标组（docker_vaapi）。
@@ -71,29 +75,32 @@ def parse_id(value: str, name: str) -> int:
 
 
 def _identity_value(
-    environ: Mapping[str, str], primary: str, alias: str, default: int,
+    environ: Mapping[str, str], primary: str, aliases: Sequence[str], default: int,
 ) -> int:
-    primary_set = primary in environ
-    alias_set = alias in environ
-    if not primary_set and not alias_set:
+    seen: list[tuple[str, int]] = []
+    for name in (primary, *aliases):
+        if name in environ:
+            seen.append((name, parse_id(environ[name], name)))
+    if not seen:
         return default
-
-    selected = parse_id(environ[primary], primary) if primary_set else None
-    compatible = parse_id(environ[alias], alias) if alias_set else None
-    if selected is not None and compatible is not None and selected != compatible:
-        raise EntrypointError(
-            f"{primary} and {alias} are both set to different values: {selected} != {compatible}", EX_CONFIG)
-    if selected is not None:
-        return selected
-    assert compatible is not None
-    return compatible
+    first_name, value = seen[0]
+    for name, other in seen[1:]:
+        if other != value:
+            raise EntrypointError(
+                f"{first_name} and {name} are both set to different values: {value} != {other}",
+                EX_CONFIG)
+    return value
 
 
 def identity_from_environment(environ: Mapping[str, str]) -> Identity:
-    """读取主变量；兼容 issue 原文的 UID/GID 别名，但不静默解决冲突。"""
+    """读取主变量；兼容 `PUID`/`PGID` 与 issue 原文的 `UID`/`GID` 别名，不静默解决冲突。
+
+    NAS 生态（绿联 UGOS 等）的容器习惯用 `PUID`/`PGID`；`PEACH_UID`/`PEACH_GID`
+    仍是主变量，多变量同设且不一致时直接拒绝启动（第 11 章部署规格）。
+    """
     return Identity(
-        uid=_identity_value(environ, "PEACH_UID", "UID", DEFAULT_UID),
-        gid=_identity_value(environ, "PEACH_GID", "GID", DEFAULT_GID),
+        uid=_identity_value(environ, "PEACH_UID", ("PUID", "UID"), DEFAULT_UID),
+        gid=_identity_value(environ, "PEACH_GID", ("PGID", "GID"), DEFAULT_GID),
     )
 
 
@@ -282,6 +289,33 @@ def _media_status(path: Path) -> str:
     return "readable" if os.access(path, os.R_OK | os.X_OK) else "permission_denied"
 
 
+def storage_status(root: Path | None = None) -> str:
+    """`/storage` 共享挂载的启动自检：missing / readable / writable / permission_denied。
+
+    v1 的硬链接档要求媒体与下载共用这一条 RW 挂载（第 11 章）；没挂时只降级为
+    只读原地索引，不阻止启动。
+    """
+    target = STORAGE_ROOT if root is None else Path(root)
+    try:
+        root_stat = os.stat(target)
+    except OSError:
+        return "missing"
+    if not stat.S_ISDIR(root_stat.st_mode):
+        return "not_directory"
+    if not os.access(target, os.R_OK | os.X_OK):
+        return "permission_denied"
+    return "writable" if os.access(target, os.W_OK) else "readable"
+
+
+def protected_hardlinks(path: Path | None = None) -> str:
+    """内核 `fs.protected_hardlinks` 状态：`1`/`0`，读不到（非 Linux）是 `unknown`。"""
+    target = PROTECTED_HARDLINKS_PATH if path is None else Path(path)
+    try:
+        return target.read_text(encoding="ascii").strip() or "unknown"
+    except (OSError, UnicodeError):
+        return "unknown"
+
+
 def _render_status() -> str:
     nodes = sorted(glob.glob("/dev/dri/renderD*"))
     if not nodes:
@@ -305,10 +339,17 @@ def _report(
         )
     for path in preparation.skipped_mounts:
         _log(f"skipped a nested mount inside /data: {path}")
+    # v1 部署自检（第 11 章）：/storage 权限与 fs.protected_hardlinks 状态。
+    hardlinks = protected_hardlinks()
+    storage = storage_status()
+    if storage == "writable" and hardlinks == "0":
+        _log("warning: fs.protected_hardlinks=0; cross-UID hardlinks are not blocked by the kernel, "
+             "the application-layer file protection guard remains the only safeguard")
     _log(
         f"effective uid={os.getuid()} gid={os.getgid()} groups={','.join(map(str, groups)) or '-'}; "
         f"/data owner={owner} mode={mode} writable=yes; "
-        f"/media={_media_status(Path('/media'))}; render={_render_status()}"
+        f"/media={_media_status(Path('/media'))}; render={_render_status()}; "
+        f"/storage={storage}; protected_hardlinks={hardlinks}"
     )
 
 
