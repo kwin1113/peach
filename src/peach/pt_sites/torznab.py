@@ -405,8 +405,9 @@ class RssFeedAdapter(SiteAdapter):
                monitor: PagingMonitor | None = None) -> SearchPage:
         raise SiteError("rss connections only declare incremental discovery")
 
-    def latest(self, *, page: int = 1, monitor: PagingMonitor | None = None) -> SearchPage:
-        """拉取订阅：新增或更新的发布（入口内按 guid 去重）。"""
+    def latest(self, *, page: int = 1, monitor: PagingMonitor | None = None,
+               full_page: bool = False) -> SearchPage:
+        """持久订阅需要完整页以支持回滚和同 GUID 更新，旧入口仍按 GUID 增量返回。"""
         body = self._channel.fetch(self._endpoint, cap=xml_parser.MAX_FEED_BYTES)
         try:
             feed = xml_parser.parse_feed(body)
@@ -418,7 +419,9 @@ class RssFeedAdapter(SiteAdapter):
         fresh = []
         for item in feed.items:
             release = self._item_to_release(item)
-            if release.remote_id and release.remote_id not in self._seen:
+            if full_page:
+                fresh.append(release)
+            elif release.remote_id and release.remote_id not in self._seen:
                 self._seen.add(release.remote_id)
                 fresh.append(release)
         return SearchPage(releases=tuple(fresh), source=self._config.name,

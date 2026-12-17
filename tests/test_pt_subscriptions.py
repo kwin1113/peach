@@ -1,0 +1,117 @@
+"""V11 订阅业务账本和模拟站点，重启时只保留 SQLite 与站点原数据。"""
+import json
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from support.ledger import fresh_ledger
+
+from peach.pt_sites.base import SearchPage, SiteRelease, utc_now_text
+from peach.pt_subscriptions import Subscriptions
+from peach.repository import LedgerDatabase
+
+
+class SubscriptionsTest(unittest.TestCase):
+    """演员来源为实体绑定的历史发现，真实站点由只读协议夹具替代。"""
+
+    def setUp(self):
+        """77 条不同作品分两页返回，模拟上游时间不变的重放。"""
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = LedgerDatabase(fresh_ledger(self.root))
+        self.requests = []
+        now = utc_now_text()
+        self.items = [SiteRelease(str(i), now, title=f"ABC-{i} 1080p", size_bytes=12, published_at=now)
+                      for i in range(100, 177)]
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO entity(id,kind,canonical_name,normalized_name,created_at,updated_at) "
+                        "VALUES(1,'performer','test','test','t','t')")
+            con.execute("INSERT INTO pt_site_connection(id,site_id,kind,name,label,profile_json,"
+                        "created_at,updated_at) VALUES(1,'fake','mteam','demo','test',?,'t','t')",
+                        (json.dumps(dict(uses=['latest', 'search'], tracker_hosts=['tracker.example'])),))
+            con.executemany("INSERT INTO feed_discovery(id,code,discovered_at) VALUES(?,?,'t')",
+                            [(i, f'ABC-{i}') for i in range(100, 177)])
+            con.execute("INSERT INTO feed_discovery_entity SELECT id,1 FROM feed_discovery")
+            self.rule = dict(library_id='library', object=dict(type='performer', id=1),
+                             history='missing', latest_connections=['1'], search_connections=[])
+            con.execute("INSERT INTO pt_subscription_rule(connection_id,entity_id,kind,rule_json,created_at,"
+                        "updated_at) VALUES(1,1,'performer',?,'t','t')", (json.dumps(self.rule),))
+
+    def latest(self, *, page=1, **kwargs):
+        """在另一个连接申请写锁，以保证外部请求在事务外。"""
+        with self.db.write_transaction(notify=False, timeout=0) as con:
+            con.execute("BEGIN IMMEDIATE")
+        self.requests.append(page)
+        batch = tuple(self.items[(page-1)*40:page*40])
+        return SearchPage(batch, "demo", page, page, 2, len(self.items), len(batch), complete=page == 2)
+
+    def restart(self, **options):
+        """每次均重建调度服务，不保留内存去重集合。"""
+        return Subscriptions(self.db, site=lambda *args, **kw: self, **options)
+
+    def test_77_targets_survive_restart_after_each_batch(self):
+        """先收齐两页，派发上限只限制每次处理的目标数。"""
+        for left in (57, 37, 17, 0):
+            self.restart().tick()
+            with self.db.read_connection() as con:
+                self.assertEqual(con.execute("SELECT count(*) FROM pt_target").fetchone()[0], 77)
+                counts = dict(con.execute("SELECT outcome,count(*) FROM pt_subscription_decision GROUP BY outcome"))
+                self.assertEqual((counts.get('pending', 0), counts.get('notify')), (left, 77-left))
+        self.assertEqual(self.requests, [1, 2])
+
+    def test_incomplete_page_preserves_cursor_and_replays_with_no_duplicates(self):
+        """协议层滤掉无身份条目后必须整页回滚，重新读取第二页。"""
+        original = self.items[57]
+        self.items[57] = replace(original, remote_id="")
+        self.restart().tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_release_observation").fetchone()[0], 40)
+            self.assertEqual(json.loads(con.execute("SELECT cursor_json FROM pt_subscription_rule")
+                                        .fetchone()[0])['1']['page'], 2)
+        self.items[57] = original
+        self.restart().tick()
+        self.assertEqual(self.requests, [1, 2, 2])
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision").fetchone()[0], 77)
+
+    def test_pinned_releases_match_but_never_advance_watermark(self):
+        """首页全置顶仍应进入第二页。"""
+        self.items[:40] = [replace(x, topping_level=1, published_at="2099-01-01T00:00:00.000Z")
+                           for x in self.items[:40]]
+        self.restart().tick()
+        with self.db.read_connection() as con:
+            cursor = json.loads(con.execute("SELECT cursor_json FROM pt_subscription_rule").fetchone()[0])
+            self.assertEqual(cursor["1"]["watermark"], self.items[-1].published_at)
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_target").fetchone()[0], 77)
+
+    def test_rss_fetch_shared_replay_and_changed_event(self):
+        """同账号多条规则只读一次。同 GUID 更新必须可见，旧事件的重放不重复入队。"""
+        from datetime import UTC, datetime, timedelta
+        import httpx
+        from peach.pt_sites.torznab import RssFeedAdapter
+        from test_pt_sites_xml import rss_config
+        document = (Path(__file__).parent/"fixtures/pt_sites/rss-feed.xml").read_bytes().replace(b"GHI-012", b"ABC-100")
+
+        def feed(request):
+            """只允许读取列表。"""
+            self.requests.append(request.url.path)
+            return httpx.Response(200, content=document)
+
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET kind='rss'")
+            con.execute("INSERT INTO pt_subscription_rule(connection_id,entity_id,kind,rule_json,created_at,"
+                        "updated_at) VALUES(1,1,'performer',?,'t','t')", (json.dumps(self.rule),))
+        adapter = RssFeedAdapter(rss_config(), transport=httpx.MockTransport(feed))
+        now = datetime.now(UTC)
+        scheduler = Subscriptions(self.db, site=lambda *a, **k: adapter, clock=lambda: now)
+        for expected in (2, 2, 4):
+            now += timedelta(hours=1)
+            if expected == 4:
+                document = document.replace(b'1080p', b'2160p')
+            scheduler.tick()
+            with self.db.read_connection() as con:
+                self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision "
+                                             "WHERE outcome='notify'").fetchone()[0], expected)
+        self.assertEqual(self.requests, ['/feed']*3)
