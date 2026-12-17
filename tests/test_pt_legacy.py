@@ -184,3 +184,60 @@ class DispatchTests(unittest.TestCase):
         for key in ("intent_id", "client_task_id", "task_id", "connection_id", "downloader_id"):
             self.assertNotIn(key, status)
         self.assertFalse(fx.resolves)
+
+    def test_address_or_channel_root_changes_require_a_new_freeze(self):
+        """同名旧渠道变更地址、目录或库，不能静默沿用冻结时的确认或回落旧路径。"""
+        from dataclasses import replace
+
+        self.service.config = replace(self.service.config, qbittorrent_address="https://one.invalid")
+        self.switch("frozen", 0)
+        self.service.config = replace(self.service.config, qbittorrent_address="https://two.invalid")
+        with self.assertRaises(V1Error):
+            self.switch("v1", 1)
+        self.switch("frozen", 1)
+        self.switch("v1", 2)
+        original = self.channel.copy()
+        for field, changed in [("root", "/different"), ("library_id", "other"), ("target", "/elsewhere")]:
+            self.channel[field] = changed
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.submit()
+            self.channel.update(original)
+        self.service.config = replace(self.service.config, qbittorrent_address="https://three.invalid")
+        with self.assertRaises(ValueError):
+            self.submit()
+        self.assertFalse(self.fx.rows("pt_download_intent"))
+        self.assertFalse(self.provider.submitted)
+        self.assertNotIn("invalid", str(pt_legacy.bindings(self.service)))
+
+    def test_local_cancel_does_not_clear_unresolved_submission(self):
+        """旧 BT 取消只是不再跟踪，不能把远端是否已收单未知变成可重发。"""
+        task = self.submit()["task"]
+        self.service.cancel(task["id"])
+        snapshot = self.switch("frozen", 0)["snapshot"]
+        self.assertEqual(snapshot["unresolved_ids"], [task["id"]])
+        with self.assertRaises(V1Error):
+            self.switch("v1", 1)
+
+    def test_concurrent_freeze_and_legacy_order(self):
+        """先后受理顺序只能落成两种可解释的账本，不能跨过快照后再走旧派发。"""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        ready = Barrier(2)
+
+        def order():
+            """与冻结同时竞争旧入口锁。"""
+            ready.wait()
+            try:
+                return self.submit()["task"]["id"]
+            except ValueError:
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            accepted = pool.submit(order)
+            ready.wait()
+            snapshot = self.switch("frozen", 0)["snapshot"]
+            idx = accepted.result()
+        self.assertEqual(snapshot["legacy_ids"], [idx] if idx else [])
+        self.assertEqual(len(self.provider.submitted), int(bool(idx)))
+        self.assertFalse(self.fx.rows("pt_download_intent"))

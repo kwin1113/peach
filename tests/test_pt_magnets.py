@@ -104,3 +104,44 @@ class MagnetTests(unittest.TestCase):
         self.assertFalse(fx.starts)
         self.assertEqual(fx.rows("pt_client_task")[0]["ownership"], "adopted_observe")
         self.assertEqual(len(fx.adds), 1)
+
+    def test_metadata_ready_requires_durable_task_before_start(self):
+        """客户端已经给出真实清单时，必须等 T3 落库才启动。"""
+        fx = self.fx
+        self.submit()
+        fx.fault = "during_t3"
+        with self.assertRaises(test_pt_intents.Crash):
+            fx.engine.tick()
+        self.assertFalse(fx.rows("pt_client_task"))
+        self.assertFalse(fx.starts)
+        fx.engine = fx.build()
+        fx.engine.recover()
+        fx.engine.tick()
+        self.assertEqual(len(fx.adds), 1)
+        self.assertEqual(len(fx.starts), 1)
+
+    def test_cancel_while_awaiting_metadata(self):
+        """授权已落库而启停复核尚未完成时取消，不能继续发送未执行的启动。"""
+        fx = self.fx
+        self.submit()
+        fx.lookup_down = True
+        fx.engine.tick()
+        fx.lookup_down = False
+        fx.mock[1, fx.digest] = replace(fx.mock[1, fx.digest], files=(), trackers=())
+        fx.engine = fx.build()
+        fx.engine.recover()
+
+        def pause_gate():
+            """模拟另一合法客户端在控制请求前由当前态读取修订号并取消。"""
+            row = fx.rows("pt_download_intent")[0]
+            data = json.loads(row["budget_json"])
+            if data.get("start_attempted") and not data.get("cancel_requested"):
+                fx.engine.action(1, action="cancel", expected_revision=row["revision"],
+                                 idempotency_key="stop-before-metadata")
+            return False
+
+        fx.engine.paused = pause_gate
+        fx.engine.tick()
+        self.assertFalse(fx.starts)
+        self.assertEqual(fx.engine.get(1)["reason"], "CANCEL_REQUESTED")
+        self.assertEqual(len(fx.adds), 1)

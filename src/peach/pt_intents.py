@@ -553,7 +553,7 @@ class IntentEngine:
             return
         with self.db.read_connection() as con:
             site = tx.require_config(con, row, data)
-        if data["rule"].get("require", {}).get("free_only"):
+        if site and data["rule"].get("require", {}).get("free_only"):
             with site_slot(self.db, site):
                 source = self.site(site["id"], revision=site["revision"])
                 self._check_release(self._detail(site, source, data), data)

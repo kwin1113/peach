@@ -1,6 +1,7 @@
 """P10 旧磁力入口切换。归属只决定新订单，旧消费者不重新提交存量订单。"""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 
@@ -20,6 +21,7 @@ def _view(row):
     """管理面只返回本批次的显式键和盘点结果。"""
     result = dict(row)
     result["snapshot"] = json.loads(result.pop("snapshot_json"))
+    result["snapshot"].pop("channel_digest", None)
     for key in ("downloader_id", "mapping_id"):
         result[key] = str(result[key])
     return result
@@ -43,10 +45,13 @@ def _binding(con, entry, provider):
 
 def _snapshot(con, provider, previous):
     """旧来源可由用户填写，无法据此断定入口。保守清点同渠道全部存量。"""
-    rows = con.execute("SELECT id,info_hash,state,remote_id,progress FROM download_task "
+    rows = con.execute("SELECT id,info_hash,state,remote_id,progress,submitted_at FROM download_task "
                        f"WHERE provider=? AND {UNLINKED} ORDER BY id", (provider,)).fetchall()
     # 旧运行中记录仍由旧消费者只读查询；未见受理证据的记录阻止切换，绝不以超时放行。
+    # 取消 BT 跟踪不等于远端取消。没有进度或身份回执的本地取消仍属未决。
     unresolved = [r["id"] for r in rows if r["state"] in {"submit_pending", "stalled"}
+                  or (r["state"] == "cancelled" and r["submitted_at"] and not r["remote_id"]
+                      and r["progress"] is None)
                   or (r["state"] in {"submitted", "remote_running"} and
                       (not r["info_hash"] or (not r["remote_id"] and r["progress"] is None)))]
     intents = con.execute("SELECT i.id,i.submission_state FROM pt_download_intent i "
@@ -65,12 +70,23 @@ def _snapshot(con, provider, previous):
 def _channel(service, library_id, provider):
     """按真实渠道检查库身份，不允许客户端指定一个未配置的本地实例。"""
     catalog = service.channel_catalog
-    channels = catalog.local_snapshot() if hasattr(catalog, "local_snapshot") else service.channel_snapshot()
+    channels = catalog.local_snapshot() if hasattr(type(catalog), "local_snapshot") else service.channel_snapshot()
     matches = [r for r in channels["providers"] if r["key"] == provider and r.get("configured")
                and r.get("kind") == "local" and r.get("library_id") == library_id]
     if len(matches) != 1:
         tx.conflict("CONFIG_SOURCE_UNVERIFIED")
     return matches[0]
+
+
+def _channel_digest(service, channel):
+    """本地指纹只用于识别同名渠道更换地址或媒体根，既不保存端点也不触碰认证值。"""
+    if channel["key"] == "qbittorrent":
+        address = service.config.qbittorrent_address
+    else:
+        from .downloads_rpc_settings import read_client
+        address = read_client(service.credentials, "transmission").get("address", "")
+    fields = [address, *(str(channel.get(k) or "") for k in ("library_id", "root_id", "root", "target"))]
+    return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
 
 
 def _check_change(old, revision, library, downloader, mapping, generation, owner, snapshot):
@@ -87,6 +103,8 @@ def _check_change(old, revision, library, downloader, mapping, generation, owner
     if snapshot["unresolved_ids"] or snapshot["unresolved_intent_ids"]:
         tx.conflict("OWNERSHIP_CONFLICT")
     frozen = json.loads(old["snapshot_json"])
+    if frozen.get("channel_digest") != snapshot["channel_digest"]:
+        tx.conflict("MAPPING_STALE")
     if frozen["legacy_ids"] != snapshot["legacy_ids"] or frozen["intent_ids"] != snapshot["intent_ids"]:
         tx.conflict("REVISION_CONFLICT")
 
@@ -98,11 +116,12 @@ def switch(service, *, library_id, entry, provider, downloader_id, mapping_id, o
             or not str(downloader_id).isdigit() or not str(mapping_id).isdigit() or not library_id):
         raise V1Error("INVALID_INPUT", status_code=422)
     downloader, mapping = int(downloader_id), int(mapping_id)
-    with service._submit_lock:
+    with service._submit_lock, service._settings_lock:
         engine = service.pt_engine()
         if not service.available or not engine or engine.paused():
             tx.conflict("READ_ONLY_REPLICA")
         channel = _channel(service, library_id, provider)
+        digest = _channel_digest(service, channel)
         with engine.db.read_connection() as con:
             dest = tx.destination(con, downloader)
             route = tx.mapping_for(con, downloader, mapping)
@@ -112,6 +131,7 @@ def switch(service, *, library_id, entry, provider, downloader_id, mapping_id, o
         with engine._write() as con:
             old = _binding(con, entry, provider)
             snapshot = _snapshot(con, provider, old)
+            snapshot["channel_digest"] = digest
             generation = dest["generation"]
             if tx.destination(con, downloader, generation) != dest or tx.mapping_for(con, downloader, mapping) != route:
                 tx.conflict("REVISION_CONFLICT")
@@ -167,10 +187,14 @@ def dispatch(service, entry, channel, folder, magnet, code, title, origin):
     try:
         with service.store.database.read_connection() as con:
             binding = _binding(con, entry, provider)
-        if not binding or binding["owner"] == "legacy":
+        if not binding:
             return None
-        if binding["owner"] != "v1":
+        if binding["owner"] == "frozen":
             tx.conflict("OWNERSHIP_CONFLICT")
+        if json.loads(binding["snapshot_json"]).get("channel_digest") != _channel_digest(service, channel):
+            tx.conflict("MAPPING_STALE")
+        if binding["owner"] == "legacy":
+            return None
         return _submit(service, binding, channel, folder, magnet, code, title, origin)
     except V1Error as error:
         raise UserValueError(error.code, error.params) from None

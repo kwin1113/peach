@@ -60,8 +60,15 @@ def _start(engine, row, data, snapshot, adapter):
         tx.hash_available(con, row["info_hash"], row["id"])
         data["start_attempted"] = True
         row = tx.change(con, row, "submit_unknown", budget_json=json.dumps(data))
-    if not engine.paused():
-        adapter.control("start", row["info_hash"])
+    if engine.paused():
+        return row
+    # 授权标记与网络请求之间仍可能取消、停用或换代，最后短读不允许覆盖较新的状态。
+    with engine.db.read_connection() as con:
+        latest = tx.load(con, row["id"])
+        if latest["revision"] != row["revision"]:
+            tx.conflict("REVISION_CONFLICT")
+        tx.require_config(con, row, data)
+    adapter.control("start", row["info_hash"])
     return row
 
 
@@ -78,11 +85,14 @@ def reconcile(engine, row, data, snapshot, adapter, allow_start):
     with engine._capacity_lock:
         root = engine._preflight(data, reserved=reserved)
         engine._occupy(row, data)
-    if managed and allow_start and not data.get("cancel_requested") and not data.get("start_attempted"):
-        if snapshot.download_state == "checking":
-            return engine._defer(row, data, "MISSING_EVIDENCE")
-        if snapshot.download_state == "paused":
-            row = _start(engine, row, data, snapshot, adapter)
-    if not files:
-        return engine._defer(row, data, "MISSING_EVIDENCE")
-    engine._materialize(row, data, snapshot, files, root)
+    should_start = managed and allow_start and not data.get("cancel_requested") and not data.get("start_attempted")
+    if files:
+        # 元数据已到齐，沿用原种的 T3 顺序。物化失败时不能提前启动。
+        submitted = engine._materialize(row, data, snapshot, files, root)
+        if should_start:
+            engine._start_verified(submitted, data, snapshot, adapter)
+        return
+    # 仅在确实需要启动下载器去获取元数据时，才允许 T3 前的一次性受控启动。
+    if should_start and snapshot.download_state == "paused":
+        row = _start(engine, row, data, snapshot, adapter)
+    engine._defer(row, data, "MISSING_EVIDENCE")
