@@ -385,3 +385,53 @@ class IntentTests(unittest.TestCase):
         self.engine.tick()
         self.assertEqual(json.loads(self.rows("pt_site_connection")[0]["capabilities_json"] or "{}")
                          .get("verified_submission"), 1)
+
+    def automatic(self, size=12, **extra):
+        """以真实意图引擎和离线 PT 协议模拟已经过用户确认的单作品规则。"""
+        from peach.pt_sites.base import SearchPage
+        from peach.pt_subscriptions import Subscriptions
+        self.release = replace(self.release,size_bytes=size)
+        rule = dict(library_id='lib',object=dict(type='work',code='ABC-123'),history='missing',
+                    search_connections=['1'],latest_connections=[],transports=['torrent'],timezone='Asia/Shanghai',
+                    downloader_id='1',mapping_id='1',strategy='index_in_place',daily_count=2,daily_bytes=12,
+                    binding=dict(sources={'1':1},route=[1,1,1],auto_allowed=True))
+        rule.update(extra)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET capabilities_json=?,profile_json=?",
+                        (json.dumps(dict(probe=dict(ok=True),verified_submission=1)),
+                         json.dumps(dict(uses=['search','auto'],tracker_hosts=['tracker.example']))))
+            con.execute("INSERT INTO pt_subscription_rule(connection_id,kind,rule_json,mode,preview_digest,"
+                        "created_at,updated_at) VALUES(1,'work',?,'auto','ok','t','t')",(json.dumps(rule),))
+        class Site:
+            """只读搜索，详情与取种仍走已有意图适配器。"""
+            def search(inner, query, **kwargs):
+                """按授权单作品返回一条发布。"""
+                return SearchPage((self.release,), "test", 1,1,1,1,1,complete=True)
+        Subscriptions(self.db,site=lambda *a,**kw:Site(),intents=self.engine).tick()
+
+    def test_auto_t2_checks_actual_size_before_submitting(self):
+        """实际 12 字节超过预估和预算，已取种不能向下载器发送。"""
+        self.automatic(size=10,daily_bytes=11)
+        self.engine.tick()
+        self.assertEqual(len(self.resolves),1)
+        self.assertEqual(self.adds,[])
+        self.assertEqual(self.rows("pt_download_intent")[0]["reason"],"BUDGET_EXHAUSTED")
+
+    def test_auto_actual_size_rechecks_hard_cap_even_within_daily_budget(self):
+        """每日额度允许，但实际单个资源超过用户设定上限，不能按预估小体积放行。"""
+        self.automatic(size=10,require={"max_bytes":11})
+        self.engine.tick()
+        self.assertEqual(self.adds,[])
+        self.assertEqual(self.rows("pt_download_intent")[0]["reason"],"TOO_LARGE")
+
+    def test_auto_restart_before_queued_delivery_and_paused_revision(self):
+        """T1 后重启，暂停规则使尚未执行的决定取消，目标可供人工处理。"""
+        self.automatic()
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_subscription_rule SET enabled=0,revision=revision+1")
+        engine=self.build()
+        engine.recover()
+        engine.tick()
+        self.assertFalse(self.resolves)
+        self.assertEqual(self.rows("pt_download_intent")[0]["submission_state"],"cancelled")
+        self.assertEqual(self.rows("pt_target")[-1]["target_state"],"waiting_match")
