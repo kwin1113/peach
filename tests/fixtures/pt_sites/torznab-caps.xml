@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps version="1.0">
+  <server version="1.0.0" title="Example Indexer" url="http://192.0.2.10:9696/" />
+  <searching>
+    <search available="yes" supportedParams="q,cat,limit,offset" />
+    <tv-search available="no" supportedParams="q,vid,tvdbid" />
+  </searching>
+  <limits max="100" default="25" />
+  <categories>
+    <category id="2000" name="Movies" />
+    <category id="5000" name="TV" />
+    <category id="6000" name="Adult">
+      <subcat id="6040" name="HD" />
+    </category>
+  </categories>
+</caps>

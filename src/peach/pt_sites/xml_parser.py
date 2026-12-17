@@ -103,9 +103,9 @@ class CapsDoc:
     limit_default: int | None = None
 
 
-@dataclass(frozen=True)
+@dataclass
 class FeedItemBuilder:
-    """条目构造器：容纳可选字段的默认值，保持 :class:`FeedItem` 冻结。"""
+    """条目构造器：解析期逐字段填入，产出保持 :class:`FeedItem` 冻结。"""
 
     guid: str = ""
     title: str = ""
@@ -207,7 +207,7 @@ def parse_caps(data: bytes, *, max_bytes: int = MAX_FEED_BYTES) -> CapsDoc:
 
 
 def _error_description(node: ET.Element) -> str:
-    for attribute in ("title", "description", "code"):
+    for attribute in ("description", "title", "code"):
         value = node.get(attribute)
         if value:
             return value

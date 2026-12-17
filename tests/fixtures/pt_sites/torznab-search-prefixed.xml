@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tz="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <title>Example Indexer</title>
+    <total>1</total>
+    <offset>0</offset>
+    <item>
+      <title>DEF-789 2160p</title>
+      <guid isPermaLink="false">indexer-item-77</guid>
+      <enclosure url="http://192.0.2.10:9696/prowlarr/1/download/item77.torrent" length="12884901888" type="application/x-bittorrent" />
+      <tz:attr name="seeders" value="7" />
+      <tz:attr name="downloadvolumefactor" value="0.5" />
+      <tz:attr name="uploadvolumefactor" value="1" />
+    </item>
+  </channel>
+</rss>

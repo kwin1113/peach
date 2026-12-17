@@ -234,8 +234,9 @@ class TorznabAdapter(SiteAdapter):
             monitor.observe_offset(start, start + len(feed.items),
                                    [item.guid for item in feed.items])
         total = feed.total
-        short_page = len(feed.items) < limit
-        complete = short_page or (total is not None and start + len(feed.items) >= total)
+        # total 已知：按「已取数 >= total」判定结束；total 缺失：短页即结束。
+        complete = ((total is not None and start + len(feed.items) >= total)
+                    or (total is None and len(feed.items) < limit))
         return SearchPage(releases=releases, source=self._config.name,
                           requested_page=int(page), raw_count=len(feed.items),
                           total_results=total, next_offset=start + len(feed.items),
@@ -396,7 +397,8 @@ class RssFeedAdapter(SiteAdapter):
         target = attempt.remote_id if _is_http_url(attempt.remote_id) else ""
         if not target:
             raise TorrentSourceMissing("rss item has no enclosure address")
-        return self._channel.fetch_stream(target, validator=self._validate_source)
+        validated = self._validate_source(target)
+        return self._channel.fetch_stream(validated, validator=self._validate_source)
 
     def _item_to_release(self, item: FeedItem) -> SiteRelease:
         observed = utc_now_text(datetime.fromtimestamp(self._now_ms(), tz=timezone.utc))
