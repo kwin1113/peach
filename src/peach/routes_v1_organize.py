@@ -83,54 +83,82 @@ def preview(request: Request, body: Preview):
     except (ValueError, KeyError, OSError) as exc:
         raise V1Error(INVALID_INPUT, status_code=422) from exc
     result = _detail(request, row, ctx)
-    if ctx['conflicts']:
+    if row['organization_state'] != 'planned':
         return dict(result, confirmation_id=None, confirmation_expires_at=None)
     deadline = datetime.now(UTC) + timedelta(seconds=common.CONFIRMATION_TTL_SECONDS)
     token = common.confirmation_tickets(request).issue(*_binding(row))
     return dict(result, confirmation_id=token, confirmation_expires_at=utc_now_text(deadline))
 
 
-class Apply(BaseModel):
-    """只允许确认已经展示的持久计划，不能附加策略覆盖原预览。"""
+class Revert(BaseModel):
+    """撤回只需要计划修订与新的业务键。"""
 
     model_config = ConfigDict(strict=True, extra='forbid')
-    plan_id: _ID
-    confirmation_id: str
     expected_revision: int = Field(gt=0)
     idempotency_key: str
 
 
+class Apply(Revert):
+    """确认既有计划时额外提供对象与预览票据。"""
+
+    plan_id: _ID
+    confirmation_id: str
+
+
 @router.post('/apply', dependencies=_WRITE, status_code=202)
 def apply(request: Request, body: Apply):
-    """原键先查回执，成功提交后消费票据并唤醒独立工作线程。"""
+    """确认最终预览，成功提交后消费票据并唤醒独立工作线程。"""
+    return _submit(request, int(body.plan_id), body, engine.APPLY)
+
+
+@router.post('/plans/{plan_id}/revert', dependencies=_WRITE, status_code=202)
+def revert(request: Request, plan_id: _PLAN_ID, body: Revert):
+    """回切后中断的计划仅允许继续清理，不再执行正向整理。"""
+    return _submit(request, plan_id, body, engine.REVERT)
+
+
+def _validate(conn, row, ctx, operation, tickets, body):
+    """校验修订、当前授权以及未完成操作，撤回不重签原预览票据。"""
+    common.expect_revision(body.expected_revision, row['revision'])
+    if operation == engine.REVERT:
+        if (row['organization_state'] != 'registered' or row['strategy'] == 'index_in_place'
+                or engine.busy(conn, row['id'])):
+            raise V1Error('REVERT_BLOCKED', status_code=409)
+        return None
+    binding = _binding(row)
+    if (row['organization_state'] != 'planned' or ctx['expires_at'] <= utc_now_text()
+            or not tickets.valid(body.confirmation_id, *binding)):
+        raise V1Error('PREVIEW_EXPIRED', status_code=410)
+    task, _ = engine.authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])
+    common.expect_revision(ctx['task_revision'], task['revision'])
+    return binding
+
+
+def _submit(request, plan_id, body, operation):
+    """重放先于验票，SQLite 提交成功才消耗单次授权。"""
     state = request.app.state
     key = pt_receipts.validate_idempotency_key(body.idempotency_key)
-    params = dict(plan_id=int(body.plan_id), expected_revision=body.expected_revision)
-    digest = pt_receipts.request_digest(engine.APPLY, params)
+    params = dict(plan_id=plan_id, expected_revision=body.expected_revision)
+    digest = pt_receipts.request_digest(operation, params)
     tickets = common.confirmation_tickets(request)
     with _ACCEPT:
         with state.database.write_transaction(notify=False) as conn:
             conn.execute('BEGIN IMMEDIATE')
-            old = pt_receipts.find(conn, 'owner', engine.APPLY, key)
+            old = pt_receipts.find(conn, 'owner', operation, key)
             if old:
                 if old['request_digest'] != digest:
                     raise V1Error('KEY_REUSED', status_code=409)
                 return dict(operation_id=old['operation_id'], request_id=common.v1_request_id(request))
-            row, ctx = engine.plan(conn, params['plan_id'])
-            common.expect_revision(body.expected_revision, row['revision'])
-            binding = _binding(row)
-            if (row['organization_state'] != 'planned' or ctx['expires_at'] <= utc_now_text()
-                    or not tickets.valid(body.confirmation_id, *binding)):
-                raise V1Error('PREVIEW_EXPIRED', status_code=410)
-            task, _ = engine.authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])
-            common.expect_revision(ctx['task_revision'], task['revision'])
+            row, ctx = engine.plan(conn, plan_id)
+            binding = _validate(conn, row, ctx, operation, tickets, body)
             if not getattr(state, 'pt', None) or state.pt.paused():
                 raise V1Error('ACTION_DENIED', status_code=403)
             operation_id = pt_receipts.issue_operation_id()
-            engine.save(conn, row['id'], ctx, 'writing')
-            pt_receipts.accept(conn, actor='owner', operation=engine.APPLY, digest=digest, idempotency_key=key,
+            engine.save(conn, plan_id, ctx, 'writing' if binding else 'registered')
+            pt_receipts.accept(conn, actor='owner', operation=operation, digest=digest, idempotency_key=key,
                                response=dict(operation_id=operation_id), now=utc_now_text(),
                                operation_id=operation_id, business_ref=params)
-        tickets.consume(body.confirmation_id, *binding)
+        if binding:
+            tickets.consume(body.confirmation_id, *binding)
     state.pt.organize.set()
     return dict(operation_id=operation_id, request_id=common.v1_request_id(request))

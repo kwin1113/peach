@@ -43,12 +43,14 @@ def _subtitle(conn, item, video, old, new, now, info):
         raise V1Error('FILE_CONFLICT', status_code=409)
 
 
-def switch(conn, ctx, stats, now):
+def switch(conn, ctx, stats, now, *, reverse=False):
     """视频先于字幕提交。逐个核对原文件血缘，避免资产已被迁走却留下派生标记。"""
     videos = {}
     for item in ctx['items']:
         origin = ('pt_staging', item['source_ledger'])
         library = (ctx['location'], item['target_ledger'])
+        if reverse:
+            origin, library = library, origin
         info = stats[item['file_id']]
         if item['kind'] == 'video':
             _move(conn, item, origin, library, now, info)
@@ -57,10 +59,14 @@ def switch(conn, ctx, stats, now):
             _subtitle(conn, item, videos[item['asset_id']], origin, library, now, info)
         count = conn.execute(
             "UPDATE pt_task_file SET library_path=?,created_here=?,updated_at=? "
-            "WHERE id=? AND source_abs_path=? AND library_path IS NULL",
-            (item['target_abs_path'], item['created_here'], now, item['file_id'], item['source_path'])).rowcount
+            "WHERE id=? AND source_abs_path=? AND library_path IS ?",
+            (None if reverse else item['target_abs_path'], item['created_here'] and not reverse,
+             now, item['file_id'], item['source_path'], item['target_abs_path'] if reverse else None)).rowcount
         if count != 1:
             raise V1Error('FILE_CONFLICT', status_code=409)
+    if reverse:
+        # 回切与清理阶段标识在同一事务内提交，恢复不得再创建派生文件。
+        ctx['revert_phase'] = 'cleanup'
     ctx['post'] = ['index', 'media']
 
 
@@ -71,8 +77,11 @@ def refresh(state, ctx, save):
         index = FileIdentityIndex(state.database.db_path)
         with state.database.read_connection() as conn:
             for item in videos:
-                native = Path(item['target_abs_path'])
-                index.observe(conn, ctx['location'], item['target_ledger'], native, native.stat(follow_symlinks=False))
+                reverse = ctx.get('revert_phase') == 'cleanup' or ctx['strategy'] == 'index_in_place'
+                native = Path(item['source_path'] if reverse else item['target_abs_path'])
+                ledger = item['source_ledger'] if reverse else item['target_ledger']
+                index.observe(conn, 'pt_staging' if reverse else ctx['location'], ledger,
+                              native, native.stat(follow_symlinks=False))
                 state.hls_session_plans.forget_asset(item['asset_id'])
         index.save()
         ctx['post'].remove('index')

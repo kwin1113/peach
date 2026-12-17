@@ -133,7 +133,8 @@ class FileProtectionGuard:
             if target and created:
                 self.derived[_absolute(target)] = (source, asset)
         for (raw,) in db.execute("SELECT items_json FROM pt_organization_plan "
-                                 "WHERE organization_state IN ('planned','writing','verified')"):
+                                 "WHERE organization_state IN ('planned','writing','verified') "
+                                 "OR json_extract(items_json,'$.revert_phase')='cleanup'"):
             self.targets.update(_targets(raw))
 
     def covers(self, path, *, subtree=False):

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+import errno
 import json
 import ntpath
 import threading
@@ -11,12 +12,13 @@ import unicodedata
 
 from . import media_identity, pt_ingest, pt_staging, pt_submission, pt_task_actions, settings_file
 from .file_identity import fingerprint
-from .pt_capacity import BUDGETER
+from .pt_capacity import BUDGETER, DERIVATIVE
 from .pt_sites.base import utc_now_text
 from .pt_types import ACTION_DENIED, INVALID_INPUT, NOT_FOUND, TARGET_BUSY, OperationState, V1Error
 from . import pt_organize_catalog as catalog, pt_organize_files as files, pt_receipts
 
 APPLY = 'pt.organization.apply'
+REVERT = 'pt.organization.revert'
 _WORKER = threading.Lock()
 
 
@@ -143,6 +145,61 @@ def _companions(conn, ctx, rows, sources, videos, indices):
     return result
 
 
+def _conflict(ctx, reason, item=None):
+    """仅暴露业务原因和相对目标，异常文本不得回传。"""
+    detail = dict(reason=reason)
+    if item:
+        detail.update(target_rel_path=item['target_rel_path'])
+    ctx['conflicts'].append(detail)
+
+
+def _inspect_targets(ctx):
+    """生成预览时逐文件确认既有目标和容量，不能在持有数据库写锁时访问 NAS。"""
+    ctx['required_bytes'] = 0
+    seen = set()
+    for item in ctx['items']:
+        key = item['target_abs_path'].casefold()
+        if key in seen:
+            _conflict(ctx, 'FILE_CONFLICT', item)
+        seen.add(key)
+        try:
+            item['existing'] = files.existing(ctx, item)
+            if not item['existing'] and ctx['strategy'] == 'copy':
+                ctx['required_bytes'] += item['size_bytes']
+        except (OSError, V1Error):
+            _conflict(ctx, 'FILE_CONFLICT', item)
+    if not BUDGETER.check(ctx['target'], ctx['required_bytes']).allowed:
+        _conflict(ctx, 'INSUFFICIENT_SPACE')
+
+
+def _reserve(conn, task_id, ctx, now):
+    """同一目标只允许一份活跃计划；未受理的旧预览可被用户重算取代。"""
+    keys = {i['target_abs_path'].casefold() for i in ctx['items']}
+    active = conn.execute("SELECT * FROM pt_organization_plan WHERE organization_state IN "
+                          "('planned','writing','verified','registered')").fetchall()
+    for row in active:
+        data = json.loads(row['items_json'])
+        status = row['organization_state']
+        same = row['client_task_id'] == task_id
+        if status == 'planned' and (same or data['expires_at'] <= now):
+            save(conn, row['id'], data, 'failed')
+            continue
+        if status == 'registered' and row['strategy'] == 'index_in_place':
+            continue
+        if same and status == 'registered' and not data.get('revert_phase') and not data.get('post'):
+            if row['strategy'] == ctx['strategy']:
+                return row, data
+        if same:
+            raise V1Error(TARGET_BUSY, status_code=409)
+        if any(i['target_abs_path'].casefold() in keys for i in data['items']):
+            _conflict(ctx, TARGET_BUSY)
+    for item in ctx['items']:
+        if conn.execute('SELECT 1 FROM asset WHERE location=? AND path=? COLLATE NOCASE',
+                        (ctx['location'], item['target_ledger'])).fetchone():
+            _conflict(ctx, 'FILE_CONFLICT', item)
+    return None
+
+
 def preview(state, task_id, mapping_id, strategy, selected, template_revision):
     """冻结十分钟预览；只读核验目录和客户端，不创建派生目录项。"""
     if not getattr(state, 'pt', None) or state.pt.paused():
@@ -160,17 +217,21 @@ def preview(state, task_id, mapping_id, strategy, selected, template_revision):
     with state.database.read_connection() as conn:
         ctx['items'] = videos + _companions(conn, ctx, rows, sources, videos,
                                              json.loads(spec['budget_json'])['remote_indices'])
-    ctx['required_bytes'] = sum(i['size_bytes'] for i in ctx['items']) if strategy == 'copy' else 0
-    BUDGETER.require(ctx['target'], ctx['required_bytes'])
+    _inspect_targets(ctx)
     now = utc_now_text()
     with state.database.write_transaction(notify=False) as conn:
         conn.execute('BEGIN IMMEDIATE')
         current, _ = authorize(conn, task_id, mapping_id, strategy)
         if current['revision'] != task['revision']:
             raise V1Error(TARGET_BUSY, status_code=409)
+        previous = _reserve(conn, task_id, ctx, now)
+        if previous:
+            return previous
+        status = 'conflict' if ctx['conflicts'] else 'planned'
         key = conn.execute("INSERT INTO pt_organization_plan(client_task_id,mapping_id,strategy,"
-                           "organization_state,items_json,created_at,updated_at) VALUES(?,?,?,'planned',?,?,?)",
-                           (task_id, mapping_id, strategy, json.dumps(ctx), now, now)).lastrowid
+                           "organization_state,items_json,conflict_count,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+                           (task_id, mapping_id, strategy, status, json.dumps(ctx),
+                            len(ctx['conflicts']), now, now)).lastrowid
         return plan(conn, key)
 
 
@@ -197,12 +258,23 @@ def _validate(state, row, ctx):
 def _apply(state, row, ctx, checkpoint):
     """登记写入、逐文件证明与最终短事务之间不持有账本写锁。"""
     _validate(state, row, ctx)
-    for item in ctx['items']:
-        if state.pt.paused():
-            raise V1Error(ACTION_DENIED, status_code=403)
-        if item['state'] != 'verified':
-            files.publish(ctx, item)
+    key = f"organization:{row['id']}"
+    try:
+        # 恢复时只占用尚待写入的容量，已落盘的分卷已计入磁盘使用量。
+        todo = [item for item in ctx['items'] if item['state'] != 'verified']
+        remaining = sum(i['size_bytes'] for i in todo if not i.get('existing')) if ctx['strategy'] == 'copy' else 0
+        BUDGETER.require(ctx['target'], remaining)
+        for item in todo:
+            if state.pt.paused():
+                raise V1Error(ACTION_DENIED, status_code=403)
+            BUDGETER.occupy(key, ctx['target'], remaining, DERIVATIVE)
+            BUDGETER.require(ctx['target'], 0)
+            files.publish(ctx, item, row['id'], lambda: checkpoint('writing'))
             checkpoint('writing')
+            if not item.get('existing'):
+                remaining = max(0, remaining - item['size_bytes'])
+    finally:
+        BUDGETER.release(key)
     checkpoint('verified')
     _validate(state, row, ctx)
     stats = {}
@@ -214,6 +286,55 @@ def _apply(state, row, ctx, checkpoint):
         authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])
         catalog.switch(conn, ctx, stats, utc_now_text())
         save(conn, row['id'], ctx, 'registered')
+
+
+def busy(conn, plan_id):
+    """未结算的正向或撤回命令排斥另一份授权。"""
+    return conn.execute("SELECT 1 FROM pt_request_receipt WHERE actor='owner' AND operation IN (?,?) "
+                        "AND state IN ('pending','running','unknown') AND json_extract(business_ref_json,"
+                        "'$.plan_id')=?", (APPLY, REVERT, plan_id)).fetchone() is not None
+
+
+def _referenced(conn, row, ctx, item):
+    """清理前复核其他计划、PT 血缘和普通媒体的引用。"""
+    target = item['target_abs_path']
+    path = item['target_ledger']
+    if conn.execute("SELECT 1 FROM pt_task_file WHERE library_path=? OR source_abs_path=?",
+                    (target, target)).fetchone():
+        return True
+    if conn.execute("SELECT 1 FROM asset WHERE location=? AND path=? COLLATE NOCASE UNION ALL "
+                    "SELECT 1 FROM asset_subtitle WHERE location=? AND path=? COLLATE NOCASE",
+                    (ctx['location'], path, ctx['location'], path)).fetchone():
+        return True
+    return conn.execute("SELECT 1 FROM pt_organization_plan p,json_each(p.items_json,'$.items') i "
+                        "WHERE p.id!=? AND p.organization_state NOT IN ('failed','conflict','reverted') "
+                        "AND json_extract(i.value,'$.target_abs_path')=? COLLATE NOCASE",
+                        (row['id'], target)).fetchone() is not None
+
+
+def _revert(state, row, ctx, checkpoint):
+    """先核验全部原件再成组回切，提交成功后才分项清理。"""
+    _validate(state, row, ctx)
+    ctx['conflicts'] = []
+    if ctx.get('revert_phase') != 'cleanup':
+        stats = {i['file_id']: files.original(ctx, i) for i in ctx['items']}
+        with state.database.write_transaction() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            authorize(conn, row['client_task_id'], row['mapping_id'], row['strategy'])
+            catalog.switch(conn, ctx, stats, utc_now_text(), reverse=True)
+            save(conn, row['id'], ctx, 'registered')
+    catalog.refresh(state, ctx, lambda: checkpoint('registered'))
+    for item in ctx['items']:
+        if item['state'] in ('removed', 'retained'):
+            continue
+        for root in (ctx['source'], ctx['target']):
+            state.mount_reachability.require_mount_writable(Path(root))
+        with state.database.read_connection() as conn:
+            if state.pt.paused() or _referenced(conn, row, ctx, item):
+                raise V1Error('REVERT_BLOCKED', status_code=409)
+        files.cleanup(ctx, item)
+        checkpoint('registered')
+    ctx.pop('revert_phase', None)
 
 
 def _run(state, receipt):
@@ -237,15 +358,45 @@ def _run(state, receipt):
 
     outcome = 'interrupted'
     try:
-        if row['organization_state'] != 'registered':
-            _apply(state, row, ctx, checkpoint)
-        catalog.refresh(state, ctx, lambda: checkpoint('registered'))
+        status = 'registered'
+        if receipt['operation'] == REVERT:
+            _revert(state, row, ctx, checkpoint)
+            status = 'reverted'
+        else:
+            if row['organization_state'] != 'registered':
+                _apply(state, row, ctx, checkpoint)
+            catalog.refresh(state, ctx, lambda: checkpoint('registered'))
         with state.database.write_transaction(notify=False) as conn:
+            save(conn, plan_id, ctx, status)
             pt_receipts.finalize(conn, receipt['id'], state=OperationState.SUCCEEDED,
-                                 results=[dict(plan_id=str(plan_id), organization_state='registered')])
+                                 results=[dict(plan_id=str(plan_id), organization_state=status)])
         outcome = 'succeeded'
+    except (V1Error, OSError, ValueError, KeyError) as exc:
+        _fail(state, receipt, plan_id, exc)
+        outcome = 'failed'
     finally:
         store.finish(run.id, outcome)
+
+
+def _fail(state, receipt, plan_id, exc):
+    """只按最后一次持久检查点收束失败；已提交的 T4 不能被后处理失败覆盖。"""
+    reason = getattr(exc, 'reason', 'SOURCE_CHANGED')
+    if isinstance(exc, OSError):
+        reason = {errno.EXDEV: 'LINK_UNAVAILABLE', errno.ENOSPC: 'INSUFFICIENT_SPACE',
+                  errno.EEXIST: 'FILE_CONFLICT', errno.EROFS: ACTION_DENIED,
+                  errno.EPERM: ACTION_DENIED, errno.EACCES: ACTION_DENIED}.get(exc.errno, 'SOURCE_CHANGED')
+    with state.database.write_transaction(notify=False) as conn:
+        row, data = plan(conn, plan_id)
+        if receipt['operation'] == REVERT:
+            status, reason = 'registered', 'REVERT_BLOCKED'
+        elif row['organization_state'] == 'registered':
+            return
+        else:
+            status = 'conflict' if reason == 'FILE_CONFLICT' else 'failed'
+        _conflict(data, reason)
+        save(conn, plan_id, data, status)
+        pt_receipts.finalize(conn, receipt['id'], state=OperationState.FAILED,
+                             results=[dict(plan_id=str(plan_id), organization_state=status, reason=reason)])
 
 
 def recover(state):
@@ -254,8 +405,8 @@ def recover(state):
         return
     try:
         with state.database.read_connection() as conn:
-            pending = conn.execute("SELECT * FROM pt_request_receipt WHERE actor='owner' AND operation=? "
-                                   "AND state IN ('pending','running') ORDER BY id", (APPLY,)).fetchall()
+            pending = conn.execute("SELECT * FROM pt_request_receipt WHERE actor='owner' AND operation IN (?,?) "
+                                   "AND state IN ('pending','running') ORDER BY id", (APPLY, REVERT)).fetchall()
         for receipt in pending:
             if state.pt.paused():
                 return
