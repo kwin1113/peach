@@ -68,7 +68,7 @@ export function PtLineage({ id }: { id: number }) {
     </dl>)}
     <States data={data} />
     <div className={row}>
-      {status.data?.writable && <Button variant="secondary" size="small" disabled={action.busy || query.isFetching}
+      {status.data?.writable && !status.error && !query.error && <Button variant="secondary" size="small" disabled={action.busy || query.isFetching}
         onClick={() => action.run(() => changeVisibility(id, !data.hidden))}>{pt(data.hidden ? 'show' : 'hide')}</Button>}
       <span className={note}>{pt('visibilityNote')}</span>
     </div>

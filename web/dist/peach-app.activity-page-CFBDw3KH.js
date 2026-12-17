@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "efc5c053-2f16-44ad-a6d0-fb769fd215fa", e._sentryDebugIdIdentifier = "sentry-dbid-efc5c053-2f16-44ad-a6d0-fb769fd215fa");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "8b87b5ff-28da-4f9b-bb61-23dd13dd3f15", e._sentryDebugIdIdentifier = "sentry-dbid-8b87b5ff-28da-4f9b-bb61-23dd13dd3f15");
 	} catch {}
 })();
 import { API as e, ActionSpinner as t, AnimatedNumber as n, BackgroundIssues as r, Button as i, Chip as a, CodeBlock as o, DataTableFooter as s, Disclosure as c, DownloadsPanel as l, EmptyState as u, Gg as d, HN as f, IndexSearch as p, IntentRow as m, IssueRow as h, LinkButton as g, NameLink as _, Note as v, OV as y, Problem as b, ProcessingMode as x, PtLineage as S, PtSearch as C, QueryErrorNote as w, RUNNING_POLL_MS as T, States as E, TASKS_KEY as D, TRIGGER_LABELS as O, TaskIcon as k, TaskProgress as A, TaskStage as j, V1ApiError as M, __toESM as ee, activityKind as te, apiGet as ne, block as N, busyProps as re, card as ie, cardClass as ae, codedText as oe, confirmModal as se, controlTask as ce, cx as le, date as ue, elapsedText as de, enc as P, errorMessage as fe, fetchTasks as pe, fmtSize as me, foldByKind as he, foldRoutine as ge, followupDetail as _e, followupTally as F, groupFollowups as ve, hasResultProblems as I, i2 as ye, interfaceLanguage as be, isActive as L, isRoutine as xe, label as R, latestOfKind as Se, momentText as z, note as Ce, pollInterval as we, problemDestination as Te, progressLabel as Ee, progressText as De, pt as B, readableErrorHeadline as Oe, refreshPt as ke, requestKey as Ae, require_jsx_runtime as je, require_react as Me, row as V, runError as H, setTaskSpeed as Ne, statusLabel as Pe, summaryItems as Fe, t as U, taskIssues as Ie, taskName as W, taskRunSectionsSkeleton as Le, taskSubject as Re, uo as ze, useAction as Be, useInfiniteQuery as Ve, useMutation as G, useMutationState as He, useQuery as K, useQueryClient as Ue, useRead as We, v1Get as Ge, v1Send as Ke, withBackoff as qe, write as Je } from "./peach-app.js";
@@ -210,6 +210,16 @@ function rt() {
 				error: n.error || t.error,
 				retry: ke
 			}),
+			t.data?.mounts?.filter((e) => e.state !== "online").map((e) => /* @__PURE__ */ (0, J.jsxs)("p", {
+				role: "status",
+				children: [
+					B("mount"),
+					" · ",
+					e.id,
+					" · ",
+					R(e.state)
+				]
+			}, e.id)),
 			r?.pending_intents?.map((e) => /* @__PURE__ */ (0, J.jsx)(m, {
 				value: e,
 				writable: a,
@@ -1041,4 +1051,4 @@ function kt() {
 }
 export { Ot as ActivityPage };
 
-//# debugId=efc5c053-2f16-44ad-a6d0-fb769fd215fa
+//# debugId=8b87b5ff-28da-4f9b-bb61-23dd13dd3f15

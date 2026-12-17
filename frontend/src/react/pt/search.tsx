@@ -7,9 +7,10 @@ import { fmtSize } from '@peach/legacy/core';
 import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import type { IntentAccepted } from '../../api/v1-types';
 import { queryClient } from '../query';
+import type { Mapping } from './mappings';
 import { Receipt } from './intent';
 import { API, block, Choice, choices, date, enc, fields, label, note, type Page, Problem, pt, refreshPt,
-  requestKey, row, stack, type Status, useAction, useRead, write } from './shared';
+  requestKey, row, stack, type Status, useAction, useOptions, useRead, write } from './shared';
 
 interface Search { search_id: string; expires_at: string; library: string; started: number }
 interface Candidate {
@@ -88,6 +89,8 @@ function useSubmit() {
 function Destination({ item, status, library, submit, cancel }: {
   item: Candidate; status: Status; library: string; submit(body: Submission): void; cancel(): void;
 }) {
+  // R/W 级只看根标签，C 级在确认前显示下载器对应的实际目录。
+  const directories = useOptions<Mapping>('mappings', status.configurable);
   const clients = status.downloaders.filter(client => client.enabled && client.mappings.some(mapping => mapping.library_id === library));
   const [id, select] = useState(clients.length === 1 ? clients[0].id : '');
   const [mapping, setMapping] = useState('');
@@ -95,6 +98,8 @@ function Destination({ item, status, library, submit, cancel }: {
   const client = clients.find(value => value.id === id);
   const mappings = client?.mappings.filter(value => value.library_id === library) || [];
   const selected = mappings.find(value => value.id === mapping) || (!mapping && mappings.length === 1 ? mappings[0] : undefined);
+  const directory = status.configurable && !directories.error &&
+    directories.data?.find(value => value.active && value.mapping_id === selected?.id)?.remote_root;
   return <div className={stack}>
     <div className={fields}>
       <Choice name="client" value={client?.id || ''} options={clients} select={value => { select(value); setMapping('') }} />
@@ -102,7 +107,7 @@ function Destination({ item, status, library, submit, cancel }: {
       <Choice name="startMode" value={start} options={choices('after_verify', 'hold')} select={setStart} />
     </div>
     {!clients.length && <span>{pt('noClient')}</span>}
-    <p>{item.site_id} → {client?.label} · {selected?.label} · {pt('inPlace')} · {pt('space')} {size(item.size_bytes)}</p>
+    <p>{item.site_id} → {client?.label} · {directory || selected?.label} · {pt('inPlace')} · {pt('space')} {size(item.size_bytes)}</p>
     <div className={row}>
       <Button size="small" disabled={!client || !selected} onClick={() => client && selected && submit({
         candidate_id: item.candidate_id, target_id: item.target_id, downloader_id: client.id, mapping_id: selected.id,
@@ -147,7 +152,8 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
   });
   const first = query.data?.pages[0];
   if (expired) return <span>{pt('expired')}</span>;
-  if (!first || query.error) return <Problem error={query.error} retry={query.refetch} />;
+  if (query.error) return <Problem error={query.error} retry={query.refetch} />;
+  if (!first) return <span role="status">{pt('running')}</span>;
   const items = query.data?.pages.filter(page => page.revision === first.revision).flatMap(page => page.items) || [];
   const next = (source: Source) => action.run(async () => {
     await v1Send(path + '/pages', { connection_id: source.connection_id, source_cursor: source.source_cursor ?? null, idempotency_key: requestKey() });

@@ -25,6 +25,7 @@ export interface Option { id: string; label: string }
 export interface Page<T> { items: T[]; next_cursor?: string | null }
 export interface Status {
   writable: boolean; configurable: boolean; libraries: Option[];
+  mounts?: { id: string; library_id: string; state: string }[];
   connections: (Option & { enabled: boolean })[];
   downloaders: (Option & { enabled: boolean; mappings: (Option & { library_id: string })[] })[];
 }
@@ -38,9 +39,9 @@ export function useRead<T>(path: string, poll: number | false = false) {
 }
 
 /** 带游标的只读列表。配置页需要全部选项，不能默默丢掉第二页的实例。 */
-export function useOptions<T>(path: string) {
+export function useOptions<T>(path: string, enabled = true) {
   return useQuery({
-    queryKey: ['pt', path], retry: false, gcTime: 0, refetchOnMount: 'always',
+    queryKey: ['pt', path], enabled, retry: false, gcTime: 0, refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
       const rows: T[] = [];
       let cursor = '';
