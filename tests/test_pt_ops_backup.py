@@ -79,7 +79,7 @@ class BundleLifecycleTests(unittest.TestCase):
         self.assertTrue(pt_backup.verify_bundle(bundle)["ok"])
         trial = self.root / "trial"
         report = pt_backup.rehearsal_restore(bundle, trial, migrations_dir=MIGRATIONS)
-        self.assertEqual(report["migrated"][:2], ["0061", "0062"])
+        self.assertEqual(report["migrated"][:3], ["0061", "0062", "0063"])
         self.assertEqual(report["foreign_keys"], "ok")
         db = trial / pt_backup.LEDGER_NAME
         self.assertFalse(migrations.upgrade(db, MIGRATIONS))

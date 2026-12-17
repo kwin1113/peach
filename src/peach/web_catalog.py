@@ -71,14 +71,12 @@ def _linked_sources(connection):
 
 
 def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str, ...]], ...]:
-    """同一资产取最近一次来源。血缘表没有修订触发器，需同时将实际名称作为缓存输入。"""
-    with contract.read_connection() as connection:
-        linked = _linked_sources(connection)
-
+    """同一资产取最近一次来源。0063 只在来源关系变化时推动目录修订。"""
     def read():
         """有明确关联的任务只在新血缘出现一次；未迁移的历史仍保留原始名称。"""
         names: dict[int, tuple[str, ...]] = {}
         with contract.read_connection() as connection:
+            linked = _linked_sources(connection)
             unlinked = f" AND {pt_legacy.UNLINKED}" if pt_legacy.has_v1(connection) else ""
             old = connection.execute("SELECT asset_id,display_name,remote_name FROM download_task "
                                      f"WHERE asset_id IS NOT NULL{unlinked} ORDER BY id DESC")
@@ -88,8 +86,9 @@ def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str,
                     if values:
                         names.setdefault(int(asset), values)
         return tuple(sorted(names.items()))
-    return contract.cached_until_changed('catalog-download-source-names', read, linked,
-                                         tables=('download_task',))
+    # 旧下载进度只刷新这个小缓存。外层仍以实际名称为输入，不会仅因进度变化重算整库。
+    tables = ('download_task', 'asset_catalog', 'pt_client_task', 'pt_task_file', 'pt_download_intent')
+    return contract.cached_until_changed('catalog-download-source-names', read, tables=tables)
 
 
 def group_inputs(contract: WebContract) -> tuple:

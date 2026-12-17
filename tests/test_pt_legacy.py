@@ -169,6 +169,35 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(web_catalog.group_inputs(contract), (((1, ("ABC-123.mkv",)),),))
         self.assertEqual(fx.rows("download_task")[0]["state"], "submitted")
 
+    def test_source_revision_ignores_polling_but_tracks_rebinding(self):
+        """同资产的任务来源改名也应刷新版次，轮询和未入库文件不能推动目录版本。"""
+        self.switch("frozen", 0)
+        self.switch("v1", 1)
+        self.submit()
+        self.fx.engine.tick()
+        with self.fx.db.write_transaction() as con:
+            def revision():
+                """沿用媒体库现有版本，通知已打开的列表和详情页重新查询。"""
+                return con.execute("SELECT n FROM ledger_revision WHERE tbl='asset_catalog'").fetchone()[0]
+
+            con.execute("INSERT INTO asset(id,location,path,name,medium) "
+                        "VALUES(1,'local','test.mkv','test.mkv','video')")
+            first = revision()
+            con.execute("UPDATE pt_client_task SET missing_flag=1")
+            con.execute("UPDATE pt_task_file SET is_main=1")
+            self.assertEqual(revision(), first)
+            con.execute("UPDATE pt_task_file SET asset_id=1")
+            self.assertGreater(revision(), first)
+            bound = revision()
+            con.execute("UPDATE pt_task_file SET asset_id=asset_id")
+            con.execute("UPDATE pt_client_task SET missing_flag=0")
+            self.assertEqual(revision(), bound)
+            con.execute("UPDATE pt_task_file SET source_rel_path='new.mkv'")
+            self.assertGreater(revision(), bound)
+            renamed = revision()
+            con.execute("UPDATE pt_task_file SET asset_id=NULL")
+            self.assertGreater(revision(), renamed)
+
     def test_browser_recognises_unlinked_v1_without_exposing_identifiers(self):
         """受限脚本只能获知作品已在途，不可通过旧编号读到 PT 站点、下载器、意图或任务。"""
         from types import SimpleNamespace
