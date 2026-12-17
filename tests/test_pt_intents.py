@@ -43,6 +43,7 @@ class IntentTests(unittest.TestCase):
         self.fault = ""
         self.lost = False
         self.lookup_down = False
+        self.checks = 0
         self.add_outcome = AddOutcome.ACCEPTED
         self.release = SiteRelease("42", utc_now_text(), title="ABC-123 1080p", size_bytes=12)
         self.torrent = bencode2.bencode({b"announce": b"https://tracker.example/announce?token=redacted",
@@ -106,7 +107,11 @@ class IntentTests(unittest.TestCase):
                 owner.no_write_lock()
                 if owner.lookup_down and owner.adds:
                     raise TimeoutError()
-                return owner.mock.get((idx, info_hash))
+                row = owner.mock.get((idx, info_hash))
+                if row and owner.checks:
+                    owner.checks -= 1
+                    return replace(row, download_state=DownloadState.CHECKING)
+                return row
 
             def add(self, request):
                 """先建立远端任务，再根据注入的故障返回结果。"""
@@ -264,3 +269,112 @@ class IntentTests(unittest.TestCase):
                            idempotency_key="cancel-request-0001")
         self.assertEqual(self.engine.get(1)["submission_state"], "cancelled")
         self.assertEqual(self.submit(key="intent-request-0002")["submission_state"], "queued")
+
+    def test_observe_unknown_and_duplicate_without_claiming(self):
+        """通用成功没有唯一凭证时不得启动，duplicate 更不能覆盖用户既有暂停任务。"""
+        for outcome in (AddOutcome.ACCEPTED, AddOutcome.DUPLICATE):
+            with self.subTest(outcome=outcome):
+                self.setUp()
+                self.add_outcome = outcome
+                self.lookup_down = True
+                self.submit()
+                self.engine.tick()
+                self.lookup_down = False
+                row = self.mock[1, self.digest]
+                self.mock[1, self.digest] = replace(row, tags=() if outcome == AddOutcome.ACCEPTED else row.tags)
+                self.engine = self.build()
+                self.engine.recover()
+                self.engine.tick()
+                self.assertEqual(self.rows("pt_client_task")[0]["ownership"], "adopted_observe")
+                self.assertEqual(self.starts, [])
+                self.assertEqual(len(self.adds), 1)
+
+    def test_mapping_drift_and_stale_client_block(self):
+        """跨库映射或站点复核期间更换客户端代次均不得发出调用。"""
+        self.engine.mapping_check = lambda _key, _library: False
+        with self.assertRaises(V1Error):
+            self.submit()
+        self.assertFalse(self.rows("pt_download_intent"))
+        self.engine.mapping_check = lambda key, library: key == "downloads" and library == "lib"
+        self.submit()
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_downloader SET generation=generation+1 WHERE id=1")
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "blocked")
+        self.assertEqual(self.resolves, [])
+        self.assertFalse(self.adds)
+
+    def test_unapproved_extra_download_source_rejected(self):
+        """即使 Tracker 合法，未经核准的附带网络源也不应交给下载器。"""
+        content = bencode2.bdecode(self.torrent)
+        content[b"url-list"] = [b"https://elsewhere.example/"]
+        self.torrent = bencode2.bencode(content)
+        self.submit()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "blocked")
+        self.assertFalse(self.adds)
+
+    def test_existing_files_and_conflicting_tracker(self):
+        """未知同名文件保持原样。外部回包来源不匹配时保护未决路径。"""
+        filename = self.root / "ABC-123.mkv"
+        filename.write_bytes(b"existing")
+        self.submit()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["reason"], "PATH_CONFLICT")
+        self.assertFalse(self.adds)
+        self.assertEqual(filename.read_bytes(), b"existing")
+        filename.unlink()
+        self.engine.action(1, action="retry_acquire", expected_revision=self.engine.get(1)["revision"],
+                           idempotency_key="retry-acquire-0001")
+        self.lookup_down = True
+        self.engine.tick()
+        self.lookup_down = False
+        snap = self.mock[1, self.digest]
+        tracker = TrackerSummary("https://unexpected.example/announce", TrackerState.WORKING)
+        self.mock[1, self.digest] = replace(snap, trackers=(tracker,))
+        self.engine = self.build()
+        self.engine.recover()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "blocked")
+        self.assertIsNotNone(self.rows("pt_download_intent")[0]["manifest_json"])
+        self.assertFalse(self.rows("pt_client_task"))
+        self.assertEqual(self.engine.capacity.snapshot()[0]["key"], "intent:1")
+        self.assertEqual(len(self.adds), 1)
+
+    def test_cancel_during_acquire_or_add(self):
+        """确认取消后禁止继续取种或启动，已经发出的 add 必须核对。"""
+        for stage in ("after_t1a", "after_receive"):
+            with self.subTest(stage=stage):
+                self.setUp()
+                self.submit()
+
+                def cancel(name, current=stage):
+                    """在指定边界模拟用户取消。"""
+                    if name == current:
+                        self.engine.action(1, action="cancel", expected_revision=self.engine.get(1)["revision"],
+                                           idempotency_key="cancel-mid-flight")
+
+                self.engine.checkpoint = cancel
+                self.checkpoint = cancel
+                self.engine.tick()
+                self.engine.tick()
+                if stage == "after_t1a":
+                    self.assertEqual(self.engine.get(1)["submission_state"], "cancelled")
+                    self.assertFalse(self.resolves)
+                    self.assertFalse(self.adds)
+                else:
+                    self.assertEqual(self.engine.get(1)["submission_state"], "submitted")
+                    self.assertEqual(len(self.adds), 1)
+                self.assertFalse(self.starts)
+
+    def test_after_verify_waits_for_checking_then_starts_once(self):
+        """新增 qB 任务的首帧及再次回读均可能在校验，等待停止后才执行唯一启动。"""
+        self.checks = 3
+        self.submit()
+        self.engine.tick()
+        self.assertEqual(self.starts, [(1, "start", self.digest)])
+        self.engine = self.build()
+        self.engine.recover()
+        self.engine.tick()
+        self.assertEqual(len(self.starts), 1)
+        self.assertEqual(len(self.adds), 1)

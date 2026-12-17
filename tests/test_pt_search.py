@@ -180,3 +180,20 @@ class SearchTests(unittest.TestCase):
         with self.assertRaises(V1Error) as err:
             self.service.candidate(result["items"][0]["candidate_id"])
         self.assertEqual(err.exception.reason, "CANDIDATE_EXPIRED")
+
+    def test_uses_and_categories_never_widen(self):
+        """仅订阅连接不参与搜索，未授权分类不会发送请求，也不会禁用连接。"""
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET profile_json=? WHERE id=1",
+                        (json.dumps({"uses": ["latest"]}),))
+            con.execute("UPDATE pt_site_connection SET profile_json=? WHERE id=2",
+                        (json.dumps({"categories": ["410"]}),))
+        result = self.wait(self.service.start(**self.params, categories=["6000"])["search_id"])
+        self.assertEqual(len(result["sources"]), 1)
+        self.assertEqual(result["sources"][0]["status"], "denied")
+        self.assertFalse(self.sources[1].calls)
+        self.assertFalse(self.sources[2].calls)
+        self.params["idempotency_key"] = "category-test-0001"
+        sid = self.service.start(**self.params, categories=["410"])["search_id"]
+        self.assertEqual(self.wait(sid)["state"], "complete")
+        self.assertEqual(self.sources[2].calls[0][1], ("410",))

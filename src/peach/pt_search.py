@@ -84,6 +84,8 @@ class _Source:
     offset: int = 0
     cursor: str | None = None
     reason: str | None = None
+    eligible: int = 0
+    review: int = 0
     retry_after_s: int | None = None
     completed: set = field(default_factory=set)
     monitor: PagingMonitor = field(default_factory=PagingMonitor)
@@ -93,7 +95,8 @@ class _Source:
     def view(self, key):
         """对外不暴露连接配置、原始异常和凭据。"""
         return {"connection_id": key, "status": self.status, "received": self.received,
-                "filtered": self.filtered, "source_cursor": self.cursor, "reason": self.reason,
+                "filtered": self.filtered, "eligible": self.eligible, "review": self.review,
+                "source_cursor": self.cursor, "reason": self.reason,
                 "retry_after_s": self.retry_after_s}
 
 
@@ -369,7 +372,10 @@ class SearchService:
         for item in updates:
             if item is not None:
                 session.items[cid, item["view"]["release_id"]] = item
-        source.filtered += updates.count(None)
+        current = [v["view"] for (key, _), v in session.items.items() if key == cid]
+        source.eligible = sum(bool(item["allowed_actions"]) for item in current)
+        source.review = len(current) - source.eligible
+        source.filtered += updates.count(None) + max(0, result.raw_count - len(updates))
         source.received += result.raw_count
         source.status = "ok"
         source.completed.add(source.cursor)
@@ -394,7 +400,12 @@ class SearchService:
         previous = session.items.get((str(row["id"] or "magnet"), release.remote_id))
         cid = previous["view"]["candidate_id"] if previous else opaque_id("C")
         target, state = _target(con, session.library, identity(release))
-        allowed = decision.outcome == "eligible" and state not in {"reserved", "satisfied", "ignored"}
+        reasons = list(decision.reasons)
+        if state in {"reserved", "satisfied", "ignored"}:
+            reasons.append({"reserved": "IN_PROGRESS", "satisfied": "ALREADY_OWNED", "ignored": "IGNORED"}[state])
+        if not magnet and not release.size_bytes:
+            reasons.append("MISSING_EVIDENCE")
+        allowed = decision.outcome == "eligible" and not reasons
         actions = (["magnet"] if magnet else ["select"]) if allowed else []
         view = {"candidate_id": cid, "target_id": str(target), "code_key": identity(release),
                 "site_id": row["site_id"], "connection_id": str(row["id"] or "magnet"),
@@ -402,7 +413,7 @@ class SearchService:
                 "size_bytes": release.size_bytes, "seeders": release.seeders,
                 "download_factor": release.download_factor, "promo_end_kind": release.promo_end_kind,
                 "promo_until": release.promo_until, "match": "exact" if code and identity(release) else "review",
-                "reasons": list(decision.reasons), "allowed_actions": actions}
+                "reasons": list(dict.fromkeys(reasons)), "allowed_actions": actions}
         candidate = {"observation_id": observation_id, "target_id": target, "library_id": session.library,
                      "connection_id": row["id"], "connection_revision": row["revision"],
                      "remote_id": release.remote_id, "rule": session.rule, "code": code}

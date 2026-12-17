@@ -13,6 +13,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from support.ledger import fresh_ledger
+
 from peach import migrations
 from peach.user_messages import UserFacingError
 
@@ -85,7 +87,6 @@ class MigrationCircuitTests(unittest.TestCase):
         from peach.api import create_app, _start_ledger_services
         from peach.config import PeachSettings
         from peach.repository import LedgerDatabase, ledger_write
-        from support.ledger import fresh_ledger
 
         db = fresh_ledger(self.root)
         settings = PeachSettings(db_path=db, configured=True, follow_state_root=self.root / "state",

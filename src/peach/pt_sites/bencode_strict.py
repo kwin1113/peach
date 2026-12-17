@@ -403,6 +403,9 @@ def validate_torrent(data: bytes | bytearray | memoryview,
         raise TorrentRejected(PRIVATE_NOT_ONE, f"private={private!r}")
     start, end = info.span
     info_hash = hashlib.sha1(payload[start:end]).hexdigest()
+    # PT 下发只允许已核准的 Tracker。额外 WebSeed、DHT 引导节点不受站点权限约束。
+    if allowed_announce_hosts is not None and any(root.get(key) for key in (b"url-list", b"httpseeds", b"nodes")):
+        raise TorrentRejected(UNAPPROVED_TRACKER)
     announce, announce_list = _announce_fields(root)
     _check_trackers(announce, announce_list,
                     frozenset(allowed_announce_hosts) if allowed_announce_hosts is not None else None)
