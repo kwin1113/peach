@@ -201,14 +201,19 @@ def judge_promotion(status: Mapping[str, Any] | None, *, now: datetime,
     if discount in (None, ""):
         return PromoJudgment(PromoEndKind.UNKNOWN, None, None, None,
                              {**base, "reason": "discount_missing" if discount is None else "discount_empty"})
-    if not isinstance(discount, str) or discount not in DISCOUNT_FACTORS:
-        return PromoJudgment(PromoEndKind.UNKNOWN, None, None, None,
-                             {**base, "reason": "unknown_enum"})
-    factors = DISCOUNT_FACTORS[discount]
+    # 个人优惠先于基础枚举裁决：确认生效时覆盖基础优惠，无法确认一律 unknown。
     personal = _judge_personal_promo(status, now=now, site_tz=site_tz,
                                      timezone_verified=timezone_verified)
     if personal is not None:
         return personal
+    if discount == "NORMAL":
+        # 无促销枚举没有截止语义（带截止字段也视为无促销）。
+        return PromoJudgment(PromoEndKind.NONE, None, "1", "1",
+                             {**base, "reason": "no_promotion"})
+    if not isinstance(discount, str) or discount not in DISCOUNT_FACTORS:
+        return PromoJudgment(PromoEndKind.UNKNOWN, None, None, None,
+                             {**base, "reason": "unknown_enum"})
+    factors = DISCOUNT_FACTORS[discount]
     if not end_present or discount_end is None:
         if discount in INDEFINITE_CANDIDATES and discount in indefinite_verified:
             return PromoJudgment(PromoEndKind.INDEFINITE, None, factors[0], factors[1],
@@ -437,10 +442,17 @@ class MTeamAdapter(SiteAdapter):
         with self._lock:
             self._enforce_pace()
             options = self._client_options()
-            with httpx.Client(**options, headers=self._auth_headers(),
-                              timeout=REQUEST_TIMEOUT_S) as client:
-                response = client.post(url, json=json_body, data=form)
-                body = _bounded_read(response, JSON_BODY_CAP_BYTES)
+            try:
+                with httpx.Client(**options, headers=self._auth_headers(),
+                                  timeout=REQUEST_TIMEOUT_S) as client:
+                    response = client.post(url, json=json_body, data=form)
+                    body = _bounded_read(response, JSON_BODY_CAP_BYTES)
+            except httpx.HTTPError as error:
+                if kind == "acquire":
+                    # 预算已占用、地址未取得：转入取种结果未知，不自动重试。
+                    raise AcquisitionUnknown(
+                        f"genDlToken request failed: {type(error).__name__}") from error
+                raise SiteError(f"M-Team request failed: {type(error).__name__}") from error
         return self._unwrap(response, body, kind=kind)
 
     def _unwrap(self, response: httpx.Response, body: bytes, *, kind: str) -> Any:
