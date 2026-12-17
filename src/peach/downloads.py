@@ -692,6 +692,8 @@ class DownloadStore:
     def count(self, q: str = "", *, reconciliation: bool = False) -> int:
         search, values = self._search(q, reconciliation)
         with self.database.read_connection() as connection:
+            if reconciliation and pt_legacy.has_v1(connection):
+                search += f" AND {pt_legacy.UNLINKED}"
             return connection.execute(
                 "SELECT count(*) FROM download_task" + (f" WHERE {search}" if search else ""), values).fetchone()[0]
 
@@ -703,6 +705,8 @@ class DownloadStore:
         where = " WHERE " + " AND ".join(conditions) if conditions else ""
         args = ((before_id,) if before_id is not None else ()) + values + (limit,)
         with self.database.read_connection() as connection:
+            if reconciliation and pt_legacy.has_v1(connection):
+                where += f" AND {pt_legacy.UNLINKED}"
             rows = connection.execute(
                 f"SELECT * FROM download_task{where} ORDER BY id DESC LIMIT ? OFFSET ?", (*args, offset)).fetchall()
             return pt_legacy.project(connection, [DownloadTask.from_row(row) for row in rows])
@@ -1245,7 +1249,10 @@ class DownloadService:
 
     def submit(self, *, source: str, provider: str, target: str | None = None,
                code: str | None = None, title: str | None = None,
-               origin: str | None = None, dedupe_code: bool = False) -> SubmitResult:
+               origin: str | None = None, dedupe_code: bool = False, entry: str = "web") -> SubmitResult:
+        """入口由受信调用栈给出，来源文本不具备切换权限；每次只允许一个消费者接单。"""
+        if entry not in ("web", "browser"):
+            raise UserValueError("errors.downloads.channelUnavailable")
         if not self.available:
             raise UserValueError("errors.downloads.writerOnly")
         magnet = parse_magnet(source)
@@ -1278,8 +1285,6 @@ class DownloadService:
             if task is not None and (task.linked or task.state not in RESUBMITTABLE_STATES):
                 self.store.record_submission(task=task, outcome="adopted", now=now)
                 return SubmitResult("adopted", task)
-            # 入口由受信调用栈决定，浏览器脚本的来源文本不具备授权含义。
-            entry = "browser" if dedupe_code else "web"
             if linked := pt_legacy.dispatch(self, entry, channel, folder, magnet, code, title, origin):
                 return SubmitResult("submitted", linked)
             self._check_submission_root(channel)
@@ -1928,7 +1933,7 @@ class Landing:
 def submit_offline_download(
     service: DownloadService, *, magnet: str, provider: str, target: str | None = None,
     code: str | None = None, title: str | None = None, origin: str | None = None,
-    dedupe_code: bool = False,
+    dedupe_code: bool = False, entry: str = "web",
 ) -> dict:
     """把一个磁力交给云下载，各入口共用这条提交路径。
 
@@ -1937,4 +1942,4 @@ def submit_offline_download(
     浏览器添加启用 `dedupe_code`，在提交锁内接管同番号的进行中或已入库任务。
     """
     return service.submit(source=magnet, provider=provider, target=target, code=code,
-                          title=title, origin=origin, dedupe_code=dedupe_code).payload()
+                          title=title, origin=origin, dedupe_code=dedupe_code, entry=entry).payload()
