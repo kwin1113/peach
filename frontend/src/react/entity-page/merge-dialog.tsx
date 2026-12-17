@@ -41,7 +41,7 @@ function MergeFields({ kind, currentId, onPlan }: { kind: string; currentId: num
   const read = useQuery({
     queryKey: ['entity-merge-plan', kind, currentId, other],
     queryFn: ({ signal }) => apiGet<EntityMergePair>(planUrl(kind, currentId, other!), signal),
-    enabled: other != null, staleTime: 0,
+    enabled: other != null, staleTime: 0, gcTime: 0,
   });
   const pair = other != null ? read.data ?? null : null;
   useEffect(() => { onPlan(pair) }, [pair, onPlan]);
@@ -52,6 +52,9 @@ function MergeFields({ kind, currentId, onPlan }: { kind: string; currentId: num
       <EntityChips kind={kind} single values={picked ? [picked] : []} labelledBy="entity-merge-pick"
         onChange={values => setPicked(values[0] ?? null)}
         picker={{ allowCreate: false, exclude: currentId, placeholder: t('shell:entityMerge.pickPlaceholder') }} />
+      {pair?.pt_subscription_rules ? <p role="status">
+        {t('manage:pt.mergeSubscriptions', { total: pair.pt_subscription_rules })}
+      </p> : null}
       {sides ? (
         <p data-entity-merge-summary="">{t('shell:entityMerge.summary', {
           keep: sides.keep.canonical_name, keepWorks: sides.keep.works,

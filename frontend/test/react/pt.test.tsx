@@ -344,3 +344,16 @@ it('票据过期只可重新预览，旧票据不能提交', async () => {
   expect(host.textContent).toContain('确认已过期');
   expect(writes.map(write => write.path)).toEqual(['organization/preview']);
 });
+it('站点用途独立配置，自动投递必须主动授权并保留已有搜索权限', async () => {
+  const { host, writes, press } = await render(<PtConnections />, {
+    connections: { items: [{ id: '19', site_id: 'site', kind: 'mteam', label: '站点', revision: 8, enabled: true, uses: ['search'] }] },
+    'connections/19': { id: '19' },
+  });
+  await press('编辑');
+  const [search, latest, auto] = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+  expect([search.checked, latest.checked, auto.checked]).toEqual([true, false, false]);
+  await click(latest);
+  await click(auto);
+  await press('保存配置');
+  expect(writes[0].body).toMatchObject({ expected_revision: 8, secret_action: 'keep', uses: ['search', 'latest', 'auto'] });
+});

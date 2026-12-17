@@ -94,6 +94,9 @@ function serve(plan: Plan = {}) {
       }
       return reply({ ok: true });
     }
+    if (url.pathname === '/api/v1/status') return reply({ writable: true, libraries: [{ id: 'lib', label: '电影' }],
+      subscription_connections: [{ id: '1', enabled: true, label: 'MT', uses: ['search'] }], downloaders: [] });
+    if (url.pathname === '/api/v1/subscriptions') return reply({ items: [] });
     if (url.pathname === '/api/avatar-choices') {
       return reply({ kind: 'performer', entity_id: 7001, names: [NAME], matched_names: [NAME], index_age_hours: 1,
         index_stale: false, choices: [{ ref: 'gfriends:a.jpg', source: 'gfriends', label: 'a', width: 0, height: 0,
@@ -112,7 +115,7 @@ function serve(plan: Plan = {}) {
         { value: NAME, n: 4, entity_id: 7001 }, { value: '有冈みう', n: 9, entity_id: 7002 }] }] });
     }
     if (url.pathname === '/api/entity-merge') {
-      return reply({ kind: query.get('kind'), alias: '有冈みう',
+      return reply({ kind: query.get('kind'), alias: '有冈みう', pt_subscription_rules: 2,
         current: { id: Number(query.get('id')), canonical_name: NAME, works: 4 },
         other: { id: Number(query.get('other')), canonical_name: '有冈みう', works: 9 } });
     }
@@ -604,6 +607,7 @@ describe('写操作', () => {
     expect([...dialog.querySelectorAll('[data-entity-option] > span:last-child')].map(node => node.textContent)).toEqual(['有冈みう']);
     await click(dialog.querySelector('[data-entity-option="7002"]'));
     await settle();
+    expect(dialog.textContent).toContain('影响 2 条 PT 订阅规则');
     expect(dialog.querySelector('[data-entity-merge-summary]')?.textContent)
       .toBe(`合并后保留「有冈みう」（9 部作品），并入「${NAME}」（4 部作品）的作品与别名；不能撤销，合并前会备份账本。`);
     await click(dialog.querySelector('[data-modal-confirm]'));
@@ -722,4 +726,16 @@ describe('写操作', () => {
     await settle();
     expect(page.calls('/api/feeds/discoveries')).toHaveLength(2);
   });
+});
+
+
+it('人物页主动打开 PT 订阅后按整数实体 ID 预填，与普通关注隔离', async () => {
+  const { host, calls, writes } = await open();
+  expect(calls('/api/v1/status')).toHaveLength(0);
+  await click(buttonNamed('PT 订阅', host));
+  await settle();
+  await click(buttonNamed('新建订阅', host));
+  expect(host.querySelector('[data-pt-performer]')?.textContent).toContain(NAME);
+  expect(host.querySelector('input[name=code]')).toBeNull();
+  expect(writes).toEqual([]);
 });
