@@ -91,7 +91,14 @@ class SubscriptionsTest(unittest.TestCase):
         from datetime import UTC, datetime, timedelta
         import httpx
         from peach.pt_sites.torznab import RssFeedAdapter
-        from test_pt_sites_xml import rss_config
+        from uuid import uuid4
+        from peach.pt_sites.base import ConnectionKind, SiteConnectionConfig
+        # 分片运行时其他测试模块可能不在搜索路径中。独立账号也能隔离进程级缓存。
+        account = f"rss-{uuid4().hex[:8]}"
+        endpoint = "https://rss.example-test.net/feed"
+        config = SiteConnectionConfig(site_id="rss:rss.example-test.net", kind=ConnectionKind.RSS,
+                                      name=account, label=account, account_key=account,
+                                      endpoint_profile=endpoint, profile={"endpoint": endpoint})
         document = (Path(__file__).parent/"fixtures/pt_sites/rss-feed.xml").read_bytes().replace(b"GHI-012", b"ABC-100")
 
         def feed(request):
@@ -103,7 +110,7 @@ class SubscriptionsTest(unittest.TestCase):
             con.execute("UPDATE pt_site_connection SET kind='rss'")
             con.execute("INSERT INTO pt_subscription_rule(connection_id,entity_id,kind,rule_json,created_at,"
                         "updated_at) VALUES(1,1,'performer',?,'t','t')", (json.dumps(self.rule),))
-        adapter = RssFeedAdapter(rss_config(), transport=httpx.MockTransport(feed))
+        adapter = RssFeedAdapter(config, transport=httpx.MockTransport(feed))
         now = datetime.now(UTC)
         scheduler = Subscriptions(self.db, site=lambda *a, **k: adapter, clock=lambda: now)
         for expected in (2, 2, 4):
