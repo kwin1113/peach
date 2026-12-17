@@ -119,7 +119,9 @@ def destination(con, downloader_id, generation=None):
 
 def require_config(con, intent, data):
     """T1a、T2 和启动前重读授权、站点修订、下载器代次、映射、目标及自动规则。"""
-    site = connection(con, data["connection_id"], data["connection_revision"])
+    site = None
+    if data.get("transport") != "magnet":
+        site = connection(con, data["connection_id"], data["connection_revision"])
     client = destination(con, intent["downloader_id"], intent["downloader_generation"])
     mapping = mapping_for(con, intent["downloader_id"], intent["mapping_id"])
     if (mapping["revision"] != data["mapping_revision"] or mapping["version"] != data["mapping_version"]
@@ -163,11 +165,14 @@ def observed(con, candidate):
 def hash_available(con, info_hash, intent_id):
     """所有启用实例共池。数据库写锁串行化 T2，避免两个端点同时通过网络查重。"""
     pending = con.execute("SELECT 1 FROM pt_download_intent WHERE id<>? AND info_hash=? "
-                          "AND submit_attempt_id IS NOT NULL AND submission_state IN "
-                          "('submitting','submit_unknown','blocked')", (intent_id, info_hash)).fetchone()
+                          "AND submission_state IN ('queued','rechecking','submitting','submit_unknown','blocked')", (intent_id, info_hash)).fetchone()
     active = con.execute("SELECT 1 FROM pt_client_task WHERE info_hash=? AND active_flag=1",
                          (info_hash,)).fetchone()
-    if active or pending:
+    # 切换后兼容旧 ID 仅是自己这条意图的投影，其余旧任务不能因实例不同而重复领取。
+    legacy = con.execute("SELECT 1 FROM download_task d WHERE d.info_hash=? AND NOT EXISTS "
+                         "(SELECT 1 FROM pt_download_intent i WHERE i.id=? AND i.legacy_download_task_id=d.id)",
+                         (info_hash, intent_id)).fetchone()
+    if active or pending or legacy:
         conflict("OWNERSHIP_CONFLICT")
 
 
@@ -242,7 +247,7 @@ def insert_task(con, intent, data, snapshot, files, root, checkpoint):
                              "WHERE downloader_id=? AND info_hash=?",
                              (intent["downloader_id"], snapshot.info_hash)).fetchone()[0]
     owner = ownership(intent, data, snapshot)
-    if owner == "peach_managed" and not data.get("rule_id"):
+    if owner == "peach_managed" and not data.get("rule_id") and data.get("transport") != "magnet":
         # T3 已核对来源、Tracker、文件和实际归属。不能把旧代次或只观察的任务当作验证。
         con.execute("UPDATE pt_site_connection SET capabilities_json=json_set(coalesce(capabilities_json,'{}'),"
                     "'$.verified_submission',revision,'$.verified_at',?) WHERE id=? AND revision=? AND enabled=1",
