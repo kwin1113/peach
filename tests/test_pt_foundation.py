@@ -760,11 +760,20 @@ class V1EnvelopeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(denied.json()["error"]["code"], "READ_ONLY_REPLICA")
 
     async def test_config_dependency_denies_until_a_per_request_verifier_exists(self):
-        async with self.client() as client:
-            denied = await client.get("/api/v1/__pt_foundation/config")
+        # P02 起组合根默认注入 routes_auth.require_v1_config_source；这里先摘掉
+        # 注入，验证「校验器缺失一律拒绝」的收紧语义仍然成立，再复原。
+        injected = getattr(self.app.state, "v1_verify_config_source", None)
+        if injected is not None:
+            del self.app.state.v1_verify_config_source
+        try:
+            async with self.client() as client:
+                denied = await client.get("/api/v1/__pt_foundation/config")
+        finally:
+            if injected is not None:
+                self.app.state.v1_verify_config_source = injected
         self.assertEqual(denied.status_code, 403)
         self.assertEqual(denied.json()["error"]["code"], "CONFIG_SOURCE_UNVERIFIED")
-        # P02 注入的校验器按请求执行；这里用一个只认特定路径参数的桩证明它真的被调用。
+        # 注入的校验器按请求执行；这里用一个只认特定路径参数的桩证明它真的被调用。
         calls = []
 
         def verifier(request):
@@ -781,6 +790,8 @@ class V1EnvelopeTests(unittest.IsolatedAsyncioTestCase):
                                            headers={"x-test-source": "lan"})
         finally:
             del self.app.state.v1_verify_config_source
+        if injected is not None:
+            self.app.state.v1_verify_config_source = injected
         self.assertEqual(untrusted.status_code, 403)
         self.assertEqual(untrusted.json()["error"]["code"], "ACTION_DENIED")
         self.assertEqual(allowed.status_code, 200)
