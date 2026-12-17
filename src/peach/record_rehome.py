@@ -329,6 +329,13 @@ def move(connection, old_id: int, new_id: int, *, source: str, rule: str,
     snapshot = _snapshot(connection, old_id)
     moved: dict = {table: _move_rows(connection, table, keys, old_id, new_id)
                    for table, keys in MOVED_TABLES.items()}
+    # 可见性冲突时保留目标已有隐藏行；快照只记本次确实迁入的关系，便于安全撤回。
+    if 'pt_asset_visibility' in snapshot['tables']:
+        moved['pt_task_file_ids'] = [row[0] for row in connection.execute(
+            'SELECT id FROM pt_task_file WHERE asset_id=?', (old_id,))]
+        connection.execute('UPDATE pt_task_file SET asset_id=? WHERE asset_id=?', (new_id, old_id))
+        moved['pt_visibility_moved'] = bool(connection.execute(
+            'UPDATE OR IGNORE pt_asset_visibility SET asset_id=? WHERE asset_id=?', (new_id, old_id)).rowcount)
     moved[ROW_RECORDS] = _fold_row_records(connection, old_id, new_id)
     moved[GOAL_TABLE] = _move_rows(connection, GOAL_TABLE, GOAL_KEYS, old_id, new_id)
     connection.executemany(
@@ -411,6 +418,14 @@ def revert_one(connection, rehome_id: int, *, now: str | None = None) -> None:
                           (old["id"], old["location"], old["path"])).fetchone():
         raise UserValueError("errors.recordRehome.oldRowTaken", {"row": old['id']})
     _insert(connection, "asset", old)
+    # 只还原仍属于当前目标的关系，避免覆盖后续用户操作。
+    for file_id in moved.get('pt_task_file_ids', []):
+        connection.execute("UPDATE pt_task_file SET asset_id=? WHERE id=? AND asset_id=?",
+                           (old["id"], file_id, new_id))
+    if moved.get('pt_visibility_moved'):
+        before = snapshot['tables']['pt_asset_visibility'][0]
+        connection.execute("DELETE FROM pt_asset_visibility WHERE asset_id=? AND hidden_at=? AND hidden_reason IS ?",
+                           (new_id, before['hidden_at'], before['hidden_reason']))
     for table, keys in (*MOVED_TABLES.items(), (GOAL_TABLE, GOAL_KEYS)):
         match = " AND ".join(f"{key}=?" for key in keys)
         connection.executemany(f"DELETE FROM {table} WHERE asset_id=? AND {match}",

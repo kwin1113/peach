@@ -19,6 +19,7 @@ from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 
+from .web_state import catalog_connection
 from . import entities, interface_text, media_libraries, sample_images, settings_file
 
 from .catalog_vocabulary import (CENSORED, EDITION_ORDER, FC2_BONUS_PREFIX, FC2_MAIN_PART, PERFORMER_TAG_PREFIX,
@@ -65,7 +66,7 @@ def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str,
     """
     def read():
         names: dict[int, tuple[str, ...]] = {}
-        with contract.read_connection() as connection:
+        with catalog_connection(contract) as connection:
             for row in connection.execute(
                     "SELECT asset_id,display_name,remote_name FROM download_task "
                     "WHERE asset_id IS NOT NULL ORDER BY id DESC"):
@@ -287,7 +288,7 @@ def _entity_asset_filter(connection, kind: str, name: str) -> tuple[str, list[in
 
 def _canonical_tag_names(contract, names):
     """筛选使用当前规范名，重复别名只生成一份条件。"""
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         canonical = []
         for name in names:
             tag_id = entities._ingest_name_id(connection, 'tag', canonical_tag_name(name))
@@ -348,7 +349,7 @@ CATALOG_DATE_COLUMNS = {key for key, kind in CATALOG_RANGE_KINDS.items() if kind
 
 def _column_filter_predicate(contract, selected):
     conditions, parameters = [], []
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         for column, selection in selected.items():
             if column in CATALOG_RANGE_COLUMNS:
                 kind, expression = CATALOG_RANGE_COLUMNS[column]
@@ -388,7 +389,7 @@ def _catalog_entity_filters(contract, args):
     if not subjects:
         return [], []
     where, parameters = [], []
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         for kind, names in subjects:
             choices = []
             for name in names:
@@ -621,7 +622,7 @@ CATALOG_TOTAL_TABLES = GROUP_TABLES + (
 def _catalog_totals(contract: WebContract, where, parameters, args):
     """同一集合的总数、体积与作品数不随排序、种子和分页改变。"""
     def read():
-        with contract.read_connection() as connection:
+        with catalog_connection(contract) as connection:
             return tuple(connection.execute(
                 "SELECT count(*),COALESCE(sum(a.size),0),count(DISTINCT "
                 + video_work_key(contract, connection) + ") FROM asset a WHERE "
@@ -669,7 +670,7 @@ def q_items(contract: WebContract, args, *, playback_queue=False, assignment=Fal
     include_total = args.get("count", "1") != "0"
     fetch_limit = lim if include_total else lim + 1
     sql = CATALOG_LIST_SELECT + "FROM asset a WHERE " + " AND ".join(where) + f" ORDER BY {order} LIMIT ? OFFSET ?"
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         rows = [dict(r) for r in c.execute(sql, par + [fetch_limit, off])]
         has_more = len(rows) > lim if not include_total else None
         rows = rows[:lim]
@@ -764,7 +765,7 @@ def attach_studio_refs(contract: WebContract, rows: list[dict]) -> None:
 
 
 def con_tags(contract: WebContract, ids, qm):
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         rows = c.execute(
             f"SELECT t.asset_id,t.tag FROM asset_tag t WHERE t.asset_id IN ({qm}) AND "
             + tag_not_hidden('t.asset_id', 'peach_normalize(t.tag)'), ids).fetchall()
@@ -788,7 +789,7 @@ def visible_identity_data(connection, canonical, legacy, *, tag_column=0):
 
 
 def con_entities(contract: WebContract, ids, qm):
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         excluded = entities.male_performer_ids(connection)
         rows = connection.execute(
             f"SELECT DISTINCT ae.asset_id,e.id,e.kind,e.canonical_name "
@@ -863,7 +864,7 @@ def attach_avatar_availability(contract: WebContract, rows, key="rep",
     accounts: set[int] = set()
     if ids:
         marks = ",".join("?" * len(ids))
-        with contract.read_connection() as connection:
+        with catalog_connection(contract) as connection:
             paths = {row[0]: row[1] for row in connection.execute(
                 f"SELECT id,snapshot_path FROM asset WHERE id IN ({marks})", ids)}
             if entity_ids:
@@ -916,7 +917,7 @@ def attach_creator_reference_details(contract: WebContract, refs):
     if not ids:
         return
     from .entity_classification import summaries
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         roles = summaries(connection, ids)
         portraits = [dict(row) for row in connection.execute(
             "SELECT e.id,(SELECT a.id FROM asset_entity ae CROSS JOIN asset a ON a.id=ae.asset_id "
@@ -945,7 +946,7 @@ def attach_saved_follow_cards(contract: WebContract, rows):
     if not ids:
         return
     marks = ",".join("?" * len(ids))
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         linked = connection.execute(
             FollowStore._SELECT + f" WHERE i.asset_id IN ({marks}) ORDER BY i.id", ids,
         ).fetchall()
@@ -1000,7 +1001,7 @@ def _catalog_group_rows(contract: WebContract) -> list[dict]:
 
 
 def _read_group_rows(contract: WebContract) -> list[dict]:
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         rows = [dict(row) for row in connection.execute(
             "SELECT id,name,path,code,size,duration,width,height,ctx_orient,disposal,catalog_title,field_owners "
             "FROM asset "
@@ -1093,7 +1094,7 @@ def attach_edition_groups(contract: WebContract, rows,
 def q_editions(contract: WebContract, args):
     """按版次次序返回同一番号的全部版本。"""
     asset_id = int(args["id"])
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         seed = connection.execute(
             "SELECT id,code,name FROM asset WHERE id=? AND medium='video' "
             "AND disposal IS NULL",
@@ -1203,7 +1204,7 @@ def attach_multipart_groups(contract: WebContract, rows,
 def q_parts(contract: WebContract, args):
     """Return an explicitly marked multipart release in playback order."""
     asset_id = int(args["id"])
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         seed = connection.execute(
             "SELECT id,code FROM asset WHERE id=? AND medium='video' "
             "AND disposal IS NULL",
@@ -1325,7 +1326,7 @@ def processing_work(task_keys) -> list[dict]:
 
 def item_pending_work(contract: WebContract, asset_id: int) -> list[dict]:
     """刚入库还在补资料的那一部：详情据此显示「补全中」并定时重取，补完就是空列表。"""
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         busy = processing_assets(contract, c).get(asset_id)
     return processing_work([busy] if busy else [])
 
@@ -1367,7 +1368,7 @@ def q_item(contract: WebContract, aid):
        limit 被覆盖成 1 → find 必然失败 → 走兜底 items[0]，
        于是**每次点击都打开同一个默认列表首项**（一个 12.6 GB 的 PikPak 文件），
        既显示错条目，又反复拉计费流量。按 id 取就按 id 取。"""
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         r = c.execute(
             "SELECT id,location,path,name,medium,catalog_title,original_title,creator,studio,code,"
             "release_date,size,duration,width,height,field_owners,mutation_revision,"
@@ -1524,7 +1525,7 @@ def _name_shared_tags(contract: WebContract, aid, picked, related_tags) -> None:
     ids = sorted({tag for row in picked for tag in row.get("shared_tags", ())})
     names: dict[int, str] = {}
     if ids:
-        with contract.read_connection() as c:
+        with catalog_connection(contract) as c:
             names = dict(c.execute(
                 f"SELECT id,canonical_name FROM entity WHERE id IN ({','.join('?' * len(ids))})",
                 ids,
@@ -1544,7 +1545,7 @@ def q_related(contract: WebContract, aid, limit=24):
     """接着看：IDF 抑制泛标签，MMR 避免近重复连续占满列表。"""
     from peach.related import rank_related
 
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         source_row = c.execute(
             "SELECT id,code,name,duration,release_date FROM asset WHERE id=?", (aid,),
         ).fetchone()
@@ -1755,7 +1756,7 @@ def q_tops(contract: WebContract, n=28, jav=False, seed="", state="", page=0, fi
 
     def read(kind, limit, skip):
         def compute():
-            with contract.read_connection() as c:
+            with catalog_connection(contract) as c:
                 return [{"id": entity_id, "k": k, "n": cnt, "rep": representative}
                         for entity_id, k, cnt, representative
                         in c.execute(base, (kind, *folder_params, limit, skip))]
@@ -1912,7 +1913,7 @@ def q_facets(
     """
     if column not in {"", "people", "tags", *SCALAR_COLUMN_EXPRESSIONS, *CATALOG_DATE_COLUMNS}:
         raise ValueError("invalid facet column")
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         scope, scope_params = _facet_scope(contract, c, jav, state, filters, asset_id, scope_kind, scope_name)
         out = {}
         if not column:

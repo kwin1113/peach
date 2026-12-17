@@ -620,10 +620,18 @@ def _repoint_pt_references(connection: Connection, target_id: int, source_id: in
             "SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?", (table,)).fetchone()
         if not exists:
             return
-    connection.execute("UPDATE pt_target SET entity_id=?,updated_at=? WHERE entity_id=?",
+    connection.execute("UPDATE pt_target SET entity_id=?,revision=revision+1,updated_at=? WHERE entity_id=?",
                        (target_id, stamp, source_id))
     moved["pt_targets"] = connection.execute("SELECT changes()").fetchone()[0]
-    connection.execute("UPDATE pt_subscription_rule SET entity_id=?,updated_at=? WHERE entity_id=?",
+    # 保留原目标规则，暂停来自合并方的冲突规则，旧试算不得继续授权下发。
+    paused = connection.execute(
+        "UPDATE pt_subscription_rule AS s SET enabled=0 WHERE s.entity_id=? AND s.enabled=1 "
+        "AND EXISTS(SELECT 1 FROM pt_subscription_rule t WHERE t.entity_id=? AND t.enabled=1 "
+        "AND t.connection_id=s.connection_id AND t.kind=s.kind)", (source_id, target_id)).rowcount
+    if paused:
+        moved['pt_rules_paused'] = paused
+    connection.execute("UPDATE pt_subscription_rule SET entity_id=?,updated_at=?,revision=revision+1,"
+                       "preview_digest=NULL,previewed_at=NULL WHERE entity_id=?",
                        (target_id, stamp, source_id))
     moved["pt_subscription_rules"] = connection.execute("SELECT changes()").fetchone()[0]
 

@@ -73,6 +73,23 @@ def revision_snapshot():
         _REVISION_SNAPSHOT.reset(token)
 
 
+@contextmanager
+def catalog_connection(reader):
+    """只为目录读连接建立临时可见视图，分页、关联和聚合统一在过滤后计算。
+
+    每次 read_connection 都持有独立的只读连接，关闭时 SQLite 自动释放临时视图。
+    写入口、任务详情、保护和恢复直接访问原始表，隐藏不会断开底层关联。
+    """
+    with reader.read_connection() as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pt_asset_visibility'").fetchone()
+        if exists and connection.execute("SELECT 1 FROM pt_asset_visibility LIMIT 1").fetchone():
+            for table, column in (('asset', 'id'), ('asset_entity', 'asset_id'), ('playlist_item', 'asset_id')):
+                connection.execute(f"CREATE TEMP VIEW {table} AS SELECT * FROM main.{table} "
+                                   f"WHERE {column} NOT IN (SELECT asset_id FROM main.pt_asset_visibility)")
+        yield connection
+
+
 class AvatarRootIndex(NamedTuple):
     """`avatar_root` 一次扫描的产物。两样东西同处一个目录，分开扫就是白扫两遍。
 
@@ -319,7 +336,8 @@ class WebContract:
             generation = self.cache_generation
         value = fn()
         with self.cache_lock:
-            if generation == self.cache_generation or key in self.revision_cache_keys:
+            newer = self.cache.get(key)
+            if (generation == self.cache_generation or key in self.revision_cache_keys) and not (newer and newer[0] > now):
                 # 时间戳沿用进入时的 now：算得比 TTL 还久的结果直接算过期，
                 # 宁可下次重算，也不要把一份已经旧了的数据当新的用。
                 self.cache[key] = (now, version, value)
@@ -367,7 +385,9 @@ class WebContract:
             generation = self.cache_generation
         value = fn()
         with self.cache_lock:
-            if generation == self.cache_generation or version is not None:
+            # 后算完的旧读取不能替换已经提交到缓存的新一代。
+            newer = self.keyed_cache.get(key)
+            if (generation == self.cache_generation or version is not None) and not (newer and newer[0] > now):
                 self.keyed_cache[key] = (now, version, value)
                 self.keyed_cache.move_to_end(key)
                 while len(self.keyed_cache) > maxsize:
@@ -389,7 +409,7 @@ class WebContract:
         if not tables:
             return sum(revisions.values())
         return sum(revisions.get(table, revisions.get('asset', 0) if table == 'asset_catalog' else 0)
-                   for table in set(tables))
+                   for table in set(tables) | {'pt_asset_visibility'})
 
     def ledger_tables_except(self, excluded) -> tuple[str, ...]:
         """登记了版本的账本表，去掉 `excluded`：聚合读的表太多、列不全时，按「除这几张以外」声明依赖。

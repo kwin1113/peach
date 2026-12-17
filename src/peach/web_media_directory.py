@@ -3,6 +3,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import json
 import os
 
+from .web_state import catalog_connection
 from . import media_io, media_libraries, settings_file
 from .discovery_rules import FILE_BROWSER_TRASH
 from .media_folders import path_predicate
@@ -67,7 +68,7 @@ def q_media_directory(contract, args):
     # 台账只查当前层；目录读取在可终止子进程内执行，离线网盘不占住请求线程。
     ledger_directory = str(PureWindowsPath(root['ledger_root']).joinpath(*parts))
     clause, values = path_predicate(root['location'], ledger_directory, False)
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         indexed = {PureWindowsPath(path).name: {'asset_id': asset_id, 'duration': duration, 'width': width, 'height': height}
                    for asset_id, path, duration, width, height in connection.execute(
                        f'SELECT a.id,a.path,a.duration,a.width,a.height FROM asset a WHERE {clause} '
@@ -122,7 +123,7 @@ def asset_directory(contract, roots, value):
         asset_id = int(value)
     except (ValueError, TypeError):
         raise UserValueError('api.folders.folderMissing') from None
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         asset = connection.execute('SELECT location,path FROM asset WHERE id=?', (asset_id,)).fetchone()
     if asset is None or not asset[1]:
         raise UserValueError('api.folders.folderMissing')

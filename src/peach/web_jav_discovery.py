@@ -6,6 +6,7 @@ import re
 import time
 import unicodedata
 
+from .web_state import catalog_connection
 from . import entities, feed_followup, web_catalog, web_feeds, wants
 from .related import rank_related
 from .taste_preferences import preference_profile, preference_score
@@ -225,7 +226,7 @@ def _ranking_inputs(contract, scope):
 def _scored(contract, scope):
     """候选、口味打分与限定：每个范围一份，各种排序共用。"""
     def compute():
-        with contract.read_connection() as connection, entities.memoized_resolution():
+        with catalog_connection(contract) as connection, entities.memoized_resolution():
             strengths, names, evidence = preference_profile(connection, contract.taste_history_store)
             profile = {"id": 0, "entities": {kind: set(values) for kind, values in strengths.items()}}
             candidates = _library(connection) if scope == "library" else _external(connection, contract)
@@ -280,7 +281,7 @@ def q_jav_discoveries(contract, args):
     ranked = _ranked(contract, scope, sort, descending, limit)
     bounded, total = ranked["bounded"], ranked["total"]
     picked = [dict(row) for row in ranked["picked"]]
-    with contract.read_connection() as connection, entities.memoized_resolution():
+    with catalog_connection(contract) as connection, entities.memoized_resolution():
         wanted = wants.wanted_keys(connection, (web_catalog.normalise_code_key(row["code"]) for row in picked))
         refs = web_feeds._discovery_performers(connection, contract, picked) if scope == "external" else {}
         for row in picked:
@@ -366,7 +367,7 @@ def q_jav_releases(contract, args):
         page = max(1, int(args.get("page") or 1))
     except (TypeError, ValueError):
         size, page = RELEASE_PAGE_SIZE, 1
-    with contract.read_connection() as connection, entities.memoized_resolution():
+    with catalog_connection(contract) as connection, entities.memoized_resolution():
         rows, shown, matches, sort, descending = _release_listing(contract, connection, args)
         if args.get('column') == 'release':
             dates = {row["release_date"] for row in shown
@@ -432,7 +433,7 @@ def w_jav_release_metadata(contract, body):
     if action == "cancel":
         job = metadata.cancel(body.get("job_id") or None)
         return _job_response(job) if job else {"metadata_job": None}
-    with contract.read_connection() as connection, entities.memoized_resolution():
+    with catalog_connection(contract) as connection, entities.memoized_resolution():
         _rows, shown, _matches, _sort, _descending = _release_listing(contract, connection, body)
     unread = _release_unread(shown)
     job = metadata.ensure(unread, refresh=True) if unread else metadata.current()
@@ -503,7 +504,7 @@ def _release_facet(contract, rows, facet, matches, *, query='', offset=0, limit=
     ordered = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
     if query:
         search, parameters = web_catalog.column_search(query)
-        with contract.read_connection() as connection:
+        with catalog_connection(contract) as connection:
             matched_ids = {row[0] for row in connection.execute(
                 "SELECT e.id FROM entity e WHERE e.kind=? AND " + search, [facet, *parameters])}
         ordered = [(name, count) for name, count in ordered if query.casefold() in name.casefold()
@@ -514,7 +515,7 @@ def _release_facet(contract, rows, facet, matches, *, query='', offset=0, limit=
     if facet == "performer":
         people = [{**next(ref for ref in first[name]["performer_refs"] if ref["name"] == name),
                    "avatar_code": first[name]['code'], "count": count} for name, count in ordered]
-        with contract.read_connection() as connection:
+        with catalog_connection(contract) as connection:
             web_catalog.attach_entity_aliases(connection, people)
         options = people
     elif facet == "studio":

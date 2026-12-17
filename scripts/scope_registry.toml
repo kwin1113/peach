@@ -203,6 +203,7 @@ follow = [
 # proxy_trust 同时是 web 层（routes_auth/api/listening）的信任边界依赖。
 "src/peach/pt_capacity.py" = ["core"]
 "src/peach/pt_backup.py" = ["core"]
+"src/peach/pt_ingest.py" = ["core", "catalog"]
 "src/peach/pt_staging.py" = ["core", "media", "catalog"]
 "src/peach/proxy_trust.py" = ["web", "core"]
 # T003 P01 云通道探测拆分：行为验收在 test_downloads_channels.py 与 test_cloud_decouple.py（catalog）。

@@ -1,4 +1,5 @@
 """原目录浏览与用户确认的目录用途契约。"""
+from .web_state import catalog_connection
 from . import folder_rules, media_folders, settings_file
 from .user_messages import UserValueError
 
@@ -8,7 +9,7 @@ def _index(contract, args):
     scope = (args.get('loc', ''), args.get('library', ''), repr(config.locations), repr(config.library_names),
              repr(getattr(config, 'storage_roots', {})), repr(getattr(config, 'library_catalog', {})))
     def read():
-        with contract.read_connection() as connection:
+        with catalog_connection(contract) as connection:
             return media_folders.directory_index(connection, config, locations=scope[0], library=scope[1])
     return contract.cached_until_changed('folders:' + repr(scope), read, tables=('asset_catalog',))
 
@@ -28,7 +29,7 @@ def folder_filter(contract, args):
 def q_folders(contract, args):
     index = _index(contract, args)
     result = media_folders.browse(index, args.get('folder', ''), str(args.get('q', ''))[:200])
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         _, data = folder_rules.load(connection)
         rule = next((row for row in data['rules'] if row['id'] == args.get('folder')), None)
         result['conflicts'] = folder_rules.plan(connection, rule, data)['conflicts'] if rule else []
@@ -42,7 +43,7 @@ def w_folder_preview(contract, body):
     node = _index(contract, {}).get(body.get('folder'))
     if node is None:
         raise UserValueError("api.folders.folderMissing")
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         _, data = folder_rules.load(connection)
         rule = folder_rules.validate(connection, node, body)
         preview = folder_rules.plan(connection, rule, data)
