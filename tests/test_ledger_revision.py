@@ -37,6 +37,8 @@ EXEMPT |= {
     "pt_target", "pt_download_intent", "pt_client_task", "pt_task_file",
     "pt_organization_plan", "pt_subscription_rule", "pt_subscription_decision",
     "pt_request_receipt",
+    # 0062 的本地授权与入口归属独立修订。只有真正登记媒体、更新可见性时才刷新目录。
+    "pt_import_binding", "pt_dispatch_binding",
 }
 #: 播放心跳写的观看进度列，不推 asset 的版本（migration 0054）。
 PLAYBACK_PROGRESS = {"play_seconds", "leave_ratio", "max_reached", "seek_count", "last_played"}

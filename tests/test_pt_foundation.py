@@ -220,14 +220,28 @@ class PtSchemaTests(unittest.TestCase):
         return {"connection": 1, "downloader": 1, "mapping": 1, "observation": 1,
                 "target": 1, "task": 1}
 
-    def test_thirteen_pt_tables_exist(self):
+    def test_dispatch_and_import_tables_extend_pt_catalog(self):
+        """首次安装和升级均须提供接管绑定及切换归属。"""
         tables = {row[0] for row in self.connection.execute(
             "SELECT name FROM sqlite_schema WHERE type='table' AND name LIKE 'pt_%'")}
         self.assertEqual(tables, {
             "pt_site_connection", "pt_downloader", "pt_path_mapping", "pt_release_observation",
             "pt_target", "pt_download_intent", "pt_client_task", "pt_task_file",
             "pt_organization_plan", "pt_subscription_rule", "pt_subscription_decision",
-            "pt_request_receipt", "pt_asset_visibility"})
+            "pt_request_receipt", "pt_asset_visibility", "pt_dispatch_binding", "pt_import_binding"})
+
+    def test_control_binding_requires_existing_task_and_mapping(self):
+        """导入授权必须指向真实任务与映射，冻结之后才允许显式换代。"""
+        self._fixture()
+        con = self.connection
+        con.execute("INSERT INTO pt_import_binding VALUES(1,1,'{}',?,?)", (STAMP, STAMP))
+        with self.assertRaises(sqlite3.IntegrityError):
+            con.execute("INSERT INTO pt_import_binding VALUES(2,1,'{}',?,?)", (STAMP, STAMP))
+        with self.assertRaises(sqlite3.IntegrityError):
+            con.execute("INSERT INTO pt_dispatch_binding VALUES('lib1','web','qbittorrent',1,1,1,'both',1,?,'{}')",
+                        (STAMP,))
+        indexes = list(con.execute("PRAGMA index_list('pt_download_intent')"))
+        self.assertTrue(any(row[1] == 'pt_download_intent_legacy' and row[2] and row[4] for row in indexes))
 
     def test_every_pt_foreign_key_declares_a_delete_rule(self):
         rules = {}
