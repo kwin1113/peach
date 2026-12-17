@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { v1Send } from '../../api/v1';
+import { Dispatch } from './dispatch';
 import { Mappings } from './mappings';
 import { API, block, card, Choice, choices, date, enc, fields, label, note, type Option, Problem, pt,
   row, type Status, useAction, useOptions, useRead, write } from './shared';
@@ -159,14 +160,14 @@ function Saved({ item, kind }: { item: Endpoint; kind: Kind }) {
 
 /** 挂载时验证配置权限，未获授权不加载凭据状态或路径清单。 */
 function Settings({ kind }: { kind: Kind }) {
-  const status = useRead<Status>('status');
+  const status = useRead<Status>('status', 15000);
   if (status.error) return <Problem error={status.error} retry={status.refetch} />;
   if (!status.data) return null;
-  return status.data.configurable && status.data.writable ? <Endpoints kind={kind} /> : <p className={note}>{pt('permission')}</p>;
+  return status.data.configurable && status.data.writable ? <Endpoints kind={kind} status={status.data} /> : <p className={note}>{pt('permission')}</p>;
 }
 
 /** 成功后更换编辑器实例，清除浏览器内暂存的密码或 RSS 地址。 */
-function Endpoints({ kind }: { kind: Kind }) {
+function Endpoints({ kind, status }: { kind: Kind; status: Status }) {
   const entries = useOptions<Endpoint>(kind);
   const [iteration, reset] = useState(0);
   return <section className={card}>
@@ -174,6 +175,7 @@ function Endpoints({ kind }: { kind: Kind }) {
     <Problem error={entries.error} retry={entries.refetch} />
     {entries.data?.map(item => <Saved key={item.id} item={item} kind={kind} />)}
     <Editor key={iteration} kind={kind} close={() => reset(iteration + 1)} />
+    {kind === 'downloaders' && <Dispatch status={status} />}
     {kind === 'downloaders' && entries.data?.length ? <Mappings clients={entries.data} /> : null}
   </section>;
 }
