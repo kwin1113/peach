@@ -200,10 +200,16 @@ def _kept(source: Path) -> Path:
 def stage_replacement(source, repaired, progress=None) -> str:
     """把修好的文件完整写到原片同目录的临时名，返回临时名；`progress` 收已写字节数。"""
     source, repaired = Path(source), Path(repaired)
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard.io_check()
+    guard.require(source)
     _kept(source)
     staged = source.with_name(f".{source.name}.peach-repair.tmp")
+    guard.require(staged)
+    # 独占创建，不能跟随同名软链或截断其他程序留下的临时件。
+    writer = open(staged, 'xb')
     try:
-        with open(repaired, 'rb') as reader, open(staged, 'wb') as writer:
+        with writer, open(repaired, 'rb') as reader:
             while chunk := reader.read(STAGE_CHUNK):
                 writer.write(chunk)
                 if progress is not None:
@@ -218,12 +224,19 @@ def stage_replacement(source, repaired, progress=None) -> str:
 
 def discard_staged(source) -> None:
     """删掉 `stage_replacement` 没写完的临时名（暂存中途取消或超时留下的）。"""
-    Path(source).with_name(f".{Path(source).name}.peach-repair.tmp").unlink(missing_ok=True)
+    from .pt_protection import FileProtectionGuard
+    staged = Path(source).with_name(f".{Path(source).name}.peach-repair.tmp")
+    FileProtectionGuard.io_check().require(staged)
+    staged.unlink(missing_ok=True)
 
 
 def swap_in(source, staged) -> str:
     """原片改成留档名、临时名改成原片名；第二步失败就把原片改回去。返回留档名。"""
+    from .pt_protection import FileProtectionGuard
     source, staged = Path(source), Path(staged)
+    guard = FileProtectionGuard.io_check()
+    guard.require(source)
+    guard.require(staged)
     try:
         kept = _kept(source)
         os.replace(source, kept)

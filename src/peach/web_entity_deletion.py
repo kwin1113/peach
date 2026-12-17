@@ -167,7 +167,7 @@ def delete_profiles(contract, body: dict, ids: list[int]) -> dict:
     assets = initial['asset_rows'] if mode == 'purge' else ()
     deferred = []
     with purging(row['id'] for row in assets):
-        purge = stage_purge(assets, deferred_direct=deferred) if mode == 'purge' else None
+        purge = stage_purge(assets, deferred_direct=deferred, database=contract.db_path) if mode == 'purge' else None
         try:
             fields = _commit_delete(contract, body, ids, mode, purge, deferred)
         except BaseException:
@@ -200,7 +200,7 @@ def _commit_delete(contract, body, ids, mode, purge, deferred):
                 moved = _set_disposal(connection, [row['id'] for row in plan['asset_rows']], True)
             if purge is not None:
                 if deferred:
-                    direct = stage_purge(deferred)
+                    direct = stage_purge(deferred, database=connection)
                     for key in ('_items', '_staged', 'blocked'):
                         purge[key].extend(direct[key])
                 commit_purge(connection, purge)

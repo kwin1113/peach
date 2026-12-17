@@ -72,9 +72,16 @@ def w_feedback(contract: ActivityContract, body):
                 (None if current == kind else kind, time.time(), aid),
             )
         elif kind == "dispose":
-            current = connection.execute(
-                "SELECT disposal FROM asset WHERE id=?", (aid,),
-            ).fetchone()["disposal"]
+            entry = connection.execute(
+                "SELECT disposal,path,location FROM asset WHERE id=?", (aid,),
+            ).fetchone()
+            current = entry["disposal"]
+            # 单项删除与批量删除遵守同一防线，直接恢复旧回收站记录仍然允许。
+            if current is None:
+                from .pt_protection import FileProtectionGuard, PROTECTED
+                if entry["location"] == "pt_staging":
+                    raise UserValueError(PROTECTED)
+                FileProtectionGuard(connection).require(entry["path"], asset_id=aid, purge=True)
             # 已消失的行文件不在盘上：切进回收站再切出来就成了在库（ADR-0087），整行不动。
             if current == VANISHED:
                 raise ValueError("vanished assets cannot be moved to the recycle bin")

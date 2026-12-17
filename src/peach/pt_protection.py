@@ -64,7 +64,12 @@ def _known_roots(connection, resolver):
 class FileProtectionGuard:
     """一次操作一个快照。调用方传入账本或连接，服务运行期也可使用 configure 的绑定。"""
 
-    def __init__(self, database=None):
+    @classmethod
+    def io_check(cls, database=None):
+        """仅用于父进程已经审查过的挂载子进程复查；运行时绑定存在时仍读取真实账本。"""
+        return cls(database, _io_check=True)
+
+    def __init__(self, database=None, *, _io_check=False):
         """读取当前映射、未决清单、落地血缘及未登记的整理目标。数据库错误时拒绝操作。"""
         self.ready = False
         self.roots = set()
@@ -78,9 +83,19 @@ class FileProtectionGuard:
         binding = _BINDING
         default, resolver = binding if binding else (None, None)
         database = database if database is not None else default
+        if database is None and not _io_check:
+            return
         try:
             if isinstance(database, sqlite3.Connection):
-                self._load(database, resolver)
+                # 已在事务内就沿用调用方快照，否则只为本次只读查询开启短事务。
+                local = not database.in_transaction
+                if local:
+                    database.execute('BEGIN')
+                try:
+                    self._load(database, resolver)
+                finally:
+                    if local:
+                        database.rollback()
             elif database is not None:
                 with closing(sqlite3.connect(readonly_uri(Path(database).resolve()), uri=True, timeout=1)) as db:
                     # T2→T3 在一笔事务切换，独立 SELECT 之间不得看到两个版本。
@@ -94,7 +109,8 @@ class FileProtectionGuard:
     def _load(self, db, resolver):
         """旧库完全无 PT 表时仅执行文件安全检查；部分迁移不完整则闭锁。"""
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name GLOB 'pt_*'").fetchone():
-            if _BINDING is not None:
+            if _BINDING is not None or not db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='asset'").fetchone():
                 raise ValueError('PT schema not ready')
             return
         roots = _known_roots(db, resolver)
@@ -124,6 +140,8 @@ class FileProtectionGuard:
         """只做路径比较，供目录枚举、扫描和删空目录的批量过滤。"""
         if not self.ready:
             return True
+        if not (self.files or self.roots or self.targets):
+            return False
         path = _path(path)
         if path in self.targets or path in self.files or any(
                 path.is_relative_to(root) for root in self.roots):
@@ -171,7 +189,12 @@ class FileProtectionGuard:
         if not path:
             return asset_id in self.assets
         try:
-            return self._unsafe(_path(path), asset_id=asset_id, recursive=recursive, purge=purge)
+            # 失联的网络挂载可能连 stat 都不返回，沿用挂载读期限，超时视为受保护。
+            from . import media_io
+            native = _path(path)
+            return media_io.bounded(media_io.mount_key(native), self._unsafe, native,
+                                    asset_id=asset_id, recursive=recursive, purge=purge,
+                                    timeout=media_io.TIMEOUT_SECONDS)
         except (OSError, ValueError, RuntimeError):
             return True
 
@@ -186,4 +209,5 @@ def is_transient_media_file(path, guard: FileProtectionGuard | None = None) -> b
     name = str(path).replace('\\', '/').casefold()
     if name.endswith(('.!qb', '.part', '.tmp')) or '/downloads/incomplete/' in f'/{name}/':
         return True
-    return (guard or FileProtectionGuard()).covers(path)
+    # 仅供推送队列预筛时可能尚无绑定；真正入库的 scan 始终传入对应账本的快照。
+    return (guard or FileProtectionGuard.io_check()).covers(path)

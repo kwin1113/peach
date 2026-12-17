@@ -103,7 +103,8 @@ class CloudPathError(UserFacingError, ValueError):
 
 def ignored(path: str) -> bool:
     """系统目录、系统文件与半成品不进入登记队列。"""
-    if system_path(path):
+    from .pt_protection import is_transient_media_file
+    if system_path(path) or is_transient_media_file(path):
         return True
     lowered = PureWindowsPath(path).name.casefold()
     return os.path.splitext(lowered)[1] in IGNORED_SUFFIXES

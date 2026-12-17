@@ -579,8 +579,6 @@ READ_ONLY_POST_ROUTES = frozenset({
     "/api/follow/resolve", "/api/follow/credential",
     "/api/taste/refresh", "/api/taste/source", "/api/resource-sync/scan",
     "/api/links/check",
-    # 修复只写 `transcode_root` 里的边车，那是本机缓存，不是账本。
-    "/api/media-repair",
     # 整理的预览只出一份计划 CSV，不动文件也不改账本；执行与回滚不在这里。
     "/api/organize/preview",
     # 人脸模型存在本机 tools 目录，取一次不碰账本。

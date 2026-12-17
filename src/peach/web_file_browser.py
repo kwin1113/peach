@@ -124,6 +124,13 @@ def _with_path_change(contract, root, changed, source, target, directory, operat
         before = _rows(connection, root['location'], original, directory)
         if not same_name and _rows(connection, root['location'], destination, directory):
             raise UserValueError('api.fileBrowser.catalogConflict')
+        # 先按账本关联和物理目录子树复核，原生与网盘改名均不能绕过。
+        from .pt_protection import FileProtectionGuard
+        guard = FileProtectionGuard(connection)
+    guard.require(Path(root['mount']).joinpath(*source), recursive=directory)
+    guard.require(Path(root['mount']).joinpath(*target))
+    for asset_id, *_ in before:
+        guard.require(None, asset_id=asset_id)
     changed('move', source, target, directory)
     try:
         if before:
@@ -193,6 +200,9 @@ def _save(folder, identity, record):
 
 
 def _trash(contract, root, folder, changed, source, directory):
+    # 建回收目录前检查，拒绝时不留下空的隔离文件夹。
+    from .pt_protection import FileProtectionGuard
+    FileProtectionGuard(contract.db_path).require(Path(root['mount']).joinpath(*source), recursive=directory)
     identity = uuid4().hex
     for parts in ((FILE_BROWSER_TRASH,), (FILE_BROWSER_TRASH, identity)):
         try:

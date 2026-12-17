@@ -29,12 +29,16 @@ def change_directory(root, cloud, action, source, destination, directory, cloudd
     if not target_parent.is_dir():
         raise NotADirectoryError(str(target_parent))
     target = target_parent / destination[-1]
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard.io_check()
+    guard.require(target)
     if action == 'mkdir':
         target.mkdir()
         return
     current = _checked(boundary, source)
     if current.is_dir() != directory or (not directory and not current.is_file()):
         raise UserValueError('api.fileBrowser.changed')
+    guard.require(current, recursive=directory)
     if os.name == 'nt':
         # Windows 的 rename 不覆盖目标；复用现有挂载移动及仅改大小写的处理。
         result = move(str(current), str(target), str(current).casefold() == str(target).casefold())

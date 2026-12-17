@@ -851,10 +851,15 @@ def isolate(database, *, asset_ids=None, roots=None, protected_ids=(), content_p
     if not isinstance(database, LedgerDatabase):
         database = LedgerDatabase(database)
     scored, dismissed = scored_candidates(database, asset_ids=asset_ids, roots=roots)
+    # 自动隔离与下载后处理共用此入口；外部文件检查放在账本写锁之前。
+    from .pt_protection import FileProtectionGuard
+    guard = FileProtectionGuard(database.db_path)
     protected = set(protected_ids) | set(dismissed)
     chosen = []
     for row in scored:
         if row['id'] in protected or row['feedback'] == 'like':
+            continue
+        if row['location'] == 'pt_staging' or guard.protected(row['path'], asset_id=row['id']):
             continue
         confirmed = _confirmed_promo_copy(row, content_path)
         if confirmed or row['score'] >= AUTO_TRASH_SCORE:
