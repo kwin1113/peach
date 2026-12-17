@@ -133,7 +133,8 @@ class XmlParserTests(unittest.TestCase):
         self.assertTrue(caps.search_available)
         self.assertEqual(caps.supported_params, ("q", "cat", "limit", "offset"))
         self.assertEqual((caps.limit_max, caps.limit_default), (100, 25))
-        self.assertIn(("6000", "Adult"), [(item.id, item.name) for item in caps.categories])
+        self.assertEqual([item.id for item in caps.categories], ["2000", "5000", "6000", "6040"])
+        self.assertEqual(caps.categories[2].name, "Adult")
 
 
 class TorznabAdapterTests(unittest.TestCase):
@@ -156,7 +157,9 @@ class TorznabAdapterTests(unittest.TestCase):
         request = router.requests[0]
         self.assertEqual(request.url.params["t"], "caps")
         self.assertEqual(request.url.params["apikey"], API_KEY)
-        self.assertNotIn(API_KEY, adapter._channel.log_url(str(request.url)))
+        # 日志地址只剩 scheme://host/path：注入的 apikey 不进任何日志面。
+        self.assertEqual(adapter._channel.log_url(str(request.url)),
+                         "http://192.0.2.10:9696/prowlarr/1/api")
 
     def test_caps_are_cached_for_24h_and_invalidated_by_revision(self):
         adapter, router = self.make()

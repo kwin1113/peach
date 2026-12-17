@@ -222,9 +222,11 @@ def _caps_doc(root: ET.Element) -> CapsDoc:
         raw = searching.get("supportedParams") or ""
         params = tuple(part.strip() for part in raw.split(",") if part.strip())
     limits = root.find("./limits")
+    # newznab 能力文档里子分类是嵌套的 <subcat>，与 <category> 同构。
     categories = tuple(
         CapsCategory(str(category.get("id") or ""), str(category.get("name") or ""))
-        for category in root.iter() if local_name(category.tag) == "category")
+        for category in root.iter()
+        if local_name(category.tag) in ("category", "subcat"))
     return CapsDoc(
         search_available=available,
         supported_params=params,
