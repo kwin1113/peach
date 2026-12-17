@@ -6,6 +6,7 @@ import time
 import uuid
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
+from .web_state import catalog_connection
 from . import interface_text
 from .catalog_rules import solo_performer_clause
 from .library_favorites import KEY, favorite_entry, favorite_entries, favorite_entities
@@ -50,7 +51,7 @@ def clean_href(raw):
 
 
 def q_library_shortcuts(contract, _args=None):
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         data = _snapshot(c, read_settings(c))
         _attach_art(contract, c, data["favorites"])
         return data
@@ -59,7 +60,7 @@ def q_library_shortcuts(contract, _args=None):
 def q_filter_queue(contract, args):
     from .web_playlists import MAX_PLAYLIST_ITEMS
 
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         filters = _snapshot(connection, read_settings(connection))["filters"]
     saved = next((row for row in filters if row["id"] == args.get("id")), None)
     if saved is None:

@@ -171,7 +171,7 @@ class StagingTests(unittest.TestCase):
                                         added_at=STAMP, save_root='/data', files=entries, trackers=(
                                             TrackerSummary('https://tracker.test/passkey/secret', TrackerState.WORKING),))
         self.remote.snapshot = self.snapshot
-        files = []
+        sizes = {}
         with self.db.write_transaction() as c:
             c.execute("INSERT INTO pt_client_task(id,downloader_id,downloader_generation,info_hash,ownership,"
                       "download_state,seeding_state,observed_at,created_at,updated_at)"
@@ -183,13 +183,14 @@ class StagingTests(unittest.TestCase):
                 native = self.root / name
                 native.parent.mkdir(exist_ok=True)
                 native.write_bytes(b'file')
-                files.append(dict(file_index=i, source_rel_path=name, size_bytes=4, is_padding=False))
+                sizes[str(i)] = 4
                 c.execute("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
                           "created_at,updated_at) VALUES(5,?,?,?,?,?)", (i, name, str(native), STAMP, STAMP))
             c.execute("INSERT INTO pt_download_intent(target_id,downloader_id,downloader_generation,mapping_id,"
                       "submission_state,strategy,manifest_json,budget_json,client_task_id,created_at,updated_at)"
-                      " VALUES(1,1,1,1,'submitted','index_in_place',?,?,5,?,?)",
-                      (json.dumps({'version': 1, 'files': files}), json.dumps({'task_added_at': STAMP}), STAMP, STAMP))
+                      " VALUES(1,1,1,1,'submitted','index_in_place',NULL,?,5,?,?)",
+                      (json.dumps({'task_added_at': STAMP, 'file_sizes': sizes,
+                                   'remote_indices': {str(i): i for i in range(len(names))}}), STAMP, STAMP))
         return Reconciler(self.db, lambda _: self.remote, on_ingested=self.callbacks.append, clock=lambda: self.clock)
 
     def test_stable_multipart_ingest_and_trackers(self):
@@ -243,6 +244,59 @@ class StagingTests(unittest.TestCase):
         self.assertEqual(self.callbacks, [])
         with self.db.read_connection() as c:
             self.assertEqual(c.execute("SELECT target_state FROM pt_target").fetchone()[0], 'review')
+
+    def test_omitted_padding_does_not_consume_next_video_index(self):
+        """客户端省略填充项后，对照表中的下载器索引与种子索引不再相同。"""
+        import json
+        worker = self.make_worker(['ABC-123.mp4'])
+        with self.db.write_transaction() as c:
+            c.execute("UPDATE pt_task_file SET file_index=1")
+            c.execute("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
+                      "is_padding,created_at,updated_at) VALUES(5,0,'pad','/data/pad',1,?,?)", (STAMP, STAMP))
+            c.execute('UPDATE pt_download_intent SET budget_json=?',
+                      (json.dumps({'file_sizes': {'0': 8, '1': 4}, 'remote_indices': {'1': 0}}),))
+        worker.tick()
+        self.clock = 6
+        worker.tick()
+        self.assertEqual(len(self.callbacks), 1)
+
+    def test_manifest_mismatch_demotes_and_never_indexes(self):
+        """同一哈希的回读长度与 T3 不一致，拒绝沿用管理权限。"""
+        from dataclasses import replace
+        worker = self.make_worker(['ABC-123.mp4'])
+        self.remote.snapshot = replace(self.snapshot, files=(replace(self.snapshot.files[0], size=10),))
+        worker.tick()
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute('SELECT ownership FROM pt_client_task').fetchone()[0], 'adopted_observe')
+        self.assertFalse(self.callbacks)
+
+    def test_local_rename_cannot_rebind_tracked_asset(self):
+        """即使原件暂时消失，普通扫描也不得抢占 PT 血缘。"""
+        from peach.file_identity import FileIdentityIndex
+        self.seed_bound()
+        path = self.root / 'other.mp4'
+        path.write_bytes(b'test')
+        with self.db.write_transaction() as c:
+            self.assertFalse(FileIdentityIndex(self.db.db_path).relocate(
+                c, 'local', 'other.mp4', path, path.stat(), previous=('local', 'a.mp4', self.root / 'a.mp4')))
+
+    def test_rehome_failure_rollback(self):
+        """在改绑后故意阻止删除，检查目标隐藏、原血缘和旧资产同事务回滚。"""
+        import sqlite3
+        from peach import record_rehome
+        self.seed_bound()
+        with self.db.write_transaction() as c:
+            c.execute("UPDATE asset SET disposal='vanished'")
+            c.execute("INSERT INTO asset(id,location,path,name,medium) VALUES(2,'local','b.mp4','b.mp4','video')")
+            c.execute("INSERT INTO pt_asset_visibility VALUES(1,'hidden',?)", (STAMP,))
+        with self.assertRaises(sqlite3.IntegrityError), self.db.write_transaction() as c:
+            c.execute("CREATE TEMP TRIGGER fail_rehome BEFORE DELETE ON asset "
+                      "BEGIN SELECT RAISE(ABORT,'stop'); END")
+            record_rehome.move(c, 1, 2, source='manual', rule='manual')
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute('SELECT asset_id FROM pt_task_file').fetchone()[0], 1)
+            self.assertEqual(c.execute('SELECT asset_id FROM pt_asset_visibility').fetchone()[0], 1)
+            self.assertEqual(c.execute('SELECT count(*) FROM asset').fetchone()[0], 2)
 
     def test_missing_requires_second_successful_scan(self):
         """断网不算缺失，成功两次查无也保留做种原件血缘。"""

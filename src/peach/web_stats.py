@@ -94,7 +94,7 @@ TASTE_RETRY_AFTER = 300.0
 
 #: 口味看板实际读到的账本表，`test_ledger_revision.DeclaredTablesTests` 用 SQLite 授权回调
 #: 实测核对。长任务写别的表（关注检查、资料处理的状态与任务心跳）不让看板重算。
-TASTE_TABLES = ("asset", "asset_entity", "asset_preference", "entity", "entity_alias",
+TASTE_TABLES = ("pt_asset_visibility", "asset", "asset_entity", "asset_preference", "entity", "entity_alias",
                 "entity_classification", "entity_link", "follow_source")
 
 
@@ -606,8 +606,8 @@ def _replays(c, has_follow: bool, scope: tuple[str, list]) -> list[dict[str, int
 
 
 #: 库存聚合只依赖编目内容，起播更新的消费统计单独核验完整 asset 版本。
-STATS_TABLES = ("asset_catalog", "asset_entity", "entity", "entity_alias", "asset_tag", "asset_tag_preference")
-PLAY_STATS_TABLES = ("asset", "asset_preference", "follow_playback", "follow_item", "follow_source")
+STATS_TABLES = ("pt_asset_visibility", "asset_catalog", "asset_entity", "entity", "entity_alias", "asset_tag", "asset_tag_preference")
+PLAY_STATS_TABLES = ("pt_asset_visibility", "asset", "asset_preference", "follow_playback", "follow_item", "follow_source")
 
 
 def q_stats(contract: WebContract):

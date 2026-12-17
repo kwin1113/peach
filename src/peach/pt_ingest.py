@@ -61,7 +61,7 @@ def binding(database, task_id: int):
     """取回 T3 已绑定的不可变映射版本和文件清单。观察任务不自动认领。"""
     with database.read_connection() as c:
         spec = c.execute(
-            "SELECT i.id intent_id,i.target_id,i.strategy,i.budget_json,i.manifest_json,"
+            "SELECT i.id intent_id,i.target_id,i.strategy,i.budget_json,"
             "m.remote_root,m.source_root_id,t.library_id,t.code_key,t.target_state "
             "FROM pt_download_intent i JOIN pt_path_mapping m ON m.id=i.mapping_id "
             "JOIN pt_target t ON t.id=i.target_id WHERE i.client_task_id=? "
@@ -78,23 +78,21 @@ def consistent(spec, files, snapshot) -> bool:
         return False
     if not snapshot.save_root or snapshot.save_root.rstrip('/') != spec['remote_root'].rstrip('/'):
         return False
-    manifest = json.loads(spec['manifest_json'] or '{}').get('files', [])
-    expected = {f['file_index']: f for f in manifest}
+    # T3 已清除重复清单。名字和填充标志来自血缘表，原始大小和远端索引来自 T3 回执。
+    expected = budget.get('file_sizes', {})
+    indices = budget.get('remote_indices', {})
     entries = {entry.index: entry for entry in snapshot.files}
     if not files or len(entries) != len(snapshot.files) or len(expected) != len(files):
         return False
-    indices = budget.get('remote_indices', {})
     for row in files:
-        index = row['file_index']
-        original = expected.get(index)
-        entry = entries.pop(indices.get(str(index), index), None)
-        if not original or original['source_rel_path'] != row['source_rel_path']:
+        index = str(row['file_index'])
+        if index not in expected:
             return False
-        if entry is None:
-            if row['is_padding']:
-                continue
-            return False
-        if entry.name != row['source_rel_path'] or entry.size != original['size_bytes']:
+        if row['is_padding'] and index not in indices:
+            # 省略的填充项不能按原索引取出下一条正片。
+            continue
+        entry = entries.pop(indices.get(index), None)
+        if entry is None or entry.name != row['source_rel_path'] or entry.size != expected[index]:
             return False
     return not entries
 

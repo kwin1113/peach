@@ -337,6 +337,8 @@ class WebContract:
         value = fn()
         with self.cache_lock:
             newer = self.cache.get(key)
+            if newer is hit:
+                newer = None
             if (generation == self.cache_generation or key in self.revision_cache_keys) and not (newer and newer[0] > now):
                 # 时间戳沿用进入时的 now：算得比 TTL 还久的结果直接算过期，
                 # 宁可下次重算，也不要把一份已经旧了的数据当新的用。
@@ -353,14 +355,14 @@ class WebContract:
                     self.aggregate_locks.pop(evicted, None)
         return value
 
-    def cached_for(self, key, fn, *, ttl: float):
+    def cached_for(self, key, fn, *, ttl: float, version=None):
         """只按时间过期、不随提交通知清掉的缓存，给允许旧上几分钟的结果用（搜索推荐池）。
 
         `cached` 的键每次提交都被 `cache_bust` 清掉；后台任务每几秒提交一次时，这类结果等于没有缓存。
         """
         with self.cache_lock:
             self.revision_cache_keys.add(key)
-        return self.cached(key, fn, ttl=ttl)
+        return self.cached(key, fn, ttl=ttl, version=version)
 
     def cached_lru(self, key, fn, *, maxsize: int = 192, ttl: float = CACHE_TTL, tables=None, inputs=()):
         """带 TTL 的 LRU 读缓存，给键空间不封闭的场景用（`/api/related` 按资产取键）。
@@ -387,6 +389,8 @@ class WebContract:
         with self.cache_lock:
             # 后算完的旧读取不能替换已经提交到缓存的新一代。
             newer = self.keyed_cache.get(key)
+            if newer is hit:
+                newer = None
             if (generation == self.cache_generation or version is not None) and not (newer and newer[0] > now):
                 self.keyed_cache[key] = (now, version, value)
                 self.keyed_cache.move_to_end(key)
@@ -409,7 +413,7 @@ class WebContract:
         if not tables:
             return sum(revisions.values())
         return sum(revisions.get(table, revisions.get('asset', 0) if table == 'asset_catalog' else 0)
-                   for table in set(tables) | {'pt_asset_visibility'})
+                   for table in set(tables))
 
     def ledger_tables_except(self, excluded) -> tuple[str, ...]:
         """登记了版本的账本表，去掉 `excluded`：聚合读的表太多、列不全时，按「除这几张以外」声明依赖。
@@ -450,6 +454,10 @@ class WebContract:
         当场重算。不带 `tables` 的键按全库版本同步核验，不返回过期结果。
         `allow_stale=False` 的馆藏统计与本次读取的列表配对，后台写入后也同步重算。
         """
+        # 可见性命令可能来自另一份 WebContract；后台任务不得把隐藏前的结果再返回给它。
+        visibility = 'pt_asset_visibility' in tables
+        if visibility:
+            inputs = (*inputs, self.ledger_revision(('pt_asset_visibility',)))
         if not allow_stale:
             token = _FRESH_AGGREGATES.set(True)
             try:
@@ -468,7 +476,8 @@ class WebContract:
                 # 手上那份之后只有后台提交：没有前台写入，也有一次本进程的后台提交说明版本为什么变了。
                 # 进程外的写（命令行、账本同步）不经提交通知，照旧当场重算。
                 stale = (hit is not None and hit[1] != version and started >= self.foreground_generation
-                         and self.background_generation > started)
+                         and self.background_generation > started
+                         and (not visibility or (hit[1] and hit[1][-1] == version[-1])))
                 if stale:
                     self.cache.move_to_end(key)
                     schedule = key not in self.stale_refreshing

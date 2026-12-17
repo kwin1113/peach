@@ -53,7 +53,7 @@ from .user_messages import UserValueError
 from .table_filters import column_filters, range_limits
 
 
-GROUP_TABLES = ('asset_catalog', 'asset_entity', 'entity')
+GROUP_TABLES = ('asset_catalog', 'asset_entity', 'entity', 'pt_asset_visibility')
 CATALOG_ANY_FIELDS = ("q", "performer", "studio", "state", "translation_missing")
 
 
@@ -66,7 +66,7 @@ def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str,
     """
     def read():
         names: dict[int, tuple[str, ...]] = {}
-        with catalog_connection(contract) as connection:
+        with contract.read_connection() as connection:
             for row in connection.execute(
                     "SELECT asset_id,display_name,remote_name FROM download_task "
                     "WHERE asset_id IS NOT NULL ORDER BY id DESC"):

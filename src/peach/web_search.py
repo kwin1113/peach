@@ -60,8 +60,8 @@ def q_search_recommendations(contract, args) -> dict:
     """
     library = str(args.get("library") or "")
     visibility = contract.ledger_revision(('pt_asset_visibility',))
-    pool = contract.cached_for(f"search-recommendations:{library}:{visibility}", lambda: _bundle(contract, library),
-                               ttl=RECOMMENDATION_TTL)
+    pool = contract.cached_for(f"search-recommendations:{library}", lambda: _bundle(contract, library),
+                               ttl=RECOMMENDATION_TTL, version=visibility)
     return _shuffled(pool)
 
 
