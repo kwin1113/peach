@@ -321,6 +321,100 @@ class OrganizationTests(OrganizationFixture):
             self.assertEqual(len(list(other.rglob('*.mp4'))), 2)
 
 
+    def test_optional_subtitle_keeps_pending_checkpoint(self):
+        """字幕写入失败不回滚可播放分卷。操作明确报告部分完成，撤回不丢旧字幕。"""
+        import errno
+        link = os.link
+
+        def denied(source, target, **kwargs):
+            """只针对字幕模拟目录权限拒绝。"""
+            if target.endswith('.srt'):
+                raise OSError(errno.EACCES, 'denied')
+            link(source, target, **kwargs)
+
+        draft = self.preview()
+        result = self.submit(draft)
+        with patch('os.link', denied):
+            self.run_worker()
+        operation = self.get('operations/' + result['operation_id'])
+        self.assertEqual(operation['state'], 'partial')
+        plan = self.get('organization/plans/' + draft['plan_id'])
+        self.assertEqual(plan['organization_state'], 'registered')
+        self.assertEqual(plan['items'][2]['state'], 'pending')
+        self.assertEqual(len(list(self.library.rglob('*.mp4'))), 2)
+        self.revert(plan)
+        self.run_worker()
+        self.assertEqual(len(self.preview()['items']), 3)
+
+
+    def test_playback_search_and_stopped_source(self):
+        """新名立即可搜，字幕不重复；用户在停止做种后自行移除原件不影响库内硬链接。"""
+        from peach import web_catalog, web_subtitle_tracks
+        from peach.media import FilesystemBackend, MediaEngine
+        from peach.repository import LedgerRepository
+        from peach.web_state import WebContract
+        movie = self.data.callbacks[0]
+        web = WebContract(self.db.db_path, self.data.base)
+        self.addCleanup(web.stop_background_jobs)
+        self.state.media_engine = MediaEngine(LedgerRepository(self.db),
+                                              FilesystemBackend([self.library], self.data.base))
+        self.submit(self.preview())
+        self.run_worker()
+        self.assertTrue(web.has_fts())
+        self.assertEqual(web_catalog.q_items(web, {'q': 'ABC-123.CD1.mp4'})['total'], 1)
+        tracks = web_subtitle_tracks.subtitle_tracks(self.state, movie)
+        self.assertEqual([t['name'] for t in tracks], ['ABC-123.CD1.chs.srt'])
+        self.assertFalse(tracks[0]['note_code'])
+        self.assertFalse(self.preview()['confirmation_id'])
+        from dataclasses import replace
+        self.data.remote.snapshot = replace(self.data.snapshot, seeding_state='stopped')
+        self.worker.tick(force=True)
+        (self.source / 'ABC-123-CD1.mp4').unlink()
+        self.worker.tick(force=True)
+        self.assertEqual(self.state.media_engine.file_for(movie).read_bytes(), b'file')
+        self.assertTrue(self.get(f'assets/{movie}/lineage')['playable'])
+
+
+    def test_copy_publish_fallback_and_budget(self):
+        """按卷扣除其他任务的在途量，文件系统拒绝独占改名时以同目录建链发布。"""
+        from peach.pt_capacity import BUDGETER
+        self.mapping('copy')
+        BUDGETER.occupy('other-plan', self.library, 2**63 - 1)
+        try:
+            draft = self.preview('copy')
+            self.assertFalse(draft['confirmation_id'])
+            self.assertEqual(draft['conflicts'][0]['reason'], 'INSUFFICIENT_SPACE')
+        finally:
+            BUDGETER.release('other-plan')
+        draft = self.preview('copy')
+        self.submit(draft)
+        import ctypes
+        import errno
+
+        def unsupported(*args):
+            """模拟 NAS 挂载驱动对独占发布返回 EOPNOTSUPP。"""
+            ctypes.set_errno(errno.EOPNOTSUPP)
+            return -1
+
+        libc = SimpleNamespace(renameat2=unsupported, renameatx_np=unsupported)
+        with patch('ctypes.CDLL', return_value=libc):
+            self.run_worker()
+        self.assertEqual(self.get('tasks/5')['organization_state'], 'registered')
+        self.assertEqual(len(list(self.library.rglob('*.mp4'))), 2)
+        self.assertEqual(list(self.library.rglob('*.tmp')), [])
+
+    def test_replaced_symlink_never_writes_outside_root(self):
+        """预览后目录换成符号链接，原件和越界目录都不得改写。"""
+        draft = self.preview()
+        outside = self.data.base / 'outside'
+        outside.mkdir()
+        (self.library / 'ABC-123').symlink_to(outside, target_is_directory=True)
+        operation = self.submit(draft)
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + operation['operation_id'])['state'], 'failed')
+        self.assertEqual(list(outside.iterdir()), [])
+
+
 class SidecarTests(OrganizationFixture):
     """真实单片清单与本地元数据读取。"""
 
