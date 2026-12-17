@@ -262,15 +262,19 @@ class TorznabAdapterTests(unittest.TestCase):
     def test_release_id_resolves_only_a_fresh_observed_enclosure(self):
         """搜索不下载文件。凭据链接只在当前实例内短时有效。"""
         adapter, router = self.make({"download": httpx.Response(200, content=b"torrent")})
-        body = (FIXTURES / "torznab-search.xml").read_bytes()
-        body = body.replace(b"item41.torrent", b"item41.torrent?token=fake-value")
-        self.caps_then(router, httpx.Response(200, content=body))
+        # 在运行时生成临时令牌，只检查解析后对外暴露的发布对象和实际下载请求。
+        token = uuid.uuid4().hex
+        address = f"http://192.0.2.10:9696/download/item41.torrent?token={token}"
+        body = (f"<rss><channel><item><title>ABC</title><guid>entry-41</guid>"
+                f'<enclosure url="{address}" /></item></channel></rss>')
+        self.caps_then(router, httpx.Response(200, text=body))
         row = adapter.search("ABC").releases[0]
-        self.assertNotIn("fake-value", repr(row))
+        self.assertEqual(row.remote_id, "entry-41")
+        self.assertNotIn(token, repr(row))
         self.assertEqual(len(router.requests), 2)
         attempt = AcquireAttempt("att", row.remote_id, row.observed_at, adapter._config.name)
         self.assertEqual(adapter.resolve(attempt), b"torrent")
-        self.assertEqual(router.requests[-1].url.params["token"], "fake-value")
+        self.assertEqual(router.requests[-1].url.params["token"], token)
         adapter._now_ms = lambda: 100000.0
         with self.assertRaises(TorrentSourceMissing):
             adapter.resolve(attempt)
@@ -331,14 +335,14 @@ class TorznabAdapterTests(unittest.TestCase):
 
 
 class RssFeedAdapterTests(unittest.TestCase):
-    def make(self) -> tuple[RssFeedAdapter, Router]:
+    def make_feed(self) -> tuple[RssFeedAdapter, Router]:
         router = Router({"feed": [fixture_response("rss-feed.xml"),
                                   fixture_response("rss-feed.xml")]})
         adapter = RssFeedAdapter(rss_config(), transport=router, now_ms=lambda: 1.0)
         return adapter, router
 
     def test_latest_returns_new_items_and_dedupes_within_the_entry(self):
-        adapter, router = self.make()
+        adapter, router = self.make_feed()
         first = adapter.latest()
         self.assertEqual([item.remote_id for item in first.releases], ["rss-item-9", "rss-item-10"])
         self.assertTrue(first.releases[1].magnet_only)
@@ -349,7 +353,7 @@ class RssFeedAdapterTests(unittest.TestCase):
 
     def test_rss_id_survives_deduplication_without_exposing_links(self):
         """增量去重仍刷新取种引用，纯磁力不能误当作 HTTP 地址。"""
-        adapter, router = self.make()
+        adapter, router = self.make_feed()
         first, second = adapter.latest().releases
         self.assertFalse(adapter.latest().releases)
         router.add("download", httpx.Response(200, content=b"rss"))
@@ -360,13 +364,13 @@ class RssFeedAdapterTests(unittest.TestCase):
         self.assertEqual(len(router.requests), 3)
 
     def test_published_dates_are_normalised_to_utc_text(self):
-        adapter, _ = self.make()
+        adapter, _ = self.make_feed()
         page = adapter.latest()
         self.assertEqual(page.releases[0].published_at, "2026-12-16T07:30:00.000Z")
         self.assertIsNone(page.releases[0].download_factor)
 
     def test_search_is_not_declared_for_rss_channels(self):
-        adapter, _ = self.make()
+        adapter, _ = self.make_feed()
         with self.assertRaises(SiteError):
             adapter.search("kw")
 
@@ -384,7 +388,7 @@ class RssFeedAdapterTests(unittest.TestCase):
         self.assertEqual(len(router.requests), 1)
 
     def test_probe_reports_incremental_discovery_only(self):
-        adapter, _ = self.make()
+        adapter, _ = self.make_feed()
         report = adapter.probe()
         self.assertEqual(report.auth, "verified")
         self.assertEqual(report.search, "unsupported")
