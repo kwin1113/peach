@@ -10,6 +10,7 @@ P00 只交付底座：R/W/C 三档依赖、修订乐观锁、60 秒一次性票�
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 import threading
 import time
 from typing import Any, Callable
@@ -153,6 +154,13 @@ class ConfirmationTickets:
             self._tickets[token] = (time.monotonic() + self._ttl, (actor, scope, digest))
         return token
 
+    def valid(self, token: str, actor: str, scope: str, digest: str) -> bool:
+        """事务前只验绑定，受理失败的请求仍可在有效期内重试。"""
+        with self._lock:
+            self._sweep()
+            entry = self._tickets.get(token)
+            return entry is not None and entry[1] == (actor, scope, digest)
+
     def consume(self, token: str, actor: str, scope: str, digest: str) -> bool:
         """消费一张票据；绑定不符时不烧毁，留待持正确参数的那次调用。
 
@@ -188,3 +196,51 @@ def confirmation_tickets(request: Request) -> ConfirmationTickets:
 def _v1_unmatched(path: str, request: Request) -> None:
     """未知 v1 路径的兜底：已认证主体拿到 404 信封，未认证先过 401，不泄露路径存在性。"""
     raise V1Error(NOT_FOUND, {"path": path}, status_code=404)
+
+
+_PAGE_LOCK = threading.Lock()
+
+
+def paginate(request: Request, items, *, scope: str) -> dict:
+    """只缓存已脱敏的有序快照。每一页仍经路由鉴权，游标不能跨资源、筛选条件或应用复用。"""
+    from .pt_sites.base import utc_now_text
+
+    query = request.query_params
+    raw = query.get("limit", "30")
+    if not raw.isascii() or not raw.isdecimal() or len(raw) > 3 or not 1 <= int(raw) <= 100:
+        raise V1Error("INVALID_INPUT", status_code=422)
+    size = int(raw)
+    binding = ("owner", scope, sorted((k, v) for k, v in query.multi_items() if k not in {"cursor", "limit"}))
+    now = time.monotonic()
+    token = query.get("cursor")
+    with _PAGE_LOCK:
+        state = request.app.state
+        if not hasattr(state, "v1_pages"):
+            state.v1_pages = OrderedDict()
+        cache = state.v1_pages
+        while cache and next(iter(cache.values()))[0] <= now:
+            cache.popitem(last=False)
+        if token is None:
+            stamp, offset = utc_now_text(), 0
+            rows = tuple(items)
+            key = opaque_id("page_")
+        else:
+            key, _, pos = token.partition(".")
+            snapshot = cache.get(key)
+            if not snapshot or snapshot[1] != binding or pos not in snapshot[4]:
+                raise V1Error("CURSOR_EXPIRED", status_code=410)
+            _, _, stamp, rows, positions = snapshot
+            offset = positions[pos]
+        end = offset + size
+        following = None
+        if end < len(rows):
+            if token is None:
+                # 同一快照只存一次，限制进程保留的快照总量。重启或逐出后从首页重新取数。
+                while cache and (len(cache) >= 64 or sum(len(v[3]) for v in cache.values()) + len(rows) > 50000):
+                    cache.popitem(last=False)
+                positions = {}
+                cache[key] = now + 900, binding, stamp, rows, positions
+            positions[str(end)] = end
+            following = f"{key}.{end}"
+    return {"items": list(rows[offset:end]), "next_cursor": following, "as_of": stamp,
+            "request_id": v1_request_id(request)}

@@ -672,6 +672,7 @@
     "unsupportedLanguage": "Subtitle language must be zh or en."
   },
   "task": {
+    "pt-task-action": "Download task control",
     "amane-bridge": "amane bridge rebuild",
     "batch": "Bulk action",
     "code-samples": "Sample image fetch",
@@ -1477,6 +1478,10 @@
       "protected": "This file is protected or its ownership could not be verified. No change was made.",
       "invalidInput": "The request parameters are invalid. Correct them and try again.",
       "loginRequired": "Sign in again to continue.",
+      "previewExpired": "Confirmation expired. Preview again.",
+      "cursorExpired": "The list changed. Reload the first page.",
+      "searchExpired": "Search expired. Search again.",
+      "candidateExpired": "Candidate expired. Search again.",
       "actionDenied": "This account is not allowed to perform the action.",
       "notFound": "The object does not exist or is not accessible.",
       "readOnlyReplica": "This device is a read-only replica and cannot submit changes.",

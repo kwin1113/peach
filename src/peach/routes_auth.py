@@ -321,6 +321,9 @@ def require_v1_access(request: Request) -> dict[str, str]:
         if not local_management_source(request):
             raise V1Error(ACTION_DENIED, status_code=403,
                           message_code="errors.pt.ops.openModeLocalOnly")
+        # 开放模式同样拒绝跨站表单对本机服务的写入。
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            same_origin(request)
         return {}
     return require_auth(request)
 

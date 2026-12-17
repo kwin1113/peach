@@ -1,6 +1,7 @@
 """应用级 PT 服务。迁移期间只装保护边界，账本可写后才恢复意图和轮询做种。"""
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import logging
 import threading
@@ -65,6 +66,8 @@ class Adapters:
             elif row['kind'] == 'torznab':
                 adapter = TorznabAdapter(config, secret.get('api_key'), proxy_root=self.root)
             else:
+                # 含授权参数的订阅地址只在本机内存组装。
+                config = replace(config, endpoint_profile=secret.get("feed_url") or config.endpoint_profile)
                 adapter = RssFeedAdapter(config, proxy_root=self.root)
             self._sites[row['id']] = (row['revision'], adapter)
             return adapter

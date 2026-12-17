@@ -223,6 +223,10 @@ TARGET_BUSY = "TARGET_BUSY"
 INTERNAL_ERROR = "INTERNAL_ERROR"
 DEPENDENCY_OFFLINE = "DEPENDENCY_OFFLINE"
 CONFIG_SOURCE_UNVERIFIED = "CONFIG_SOURCE_UNVERIFIED"
+PREVIEW_EXPIRED = "PREVIEW_EXPIRED"
+CURSOR_EXPIRED = "CURSOR_EXPIRED"
+SEARCH_EXPIRED = "SEARCH_EXPIRED"
+CANDIDATE_EXPIRED = "CANDIDATE_EXPIRED"
 INVALID_IDEMPOTENCY_KEY = "INVALID_IDEMPOTENCY_KEY"
 
 #: 原因码的默认 message_code（`resources/locales/*/server.json` 的 `errors.pt.*`）。
@@ -238,6 +242,10 @@ REASON_MESSAGE_CODES: dict[str, str] = {
     INTERNAL_ERROR: "errors.pt.internalError",
     DEPENDENCY_OFFLINE: "errors.pt.dependencyOffline",
     CONFIG_SOURCE_UNVERIFIED: "errors.pt.configSourceUnverified",
+    PREVIEW_EXPIRED: "errors.pt.previewExpired",
+    CURSOR_EXPIRED: "errors.pt.cursorExpired",
+    SEARCH_EXPIRED: "errors.pt.searchExpired",
+    CANDIDATE_EXPIRED: "errors.pt.candidateExpired",
     INVALID_IDEMPOTENCY_KEY: "errors.pt.invalidIdempotencyKey",
 }
 

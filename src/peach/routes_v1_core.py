@@ -1,0 +1,248 @@
+"""PT 工作台入口。查询意图和回执直接读取账本，可在只读副本独立恢复。"""
+from __future__ import annotations
+
+import json
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import media_identity, media_libraries, pt_receipts, pt_submission, settings_file
+from .pt_types import V1Error
+from .web_v1_common import paginate, require_v1_config, require_v1_read, require_v1_write, v1_request_id
+
+router = APIRouter(prefix="/api/v1")
+_READ = [Depends(require_v1_read)]
+_WRITE = [Depends(require_v1_write)]
+Name = Annotated[str, Field(min_length=1, max_length=256)]
+Count = Annotated[int, Field(ge=0, le=2**63-1)]
+
+
+class StrictBody(BaseModel):
+    """拒绝额外字段及隐式转换，避免调用方注入地址或自报下载状态。"""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Require(StrictBody):
+    """所有硬性条件必须由决策器识别，未知要求不能静默放行。"""
+
+    min_height: Count | None = None
+    min_bytes: Count | None = None
+    max_bytes: Count | None = None
+    min_seeders: Count | None = None
+    promo_margin_s: Count | None = None
+    exact_code: bool | None = None
+    exclude_compilation: bool | None = None
+    free_only: bool | None = None
+    require_known_end_time: bool | None = None
+    editions: list[Name] | None = None
+
+
+class Filters(StrictBody):
+    """硬条件用于筛选，偏好仅在通过筛选后参与排序。"""
+
+    require: Require = Field(default_factory=Require)
+    prefer: list[Name] = Field(default_factory=list)
+
+
+class Key(StrictBody):
+    """键值校验和重放语义由统一回执模块负责。"""
+
+    idempotency_key: Name
+
+
+class Search(Key):
+    """只接收逻辑来源及媒体库标识。"""
+
+    library_id: Name
+    query: Name
+    query_type: Literal["code", "text"]
+    scope: Literal["pt", "magnet", "all"]
+    connection_ids: list[Name] | None = None
+    categories: list[Name] | None = None
+    filters: Filters | None = None
+
+
+class SearchPage(Key):
+    """首屏失败可用空游标重试。"""
+
+    connection_id: Name
+    source_cursor: str | None
+
+
+class Intent(Key):
+    """取种凭据与下载链接均不经浏览器。"""
+
+    candidate_id: Name
+    target_id: Name
+    downloader_id: Name
+    mapping_id: Name | None = None
+    strategy: Literal["index_in_place"]
+    start_mode: Literal["hold", "after_verify"] = "after_verify"
+
+
+class Action(Key):
+    """修订锁阻断旧页面的重复操作。"""
+
+    action: Literal["confirm", "retry_acquire", "cancel", "reconcile"]
+    expected_revision: int = Field(ge=1)
+
+
+def _runtime(request):
+    """运行时不可用时禁止绕过后台就绪屏障。"""
+    runtime = getattr(request.app.state, "pt", None)
+    if runtime is None:
+        raise V1Error("DEPENDENCY_OFFLINE", status_code=503)
+    return runtime
+
+
+def _reply(request, data):
+    """命令重放保留原受理编号，新查询附本次请求编号。"""
+    return {"request_id": v1_request_id(request), **data}
+
+
+def _option(row):
+    """选择器只提供标签和逻辑标识，不暴露端点或授权。"""
+    return dict(id=str(row["id"]), label=row["label"] or row["name"], enabled=bool(row["enabled"]))
+
+
+@router.get("/status", dependencies=_READ)
+def status(request: Request):
+    """能力按请求来源重新计算，界面可隐藏操作，所有写端点仍独立鉴权。"""
+    state = request.app.state
+    writable = not getattr(getattr(state, "sync", None), "read_only", False)
+    try:
+        require_v1_config(request)
+        configurable = writable
+    except V1Error:
+        configurable = False
+    config = settings_file.active()
+    roots = media_identity.catalog(config)[1]
+    libraries = [dict(id=r["id"], label=r["name"]) for r in media_libraries.libraries(config)]
+    with state.database.read_connection() as con:
+        connections = [_option(r) for r in con.execute(
+            "SELECT id,label,name,enabled,profile_json FROM pt_site_connection WHERE kind!='rss' ORDER BY id")
+            if "search" in json.loads(r["profile_json"]).get("uses", ["search"])]
+        clients = {r["id"]: dict(**_option(r), mappings=[]) for r in con.execute(
+            "SELECT id,label,name,enabled FROM pt_downloader ORDER BY id")}
+        for row in con.execute(
+                "SELECT id,downloader_id,source_root_id,library_root_id FROM pt_path_mapping m "
+                "WHERE version=(SELECT MAX(version) FROM pt_path_mapping WHERE downloader_id=m.downloader_id "
+                "AND source_root_id=m.source_root_id AND library_root_id=m.library_root_id) ORDER BY id"):
+            if root := roots.get(row["library_root_id"]):
+                clients[row["downloader_id"]]["mappings"].append(dict(
+                    id=str(row["id"]), label=row["source_root_id"], library_id=root["library_id"]))
+    return _reply(request, dict(readable=True, writable=writable, configurable=configurable,
+                                downloadable=writable and bool(getattr(state, "pt", None))
+                                and any(c["enabled"] and c["mappings"] for c in clients.values()),
+                                organizable=False, libraries=libraries, connections=connections,
+                                downloaders=list(clients.values())))
+
+
+@router.post("/search", dependencies=_WRITE, status_code=202)
+def start(request: Request, body: Search):
+    """校验本机库后按来源异步查找。"""
+    if body.library_id not in {r["id"] for r in media_libraries.libraries(settings_file.active())}:
+        raise V1Error("NOT_FOUND", status_code=404)
+    return _reply(request, _runtime(request).search.start(**body.model_dump(exclude_none=True)))
+
+
+@router.get("/search/{search_id}", dependencies=_READ)
+def results(request: Request, search_id: str, cursor: str | None = None, limit: int = Query(30, ge=1, le=100)):
+    """来源变更会使旧搜索游标失效。"""
+    return _reply(request, _runtime(request).search.get(search_id, cursor=cursor, limit=limit))
+
+
+@router.post("/search/{search_id}/pages", dependencies=_WRITE, status_code=202)
+def next_page(request: Request, search_id: str, body: SearchPage):
+    """仅补拉所选来源。"""
+    return _reply(request, _runtime(request).search.page(search_id, **body.model_dump()))
+
+
+@router.post("/intents", dependencies=_WRITE, status_code=202)
+def create(request: Request, body: Intent):
+    """先查回执再取候选，即使原搜索过期也可安全重放。"""
+    runtime = _runtime(request)
+    return runtime.intents.create_intent(candidate_lookup=runtime.search.candidate, **body.model_dump())
+
+
+@router.post("/intents/lookup", dependencies=_READ)
+def lookup(request: Request, body: Key):
+    """只查询当前主体的原始受理结果，不产生新命令。"""
+    key = pt_receipts.validate_idempotency_key(body.idempotency_key)
+    with request.app.state.database.read_connection() as con:
+        row = pt_receipts.find(con, "owner", "create_intent", key)
+    if not row:
+        raise V1Error("NOT_FOUND", status_code=404)
+    return _reply(request, json.loads(row["response_json"]))
+
+
+def _intents(request, *, intent_id=None, pending=False):
+    """按目标库筛选，未绑定的在途意图单独置顶，永不回传内部清单或预算。"""
+    sql = "SELECT i.*,t.library_id,t.code_key FROM pt_download_intent i JOIN pt_target t ON t.id=i.target_id WHERE 1"
+    args = []
+    if intent_id is not None:
+        sql += " AND i.id=?"
+        args.append(intent_id)
+    else:
+        for name in ("library_id", "downloader_id", "target_id", "submission_state"):
+            if name in request.query_params:
+                sql += " AND " + ("t." if name == "library_id" else "i.") + name + "=?"
+                args.append(request.query_params[name])
+    if pending:
+        sql += " AND i.client_task_id IS NULL AND i.submission_state NOT IN ('cancelled','rejected','submitted')"
+    output = []
+    with request.app.state.database.read_connection() as con:
+        for row in con.execute(sql + " ORDER BY i.updated_at DESC,i.id DESC", args):
+            state = row["submission_state"]
+            actions = [] if state in {"submitted", "cancelled", "rejected"} else ["cancel"]
+            if state == "pending_confirm":
+                actions.append("confirm")
+            if state in {"blocked", "acquisition_unknown"} and not row["submit_attempt_id"]:
+                actions.append("retry_acquire")
+            if state in {"blocked", "submit_unknown"} and row["submit_attempt_id"]:
+                actions.append("reconcile")
+            output.append(dict(pt_submission.view(row), request_id=v1_request_id(request),
+                               allowed_actions=actions, target_id=str(row["target_id"]),
+                               downloader_id=str(row["downloader_id"]), library_id=row["library_id"],
+                               code_key=row["code_key"]))
+    return output
+
+
+@router.get("/intents", dependencies=_READ)
+def intents(request: Request):
+    """按更新时刻倒序返回同一快照。"""
+    return paginate(request, _intents(request), scope="intents")
+
+
+@router.get("/intents/{intent_id}", dependencies=_READ)
+def detail(request: Request, intent_id: str):
+    """单个意图详情与列表遵循同一裁剪规则。"""
+    rows = _intents(request, intent_id=intent_id)
+    if not rows:
+        raise V1Error("NOT_FOUND", status_code=404)
+    return rows[0]
+
+
+@router.post("/intents/{intent_id}/actions", dependencies=_WRITE, status_code=202)
+def action(request: Request, intent_id: str, body: Action):
+    """实际状态在事务机按修订复核。"""
+    return _runtime(request).intents.action(intent_id, **body.model_dump())
+
+
+@router.get("/activity-downloads", dependencies=_READ)
+def activity(request: Request):
+    """已迁入任务不再展示历史行，未绑定的意图不计入已下载任务。"""
+    from .web_v1_tasks import list_tasks
+
+    page = paginate(request, list_tasks(request, paginate_result=False), scope="activity")
+    legacy = []
+    if not {"library_id", "downloader_id", "download_state", "seeding_state"}.intersection(request.query_params):
+        with request.app.state.database.read_connection() as con:
+            legacy = [dict(r) for r in con.execute(
+                "SELECT CAST(id AS TEXT) id,provider,code,state,progress,updated_at FROM download_task d "
+                "WHERE NOT EXISTS(SELECT 1 FROM pt_client_task WHERE legacy_download_task_id=d.id) "
+                "ORDER BY updated_at DESC,d.id DESC")]
+    return _reply(request, dict(as_of=page["as_of"], pending_intents=_intents(request, pending=True),
+                                client_tasks=page, legacy_tasks=legacy))

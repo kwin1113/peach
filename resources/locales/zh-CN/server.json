@@ -672,6 +672,7 @@
     "unsupportedLanguage": "字幕语言只支持 zh 或 en"
   },
   "task": {
+    "pt-task-action": "下载任务控制",
     "amane-bridge": "amane 桥重建",
     "batch": "批量操作",
     "code-samples": "番号样张采集",
@@ -1477,6 +1478,10 @@
       "protected": "文件受保护或无法核实归属，已停止修改。",
       "invalidInput": "请求参数不符合要求，请修正后重试。",
       "loginRequired": "需要重新登录后再操作。",
+      "previewExpired": "确认已过期，请重新预览。",
+      "cursorExpired": "列表已更新，请从首页重新加载。",
+      "searchExpired": "搜索已过期，请重新搜索。",
+      "candidateExpired": "候选已过期，请重新搜索。",
       "actionDenied": "当前身份没有执行这项操作的权限。",
       "notFound": "对象不存在或不可访问。",
       "readOnlyReplica": "这台设备是只读副本，不能提交修改。",
