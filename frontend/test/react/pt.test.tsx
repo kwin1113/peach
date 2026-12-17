@@ -7,7 +7,7 @@ import { PtActivity } from '../../src/react/pt/tasks';
 import { PtLineage } from '../../src/react/pt/lineage';
 import { PtSearch } from '../../src/react/pt/search';
 import { PtConnections, PtDownloaders } from '../../src/react/pt/settings';
-import { mount, click, settle, type } from './render';
+import { mount, click, settle, type, choose } from './render';
 
 notifyManager.setScheduler(notify => notify());
 afterEach(() => { queryClient.clear(); sessionStorage.clear() });
@@ -189,4 +189,158 @@ it('站点新建只提交已检查的配置，凭据不会进入查询缓存', a
   expect(writes[1].body).toMatchObject({ kind: 'mteam', label: 'Test', secret: { x_api_key: 'test-credential' } });
   expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
   expect(JSON.stringify(queryClient.getQueriesData({ queryKey: ['pt'] }))).not.toContain('test-credential');
+});
+
+it('硬链接写探测必须单独授权，切换策略撤销授权且不沿用探测票据', async () => {
+  const probe = { ok: false, checks: [{ name: 'hardlink', state: 'unknown', reason: 'WRITE_PROBE_REQUIRED' }],
+    expires_at: new Date(Date.now() + 60000).toISOString(), probe_id: 'P8' };
+  const { host, press, writes } = await render(<PtDownloaders />, {
+    downloaders: { items: [{ id: 'D1', driver: 'transmission', label: 'TR', revision: 2 }] },
+    roots: { items: [{ root_id: 'S1', label: '下载', kind: 'source' }, { root_id: 'L1', label: '电影', kind: 'library' }] },
+    mappings: { items: [] }, 'mappings/probe': probe,
+  });
+  await type(host.querySelector<HTMLInputElement>('input[name="remote_root"]'), '/data');
+  const mode = () => [...host.querySelectorAll('button')].find(button => button.textContent?.includes('整理方式'));
+  const save = () => [...host.querySelectorAll('button')].find(button => button.textContent === '保存映射');
+  await choose(mode(), '硬链接');
+  await press('检查路径');
+  expect(writes[0].body).toMatchObject({ mode: 'hardlink', allow_test_files: false });
+  expect(writes[0].body).not.toHaveProperty('idempotency_key');
+  expect(save()?.disabled).toBe(true);
+  await click(host.querySelector('input[type=checkbox]'));
+  probe.ok = true;
+  probe.checks = [{ name: 'hardlink', state: 'ok', reason: '' }];
+  await press('检查路径');
+  expect(save()?.disabled, '缺少下载原件属主证据不能保存').toBe(true);
+  probe.checks.push({ name: 'ownership', state: 'ok', reason: '' });
+  await press('检查路径');
+  expect(writes[1].body).toMatchObject({ mode: 'hardlink', allow_test_files: true, idempotency_key: expect.any(String) });
+  expect(save()?.disabled).toBe(false);
+  await choose(mode(), '复制');
+  expect(save()?.disabled).toBe(true);
+  expect(host.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked).toBe(false);
+  await click(host.querySelector('input[type=checkbox]'));
+  probe.checks = [{ name: 'write', state: 'ok', reason: '' }];
+  await press('检查路径');
+  await press('保存映射');
+  expect(writes.at(-1)?.body).toMatchObject({ mode: 'copy', probe_id: 'P8' });
+});
+
+/** 远端索引与内部索引特意错开，覆盖多文件、空索引和补齐文件。 */
+function organizationRoutes() {
+  const clientTask = { ...task, id: '81', mapping_id: '12', mapping_mode: 'hardlink',
+    files: [{ file_index: 0, remote_index: 9, kind: 'video', source_rel_path: 'Season/CD1.mkv', is_main: true, asset_id: 3 },
+      { file_index: 1, remote_index: 3, kind: 'subtitle', source_rel_path: 'Season/CD1.srt', is_main: false },
+      { file_index: 2, remote_index: null, kind: null, source_rel_path: 'Unknown.mkv', is_main: false },
+      { file_index: 3, remote_index: 7, kind: null, source_rel_path: 'padding', is_main: false, is_padding: true }] };
+  const plan = { plan_id: '93', client_task_id: '81', mapping_id: '12', strategy: 'hardlink', revision: 5,
+    organization_state: 'planned', conflict_count: 0, conflicts: [] as { reason: string }[], required_bytes: 0, revertible: false,
+    items: [{ file_index: 0, remote_index: 9, source_rel_path: 'Season/CD1.mkv', target_rel_path: 'ABC-123/ABC-123.CD1.mkv',
+      kind: 'video', state: 'planned', created_here: false, size_bytes: 2097152 }] };
+  return { status: { ...status, organizable: true }, 'tasks/81': clientTask,
+    'activity-downloads': { client_tasks: { items: [clientTask] }, pending_intents: [], legacy_tasks: [] },
+    'organization/plans': { items: [] as (typeof plan)[] }, 'organization/plans/93': plan,
+    'organization/preview': { ...plan, confirmation_id: 'ticket',
+      confirmation_expires_at: new Date(Date.now() + 60000).toISOString(), expires_at: new Date(Date.now() + 600000).toISOString() },
+  };
+}
+
+it('整理预览只发送用户选中的远端索引，改选后清除预览', async () => {
+  const { host, press, writes } = await render(<PtActivity />, organizationRoutes());
+  await press('创建整理计划');
+  const boxes = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]:not([disabled])');
+  expect(boxes.length).toBe(2);
+  await click(boxes[1]);
+  await press('预览整理');
+  expect(writes).toEqual([{ path: 'organization/preview', body: {
+    task_id: '81', mapping_id: '12', strategy: 'hardlink', selected_files: [9], template_revision: 1,
+  } }]);
+  expect(host.textContent).toContain('ABC-123/ABC-123.CD1.mkv');
+  await click(boxes[1]);
+  expect(host.textContent).not.toContain('ABC-123/ABC-123.CD1.mkv');
+});
+
+it('确认整理消费预览票据，未知结果只核对不重发', async () => {
+  const { host, press, writes } = await render(<PtActivity />, {
+    ...organizationRoutes(), 'organization/apply': { operation_id: 'op1' },
+    'operations/op1': { state: 'unknown', results: [{ plan_id: '93', organization_state: 'writing' }] },
+  });
+  await press('创建整理计划');
+  await press('预览整理');
+  await press('确认整理');
+  expect(writes[1]).toEqual({ path: 'organization/apply', body: {
+    plan_id: '93', confirmation_id: 'ticket', expected_revision: 5, idempotency_key: expect.any(String),
+  } });
+  expect(host.textContent).toContain('未知');
+  expect(host.textContent).toContain('写入中');
+  await press('核对结果');
+  expect(host.textContent).not.toContain('确认整理');
+  expect(writes.length).toBe(2);
+});
+
+it('从历史冲突计划恢复所选文件，重新预览时列出冲突且不允许强制覆盖', async () => {
+  const routes = organizationRoutes();
+  const plan = routes['organization/plans/93'];
+  plan.conflict_count = 1;
+  plan.organization_state = 'conflict';
+  plan.conflicts = [{ reason: 'FILE_CONFLICT' }];
+  routes['organization/plans'].items.push(plan);
+  const { host, press, writes } = await render(<PtActivity />, {
+    ...routes, 'organization/preview': { ...plan, confirmation_id: null, confirmation_expires_at: null },
+  });
+  await press('查看计划');
+  expect(host.textContent).toContain('文件冲突');
+  await press('重新预览');
+  expect(writes[0].body).toMatchObject({ task_id: '81', mapping_id: '12', selected_files: [9], strategy: 'hardlink' });
+  expect(host.textContent).toContain('已有文件将保留');
+  expect(host.textContent).not.toContain('确认整理');
+});
+
+it.each(['registered', 'cleanup'])('撤回 %s 先按逐文件创建证据列出清理与保留，再提交当前修订', async mode => {
+  const routes = organizationRoutes();
+  const plan = { ...routes['organization/plans/93'], organization_state: mode === 'cleanup' ? 'failed' : 'registered',
+    revertible: mode === 'registered', revert_phase: mode === 'cleanup' ? 'cleanup' : null };
+  plan.items = [{ ...plan.items[0], created_here: true },
+    { ...plan.items[0], file_index: 2, target_rel_path: 'ABC-123/ABC-123.srt', kind: 'subtitle' }];
+  routes['organization/plans'].items.push(plan);
+  const { host, press, writes } = await render(<PtActivity />, {
+    ...routes, 'organization/plans/93': plan, 'organization/plans/93/revert': { operation_id: 'op3' },
+    'operations/op3': { state: 'succeeded', results: [{ plan_id: '93', organization_state: 'reverted' }] },
+  });
+  await press('查看计划');
+  await press(mode === 'cleanup' ? '继续撤回' : '撤回整理');
+  expect(writes).toEqual([]);
+  expect(host.textContent).toContain('核验后清理 · ABC-123/ABC-123.CD1.mkv');
+  expect(host.textContent).toContain('保留 · ABC-123/ABC-123.srt');
+  expect(host.textContent).not.toContain('重新预览');
+  await press('确认撤回');
+  expect(writes).toEqual([{ path: 'organization/plans/93/revert', body: {
+    expected_revision: 5, idempotency_key: expect.any(String),
+  } }]);
+  expect(host.textContent).toContain('已撤回');
+});
+
+it('同组分卷必须全部选择，未归类的附件不可选', async () => {
+  const routes = organizationRoutes();
+  routes['tasks/81'].files.push({ file_index: 5, remote_index: 42, kind: 'video',
+    source_rel_path: 'Season/CD2.mkv', is_main: true, asset_id: 4 },
+    { file_index: 6, remote_index: 96, kind: null, source_rel_path: 'trailer.mkv', is_main: false, is_padding: false });
+  const { host, press } = await render(<PtActivity />, routes);
+  await press('创建整理计划');
+  const boxes = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]:not([disabled])');
+  expect(boxes.length).toBe(3);
+  await click(boxes[2]);
+  expect(host.textContent).toContain('请选中全部分卷');
+  expect([...host.querySelectorAll('button')].find(button => button.textContent === '预览整理')?.disabled).toBe(true);
+});
+
+it('票据过期只可重新预览，旧票据不能提交', async () => {
+  const routes = organizationRoutes();
+  routes['organization/preview'].confirmation_expires_at = new Date(Date.now() - 100).toISOString();
+  const { host, press, writes } = await render(<PtActivity />, routes);
+  await press('创建整理计划');
+  await press('预览整理');
+  expect(host.textContent).not.toContain('确认整理');
+  expect(host.textContent).toContain('确认已过期');
+  expect(writes.map(write => write.path)).toEqual(['organization/preview']);
 });
