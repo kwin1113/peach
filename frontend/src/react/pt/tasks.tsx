@@ -6,6 +6,7 @@ import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import type { OperationStatus, Ownership } from '../../api/v1-types';
 import { type Intent, IntentRow } from './intent';
 import { PtLineage, type Snapshot, States } from './lineage';
+import { Imports } from './imports/imports';
 import { Organization } from './organize/organization';
 import { PtSearch } from './search';
 import { API, block, card, date, enc, label, note, type Page, Problem, pt, refreshPt,
@@ -57,6 +58,7 @@ function Controls({ task }: { task: Task }) {
     const body = { action: name, expected_revision: task.revision };
     if (!ticket && dangerous.includes(name)) {
       const data = await v1Send<Preview>(API + path + '/preview', body);
+      if (name === 'release_control' && data.impact.remote_change) return;
       setPreview({ ...data, action: name, revision: task.revision });
       return;
     }
@@ -84,7 +86,9 @@ function Controls({ task }: { task: Task }) {
         <Button size="small" variant="secondary" disabled={action.busy} onClick={() => setPreview(undefined)}>{pt('back')}</Button>
       </div>
     </div> : <div className={row}>
-      {actions.filter(name => task.allowed_actions.includes(name)).map(name =>
+      {/* 仅登记最多能撤回本地授权，即使服务端误列动作也不能远程控制。 */}
+      {actions.filter(name => task.allowed_actions.includes(name) &&
+        (task.ownership !== 'adopted_index' || name === 'release_control')).map(name =>
         <Button key={name} size="small" variant="secondary" disabled={blocked} onClick={() => send(name)}>{pt(name)}</Button>)}
     </div>}
     {operation && <div role="status" className={row}>{pt('result')} · {label(state || 'pending')} {result.data?.reason && label(result.data.reason)}
@@ -137,6 +141,7 @@ export function PtActivity() {
     {first?.pending_intents?.map(value => <IntentRow key={value.intent_id} value={value} writable={writable}
       destination={status.data?.downloaders.find(item => item.id === value.downloader_id)?.label} />)}
     {writable && <PtSearch />}
+    {writable && status.data?.configurable && <Imports clients={status.data.downloaders} />}
     {tasks.map(task => <TaskRow key={task.id} task={task} writable={writable} />)}
     {first?.client_tasks && !first.client_tasks.items.length && <p className={note}>{pt('noTasks')}</p>}
     {feed.hasNextPage && <Button size="small" variant="secondary" disabled={feed.isFetching} onClick={() => feed.fetchNextPage()}>{pt('more')}</Button>}
