@@ -6,6 +6,7 @@ import { Credentials } from '../follow-manage/credentials';
 import { fetchCredentials, FOLLOW_CREDENTIALS_KEY } from '../follow-manage/follow-manage';
 import { QueryErrorNote } from '../components/query-error-note';
 import { credentialsSkeleton } from '../../configuration-skeleton';
+import { PtSubscriptions } from '../pt/subscriptions/subscriptions';
 import { PtConnections } from '../pt/settings';
 import { ConfigurationContents } from './configuration-contents';
 import { EntryLinksForm } from './entry-links-settings';
@@ -25,6 +26,7 @@ export function SourceSettings({ data, receipt, active, issues }: ConfigurationG
     {issues}
     <ConfigurationContents entries={[
       { id: 'pt-connections', label: t('manage:pt.connections'), content: <>{active && <PtConnections />}</> },
+      { id: 'pt-subscriptions', label: t('manage:pt.subscriptions'), content: <>{active && <PtSubscriptions />}</> },
       { id: 'sources-credentials', label: t('follow:sourceCredentials.sectionTitle'), content: <>
         <div data-guide-target="sources"><ButtonLink href="/sources" variant="secondary">{t('settings:sourceSettings.sourcesLink')}</ButtonLink></div>
         {credentials.data

@@ -40,6 +40,7 @@ import {
   photosOptions, tagList, tagPressed, type EntityMergeResult,
   type EntityPageData, type EntityPageProps, type PhotoPage,
 } from './entity-page';
+import { PerformerSubscriptions } from '../pt/subscriptions/subscriptions';
 import { MergeDialog } from './merge-dialog';
 import { NameContributionDialog } from './name-contribution-dialog';
 import { useEntityOnline } from './use-entity-online';
@@ -449,6 +450,7 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
       <EntityHeroPage key={avatarEpoch} kind={kind} name={name} entity={entity} feedNew={feed.data ?? null}
         feedError={!feed.data && feed.isError ? errorMessage(feed.error) : undefined} retryFeed={() => { void feed.refetch() }}
         feedHost={entityId && feedRows ? hosts.feed : null} jav={javPage} actions={heroActions} helpers={heroHelpers} />
+      {kind === 'performer' && entityId > 0 && <PerformerSubscriptions key={entityId} id={entityId} name={name} />}
       {merging && entityId ? <MergeDialog kind={kind} currentId={Number(entityId)} close={() => setMerging(false)} onMerged={merged} /> : null}
       {contributingName && entityId ? <NameContributionDialog entityId={Number(entityId)} close={() => setContributingName(false)}
         saved={() => helpers.receipt(t('catalog:seedName.saved'))} /> : null}

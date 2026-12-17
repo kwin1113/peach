@@ -1,5 +1,6 @@
 /** 连接和下载器共用探测、新建、修订锁与凭据生命周期。路径映射单独固化版本。 */
 import { useState } from 'react';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { v1Send } from '../../api/v1';
@@ -13,7 +14,7 @@ interface Report {
   risks?: string[]; protocol?: string; app_version?: string; default_save_path?: string;
 }
 export interface Endpoint extends Option, Report {
-  enabled: boolean; site_id?: string; kind?: string; driver?: string; categories?: string[]; secret_present: boolean;
+  enabled: boolean; site_id?: string; kind?: string; driver?: string; categories?: string[]; uses?: string[]; secret_present: boolean;
 }
 type Kind = 'connections' | 'downloaders';
 const list = (value: string) => value.split(/[,，\s]+/).filter(Boolean);
@@ -35,6 +36,7 @@ function ProbeInfo({ data }: { data?: Report }) {
 function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close(): void }) {
   const site = kind === 'connections';
   const [driver, setDriver] = useState(saved?.kind || saved?.driver || (site ? 'mteam' : 'qbittorrent'));
+  const [uses, setUses] = useState(saved?.uses || [driver === 'rss' ? 'latest' : 'search']);
   const [name, setName] = useState(saved?.label || '');
   const [id, setId] = useState(saved?.site_id || 'mteam');
   const [mode, setMode] = useState(saved ? 'keep' : 'normal');
@@ -50,7 +52,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   const rss = driver === 'rss';
   const mteam = driver === 'mteam';
   const replace = change === 'replace';
-  const valid = name.trim() && (!site || id.trim()) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
+  const valid = name.trim() && (!site || (id.trim() && uses.some(use => use !== 'auto'))) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
     && (!saved || !address.trim() || change !== 'keep') && (!replace || rss || (site ? secret || (!saved && !mteam) : !saved || user || secret));
 
   // 探测与新建从同一份表单取值，旧站点的授权范围和未编辑的主机白名单不变。
@@ -58,7 +60,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
     label: name.trim(),
     ...(saved ? { expected_revision: saved.revision, secret_action: change } : {}),
     ...(site ? {
-      ...(!saved ? { site_id: id.trim(), kind: driver, uses: [rss ? 'latest' : 'search'] } : {}),
+      ...(!saved ? { site_id: id.trim(), kind: driver } : {}), uses,
       ...(address.trim() ? { endpoint_profile: address.trim() } : {}),
       profile: {
         ...(mteam && mode !== 'keep' ? { mode } : {}),
@@ -83,7 +85,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
     <div className={fields}>
       <Choice name="protocol" disabled={!!saved || action.busy} value={driver}
         options={site ? choices('mteam', 'torznab', 'rss') : choices('qbittorrent', 'transmission')}
-        select={value => { setDriver(value); setId(value); setReport(undefined); setAddress(''); setSecret(''); setUser('') }} />
+        select={value => { setDriver(value); setId(value); setUses([value === 'rss' ? 'latest' : 'search']); setReport(undefined); setAddress(''); setSecret(''); setUser('') }} />
       <Input label={pt('label')} value={name} onChange={setName} isDisabled={action.busy} />
       {site && <Input label={pt('siteId')} value={id} onChange={setId} isDisabled={!!saved || action.busy} />}
       {mteam && <Choice name="mode" value={mode} disabled={action.busy} options={saved ? choices('keep', 'normal', 'adult') : choices('normal', 'adult')}
@@ -102,6 +104,17 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
         <Input label={pt('categories')} value={categories} onChange={setCategories} isDisabled={action.busy} />
       </>}
     </div>
+    {site && <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend>{pt('uses')}</legend>
+      <div className={row}>
+        {(rss ? ['latest', 'auto'] : ['search', 'latest', 'auto']).map(use =>
+          <Checkbox key={use} isDisabled={action.busy} isSelected={uses.includes(use)} onChange={checked => {
+            setReport(undefined);
+            setUses(checked ? [...uses, use] : uses.filter(entry => entry !== use));
+          }}>{pt(use === 'auto' ? 'authorizeAuto' : use)}</Checkbox>)}
+      </div>
+      <p className={note}>{pt('sitePermissionHelp')}</p>
+    </fieldset>}
     <p className={note}>{pt(site ? 'hostHelp' : 'clientHelp')}</p>
     {saved && change !== 'keep' && <p>{pt('changedSecret')}</p>}
     <div className={row}>

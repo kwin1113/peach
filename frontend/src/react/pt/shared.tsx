@@ -26,6 +26,8 @@ export interface Page<T> { items: T[]; next_cursor?: string | null }
 export interface Status {
   writable: boolean; configurable: boolean; libraries: Option[];
   mounts?: { id: string; library_id: string; state: string }[];
+  downloadable?: boolean;
+  subscription_connections?: (Option & { enabled: boolean; kind: string; uses: string[] })[];
   connections: (Option & { enabled: boolean })[];
   downloaders: (Option & { enabled: boolean; mappings: (Option & { library_id: string })[] })[];
 }

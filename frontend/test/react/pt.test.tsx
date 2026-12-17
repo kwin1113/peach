@@ -190,3 +190,17 @@ it('站点新建只提交已检查的配置，凭据不会进入查询缓存', a
   expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
   expect(JSON.stringify(queryClient.getQueriesData({ queryKey: ['pt'] }))).not.toContain('test-credential');
 });
+
+it('站点用途独立配置，自动投递必须主动授权并保留已有搜索权限', async () => {
+  const { host, writes, press } = await render(<PtConnections />, {
+    connections: { items: [{ id: '19', site_id: 'site', kind: 'mteam', label: '站点', revision: 8, enabled: true, uses: ['search'] }] },
+    'connections/19': { id: '19' },
+  });
+  await press('编辑');
+  const [search, latest, auto] = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+  expect([search.checked, latest.checked, auto.checked]).toEqual([true, false, false]);
+  await click(latest);
+  await click(auto);
+  await press('保存配置');
+  expect(writes[0].body).toMatchObject({ expected_revision: 8, secret_action: 'keep', uses: ['search', 'latest', 'auto'] });
+});
