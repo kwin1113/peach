@@ -5225,6 +5225,12 @@ class RouteAuthContractTests(unittest.TestCase):
             ("GET", "/api/v1/mappings"): web_v1_common.require_v1_config,
             ("POST", "/api/v1/mappings"): web_v1_common.require_v1_config,
             ("POST", "/api/v1/mappings/probe"): web_v1_common.require_v1_config,
+            # 整理预览会固定计划与目录状态，必须使用可写账本。
+            ("GET", "/api/v1/organization/plans"): web_v1_common.require_v1_read,
+            ("GET", "/api/v1/organization/plans/{plan_id}"): web_v1_common.require_v1_read,
+            ("POST", "/api/v1/organization/preview"): web_v1_common.require_v1_write,
+            ("POST", "/api/v1/organization/apply"): web_v1_common.require_v1_write,
+            ("POST", "/api/v1/organization/plans/{plan_id}/revert"): web_v1_common.require_v1_write,
             # v1 兜底路由的守卫是 web_v1_common.require_v1_read：鉴权器由组合根
             # 注入（routes_auth.require_auth），作用域属于 v1 这一档。
             ("DELETE,GET,PATCH,POST,PUT", "/api/v1/{path:path}"): web_v1_common.require_v1_read,

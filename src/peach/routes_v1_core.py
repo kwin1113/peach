@@ -138,15 +138,18 @@ def status(request: Request):
             if not item["enabled"]:
                 continue
             for row in pt_submission.active_mappings(con, client["id"]):
-                if row["source_root_id"] in frozen:
+                if row["source_root_id"] in frozen or (row["mode"] != "index_in_place" and row["library_root_id"] in frozen):
                     continue
                 if root := roots.get(row["library_root_id"]):
-                    item["mappings"].append(dict(id=str(row["id"]), label=row["source_root_id"],
+                    item["mappings"].append(dict(id=str(row["id"]), label=row["source_root_id"], mode=row["mode"],
                                                  library_id=root["library_id"]))
+    # 仅展示通过探测且对应挂载在线的整理策略，执行时再核验真实文件。
+    organizable = writable and any(m["mode"] in {"copy", "hardlink"} for c in clients.values()
+                                  for m in c["mappings"])
     return _reply(request, dict(readable=True, writable=writable, configurable=configurable,
                                 downloadable=writable and bool(getattr(state, "pt", None))
                                 and any(c["enabled"] and c["mappings"] for c in clients.values()),
-                                organizable=False, mounts=mounts, libraries=libraries, connections=connections,
+                                organizable=organizable, mounts=mounts, libraries=libraries, connections=connections,
                                 downloaders=list(clients.values())))
 
 

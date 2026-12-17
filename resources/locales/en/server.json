@@ -672,6 +672,7 @@
     "unsupportedLanguage": "Subtitle language must be zh or en."
   },
   "task": {
+    "pt-organize": "Library organization",
     "pt-task-action": "Download task control",
     "amane-bridge": "amane bridge rebuild",
     "batch": "Bulk action",
@@ -1478,6 +1479,12 @@
       "protected": "This file is protected or its ownership could not be verified. No change was made.",
       "invalidInput": "The request parameters are invalid. Correct them and try again.",
       "loginRequired": "Sign in again to continue.",
+      "fileConflict": "A file already exists at the destination.",
+      "sourceChanged": "The original file changed. Preview again.",
+      "linkUnavailable": "Could not create a hard link. Check mounts and permissions.",
+      "insufficientSpace": "Check the storage volume for available space.",
+      "mappingStale": "The path mapping expired. Probe it again.",
+      "revertBlocked": "Cannot revert safely. Files have been retained.",
       "previewExpired": "Confirmation expired. Preview again.",
       "cursorExpired": "The list changed. Reload the first page.",
       "searchExpired": "Search expired. Search again.",

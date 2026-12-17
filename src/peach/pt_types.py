@@ -223,6 +223,12 @@ TARGET_BUSY = "TARGET_BUSY"
 INTERNAL_ERROR = "INTERNAL_ERROR"
 DEPENDENCY_OFFLINE = "DEPENDENCY_OFFLINE"
 CONFIG_SOURCE_UNVERIFIED = "CONFIG_SOURCE_UNVERIFIED"
+FILE_CONFLICT = "FILE_CONFLICT"
+SOURCE_CHANGED = "SOURCE_CHANGED"
+LINK_UNAVAILABLE = "LINK_UNAVAILABLE"
+INSUFFICIENT_SPACE = "INSUFFICIENT_SPACE"
+MAPPING_STALE = "MAPPING_STALE"
+REVERT_BLOCKED = "REVERT_BLOCKED"
 PREVIEW_EXPIRED = "PREVIEW_EXPIRED"
 CURSOR_EXPIRED = "CURSOR_EXPIRED"
 SEARCH_EXPIRED = "SEARCH_EXPIRED"
@@ -242,6 +248,12 @@ REASON_MESSAGE_CODES: dict[str, str] = {
     INTERNAL_ERROR: "errors.pt.internalError",
     DEPENDENCY_OFFLINE: "errors.pt.dependencyOffline",
     CONFIG_SOURCE_UNVERIFIED: "errors.pt.configSourceUnverified",
+    FILE_CONFLICT: "errors.pt.fileConflict",
+    SOURCE_CHANGED: "errors.pt.sourceChanged",
+    LINK_UNAVAILABLE: "errors.pt.linkUnavailable",
+    INSUFFICIENT_SPACE: "errors.pt.insufficientSpace",
+    MAPPING_STALE: "errors.pt.mappingStale",
+    REVERT_BLOCKED: "errors.pt.revertBlocked",
     PREVIEW_EXPIRED: "errors.pt.previewExpired",
     CURSOR_EXPIRED: "errors.pt.cursorExpired",
     SEARCH_EXPIRED: "errors.pt.searchExpired",

@@ -1,16 +1,17 @@
-/** S1 只允许原地入库。探测是只读的，既不创建测试文件，也不创建目录。 */
+/** 默认只读探测。硬链接与复制须在选定根上获得明确授权。 */
 import { useEffect, useState } from 'react';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { fmtSize } from '@peach/legacy/core';
 import { v1Send } from '../../api/v1';
 import type { Endpoint } from './settings';
-import { API, block, Choice, date, fields, label, note, Problem, pt, row, stack, useAction, useOptions, write } from './shared';
+import { API, block, Choice, choices, requestKey, date, fields, label, note, Problem, pt, row, stack, useAction, useOptions, write } from './shared';
 
 interface Root { root_id: string; label: string; kind: string; mount_state: string; available_bytes?: number }
 export interface Mapping {
   mapping_id: string; downloader_id: string; source_root_id: string; library_root_id: string;
-  remote_root: string; active: boolean; version: number; revision: number;
+  remote_root: string; mode: string; active: boolean; version: number; revision: number;
 }
 interface Probe {
   probe_id: string; ok: boolean; expires_at: string; checks: { name: string; state: string; reason?: string }[];
@@ -34,6 +35,8 @@ export function Mappings({ clients }: { clients: Endpoint[] }) {
   const [source, setSource] = useState('');
   const [library, setLibrary] = useState('');
   const [remote, setRemote] = useState('');
+  const [mode, setMode] = useState('index_in_place');
+  const [allow, setAllow] = useState(false);
   const [probe, setProbe] = useState<Probe>();
   const client = clients.find(item => item.id === id) || (!id && clients.length === 1 ? clients[0] : undefined);
   const sources = options(roots.data || [], 'source');
@@ -44,7 +47,14 @@ export function Mappings({ clients }: { clients: Endpoint[] }) {
   // 下载器换代会让全部旧映射失效，重新保存仍须携带同一对根的最后版本。
   const previous = mappings.data?.filter(item => item.downloader_id === client?.id &&
     item.source_root_id === origin && item.library_root_id === target).sort((a, b) => b.version - a.version)[0];
-  useEffect(() => setProbe(undefined), [client?.id, client?.revision, previous?.mapping_id, previous?.revision, origin, target, remote]);
+  useEffect(() => {
+    setProbe(undefined);
+    setAllow(false);
+  }, [client?.id, client?.revision, previous?.mapping_id, previous?.revision, origin, target, remote, mode]);
+  // 只读成功不能作为写入能力证明，必须有对应策略的实际测试记录。
+  const required = mode === 'hardlink' ? ['hardlink', 'ownership'] : ['write'];
+  const canSave = probe?.ok && probe.probe_id && (mode === 'index_in_place' ||
+    (allow && required.every(name => probe.checks.some(check => check.name === name && check.state === 'ok'))));
   useEffect(() => {
     if (!probe?.ok) return;
     const timer = setTimeout(() => setProbe(undefined), Math.max(0, Date.parse(probe.expires_at) - Date.now()));
@@ -52,20 +62,22 @@ export function Mappings({ clients }: { clients: Endpoint[] }) {
   }, [probe]);
   const check = () => action.run(async () => {
     setProbe(undefined);
-    setProbe(await v1Send<Probe>(API + 'mappings/probe', { downloader_id: client?.id, remote_root: remote.trim(),
-      source_root_id: origin, library_root_id: target, mode: 'index_in_place', allow_test_files: false }));
+    const body = { downloader_id: client?.id, remote_root: remote.trim(),
+      source_root_id: origin, library_root_id: target, mode, allow_test_files: allow,
+      ...(allow ? { idempotency_key: requestKey() } : {}) };
+    setProbe(allow ? await write<Probe>('mappings/probe', body) : await v1Send<Probe>(API + 'mappings/probe', body));
   });
   const save = () => action.run(async () => {
     setProbe(undefined);
-    if (!probe?.ok || !(Date.parse(probe.expires_at) > Date.now())) return;
+    if (!canSave || !probe || !(Date.parse(probe.expires_at) > Date.now())) return;
     await write('mappings', { downloader_id: client?.id, probe_id: probe.probe_id,
-      mode: 'index_in_place', expected_revision: previous?.revision });
+      mode, expected_revision: previous?.revision });
     setRemote('');
   });
   return <section className={block}>
     <strong>{pt('paths')}</strong>
     {mappings.data?.filter(item => item.active).map(item => <p key={item.mapping_id}>
-      {clients.find(value => value.id === item.downloader_id)?.label} · {item.remote_root} → {item.source_root_id} · {item.library_root_id}
+      {clients.find(value => value.id === item.downloader_id)?.label} · {item.remote_root} → {item.source_root_id} · {item.library_root_id} · {label(item.mode)}
     </p>)}
     <div className={fields}>
       <Choice name="client" select={select} value={client?.id || ''} options={clients} disabled={action.busy} />
@@ -73,11 +85,14 @@ export function Mappings({ clients }: { clients: Endpoint[] }) {
         placeholder={client?.default_save_path} />
       <Choice name="sourceRoot" select={setSource} value={origin} options={sources} disabled={action.busy} />
       <Choice name="library" select={setLibrary} value={target} options={libraries} disabled={action.busy} />
+      <Choice name="strategy" select={setMode} value={mode} options={choices('index_in_place', 'hardlink', 'copy')} disabled={action.busy} />
     </div>
-    <p className={note}>{pt(previous ? 'newVersion' : 'mappingHelp')}</p>
+    <p className={note}>{pt(mode === 'index_in_place' ? 'mappingHelp' : 'probeHelp')} {previous && pt('newVersion')}</p>
+    {mode !== 'index_in_place' && <Checkbox isSelected={allow} isDisabled={!valid || action.busy}
+      onChange={value => { setProbe(undefined); setAllow(value) }}>{pt(mode === 'hardlink' ? 'allowHardlink' : 'allowCopy')}</Checkbox>}
     <div className={row}>
       <Button size="small" variant="secondary" disabled={action.busy || !valid} onClick={check}>{pt('probePath')}</Button>
-      <Button size="small" disabled={action.busy || !valid || !probe?.ok} onClick={save}>{pt('savePath')}</Button>
+      <Button size="small" disabled={action.busy || !valid || !canSave} onClick={save}>{pt('savePath')}</Button>
     </div>
     {probe && <div className={stack} role="status">
       {probe.checks.map(check => <span key={check.name}>{label(check.name)} · {label(check.state)} {check.reason && label(check.reason)}</span>)}

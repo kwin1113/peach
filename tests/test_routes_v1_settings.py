@@ -1,5 +1,6 @@
 """P07 C 级配置端点，真实依赖与临时账本，不连接外部服务。"""
 import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -29,7 +30,7 @@ class SettingsTests(unittest.TestCase):
         self.library = root / "media"
         self.source.mkdir()
         self.library.mkdir()
-        config = SimpleNamespace(storage_roots={"media": {"library_id": "lib", "root": "R:/media",
+        config = SimpleNamespace(locations={"local": ("R:/media",)}, storage_roots={"media": {"library_id": "lib", "root": "R:/media",
                                                           "mount": str(self.library), "location": "local"}},
                                  library_catalog={"lib": {"name": "Library"}})
         settings = PeachSettings(db_path=fresh_ledger(root), configured=True, secrets_root=root,
@@ -40,6 +41,7 @@ class SettingsTests(unittest.TestCase):
         app.state.v1_authenticator = lambda req: None
         app.state.v1_verify_config_source = lambda req: None
         app.state.mount_reachability = None
+        self.config = config
         self.enterContext(patch("peach.settings_file.active", return_value=config))
         self.enterContext(patch("peach.pt_staging.source_roots", return_value={"downloads": self.source}))
         self.enterContext(patch.object(pt_staging, "REGISTRY", pt_staging.StagingRootsRegistry()))
@@ -138,13 +140,100 @@ class SettingsTests(unittest.TestCase):
         self.request("mappings", request, status=410)
         self.assertEqual(len(self.request("mappings?active_only=true", method="get")["items"]), 1)
 
-    def test_readonly_probe_before_organization(self):
-        """S1 的公开接口不能授权写探测，即使给出幂等键。"""
+    def test_copy_probe_requires_permission_and_replays_without_writing(self):
+        """只读探测不签复制票，显式授权后才测试目标目录，同一请求只签一张票。"""
         self.request("downloaders", self.downloader, status=201)
-        request = {**self.mapping, "allow_test_files": True, "idempotency_key": "probe-test-file-0001"}
-        self.request("mappings/probe", request, status=403)
-        self.request("mappings/probe", {**self.mapping, "mode": "hardlink"}, status=403)
+        draft = {**self.mapping, "mode": "copy"}
+        result = self.request("mappings/probe", draft)
+        self.assertIsNone(result["probe_id"])
+        self.assertEqual(result["checks"][-1]["reason"], "WRITE_PROBE_REQUIRED")
+        draft["allow_test_files"] = True
+        self.request("mappings/probe", draft, status=422)
+        draft["idempotency_key"] = "write-mapping-copy-test"
+        result = self.request("mappings/probe", draft)
+        self.assertTrue(result["ok"])
+        self.assertIn({"name": "write", "state": "ok", "reason": None}, result["checks"])
+        self.assertEqual(self.request("mappings/probe", draft)["probe_id"], result["probe_id"])
+        self.request("mappings/probe", {**draft, "remote_root": "/other"}, status=409)
         self.assertFalse(list(self.source.iterdir()) + list(self.library.iterdir()))
+        self.request("mappings", {"probe_id": result["probe_id"], "mode": "copy", "downloader_id": "1"}, status=201)
+        status = self.request("status", method="get")
+        self.assertTrue(status["organizable"])
+        self.assertEqual(status["downloaders"][0]["mappings"][0]["mode"], "copy")
+
+    def bind_completed_video(self):
+        """生成当前下载器已完成的任务和独立测试样本，作为实际文件系统权限的输入。"""
+        sample = self.source / "sample.mp4"
+        sample.write_bytes(b"test")
+        with self.db.write_transaction(notify=False) as con:
+            con.execute("INSERT INTO pt_client_task(downloader_id,downloader_generation,info_hash,"
+                        "ownership,download_state,seeding_state,observed_at,created_at,updated_at) "
+                        "VALUES(1,1,?,'peach_managed','completed','seeding','s','s','s')", ("a"*40,))
+            con.execute("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
+                        "is_main,created_at,updated_at) VALUES(1,0,?,?,1,'s','s')", (sample.name, str(sample)))
+        return sample
+
+    @unittest.skipUnless(hasattr(os, "geteuid"), "需要 Unix 文件所有权")
+    def test_hardlink_probe_checks_downloader_sample_without_mutating_it(self):
+        """临时文件建链成功不能证明下载器样本可用，需核对真实属主后再签票。"""
+        self.request("downloaders", self.downloader, status=201)
+        draft = {**self.mapping, "mode": "hardlink", "allow_test_files": True}
+        missing = self.request("mappings/probe", dict(draft, idempotency_key="probe-missing-file"))
+        self.assertFalse(missing["ok"])
+        self.assertEqual(missing["checks"][-1]["reason"], "SAMPLE_REQUIRED")
+        sample = self.bind_completed_video()
+        before = sample.stat()
+        result = self.request("mappings/probe", dict(draft, idempotency_key="probe-current-file"))
+        self.assertTrue(result["ok"])
+        self.assertEqual([(r["name"], r["state"]) for r in result["checks"][-2:]],
+                         [("hardlink", "ok"), ("ownership", "ok")])
+        self.assertEqual(sample.stat(), before)
+        self.assertEqual(list(self.source.iterdir()), [sample])
+        self.assertFalse(list(self.library.iterdir()))
+
+    def test_local_library_path_retains_downloader_lineage(self):
+        """T4 切换到正式库后，详情仍提供 PT 血缘入口，普通文件不显示。"""
+        from peach import web_catalog
+        self.request("downloaders", self.downloader, status=201)
+        self.bind_completed_video()
+        with self.db.write_transaction(notify=False) as con:
+            con.executemany("INSERT INTO asset(id,location,path,name,medium) VALUES(?, 'local', ?, ?, 'video')",
+                            [(1, "R:/media/movie.mp4", "movie.mp4"), (2, "R:/media/other.mp4", "other.mp4")])
+            con.execute("UPDATE pt_task_file SET asset_id=1,library_path=? WHERE client_task_id=1",
+                        (str(self.library / "movie.mp4"),))
+        contract = self.app.state.web_contract
+        self.assertIs(web_catalog.q_item(contract, 1)["pt_managed"], True)
+        self.assertIs(web_catalog.q_item(contract, 2)["pt_managed"], False)
+
+    @unittest.skipUnless(hasattr(os, "geteuid"), "需要 Unix 文件所有权")
+    def test_link_authorization_expires_when_sample_becomes_unreadable(self):
+        """映射落库前必须重新确认下载器产出样本仍安全可用。"""
+        self.request("downloaders", self.downloader, status=201)
+        file = self.bind_completed_video()
+        probe = self.request("mappings/probe", {**self.mapping, "mode": "hardlink",
+             "idempotency_key": "sample-permission-race", "allow_test_files": True})
+        self.assertTrue(probe["ok"])
+        file.chmod(0o000)
+        self.request("mappings", {"probe_id": probe["probe_id"], "mode": "hardlink", "downloader_id": "1"},
+                     status=409)
+        self.assertEqual(self.request("mappings", method="get")["items"], [])
+
+    @unittest.skipUnless(Path("/dev/shm").is_dir(), "Linux 临时内存挂载")
+    def test_tempfs_probe_reports_cross_mount_and_keeps_copy_independent(self):
+        """真实跨挂载时禁止建链票据，需另行授权复制。临时目录与原件不变。"""
+        self.request("downloaders", self.downloader, status=201)
+        source = self.bind_completed_video()
+        with TemporaryDirectory(dir="/dev/shm") as temp:
+            self.config.storage_roots["media"]["mount"] = temp
+            draft = {**self.mapping, "allow_test_files": True}
+            probe = self.request("mappings/probe", dict(draft, mode="hardlink", idempotency_key="cross-mount-link"))
+            self.assertFalse(probe["ok"])
+            self.assertEqual(probe["checks"][-1]["reason"], "EXDEV")
+            self.assertIsNone(probe["probe_id"])
+            copy = self.request("mappings/probe", dict(draft, mode="copy", idempotency_key="cross-mount-copy"))
+            self.assertTrue(copy["ok"])
+            self.assertEqual(list(Path(temp).iterdir()), [])
+            self.assertEqual(list(self.source.iterdir()), [source])
 
     def test_client_auth_failure_survives_credential_change(self):
         """更换凭据后不能绕过熔断，只有显式探测成功才可恢复。"""

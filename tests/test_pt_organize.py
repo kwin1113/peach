@@ -120,6 +120,7 @@ class OrganizationTests(OrganizationFixture):
         self.assertEqual(task['mapping_id'], '2')
         self.assertEqual(task['mapping_mode'], 'hardlink')
         self.assertEqual(task['files'][2]['remote_index'], 19)
+        self.assertEqual([f['kind'] for f in task['files']], ['video', 'video', 'subtitle', 'other', 'other'])
 
     def test_preview_and_history(self):
         """只规划正片及其字幕，样片不入库。历史不得带一次性票据。"""

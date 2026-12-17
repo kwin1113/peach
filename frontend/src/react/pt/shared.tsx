@@ -24,10 +24,10 @@ export const requestKey = () => Array.from(crypto.getRandomValues(new Uint8Array
 export interface Option { id: string; label: string }
 export interface Page<T> { items: T[]; next_cursor?: string | null }
 export interface Status {
-  writable: boolean; configurable: boolean; libraries: Option[];
+  writable: boolean; configurable: boolean; organizable?: boolean; libraries: Option[];
   mounts?: { id: string; library_id: string; state: string }[];
   connections: (Option & { enabled: boolean })[];
-  downloaders: (Option & { enabled: boolean; mappings: (Option & { library_id: string })[] })[];
+  downloaders: (Option & { enabled: boolean; mappings: (Option & { library_id: string; mode?: string })[] })[];
 }
 
 /** 无活跃页面即丢弃 PT 缓存，重新进入时按最新权限和实例代次读取。 */

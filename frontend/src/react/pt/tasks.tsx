@@ -6,12 +6,14 @@ import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import type { OperationStatus, Ownership } from '../../api/v1-types';
 import { type Intent, IntentRow } from './intent';
 import { PtLineage, type Snapshot, States } from './lineage';
+import { Organization } from './organize/organization';
 import { PtSearch } from './search';
 import { API, block, card, date, enc, label, note, type Page, Problem, pt, refreshPt,
   requestKey, row, type Status, useAction, useRead, write } from './shared';
 
-interface FileRow { file_index: number; source_rel_path: string; asset_id?: number; is_padding: boolean; is_main: boolean }
-interface Task extends Snapshot {
+interface FileRow { file_index: number; remote_index?: number | null; kind?: 'video' | 'subtitle' | null; source_rel_path: string; asset_id?: number; is_padding: boolean; is_main: boolean }
+export interface Task extends Snapshot {
+  mapping_id?: string | null; mapping_mode?: string | null;
   id: string; revision: number; title: string; ownership: Ownership; downloader_label: string;
   asset_ids: number[]; progress: number | null; allowed_actions: string[]; files?: FileRow[];
 }
@@ -125,7 +127,8 @@ export function PtActivity() {
   });
   const first = feed.data?.pages[0];
   const writable = Boolean(status.data?.writable && !status.error && !feed.error);
-  return <aside className={card}>
+  const tasks = feed.data?.pages.flatMap(page => page.client_tasks?.items || []) || [];
+  return <><aside className={card}>
     <div className={row}><h2 className="text-title-2-medium text-text-primary">{pt('tasks')}</h2>
       {first?.as_of && <span className={note}>{date(first.as_of)}</span>}</div>
     <Problem error={feed.error || status.error} retry={refreshPt} />
@@ -134,12 +137,14 @@ export function PtActivity() {
     {first?.pending_intents?.map(value => <IntentRow key={value.intent_id} value={value} writable={writable}
       destination={status.data?.downloaders.find(item => item.id === value.downloader_id)?.label} />)}
     {writable && <PtSearch />}
-    {feed.data?.pages.flatMap(page => page.client_tasks?.items || []).map(task => <TaskRow key={task.id} task={task} writable={writable} />)}
+    {tasks.map(task => <TaskRow key={task.id} task={task} writable={writable} />)}
     {first?.client_tasks && !first.client_tasks.items.length && <p className={note}>{pt('noTasks')}</p>}
     {feed.hasNextPage && <Button size="small" variant="secondary" disabled={feed.isFetching} onClick={() => feed.fetchNextPage()}>{pt('more')}</Button>}
     {first?.legacy_tasks?.length ? <details className={block}>
       <summary>{pt('legacy')}</summary>
       {first.legacy_tasks.map(item => <p key={item.id}>{item.code} · {item.provider} · {label(item.state)} · {date(item.updated_at)}</p>)}
     </details> : null}
-  </aside>;
+  </aside>
+    {status.data?.organizable !== undefined && <Organization tasks={tasks} writable={writable && status.data.organizable} />}
+  </>;
 }
