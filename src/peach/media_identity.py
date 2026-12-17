@@ -246,6 +246,9 @@ def sources_for_paths(config, paths, *, windows, keep_other_sources=False):
 def ownership(config, path):
     """复用平台路径归属，将账本路径投影为稳定根目录和媒体库身份。"""
     from .platform import resolve_root
+    from .pt_staging import REGISTRY
+    if found := REGISTRY.resolve(path):
+        return dict(root_id=found[0].root_id, library_id=found[0].library_id)
     location, index, _tail = resolve_root(path, config.locations)
     if location is None:
         return {}

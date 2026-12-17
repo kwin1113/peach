@@ -18,6 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
+from .web_state import catalog_connection
 from .catalog_rules import tag_cat
 from .catalog_vocabulary import LENGTH_BANDS, QUALITY_BANDS
 from . import media_libraries, settings_file
@@ -50,7 +51,7 @@ from .taste_bookmarks import refresh_bookmarks
 
 
 def q_search_history(contract: WebContract, limit: int = 10):
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         rows = connection.execute(
             "SELECT query FROM search_history ORDER BY last_used_at DESC, query LIMIT ?",
             (max(1, min(limit, 50)),),
@@ -93,7 +94,7 @@ TASTE_RETRY_AFTER = 300.0
 
 #: 口味看板实际读到的账本表，`test_ledger_revision.DeclaredTablesTests` 用 SQLite 授权回调
 #: 实测核对。长任务写别的表（关注检查、资料处理的状态与任务心跳）不让看板重算。
-TASTE_TABLES = ("asset", "asset_entity", "asset_preference", "entity", "entity_alias",
+TASTE_TABLES = ("pt_asset_visibility", "asset", "asset_entity", "asset_preference", "entity", "entity_alias",
                 "entity_classification", "entity_link", "follow_source")
 
 
@@ -242,7 +243,7 @@ def _attach_taste_face_availability(contract: WebContract, rankings: dict) -> No
 def q_taste(contract: WebContract, args=None):
     args = args or {}
     window = str(args.get("window") or "all")
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         payload = build_taste_dashboard(
             contract.taste_history_store,
             connection,
@@ -511,7 +512,7 @@ def q_stats_items(contract: WebContract, args):
         where += " AND (" + " OR ".join(
             f"instr(lower(a.{column}), lower(?)) > 0" for column in ("catalog_title", "name", "code")) + ")"
         values += (needle,) * 3
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         c.execute("BEGIN")
         total = c.execute("SELECT count(*)" + where, values).fetchone()[0]
         page = min(requested_page, max(1, (total + page_size - 1) // page_size))
@@ -605,8 +606,8 @@ def _replays(c, has_follow: bool, scope: tuple[str, list]) -> list[dict[str, int
 
 
 #: 库存聚合只依赖编目内容，起播更新的消费统计单独核验完整 asset 版本。
-STATS_TABLES = ("asset_catalog", "asset_entity", "entity", "entity_alias", "asset_tag", "asset_tag_preference")
-PLAY_STATS_TABLES = ("asset", "asset_preference", "follow_playback", "follow_item", "follow_source")
+STATS_TABLES = ("pt_asset_visibility", "asset_catalog", "asset_entity", "entity", "entity_alias", "asset_tag", "asset_tag_preference")
+PLAY_STATS_TABLES = ("pt_asset_visibility", "asset", "asset_preference", "follow_playback", "follow_item", "follow_source")
 
 
 def q_stats(contract: WebContract):
@@ -628,7 +629,7 @@ def q_stats(contract: WebContract):
 
 def _ledger_stats(contract: WebContract, scope: tuple[str, list], libraries) -> dict:
     clause, params = scope
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         out = {}
         out["by_loc"] = [dict(r) for r in c.execute(
             "SELECT a.location k, count(*) n, COALESCE(sum(a.size),0) bytes, "
@@ -668,7 +669,7 @@ def _ledger_stats(contract: WebContract, scope: tuple[str, list], libraries) -> 
 
 def _playback_stats(contract: WebContract, scope: tuple[str, list]) -> dict:
     clause, params = scope
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         out = {}
         def one(sql, *args):
             row = c.execute(sql, args).fetchone()
@@ -733,7 +734,7 @@ def _recent_list_rows(contract: WebContract, recent: list[dict]) -> list[dict]:
     rows = [row.copy() for row in recent]
     library_ids = [row["id"] for row in rows if row["kind"] == "library"]
     online = [row for row in rows if row["kind"] == "online"]
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         if library_ids:
             marks = ",".join("?" for _ in library_ids)
             assets = [dict(record) for record in connection.execute(
@@ -780,7 +781,7 @@ def q_quality_goals(contract: WebContract, args):
     """List explicit better-version targets for the management surface."""
     limit = min(max(int(args.get("limit", "60")), 1), 200)
     offset = max(int(args.get("offset", "0")), 0)
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         rows = [dict(row) for row in connection.execute(
             "SELECT a.id,a.name,a.code,a.location,a.path,a.size,a.duration,a.snapshot_path,a.studio,a.release_date,"
             "g.reason,g.updated_at FROM asset_quality_goal g "

@@ -73,6 +73,23 @@ def revision_snapshot():
         _REVISION_SNAPSHOT.reset(token)
 
 
+@contextmanager
+def catalog_connection(reader):
+    """只为目录读连接建立临时可见视图，分页、关联和聚合统一在过滤后计算。
+
+    每次 read_connection 都持有独立的只读连接，关闭时 SQLite 自动释放临时视图。
+    写入口、任务详情、保护和恢复直接访问原始表，隐藏不会断开底层关联。
+    """
+    with reader.read_connection() as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pt_asset_visibility'").fetchone()
+        if exists and connection.execute("SELECT 1 FROM pt_asset_visibility LIMIT 1").fetchone():
+            for table, column in (('asset', 'id'), ('asset_entity', 'asset_id'), ('playlist_item', 'asset_id')):
+                connection.execute(f"CREATE TEMP VIEW {table} AS SELECT * FROM main.{table} "
+                                   f"WHERE {column} NOT IN (SELECT asset_id FROM main.pt_asset_visibility)")
+        yield connection
+
+
 class AvatarRootIndex(NamedTuple):
     """`avatar_root` 一次扫描的产物。两样东西同处一个目录，分开扫就是白扫两遍。
 
@@ -319,7 +336,10 @@ class WebContract:
             generation = self.cache_generation
         value = fn()
         with self.cache_lock:
-            if generation == self.cache_generation or key in self.revision_cache_keys:
+            newer = self.cache.get(key)
+            if newer is hit:
+                newer = None
+            if (generation == self.cache_generation or key in self.revision_cache_keys) and not (newer and newer[0] > now):
                 # 时间戳沿用进入时的 now：算得比 TTL 还久的结果直接算过期，
                 # 宁可下次重算，也不要把一份已经旧了的数据当新的用。
                 self.cache[key] = (now, version, value)
@@ -335,14 +355,14 @@ class WebContract:
                     self.aggregate_locks.pop(evicted, None)
         return value
 
-    def cached_for(self, key, fn, *, ttl: float):
+    def cached_for(self, key, fn, *, ttl: float, version=None):
         """只按时间过期、不随提交通知清掉的缓存，给允许旧上几分钟的结果用（搜索推荐池）。
 
         `cached` 的键每次提交都被 `cache_bust` 清掉；后台任务每几秒提交一次时，这类结果等于没有缓存。
         """
         with self.cache_lock:
             self.revision_cache_keys.add(key)
-        return self.cached(key, fn, ttl=ttl)
+        return self.cached(key, fn, ttl=ttl, version=version)
 
     def cached_lru(self, key, fn, *, maxsize: int = 192, ttl: float = CACHE_TTL, tables=None, inputs=()):
         """带 TTL 的 LRU 读缓存，给键空间不封闭的场景用（`/api/related` 按资产取键）。
@@ -367,7 +387,11 @@ class WebContract:
             generation = self.cache_generation
         value = fn()
         with self.cache_lock:
-            if generation == self.cache_generation or version is not None:
+            # 后算完的旧读取不能替换已经提交到缓存的新一代。
+            newer = self.keyed_cache.get(key)
+            if newer is hit:
+                newer = None
+            if (generation == self.cache_generation or version is not None) and not (newer and newer[0] > now):
                 self.keyed_cache[key] = (now, version, value)
                 self.keyed_cache.move_to_end(key)
                 while len(self.keyed_cache) > maxsize:
@@ -430,6 +454,10 @@ class WebContract:
         当场重算。不带 `tables` 的键按全库版本同步核验，不返回过期结果。
         `allow_stale=False` 的馆藏统计与本次读取的列表配对，后台写入后也同步重算。
         """
+        # 可见性命令可能来自另一份 WebContract；后台任务不得把隐藏前的结果再返回给它。
+        visibility = 'pt_asset_visibility' in tables
+        if visibility:
+            inputs = (*inputs, self.ledger_revision(('pt_asset_visibility',)))
         if not allow_stale:
             token = _FRESH_AGGREGATES.set(True)
             try:
@@ -448,7 +476,8 @@ class WebContract:
                 # 手上那份之后只有后台提交：没有前台写入，也有一次本进程的后台提交说明版本为什么变了。
                 # 进程外的写（命令行、账本同步）不经提交通知，照旧当场重算。
                 stale = (hit is not None and hit[1] != version and started >= self.foreground_generation
-                         and self.background_generation > started)
+                         and self.background_generation > started
+                         and (not visibility or (hit[1] and hit[1][-1] == version[-1])))
                 if stale:
                     self.cache.move_to_end(key)
                     schedule = key not in self.stale_refreshing

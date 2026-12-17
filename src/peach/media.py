@@ -150,7 +150,10 @@ class FilesystemBackend:
 
     @property
     def allowed_roots(self) -> tuple[Path, ...]:
-        return tuple(self._root(root) for root in self._declared_roots)
+        # 只在播放授权时合并快照，不写回普通扫描来源或缓存已撤销的映射。
+        from .pt_staging import REGISTRY
+        return tuple(self._root(root) for root in self._declared_roots) + tuple(
+            root.path for root in REGISTRY.roots())
 
     @allowed_roots.setter
     def allowed_roots(self, roots: Sequence[Path]) -> None:

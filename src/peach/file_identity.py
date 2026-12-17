@@ -65,6 +65,11 @@ class FileIdentityIndex:
         if len(matches) != 1:
             return False
         row = matches[0]
+        # 做种原件可能仅因脱盘不可见；其路径变更只能由已验证的 PT 整理事务提交。
+        if row['location'] == 'pt_staging' or (
+                connection.execute("SELECT 1 FROM sqlite_schema WHERE name='pt_task_file'").fetchone()
+                and connection.execute("SELECT 1 FROM pt_task_file WHERE asset_id=?", (row['id'],)).fetchone()):
+            return False
         changed = connection.execute(
             "UPDATE asset SET location=?,path=?,name=?,disposal=NULL WHERE id=? AND location=? AND path=? "
             "AND (disposal IS NULL OR disposal='vanished')",

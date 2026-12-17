@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from .web_state import catalog_connection
 from .personal_records import VANISHED
 from .web_activity import DEFAULT_PROFILE_ID
 from .web_catalog import con_entities, entity_ref
@@ -142,7 +143,7 @@ def _playlist_faces(contract: PlaylistContract, members):
 
 
 def q_playlists(contract: PlaylistContract, _args=None):
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         rows = [dict(row) for row in connection.execute(
             "SELECT p.id,p.name,p.source_kind,p.source_seed_asset_id,p.current_asset_id,"
             "p.created_at,p.updated_at,count(pi.asset_id) item_count,"
@@ -168,7 +169,7 @@ def q_playlists(contract: PlaylistContract, _args=None):
 
 def q_playlist(contract: PlaylistContract, args):
     playlist_id = int(args["id"])
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         playlist = dict(_playlist(connection, playlist_id))
         items = [dict(row) for row in connection.execute(
             "SELECT a.id,a.location,a.path,a.name,a.creator,a.studio,a.code,a.size,a.duration,"

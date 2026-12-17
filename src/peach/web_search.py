@@ -59,8 +59,9 @@ def q_search_recommendations(contract, args) -> dict:
     自己的取数抢服务进程。推荐只是随手一翻的入口，晚几分钟换池无妨。
     """
     library = str(args.get("library") or "")
+    visibility = contract.ledger_revision(('pt_asset_visibility',))
     pool = contract.cached_for(f"search-recommendations:{library}", lambda: _bundle(contract, library),
-                               ttl=RECOMMENDATION_TTL)
+                               ttl=RECOMMENDATION_TTL, version=visibility)
     return _shuffled(pool)
 
 

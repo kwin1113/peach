@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
 
+from .web_state import catalog_connection
 from . import (company_profiles, entity_profile_corrections, entry_links, feeds, interface_text, link_status, performer_header, web_feeds,
                web_follow)
 from .catalog_rules import (LENGTH_TAGS, dir_expr, photo_set_title, solo_performer_clause, tag_cat)
@@ -324,7 +325,7 @@ def q_entity(contract: WebContract, args):
     if isinstance(query, dict):
         return query
     kind, name, entity_id = query
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         row = _query_entity(c, kind, name, entity_id)
         if not row:
             return _missing_entity_result(c, kind, name, entity_id)
@@ -548,7 +549,7 @@ def q_entity_latest(contract, args) -> dict:
     if not ids:
         return {"items": {}}
     marks = ",".join("?" * len(ids))
-    with contract.database.read_connection() as connection:
+    with catalog_connection(contract.database) as connection:
         rows = connection.execute(
             "SELECT entity_id,id,code,release_date FROM (SELECT ae.entity_id entity_id,a.id id,"
             "COALESCE(a.code,'') code,a.release_date release_date,ROW_NUMBER() OVER ("
@@ -579,14 +580,14 @@ FEED_SHAPE_TABLES = ("feed_source", "feed_item", "feed_discovery", "feed_discove
 
 def entity_shape_feed(contract) -> dict:
     """新作那一行：首页有没有、哪些实体有。判据还读资产与设置，随整本账本失效；只有两条查询。"""
-    with contract.database.read_connection() as connection:
+    with catalog_connection(contract.database) as connection:
         return {"home": web_feeds.home_has_feed(contract, connection),
                 "ids": web_feeds.feed_row_entity_ids(contract, connection)}
 
 
 def entity_shape_rest(contract) -> dict:
     """新作那一行以外的形状，连同全部实体的名字与别名：只有新作那一行的实体也要按名字比对。"""
-    with contract.database.read_connection() as connection:
+    with catalog_connection(contract.database) as connection:
         parts = _entity_shape_parts(contract, connection, feed=False)
         entities = {int(row["id"]): {"id": int(row["id"]), "kind": row["kind"],
                                      "names": [row["canonical_name"]], "parts": parts.get(int(row["id"]), [])}
@@ -707,7 +708,7 @@ def q_entity_photos(contract: WebContract, args):
         order = seeded_order(seed) if seed else "dir,a.name,a.id"
     except (TypeError, ValueError):
         return {"error": "invalid pagination"}
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         row = _query_entity(c, kind, name, entity_id)
         if not row:
             return {"error": "not found"}
@@ -763,7 +764,7 @@ def q_photo_set(contract: WebContract, args):
     offset = max(0, int(args.get("offset") or 0))
     seed = str(args.get("seed") or "")
     order = seeded_order(seed) if seed else "a.name,a.id"
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         anchor = c.execute(
             "SELECT id,location,path,name FROM asset "
             "WHERE id=? AND medium='image' AND name IS NOT NULL", (set_id,),
@@ -823,7 +824,7 @@ def _attach_index_favorites(connection, rows: list[dict]) -> None:
 
 #: 索引页账本那一段读到的表：计数与代表作、分类、事务所成员与官网、片商旗下 label、
 #: 订阅状态，以及收藏（存在 `profile` 里，按别名与重定向解析成规范实体）。
-INDEX_TABLES = ("asset", "asset_entity", "asset_tag", "asset_tag_preference", "entity",
+INDEX_TABLES = ("pt_asset_visibility", "asset", "asset_entity", "asset_tag", "asset_tag_preference", "entity",
                 "entity_alias", "entity_redirect", "entity_classification", "entity_external_ref",
                 "entity_identity_link", "entity_link", "entity_membership", "label_maker",
                 "feed_source", "follow_source", "profile")
@@ -874,7 +875,7 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category, sort=""
     category_counts = None
     # 从名册隐藏的只在「已隐藏」那一档列出，其余各档、分类计数都不算它。
     hidden_clause = roster_hidden('e') + ('=1' if category == 'hidden' else '=0')
-    with contract.read_connection() as c:
+    with catalog_connection(contract) as c:
         if kind == "agencies":
             # 事务所自己不挂作品，所以它排的是人：一家有多少艺人是它的规模，作品数是
             # 顺着成员算出来的。代表图也不取作品截图——那是某位成员某部片的画面，
@@ -998,7 +999,7 @@ def _decorate_index(contract: WebContract, kind, rows, has_more, category_counts
             row["image_version"] = contract.entity_image_version(row_kind, row.get("entity_id"))
         attach_avatar_availability(contract, rows)
         if entity_kind == "series" and rows:
-            with contract.read_connection() as connection:
+            with catalog_connection(contract) as connection:
                 _attach_series_covers(contract, connection, rows, "entity_id")
         #: 索引页的大图版式把头像裁成竖幅，几何居中会切掉脸。取景与资料页大图同一份
         #: sidecar、同一个换算，只是这里按行取；读的是文件，所以放在连接之外。
@@ -1367,7 +1368,7 @@ def q_suggest(contract: WebContract, q: str, limit: int = SUGGEST_GROUP_LIMIT,
     buckets: dict[str, list[dict]] = {}
     totals: dict[str, int] = {}
     assets: list[dict] = []
-    with contract.read_connection() as connection:
+    with catalog_connection(contract) as connection:
         work_key = video_work_key(contract, connection)
         entities = [dict(row) for row in _suggest_entity_rows(connection, params, work_key)]
         if "agency" in wanted:
@@ -1419,7 +1420,12 @@ MERGE_FLAT_OWNER = "user:entity-merge"
 
 def _merge_pair(connection, kind: str, current: tuple[int, str], other: tuple[int, str], alias: str) -> dict:
     """撞名或直接合并时给界面的双方：名字与直接作品数，界面据此说明保留哪一份。"""
+    affected = 0
+    if connection.execute("SELECT 1 FROM sqlite_schema WHERE name='pt_subscription_rule'").fetchone():
+        affected = connection.execute('SELECT count(*) FROM pt_subscription_rule WHERE entity_id IN (?,?)',
+                                      (current[0], other[0])).fetchone()[0]
     return {
+        **({'pt_subscription_rules': affected} if affected else {}),
         "kind": kind,
         "alias": alias,
         "current": {"id": current[0], "canonical_name": current[1], "works": _direct_work_count(connection, current[0])},
