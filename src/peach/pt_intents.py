@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
@@ -333,8 +334,20 @@ class IntentEngine:
             data["release"] = asdict(release)
             attempt, acquiring = self._acquire(intent, data)
             # 只有刚完成 T1a 的栈帧持有入场券，重启永不重放 resolve。
+            if self._cancelled(acquiring):
+                return
             payload = adapter.resolve(attempt)
         self._submit(acquiring, data, payload)
+
+    def _cancelled(self, row):
+        """最后一次读取取消标记，只能在明确尚未投递的取种阶段释放占用。"""
+        current = self._load(row["id"])
+        if current["submission_state"] != "acquiring":
+            return True
+        if json.loads(current["budget_json"]).get("cancel_requested"):
+            self._finish(current, "cancelled", "CANCEL_REQUESTED")
+            return True
+        return current["revision"] != row["revision"] or self.paused()
 
     def _detail(self, site, adapter, data):
         """原生发布只读复核；无独立详情能力的索引器重新比对已观测身份。"""
@@ -379,7 +392,10 @@ class IntentEngine:
 
     def _submit(self, intent, data, payload):
         """取得哈希后跨实例查重。所有网络及文件路径检查都在事务之外。"""
+        if self._cancelled(intent):
+            return
         root = self._root(data)
+        self._check_release(SiteRelease(**data["release"]), data)
         meta, manifest, hosts = tx.manifest(payload, data, root)
         with self.db.read_connection() as con:
             pool = [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")]
@@ -463,9 +479,37 @@ class IntentEngine:
         if allow_start and not data.get("cancel_requested") and row["start_mode"] == "after_verify":
             self._start_verified(submitted, data, snapshot, adapter)
 
+    @staticmethod
+    def _same_task(row, data, snapshot, current):
+        """回读校验时进度或优先级可能变化，只比较身份、位置、Tracker、内容和选择范围。"""
+        def files(task):
+            """规范化清单，允许客户端重新排列条目。"""
+            return sorted((f.index, f.name, f.size, f.selected) for f in task.files)
+
+        return (current is not None and current.info_hash == snapshot.info_hash
+                and current.added_at == snapshot.added_at and current.save_root == snapshot.save_root
+                and {t.url for t in current.trackers} == {t.url for t in snapshot.trackers}
+                and files(current) == files(snapshot) and tx.ownership(row, data, current) == "peach_managed")
+
+    def _wait_paused(self, row, data, snapshot, adapter):
+        """新建 qB 任务先 checking 再 stoppedDL。仅做有限次只读回查，不触碰原有暂停任务。"""
+        for delay in (0, 0.25, 0.5, 1, 2, 3, 4):
+            if delay:
+                time.sleep(delay)
+            if self.paused():
+                return False
+            current = adapter.inspect(row["info_hash"])
+            if not self._same_task(row, data, snapshot, current):
+                return False
+            if current.download_state != "checking":
+                return current.download_state == "paused"
+        return False
+
     def _start_verified(self, row, data, snapshot, adapter):
         """仅对本次用户授权且已核实的新建任务启动一次。控制结果未知不重发。"""
         if tx.ownership(row, data, snapshot) != "peach_managed" or self.paused():
+            return
+        if not self._wait_paused(row, data, snapshot, adapter):
             return
         with self.db.read_connection() as con:
             site = tx.require_config(con, row, data)
@@ -475,16 +519,16 @@ class IntentEngine:
                 self._check_release(self._detail(site, source, data), data)
         self._root(data)
         current = adapter.inspect(row["info_hash"])
-        if not current or current.added_at != snapshot.added_at or current.download_state != "paused":
-            return
-        # T3 后快照已清空，按上一次核对的文件和目录对照，拒绝突变。
-        if (current.save_root != snapshot.save_root or current.files != snapshot.files
-                or tx.ownership(row, data, current) != "peach_managed" or self.paused()):
+        if not self._same_task(row, data, snapshot, current) or current.download_state != "paused":
             return
         with self.db.read_connection() as con:
             tx.require_config(con, row, data)
-        adapter.control("start", row["info_hash"])
-        adapter.inspect(row["info_hash"])
+            task = con.execute("SELECT * FROM pt_client_task WHERE id=?", (row["client_task_id"],)).fetchone()
+            if not task or not task["active_flag"] or task["ownership"] != "peach_managed":
+                return
+        if not self.paused():
+            adapter.control("start", row["info_hash"])
+            adapter.inspect(row["info_hash"])
 
     def _defer(self, row, data, reason):
         """到期后转人工复核，仍占用哈希和容量。"""
@@ -503,9 +547,10 @@ class IntentEngine:
 
     def _settle(self, intent_id, exc):
         """中断后以已提交状态决定处置。取消与版本竞争不得覆盖赢家状态。"""
-        if isinstance(exc, V1Error) and exc.reason == "REVISION_CONFLICT":
-            return
         row = self._load(intent_id)
+        if isinstance(exc, V1Error) and exc.reason == "REVISION_CONFLICT":
+            if row["submission_state"] != "rechecking":
+                return
         reason = _error_reason(exc)
         state = row["submission_state"]
         _LOGGER.warning("PT intent %s in %s: %s (%s)", intent_id, state, reason, type(exc).__name__)
