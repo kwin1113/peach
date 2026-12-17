@@ -254,6 +254,27 @@ class TorznabAdapterTests(unittest.TestCase):
         page = adapter.search("kw")
         self.assertEqual({item.id_source for item in page.releases}, {"derived"})
         self.assertTrue(all(len(item.remote_id) == 40 for item in page.releases))
+        router.add("download", httpx.Response(200, content=b"derived"))
+        row = page.releases[0]
+        self.assertEqual(adapter.resolve(AcquireAttempt(
+            "att", row.remote_id, row.observed_at, adapter._config.name)), b"derived")
+
+    def test_release_id_resolves_only_a_fresh_observed_enclosure(self):
+        """搜索不下载文件。凭据链接只在当前实例内短时有效。"""
+        adapter, router = self.make({"download": httpx.Response(200, content=b"torrent")})
+        body = (FIXTURES / "torznab-search.xml").read_bytes()
+        body = body.replace(b"item41.torrent", b"item41.torrent?token=fake-value")
+        self.caps_then(router, httpx.Response(200, content=body))
+        row = adapter.search("ABC").releases[0]
+        self.assertNotIn("fake-value", repr(row))
+        self.assertEqual(len(router.requests), 2)
+        attempt = AcquireAttempt("att", row.remote_id, row.observed_at, adapter._config.name)
+        self.assertEqual(adapter.resolve(attempt), b"torrent")
+        self.assertEqual(router.requests[-1].url.params["token"], "fake-value")
+        adapter._now_ms = lambda: 100000.0
+        with self.assertRaises(TorrentSourceMissing):
+            adapter.resolve(attempt)
+        self.assertEqual(len(router.requests), 3)
 
     def test_lan_requests_never_inherit_environment_proxies(self):
         adapter, _ = self.make({"api": fixture_response("torznab-caps.xml")})
@@ -325,6 +346,18 @@ class RssFeedAdapterTests(unittest.TestCase):
         self.assertEqual(second.releases, ())
         self.assertEqual(second.raw_count, 2)
         self.assertEqual(len(router.requests), 2)
+
+    def test_rss_id_survives_deduplication_without_exposing_links(self):
+        """增量去重仍刷新取种引用，纯磁力不能误当作 HTTP 地址。"""
+        adapter, router = self.make()
+        first, second = adapter.latest().releases
+        self.assertFalse(adapter.latest().releases)
+        router.add("download", httpx.Response(200, content=b"rss"))
+        attempt = AcquireAttempt("att", first.remote_id, first.observed_at, adapter._config.name)
+        self.assertEqual(adapter.resolve(attempt), b"rss")
+        with self.assertRaises(TorrentSourceMissing):
+            adapter.resolve(AcquireAttempt("att", second.remote_id, "t", adapter._config.name))
+        self.assertEqual(len(router.requests), 3)
 
     def test_published_dates_are_normalised_to_utc_text(self):
         adapter, _ = self.make()

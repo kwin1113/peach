@@ -20,6 +20,7 @@ import hashlib
 import logging
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -83,6 +84,47 @@ class CapsSnapshot:
             "limit_max": self.doc.limit_max,
             "limit_default": self.doc.limit_default,
         }
+
+
+class _ReleaseLinks:
+    """每个连接独立保留短时取种地址，敏感链接不进入观测快照或账本。"""
+
+    def __init__(self) -> None:
+        """按观测顺序淘汰旧地址，避免长时间订阅无限增长。"""
+        self._rows: OrderedDict[str, tuple[float, str]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def observe(self, item: FeedItem, now: float) -> tuple[str, str]:
+        """返回入口内发布标识。带凭据的地址型 GUID 也只输出摘要。"""
+        guid = item.guid.strip()
+        if guid and not _is_http_url(guid) and not guid.startswith("magnet:"):
+            key, source = guid, "site"
+        else:
+            value = guid or item.link or item.enclosure_url or item.title
+            if not value:
+                return "", "missing"
+            key, source = hashlib.sha1(value.encode("utf-8", "replace")).hexdigest(), "derived"
+        # 不把详情页当作磁力条目的种子，优先保留原始 enclosure。
+        target = "" if _is_magnet(item) else item.enclosure_url or item.link
+        with self._lock:
+            self._rows.pop(key, None)
+            if _is_http_url(target):
+                self._rows[key] = (now + 900, target)
+            while len(self._rows) > 4096:
+                self._rows.popitem(last=False)
+        return key, source
+
+    def lookup(self, key: str, now: float) -> str:
+        """只读解析已登记引用。重启或地址过期后须重新观测，不能猜测取种地址。"""
+        # 兼容旧调用方已登记的直接地址，调用方仍须逐跳核准来源。
+        if _is_http_url(key):
+            return key
+        with self._lock:
+            entry = self._rows.get(key)
+            if entry and now < entry[0]:
+                return entry[1]
+            self._rows.pop(key, None)
+        raise TorrentSourceMissing("missing or expired enclosure, refresh the release")
 
 
 class _HttpChannel:
@@ -165,6 +207,7 @@ class TorznabAdapter(SiteAdapter):
         self._channel = _HttpChannel(config, transport=transport, proxy_root=proxy_root,
                                      api_key=self._api_key)
         self._now_ms = now_ms
+        self._links = _ReleaseLinks()
         self._sleeper = sleeper
         self._endpoint = str(config.profile.get("endpoint") or config.endpoint_profile)
 
@@ -258,9 +301,7 @@ class TorznabAdapter(SiteAdapter):
             raise SiteError("acquire attempt belongs to a different connection")
         if attempt.remote_id.startswith("magnet:"):
             raise TorrentSourceMissing("indexer only offers a magnet link")
-        target = attempt.remote_id if _is_http_url(attempt.remote_id) else ""
-        if not target:
-            raise SiteError("acquire attempt carries no enclosure address")
+        target = self._links.lookup(attempt.remote_id, self._now_ms())
         validated = self._validate_source(target)
         return self._channel.fetch_stream(validated, validator=self._validate_source)
 
@@ -287,13 +328,7 @@ class TorznabAdapter(SiteAdapter):
     def _item_to_release(self, item: FeedItem) -> SiteRelease:
         observed = utc_now_text(datetime.fromtimestamp(self._now_ms(), tz=timezone.utc))
         magnet_only = _is_magnet(item)
-        guid = item.guid.strip()
-        if guid:
-            remote_id, source = guid, "site"
-        else:
-            derived = item.link or item.enclosure_url or item.title
-            remote_id = hashlib.sha1(derived.encode("utf-8", "replace")).hexdigest() if derived else ""
-            source = "derived" if remote_id else "missing"
+        remote_id, source = self._links.observe(item, self._now_ms())
         # Torznab 的倍率来自索引器翻译，截止语义（fixed/indefinite）无从判定：
         # 一律 unknown，不放行依赖优惠截止的自动任务（第 03 章仅免费规则）。
         return SiteRelease(
@@ -350,6 +385,7 @@ class RssFeedAdapter(SiteAdapter):
         self._config = config
         self._channel = _HttpChannel(config, transport=transport, proxy_root=proxy_root)
         self._now_ms = now_ms
+        self._links = _ReleaseLinks()
         self._endpoint = str(config.profile.get("endpoint") or config.endpoint_profile)
         self._seen: set[str] = set()
 
@@ -378,10 +414,14 @@ class RssFeedAdapter(SiteAdapter):
             raise SiteProtocolDrift(f"feed rejected: {error.reason}") from error
         except FeedBusinessError as error:
             raise SiteError(str(error)) from error
-        fresh = tuple(self._item_to_release(item) for item in feed.items
-                      if item.guid and item.guid not in self._seen)
-        self._seen.update(item.guid for item in feed.items if item.guid)
-        return SearchPage(releases=fresh, source=self._config.name,
+        # 去重只影响返回值。即使发布已见过，也刷新服务端的短时链接。
+        fresh = []
+        for item in feed.items:
+            release = self._item_to_release(item)
+            if release.remote_id and release.remote_id not in self._seen:
+                self._seen.add(release.remote_id)
+                fresh.append(release)
+        return SearchPage(releases=tuple(fresh), source=self._config.name,
                           requested_page=1, returned_page=1, raw_count=len(feed.items),
                           complete=True)
 
@@ -394,16 +434,15 @@ class RssFeedAdapter(SiteAdapter):
             raise SiteError("resolve requires a registered acquire attempt")
         if attempt.connection_name != self._config.name:
             raise SiteError("acquire attempt belongs to a different connection")
-        target = attempt.remote_id if _is_http_url(attempt.remote_id) else ""
-        if not target:
-            raise TorrentSourceMissing("rss item has no enclosure address")
+        target = self._links.lookup(attempt.remote_id, self._now_ms())
         validated = self._validate_source(target)
         return self._channel.fetch_stream(validated, validator=self._validate_source)
 
     def _item_to_release(self, item: FeedItem) -> SiteRelease:
         observed = utc_now_text(datetime.fromtimestamp(self._now_ms(), tz=timezone.utc))
+        remote_id, source = self._links.observe(item, self._now_ms())
         return SiteRelease(
-            remote_id=item.guid,
+            remote_id=remote_id, id_source=source,
             observed_at=observed,
             title=item.title,
             size_bytes=item.size_bytes,
@@ -429,7 +468,7 @@ class RssFeedAdapter(SiteAdapter):
 
 
 def _is_magnet(item: FeedItem) -> bool:
-    return item.link.startswith("magnet:") or item.enclosure_url.startswith("magnet:")
+    return (item.enclosure_url or item.link).startswith("magnet:")
 
 
 def _is_http_url(value: str) -> bool:
