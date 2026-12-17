@@ -145,6 +145,7 @@ class Workers:
         """传递工厂而非固定连接，配置变更后下一次调用即可看见。"""
         from apscheduler.schedulers.background import BackgroundScheduler
         from .pt_subscriptions import Subscriptions
+        from .web_feeds import subscription_page_reader
         from .pt_intents import IntentEngine
         from .pt_reconciler import Reconciler
         from .pt_metadata import MetadataQueue
@@ -169,7 +170,7 @@ class Workers:
         self.collect = threading.Event()
         self.threads = []
         self.subscriptions = Subscriptions(state.database,site=self.adapters.site,intents=self.intents,
-                                           paused=self.paused)
+                                           actor_page=subscription_page_reader(state.web_contract), paused=self.paused)
         self.scheduler = BackgroundScheduler(timezone=UTC)
 
     def recover_actions(self):

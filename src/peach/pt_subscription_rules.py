@@ -17,7 +17,7 @@ from .catalog_vocabulary import EDITION_ORDER
 from .pt_decision import decide, rank_key
 from .pt_site_requests import connection
 from .pt_sites.base import SiteRelease, utc_now_text
-from .pt_subscriptions import codes, digest
+from .pt_subscriptions import codes, digest, inventory
 from .pt_types import Filters, StrictBody, V1Error, opaque_id
 
 Id = Annotated[str, Field(pattern=r"^[1-9][0-9]{0,17}$")]
@@ -136,11 +136,16 @@ def preview(db, library_id, rule, window):
     now = datetime.now(UTC)
     start, end = utc_now_text(now - timedelta(days=int(window[:-1]))), utc_now_text(now)
     rows = []
+    unavailable = []
     with db.read_connection() as con:
         snapshot = binding(con, rule)
         keys = codes(con, dict(kind=rule["object"]["type"], entity_id=rule["object"].get("id"),
                                rule_json=json.dumps(rule)))
+        existing = inventory(con, dict(rule,library_id=library_id),keys)
         for cid in snapshot["sources"]:
+            source = connection(con, int(cid))
+            if (source["cooldown_until"] or "") > end:
+                unavailable.append(cid)
             for row in con.execute("SELECT * FROM pt_release_observation WHERE connection_id=? "
                                    "AND observed_at BETWEEN ? AND ?", (int(cid), start, end)):
                 if row["code_key"] in keys:
@@ -150,7 +155,7 @@ def preview(db, library_id, rule, window):
     examples = []
     selected = set()
     for cid, code, item in sorted(rows, key=lambda r: rank_key(r[2], rule, site_id=r[0])):
-        verdict = decide(item, rule, code=code, now=now, transport="magnet" if item.magnet_only else "torrent")
+        verdict = decide(item, rule, code=code, now=now, inventory=existing.get(code), transport="magnet" if item.magnet_only else "torrent")
         outcome = {"eligible": "matched", "excluded": "skipped"}.get(verdict.outcome, "unknown")
         reason = next(iter(verdict.reasons), "MATCHED")
         if outcome == "matched":
@@ -166,7 +171,7 @@ def preview(db, library_id, rule, window):
     rule = dict(rule, library_id=library_id, binding=snapshot)
     token = opaque_id("preview_")
     result = dict(preview_id=token, rule_digest=digest(rule), **counts, examples=examples,
-                  coverage={"sample_count":len(rows), "from":start, "until":end}, auto_allowed=snapshot["auto_allowed"])
+                  unavailable_connections=unavailable, coverage={"sample_count":len(rows), "from":start, "until":end}, auto_allowed=snapshot["auto_allowed"])
     with _LOCK:
         while len(_DRAFTS) >= 256:
             _DRAFTS.popitem(last=False)
@@ -220,7 +225,23 @@ def view(con, row):
         valid = bool(row["preview_digest"]) and saved == binding(con, rule)
     except V1Error:
         valid = False
-    return dict(id=str(row["id"]), library_id=library, rule=rule, enabled=bool(row["enabled"]), mode=row["mode"],
+    obj = rule["object"]
+    name = con.execute("SELECT canonical_name FROM entity WHERE id=?", (row["entity_id"],)).fetchone()
+    label = name[0] if name else obj.get("code","")
+    states = dict(con.execute("SELECT code_key,target_state FROM pt_target WHERE library_id=? AND edition_goal=?",
+                              (library,rule.get("edition_goal","default"))))
+    counts = dict(satisfied=0,in_progress=0,missing=0,review=0)
+    keys = codes(con,row)
+    existing = inventory(con,dict(rule,library_id=library),keys)
+    for key in keys:
+        state = states.get(key)
+        if existing.get(key,{}).get("owned"):
+            state = "satisfied"
+        elif existing.get(key,{}).get("busy"):
+            state = "reserved"
+        if state != "ignored":
+            counts[{"satisfied":"satisfied","reserved":"in_progress","review":"review"}.get(state,"missing")] += 1
+    return dict(id=str(row["id"]), library_id=library, rule=rule, object_label=label,target_counts=counts, enabled=bool(row["enabled"]), mode=row["mode"],
                 revision=row["revision"], previewed_at=row["previewed_at"], preview_valid=valid, pending_count=pending,
                 next_run_at=(min(due) if due and not pending else utc_now_text()) if row["enabled"] else None,
                 coverage={k: {f:v[f] for f in ("page","complete","watermark","reason") if f in v}
@@ -231,7 +252,7 @@ def event(row):
     """决策公开身份、原因及引用，绝不公开下载地址和账号信息。"""
     ev = json.loads(row["evidence_json"] or "{}")
     release = ev.get("release", {})
-    return dict(id=str(row["id"]), rule_revision=row["rule_revision"], outcome=row["outcome"],
+    return dict(id=str(row["id"]), rule=ev.get("rule"), rule_revision=row["rule_revision"], outcome=row["outcome"],
                 reason_code=row["reason_code"], code=ev.get("code"), title=release.get("title"),
                 size_bytes=release.get("size_bytes"), connection_id=ev.get("connection_id"),
                 target_id=str(row["target_id"]) if row["target_id"] else None,

@@ -220,6 +220,76 @@ class SubscriptionsTest(unittest.TestCase):
                              ["ABC-104"])
 
 
+    def test_partial_collection_holds_auto_until_next_success(self):
+        """拒绝未授权的部分结果。第二页受限时不消费第一页的自动候选，复查后续跑。"""
+        engine = self.configure_auto(daily_count=1)
+        original = self.items[56]
+        self.items[56] = replace(original, remote_id="")
+        self.restart(intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_download_intent").fetchone()[0],0)
+        self.items[56] = original
+        self.restart(intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_download_intent").fetchone()[0],1)
+
+
+    def test_merge_migrates_rule_body_and_cancels_old_decisions(self):
+        """合并实体时外键、规则正文和未决资格必须同时更新。"""
+        from peach import entities
+        self.restart().tick()
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO entity(id,kind,canonical_name,normalized_name,created_at,updated_at) "
+                        "VALUES(2,'performer','kept','kept','t','t')")
+            entities.merge_entity(con,source_id=1,target_id=2,source_name='test',alias_source='local')
+            self.assertEqual(con.execute("SELECT json_extract(rule_json,'$.object.id') "
+                                         "FROM pt_subscription_rule").fetchone()[0],2)
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision "
+                                         "WHERE outcome='pending'").fetchone()[0],0)
+
+
+    def test_actor_missing_history_reads_all_pages_before_pt_matching(self):
+        """演员历史通过已注册资料源的真实解析器，两页各 40 / 37 条后参与站点匹配。"""
+        from peach import feeds
+        calls = []
+
+        def read(url):
+            """授权资料站的合成 HTML，不访问公网。"""
+            calls.append(url)
+            batch = self.items[40:] if "page=2" in url else self.items[:40]
+            html = '<span class="section-meta">77 部影片</span>'
+            for item in batch:
+                html += (f'<a href="/v/{item.remote_id}" class="box"><div class="video-title">'
+                         f'<strong>ABC-{item.remote_id}</strong></div><div class="meta">2026-12-15</div></a>')
+            return html.encode()
+
+        with self.db.write_transaction() as con:
+            con.execute("DELETE FROM feed_discovery")
+            feeds.add_source(con, url="https://example.invalid/actors/A", entity_id=1)
+        self.restart(actor_page=read).tick()
+        self.assertEqual(calls, ["https://example.invalid/actors/A","https://example.invalid/actors/A?page=2"])
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_target").fetchone()[0],77)
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision "
+                                         "WHERE outcome='pending'").fetchone()[0],57)
+
+
+    def test_inventory_and_legacy_download_prevent_another_intent(self):
+        """旧任务在途和账本里的已满足版本不能再次自动下载。"""
+        engine = self.configure_auto()
+        self.items = self.items[:2]
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO download_task(provider,source_uri,target,code,state,updated_at)"
+                        "VALUES('old','x','x','ABC-100','submitted','t')")
+            con.execute("INSERT INTO pt_target(library_id,code_key,target_state,created_at,updated_at)"
+                        "VALUES('library','ABC-101','satisfied','t','t')")
+        self.restart(intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_download_intent").fetchone()[0],0)
+            self.assertEqual([r[0] for r in con.execute("SELECT reason_code FROM pt_subscription_decision ORDER BY id")],
+                             ["IN_PROGRESS","ALREADY_OWNED"])
+
+
 class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
     """真实应用入口，空白临时库中预置一条用户搜索留下的样本。"""
 
@@ -296,3 +366,25 @@ class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
         result = (await self.client.get("http://127.0.0.1/api/v1/status")).json()
         self.assertEqual(result["subscription_connections"], [{"id":"1","kind":"mteam","label":"demo",
                                                                "enabled":True,"uses":["latest","search"]}])
+
+    async def test_history_keeps_rule_and_counts_after_edit(self):
+        """规则改动后，旧决策仍有当时的条件和对应作品。"""
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET cooldown_until='2099-01-01T00:00:00.000Z'")
+        preview = (await self.client.post("preview",json=self.draft)).json()
+        self.assertEqual(preview['unavailable_connections'],["1"])
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET cooldown_until=NULL")
+        save = dict(preview_id=preview["preview_id"], rule_digest=preview["rule_digest"],
+                    idempotency_key="history-subscription-001")
+        first = (await self.client.post("http://127.0.0.1/api/v1/subscriptions",json=save)).json()
+        self.assertEqual(first["object_label"], "ABC-123")
+        self.assertEqual(first["target_counts"]["missing"], 1)
+        Subscriptions(self.db,site=lambda *a,**kw:self).tick()
+        await self.client.patch(first["id"],json=dict(expected_revision=1,enabled=False))
+        history = (await self.client.get(first["id"]+"/decisions?limit=1")).json()
+        self.assertEqual(history["items"][0]["rule"]["require"]["min_height"],720)
+
+    def search(self, query, **kwargs):
+        """模拟无匹配资源，不能用其他条件冒充成功。"""
+        return SearchPage((), "demo", 1,1,1,0,0,complete=True)

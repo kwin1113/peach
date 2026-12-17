@@ -1185,3 +1185,17 @@ def w_feed_discovery(contract, body) -> dict:
     contract.cache_bust()
     return {"ok": True, "action": action, "affected": affected,
             **({"changed_ids": changed} if action == "read" else {})}
+
+
+def subscription_page_reader(contract):
+    """补历史只沿用已配置源的受控请求通道，不能跟随页面提供的任意地址。"""
+    transport = _transport(contract)
+
+    def read(url):
+        """304 或登录、限流均不能伪装成空历史页。"""
+        response = fetch(transport, url)
+        if response.status != 200:
+            raise UserValueError("api.feeds.sourceHttpStatus", {"status":response.status})
+        return response.body
+
+    return read

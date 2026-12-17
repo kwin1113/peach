@@ -626,13 +626,20 @@ def _repoint_pt_references(connection: Connection, target_id: int, source_id: in
     # 保留原目标规则，暂停来自合并方的冲突规则，旧试算不得继续授权下发。
     paused = connection.execute(
         "UPDATE pt_subscription_rule AS s SET enabled=0 WHERE s.entity_id=? AND s.enabled=1 "
-        "AND EXISTS(SELECT 1 FROM pt_subscription_rule t WHERE t.entity_id=? AND t.enabled=1 "
-        "AND t.connection_id=s.connection_id AND t.kind=s.kind)", (source_id, target_id)).rowcount
+        "AND (s.mode='auto' OR EXISTS(SELECT 1 FROM pt_subscription_rule t WHERE t.entity_id=? AND t.enabled=1 "
+        "AND t.kind=s.kind AND json_extract(s.rule_json,'$.library_id') IS json_extract(t.rule_json,'$.library_id') "
+        "AND (t.connection_id=s.connection_id OR EXISTS(SELECT 1 FROM json_each(s.rule_json,'$.binding.sources') a "
+        "JOIN json_each(t.rule_json,'$.binding.sources') b ON a.key=b.key))))", (source_id, target_id)).rowcount
     if paused:
         moved['pt_rules_paused'] = paused
+    # 合并后旧决定全部失效。自动订阅等待用户重新确认范围，不沿用旧实体的授权。
+    connection.execute("UPDATE pt_subscription_decision SET outcome='cancelled',reason_code='ENTITY_MERGED',"
+                       "decided_at=? WHERE outcome='pending' AND rule_id IN "
+                       "(SELECT id FROM pt_subscription_rule WHERE entity_id=?)", (stamp,source_id))
     connection.execute("UPDATE pt_subscription_rule SET entity_id=?,updated_at=?,revision=revision+1,"
+                       "rule_json=json_set(rule_json,'$.object.id',?),cursor_json=NULL,"
                        "preview_digest=NULL,previewed_at=NULL WHERE entity_id=?",
-                       (target_id, stamp, source_id))
+                       (target_id,stamp,target_id,source_id))
     moved["pt_subscription_rules"] = connection.execute("SELECT changes()").fetchone()[0]
 
 

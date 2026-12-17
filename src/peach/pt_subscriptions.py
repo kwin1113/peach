@@ -7,7 +7,7 @@ import random
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
-from .catalog_rules import normalise_code_key
+from .catalog_rules import jav_edition_badges, normalise_code_key
 from .pt_decision import decide, identity, rank_key
 from .pt_search import clean_release, save_observation
 from .pt_site_requests import connection, reserve_read, site_slot
@@ -20,6 +20,11 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
+def public_rule(rule):
+    """确认快照与历史决策仅显示用户填写的约束。"""
+    return {k:v for k,v in rule.items() if k not in ("library_id","binding","baseline")}
+
+
 def codes(con, row):
     """人物只匹配已建立实体关联的作品，拒绝用演员名子串推断作品身份。"""
     rule = json.loads(row["rule_json"])
@@ -27,7 +32,45 @@ def codes(con, row):
         return {normalise_code_key(rule["object"]["code"])}
     return {normalise_code_key(r[0]) for r in con.execute(
         "SELECT d.code FROM feed_discovery d JOIN feed_discovery_entity e ON d.id=e.discovery_id "
-        "WHERE e.entity_id=? AND d.ignored_at IS NULL", (row["entity_id"],))}
+        "WHERE e.entity_id=? AND d.ignored_at IS NULL UNION "
+        "SELECT a.code FROM asset a JOIN asset_entity ae ON a.id=ae.asset_id WHERE ae.entity_id=? "
+        "AND a.code IS NOT NULL AND a.medium='video' UNION "
+        "SELECT f.code FROM feed_item f JOIN feed_source s ON s.id=f.source_id "
+        "WHERE s.entity_id=? AND s.enabled=1 AND f.code IS NOT NULL AND NOT EXISTS("
+        "SELECT 1 FROM feed_discovery d WHERE d.code=f.code AND d.ignored_at IS NOT NULL)",
+        (row["entity_id"],)*3) if r[0]}
+
+
+def inventory(con, rule, keys):
+    """同库同版本按资产和活跃任务核对，挂载未确认时宁可等待，不用资料壳认定已拥有。"""
+    from . import media_identity, settings_file
+    from .downloads import RESUBMITTABLE_STATES
+    if not keys:
+        return {}
+    goal = rule.get("edition_goal","default")
+    params = (json.dumps(list(keys)),)
+    result = {}
+    for row in con.execute("SELECT code_key,target_state FROM pt_target WHERE library_id=? AND edition_goal=? "
+                           "AND code_key IN (SELECT value FROM json_each(?))", (rule["library_id"],goal,*params)):
+        flag = {"reserved":"busy","satisfied":"owned","ignored":"denied","review":"stale"}.get(row["target_state"])
+        if flag:
+            result[row["code_key"]] = {flag:True}
+    for row in con.execute("SELECT normalise_code_key(code),state FROM download_task WHERE code IS NOT NULL "
+                           "AND normalise_code_key(code) IN (SELECT value FROM json_each(?))",params):
+        if row[1] not in RESUBMITTABLE_STATES:
+            result.setdefault(row[0],{"busy":True})
+    for row in con.execute("SELECT normalise_code_key(code),path,name FROM asset WHERE code IS NOT NULL "
+                           "AND medium='video' AND disposal IS NULL AND normalise_code_key(code) "
+                           "IN (SELECT value FROM json_each(?))",params):
+        code,path,name = row
+        if goal != "default" and goal not in jav_edition_badges(name,code):
+            continue
+        library = media_identity.ownership(settings_file.active(),path).get("library_id")
+        if library == rule["library_id"]:
+            result[code] = {"owned":True}
+        elif not library:
+            result.setdefault(code,{"stale":True})
+    return result
 
 
 def target(con, row, code, now):
@@ -42,6 +85,7 @@ def target(con, row, code, now):
 
 def record(con, row, key, observed, item, evidence, outcome, reason, now):
     """包括终态在内的同版本重放都复用原决策。调用方已独占短事务。"""
+    evidence["rule"] = public_rule(json.loads(row["rule_json"]))
     args = row["id"], row["revision"], key
     if con.execute("SELECT 1 FROM pt_subscription_decision WHERE rule_id=? AND rule_revision=? "
                    "AND source_key=?", args).fetchone():
@@ -75,11 +119,12 @@ def enqueue(con, row, src, item, known, now, baseline):
 class Subscriptions:
     """单实例调度服务，重建后先从已有规则和待处理日志恢复。"""
 
-    def __init__(self, db, *, site, intents=None, paused=lambda:False, clock=lambda: datetime.now(UTC)):
+    def __init__(self, db, *, site, intents=None, actor_page=None, paused=lambda:False, clock=lambda: datetime.now(UTC)):
         """注入已注册的站点工厂和 UTC 时钟，测试与运行时使用同一条处理路径。"""
         self.db = db
         self.site = site
         self.paused = paused
+        self.actor_page = actor_page
         self.intents = intents
         self.clock = clock
 
@@ -150,6 +195,7 @@ class Subscriptions:
                 state["high"] = max([state.get("high") or prior, *dates])
                 crossed = bool(not query and number > 1 and prior and dates and min(dates) and max(dates) < prior and not fresh)
                 complete = result.complete or crossed
+                state.pop("reason",None)
                 state.update(page=1 if complete else number+1, complete=complete, fingerprint=fingerprint)
                 state.setdefault("pages", []).append(fingerprint)
                 if result.next_offset is not None:
@@ -214,12 +260,29 @@ class Subscriptions:
     def _dispatch(self):
         """先按到期时间和 ID 取至多二十个目标，再对每个目标的候选排序。"""
         with self.db.read_connection() as con:
-            pending = con.execute("SELECT d.*,r.rule_json,r.mode FROM pt_subscription_decision d "
-                                  "JOIN pt_subscription_rule r ON r.id=d.rule_id AND r.revision=d.rule_revision "
-                                  "WHERE r.enabled=1 AND d.outcome='pending' AND d.target_id IN ("
-                                  "SELECT target_id FROM pt_subscription_decision WHERE outcome='pending' "
-                                  "GROUP BY target_id ORDER BY min(decided_at),min(id) LIMIT 20) "
-                                  "ORDER BY d.decided_at,d.id").fetchall()
+            # 跳过未收齐的自动组，不能让来源失败后排序退化为仅从成功站点盲选。
+            pending = con.execute("""
+                WITH queue AS (
+                    SELECT d.*,r.rule_json,r.mode,
+                        r.mode='auto' AND NOT coalesce(json_extract(r.rule_json,'$.allow_partial'),0)
+                        AND EXISTS(SELECT 1 FROM json_each(r.cursor_json)
+                                   WHERE json_extract(value,'$.complete')=0
+                                   AND (instr(key,':')=0 OR substr(key,instr(key,':')+1)
+                                        = json_extract(d.evidence_json,'$.code'))) AS incomplete
+                    FROM pt_subscription_decision d JOIN pt_subscription_rule r
+                    ON r.id=d.rule_id AND r.revision=d.rule_revision
+                    WHERE r.enabled=1 AND d.outcome='pending'
+                )
+                SELECT * FROM queue WHERE target_id IN (
+                    SELECT target_id FROM queue GROUP BY target_id HAVING max(incomplete)=0
+                    ORDER BY min(decided_at),min(id) LIMIT 20
+                ) ORDER BY decided_at,id""").fetchall()
+        inventory_by_rule = {}
+        with self.db.read_connection() as con:
+            for rid in {r["rule_id"] for r in pending}:
+                own = [r for r in pending if r["rule_id"] == rid]
+                inventory_by_rule[rid] = inventory(con, json.loads(own[0]["rule_json"]),
+                                                  {json.loads(r["evidence_json"])["code"] for r in own})
         groups = {}
         common = {}
         for entry in pending:
@@ -229,6 +292,7 @@ class Subscriptions:
             if entry["mode"] == "auto":
                 common.setdefault(entry["target_id"], {}).setdefault(entry["rule_id"], set())
             verdict = decide(release, rule, code=data["code"], now=self.clock(),
+                             inventory=inventory_by_rule[entry["rule_id"]].get(data["code"]),
                              transport="magnet" if release.magnet_only else "torrent")
             if verdict.outcome != "eligible":
                 self._settle(entry, verdict.outcome, verdict.reasons[0])
@@ -273,8 +337,10 @@ class Subscriptions:
             if not con.execute("SELECT 1 FROM pt_subscription_rule WHERE id=? AND enabled=1 AND revision=?",
                                (row["id"],row["revision"])).fetchone():
                 return []
-            for code in sorted(codes(con,row)):
-                if not code:
+            keys = codes(con,row)
+            unavailable = inventory(con,rule,keys)
+            for code in sorted(keys):
+                if not code or code in unavailable:
                     continue
                 item = target(con,row,code,now)
                 if item["target_state"] not in ("searching","waiting_match","waiting_release"):
@@ -297,13 +363,22 @@ class Subscriptions:
             if self.paused():
                 return
             rule = json.loads(row["rule_json"])
+            if row["kind"] == "performer" and rule["history"] == "missing" and self.actor_page:
+                from .pt_subscription_catalog import collect
+                collect(self.db,row,self.actor_page,cache,self.clock,self.paused)
             jobs = [(cid,None) for cid in rule["latest_connections"]]
             jobs.extend((cid,code) for _,_,code,cids in self._due(row) for cid in cids)
             for cid,query in jobs:
                 try:
                     self._collect(row, cid, cache, query)
-                except (SiteError, V1Error):
-                    # 不推进失败页，也不影响其他已登记目标的消费。
-                    continue
+                except (SiteError, V1Error) as exc:
+                    # 仅登记脱敏错误，不推进本页和未命中次数。禁用或限流后由站点层约束重试。
+                    cursor = json.loads(row["cursor_json"] or "{}")
+                    state = cursor.setdefault(f"{cid}:{query}" if query else cid,{})
+                    state.update(complete=False,reason=exc.reason if isinstance(exc,V1Error) else exc.v1_reason)
+                    row["cursor_json"] = json.dumps(cursor)
+                    with self.db.write_transaction(notify=False) as con:
+                        con.execute("UPDATE pt_subscription_rule SET cursor_json=? WHERE id=? AND revision=?",
+                                    (row["cursor_json"],row["id"],row["revision"]))
         if not self.paused():
             self._dispatch()

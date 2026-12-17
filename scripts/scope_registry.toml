@@ -183,6 +183,7 @@ follow = [
 "src/peach/pt_submission.py" = ["core"]
 "src/peach/pt_search.py" = ["core"]
 "src/peach/pt_subscription_budget.py" = ["core"]
+"src/peach/pt_subscription_catalog.py" = ["core", "web"]
 "src/peach/pt_subscription_rules.py" = ["core", "web"]
 "src/peach/routes_v1_subscriptions.py" = ["core", "web"]
 "src/peach/pt_subscriptions.py" = ["core", "web"]
