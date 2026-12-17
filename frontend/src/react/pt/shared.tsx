@@ -29,7 +29,7 @@ export interface Status {
   downloadable?: boolean;
   subscription_connections?: (Option & { enabled: boolean; kind: string; uses: string[] })[];
   connections: (Option & { enabled: boolean })[];
-  downloaders: (Option & { enabled: boolean; mappings: (Option & { library_id: string; mode?: string })[] })[];
+  downloaders: (Option & { enabled: boolean; generation?: number; driver?: string; mappings: (Option & { library_id: string; mode?: string })[] })[];
 }
 
 /** 无活跃页面即丢弃 PT 缓存，重新进入时按最新权限和实例代次读取。 */
