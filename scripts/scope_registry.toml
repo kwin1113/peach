@@ -132,7 +132,7 @@ core = [
     "test_entity_classification.py", "test_migrations.py", "test_ledger_revision.py", "test_platform.py",
     "test_mount.py", "test_tray.py", "test_certs.py", "test_folder_picker.py", "test_fsutil.py",
     "test_runtime_consistency.py", "test_subprocess_encoding.py", "test_outbound_proxy_policy.py",
-    "test_windows_update.py", "test_buildinfo.py", "test_pt_foundation.py",
+    "test_windows_update.py", "test_buildinfo.py", "test_pt_foundation.py", "test_pt_runtime.py",
     "test_pt_sites_bencode.py", "test_pt_sites_base.py", "test_pt_sites_mteam.py",
     "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
     "test_pt_clients_mapping.py", "test_pt_clients_qbittorrent.py", "test_pt_clients_transmission.py",
@@ -175,6 +175,7 @@ follow = [
 "src/peach/pt_types.py" = ["core"]
 "src/peach/pt_receipts.py" = ["core"]
 "src/peach/pt_runtime.py" = ["core"]
+"src/peach/pt_metadata.py" = ["core"]
 # T003 P05 搜索、统一决策与站点预算。
 "src/peach/pt_decision.py" = ["core"]
 "src/peach/pt_intents.py" = ["core"]

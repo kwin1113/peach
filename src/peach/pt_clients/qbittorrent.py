@@ -404,7 +404,8 @@ class QBittorrentAdapter(DownloaderAdapter):
         summaries = []
         for row in rows:
             url = str(row.get("url") or "")
-            if url.strip("[]").casefold() in _SYNTHETIC_TRACKERS:
+            # qB 5.3.1 的占位行使用 ** [DHT] **，并非真实地址。仅匹配已知的三种占位符。
+            if url.strip("* ").strip("[]").casefold() in _SYNTHETIC_TRACKERS:
                 continue
             status = _QB_TRACKER_STATE.get(int_or_none(row.get("status")) or -1, TrackerState.UNKNOWN)
             summaries.append(TrackerSummary(url=sanitize_announce_url(url), status=status,

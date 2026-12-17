@@ -200,6 +200,10 @@ def _register(database, task, spec, candidates, videos):
         if not current:
             raise ValueError('task changed')
         bound = [_bind(conn, item, spec['code_key'], now) for item in videos]
+        # 把采集回执同资产一起提交，避免提交后停电导致永久漏采。回调只负责唤醒。
+        from .pt_metadata import register
+        for asset_id in bound:
+            register(conn, asset_id)
         _subtitles(conn, candidates, videos, now)
         for item in videos:
             identities.observe(conn, LOCATION, item.ledger_path, item.path, item.info)

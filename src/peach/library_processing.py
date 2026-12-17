@@ -2896,6 +2896,11 @@ def _library_stages(config):
     every = frozenset(media_identity.STAGES)
 
     def stages_of(path):
+        """暂存路径继承目标库策略，不能把仅本地的库自动升级为联网采集。"""
+        from .pt_staging import REGISTRY
+        if staging := REGISTRY.resolve(path):
+            library = media_identity.catalog(config)[0].get(staging[0].library_id)
+            return media_identity.library_stages(library) if library else frozenset()
         location, index, _tail = resolve_root(path, config.locations)
         if location is None:
             return every
@@ -3945,6 +3950,18 @@ def _prepare_library_scope(config, db_path, stage, asset_ids, retry_ids, databas
     return config, library_id, selected_ids
 
 
+def _processing_locations(config, location, stage, scope_ids):
+    """仅显式选择资产的元数据任务可解析暂存根，普通发现、预览和扫描不遍历下载区。"""
+    if location != 'configured':
+        return {location: config.locations[location]}
+    if stage == METADATA_STAGE and scope_ids:
+        from .pt_staging import REGISTRY
+        staging = tuple(root.declared for root in REGISTRY.roots())
+        if staging:
+            return {**config.locations, 'pt_staging': staging}
+    return config.locations
+
+
 def process_library(config, db_path, candidate_root, cover_root, *, location='configured',
                     report=lambda state: None, provider_factory=None, job_id=None,
                     retry_ids=None, active=lambda: True, stage=ALL_STAGES,
@@ -4082,7 +4099,7 @@ def process_library(config, db_path, candidate_root, cover_root, *, location='co
         try:
             guard = CapacityGuard(config)
             guard.check(force=True)
-            locations = config.locations if location == 'configured' else {location: config.locations[location]}
+            locations = _processing_locations(config, location, stage, scope_ids)
             sources = _scan_sources(config, db_path, locations=locations, asset_ids=scope_ids,
                                     stage=stage, guard=guard, update=update, issue=issue,
                                     sentinel=getattr(getattr(judgement_database, "mount_reachability", None),

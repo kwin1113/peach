@@ -739,6 +739,8 @@ class _LedgerActivation:
             ready = await asyncio.to_thread(_start_ledger_services, self.settings, self.contract, self.services,
                                             self.migration)
             self.app.state.ledger_background_ready = ready
+            if ready and not self.stopping.is_set():
+                await asyncio.to_thread(pt_runtime.activate, self.app.state)
             if not self.automatic_started:
                 self.automatic_updates.start()
                 self.automatic_started = True
@@ -1079,9 +1081,13 @@ def create_app(
                     follow_backfill, _app.state.cover_repair)
         activation = _LedgerActivation(_app, settings, contract, services, automatic_updates, sharing)
         _app.state.ledger_activation = activation
-        ledger_ready = await _activate_startup_ledger(activation, settings.configured)
-        # PT 运行时插槽：P00 只登记生命周期，运行件由 P05 起挂载。
+        # 先保护原件，恢复线程由账本激活回调在迁移成功后启动。
         pt_runtime.start(_app.state)
+        try:
+            ledger_ready = await _activate_startup_ledger(activation, settings.configured)
+        except BaseException:
+            await asyncio.to_thread(pt_runtime.stop)
+            raise
         mount_report = None
         if settings.configured:
             mount_report = _start_mount_monitor(mount_reachability)
@@ -1106,7 +1112,7 @@ def create_app(
         try:
             yield
         finally:
-            pt_runtime.stop()
+            await asyncio.to_thread(pt_runtime.stop)
             loudness_stop.set()
             await loudness_work
             await asyncio.to_thread(playback_loudness.close)

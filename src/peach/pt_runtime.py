@@ -1,43 +1,267 @@
-"""PT 运行时的生命周期插槽（第 09 章：单进程内存事件唤醒 + SQLite 持久状态机）。
-
-P00 只交出 `start()` / `stop()` 两个插槽与它们的调用契约；唤醒事件、对账循环
-与订阅调度由 P05、P06、P09 依次挂进来。插槽保证三件事：
-
-1. **单向生命周期**：`start` 只在账本服务就绪后调用一次，`stop` 在关停收尾
-   阶段调用且可重入；未启动就 stop 不报错（测试直接建 app 的路径）。
-2. **进程内单份**：状态是模块级的，重复 start 记为一次（FastAPI 测试会
-   反复 create_app，不能把上一份的运行态带进下一份）。
-3. **无副作用的空转**：没有挂任何运行件时，start/stop 不碰磁盘与账本。
-"""
+"""应用级 PT 服务。迁移期间只装保护边界，账本可写后才恢复意图和轮询做种。"""
 from __future__ import annotations
 
+import json
+import logging
 import threading
 
-_LOCK = threading.Lock()
-_STARTED = threading.Event()
-_STOPPED = threading.Event()
+from . import pt_clients
+from .follow_secrets import credential_store_for
+from .migrations import readonly_recovery_active
+from .pt_sites import MTeamAdapter, RssFeedAdapter, SiteConnectionConfig, SiteRelease, TorznabAdapter
+from .pt_sites.base import utc_now_text
+from .pt_types import DEPENDENCY_OFFLINE, LOGIN_REQUIRED, REVISION_CONFLICT, V1Error
 
-#: 本进程持有哪些 PT 运行件（`名称 → 描述`）。P05 起在这里登记，
-#: 便于诊断接口回答「该跑的都跑起来了吗」。
+_LOG = logging.getLogger(__name__)
+_LOCK = threading.RLock()
+_STATE = None
 COMPONENTS: dict[str, str] = {}
 
 
-def start(app_state) -> None:
-    """账本就绪后启动 PT 运行件。已启动则保持原状态，不重复初始化。"""
+class Adapters:
+    """按实例隔离会话、授权和熔断器。地址缓存只在同一修订内复用。"""
+
+    def __init__(self, state):
+        """仅保留本机密钥仓库的引用，不把 PT 连接授权同步到共享目录。"""
+        self.database = state.database
+        self.root = state.settings.secrets_root
+        self.credentials = credential_store_for(self.root)
+        self._lock = threading.Lock()
+        self._sites = {}
+        self._clients = set()
+
+    def _secret(self, row):
+        """显式设置过认证的服务不能在凭据丢失后退化成匿名请求。"""
+        if not row['credential_ref']:
+            return {}
+        record = self.credentials.load(row['credential_ref'])
+        if not record or not record.values:
+            raise V1Error(LOGIN_REQUIRED, status_code=401)
+        return record.values
+
+    def _row(self, query, key, column, expected):
+        """每次操作重读启停、修订和代次，拒绝旧意图误投到新实例。"""
+        with self.database.read_connection() as conn:
+            row = conn.execute(query, (int(key),)).fetchone()
+        if not row or not row['enabled']:
+            raise V1Error(DEPENDENCY_OFFLINE, status_code=503)
+        if expected is not None and row[column] != expected:
+            raise V1Error(REVISION_CONFLICT, status_code=409, current_revision=row['revision'])
+        return row
+
+    def site(self, connection_id, *, revision=None):
+        """搜索与取种必须共用实例，Torznab 的临时地址不会写进观测行。"""
+        with self._lock:
+            row = self._row('SELECT * FROM pt_site_connection WHERE id=?', connection_id,
+                            'revision', revision)
+            cached = self._sites.get(row['id'])
+            if cached and cached[0] == row['revision']:
+                return cached[1]
+            config = SiteConnectionConfig.from_row(row)
+            secret = self._secret(row)
+            if row['kind'] == 'mteam':
+                adapter = MTeamAdapter(config, secret.get('x_api_key') or secret.get('api_key'),
+                                       proxy_root=self.root)
+            elif row['kind'] == 'torznab':
+                adapter = TorznabAdapter(config, secret.get('api_key'), proxy_root=self.root)
+            else:
+                adapter = RssFeedAdapter(config, proxy_root=self.root)
+            self._sites[row['id']] = (row['revision'], adapter)
+            return adapter
+
+    def client(self, downloader_id, *, generation=None, probing=False):
+        """下载器实例启停与地址、代次以当前账本为准，协议层按完整配置复用连接。"""
+        with self._lock:
+            row = self._row('SELECT * FROM pt_downloader WHERE id=?', downloader_id,
+                            'generation', generation)
+            if not probing and json.loads(row['capabilities_json'] or '{}').get('auth_failed'):
+                raise V1Error(LOGIN_REQUIRED, status_code=401)
+            secret = self._secret(row)
+            config = pt_clients.DownloaderConfig(
+                row['id'], row['driver'], row['endpoint'], name=row['name'], label=row['label'],
+                username=secret.get('username', ''), password=secret.get('password', ''),
+                generation=row['generation'], revision=row['revision'])
+            self._clients.add(row['id'])
+            return pt_clients.adapter_for(config)
+
+    def magnets(self, query):
+        """只查询既有磁力链，避免重复请求已迁入的索引器。私有地址不返回给搜索会话。"""
+        from .magnet_chain import search
+        with self.database.read_connection() as conn:
+            blocked = {r[0] for r in conn.execute(
+                'SELECT info_hash FROM download_task WHERE blocked_at IS NOT NULL')}
+        result = search(self.root, query)
+        if not result['items'] and result.get('complete') is False:
+            raise V1Error(DEPENDENCY_OFFLINE, status_code=503)
+        return [SiteRelease(item['info_hash'], utc_now_text(), title=item['name'],
+                            size_bytes=item.get('size'), magnet_only=True)
+                for item in result['items'] if item['info_hash'] not in blocked]
+
+    def close(self):
+        """关闭本运行时用过的下载器，清除含临时地址的内存缓存。"""
+        with self._lock:
+            for key in self._clients:
+                pt_clients.reset_adapters(key)
+            self._sites.clear()
+            self._clients.clear()
+
+
+def run_loop(stop, wake, tick, *, recover=None):
+    """每条循环单独串行执行。恢复失败时只能重试恢复，不能越过恢复直接下发。"""
+    while not stop.is_set():
+        wake.clear()
+        try:
+            if recover is not None:
+                recover()
+                recover = None
+            if not stop.is_set():
+                tick()
+        except Exception as error:
+            # 外部异常可能包含凭据、下载地址或私有路径，只记录异常种类。
+            _LOG.warning('PT worker %s deferred (%s)', threading.current_thread().name,
+                         type(error).__name__)
+            stop.wait(5)
+        if not stop.is_set():
+            wake.wait(1)
+
+
+def _writable(state):
+    """仅当前账本写入端执行轮询、提交与采集。"""
+    return (state.ledger_background_ready and not state.database.corrupted
+            and not getattr(state.sync, 'read_only', False) and not readonly_recovery_active())
+
+
+class Workers:
+    """写入端的独立意图、做种与元数据运行件，应用实例拥有全部线程。"""
+
+    def __init__(self, state):
+        """传递工厂而非固定连接，配置变更后下一次调用即可看见。"""
+        from .pt_intents import IntentEngine
+        from .pt_reconciler import Reconciler
+        from .pt_metadata import MetadataQueue
+        from .pt_search import SearchService
+        from .pt_staging import REGISTRY
+
+        self.state = state
+        self.adapters = Adapters(state)
+        self.stop = threading.Event()
+        self.wake = threading.Event()
+        self.poll = threading.Event()
+        self.search = SearchService(state.database.db_path, site=self.adapters.site,
+                                    magnets=self.adapters.magnets)
+        self.intents = IntentEngine(state.database.db_path, site=self.adapters.site,
+                                    client=self.adapters.client, source_root=self.source_root,
+                                    wake=self.wake.set, paused=self.paused, mapping_check=self.mapping_check)
+        self.reconciler = Reconciler(state.database, self.adapters.client, registry=REGISTRY,
+                                     on_ingested=self.on_ingested)
+        self.metadata = MetadataQueue(state, self.paused)
+        self.collect = threading.Event()
+        self.threads = []
+
+    def on_ingested(self, asset_id):
+        """在入库提交后唤醒独立的资料采集，不占用做种轮询线程。"""
+        self.collect.set()
+
+    def mapping_check(self, key, library_id):
+        """提交前核对暂存区当前所属库，防止同一下载器的多个目录交叉投递。"""
+        from .pt_staging import REGISTRY
+        return any(row.root_id == key and row.library_id == library_id for row in REGISTRY.roots())
+
+    def source_root(self, key):
+        """供发起下载使用。只在锁外做挂载检查，保护器始终能解析冻结路径。"""
+        from .pt_staging import REGISTRY
+        path = REGISTRY.source_root(key)
+        self.state.mount_reachability.require_mount_writable(path)
+        return path
+
+    def paused(self):
+        """停止期间不再接受新操作。"""
+        return self.stop.is_set() or not _writable(self.state)
+
+    def start(self):
+        """将慢站点和下载器隔离，取种限流不阻塞对账。"""
+        for name, wake, tick, recovery in (
+            ('pt-intents', self.wake, self.intents.tick, self.intents.recover),
+            ('pt-reconciler', self.poll, self.reconciler.tick, None),
+            ('pt-metadata', self.collect, self.metadata.tick, None),
+        ):
+            thread = threading.Thread(target=run_loop, name=name, daemon=True,
+                                      args=(self.stop, wake, self._checked(tick)),
+                                      kwargs={'recover': self._checked(recovery) if recovery else None})
+            self.threads.append(thread)
+            thread.start()
+
+    def _checked(self, operation):
+        """恢复或同步切换为只读时挂起，恢复成功前保留启动屏障。"""
+        def checked():
+            """每次访问账本前再核实写入角色。"""
+            if self.paused():
+                raise V1Error(DEPENDENCY_OFFLINE, status_code=503)
+            operation()
+        return checked
+
+    def close(self):
+        """先阻止新工作，等待在途操作结束，再销毁适配器和路径注册表。"""
+        self.stop.set()
+        self.wake.set()
+        self.poll.set()
+        self.collect.set()
+        self.search.close()
+        for thread in self.threads:
+            thread.join()
+        self.adapters.close()
+
+
+def _bind_paths(state):
+    """只在账本完成迁移后加载映射，读副本也需要路径来播放。"""
+    from .pt_staging import REGISTRY
+    REGISTRY.refresh(state.database, monitor=state.mount_reachability)
+
+
+def activate(state):
+    """兼容首启、延迟安装和后台迁移。关停后的延迟回调不再拉起服务。"""
     with _LOCK:
-        if _STARTED.is_set():
+        if _STATE is not state or not state.ledger_background_ready or state.pt is not None:
             return
-        _STARTED.set()
-        _STOPPED.clear()
-        app_state.pt_runtime_started = True
+        _bind_paths(state)
+        if _writable(state):
+            state.pt = Workers(state)
+            state.pt.start()
+            COMPONENTS.update(intents='running', reconciler='running', metadata='running')
 
 
-def stop() -> None:
-    """关停收尾：置停并放行等待者。未启动时是空操作。"""
+def start(app_state):
+    """在任何账本后台服务之前挂上原件保护，未配置时不探测或写入数据库。"""
+    global _STATE
+    from . import pt_protection
+    from .pt_staging import REGISTRY
     with _LOCK:
-        _STARTED.clear()
-        _STOPPED.set()
+        if _STATE is not None:
+            return
+        pt_protection.configure(app_state.database.db_path, REGISTRY.source_root)
+        _STATE = app_state
+        app_state.pt_runtime_started = True
+        app_state.pt = None
 
 
-def started() -> bool:
-    return _STARTED.is_set()
+def stop():
+    """清空本次启动的状态，重复关停安全。"""
+    global _STATE
+    with _LOCK:
+        if _STATE is None:
+            return
+        from . import pt_protection
+        from .pt_staging import REGISTRY
+        state, _STATE = _STATE, None
+        if state.pt is not None:
+            state.pt.close()
+            state.pt = None
+        state.pt_runtime_started = False
+        COMPONENTS.clear()
+        pt_protection.reset()
+        REGISTRY.clear()
+
+
+def started():
+    """报告生命周期是否已经登记，服务就绪另看运行件。"""
+    return _STATE is not None

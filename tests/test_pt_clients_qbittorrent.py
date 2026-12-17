@@ -222,6 +222,13 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual([tracker.status for tracker in snapshot.trackers],
                          [TrackerState.WORKING, TrackerState.FAILED])
 
+    def test_private_tracker_placeholders_on_qb_531(self):
+        """qB 5.3.1 对私有任务返回带星号的伪节点，不能拿它们与 Tracker 白名单比较。"""
+        rows = [dict(url=f"** [{name}] **", status=0, tier=-1) for name in ("DHT", "PeX", "LSD")]
+        rows.append(dict(url="https://tracker.example.test/announce", status=2, tier=0))
+        snapshot = adapter(QBittorrentStub(trackers=rows)).inspect("1" * 40)
+        self.assertEqual([row.url for row in snapshot.trackers], ["https://tracker.example.test/announce"])
+
     def test_inspect_marks_tracker_error_when_every_real_tracker_failed(self):
         trackers = [{"url": "https://tracker.mteam.test/announce", "status": 4, "tier": 0}]
         torrents = [row for row in fixture("qb_torrent_info_matrix.json") if row["state"] == "stalledUP"]
