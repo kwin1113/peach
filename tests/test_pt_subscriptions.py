@@ -321,6 +321,36 @@ class SubscriptionsTest(unittest.TestCase):
                              .fetchone()[0],37)
 
 
+    def test_unchanged_release_reconsidered_when_performer_link_appears(self):
+        """资料补全后，原先同一条未匹配的发布应以已确认的新关系重新评估。"""
+        from datetime import UTC, datetime, timedelta
+        self.items = self.items[:1]
+        with self.db.write_transaction() as con:
+            con.execute("DELETE FROM feed_discovery_entity WHERE discovery_id=100")
+        self.restart().tick()
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO feed_discovery_entity VALUES(100,1)")
+        self.restart(clock=lambda:datetime.now(UTC)+timedelta(hours=1)).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual([r[0] for r in con.execute("SELECT reason_code FROM pt_subscription_decision ORDER BY id")],
+                             ["NO_MATCH","MATCHED"])
+
+
+    def test_conflicting_automatic_rules_move_target_to_review(self):
+        """较宽规则不能替更严格的规则宣布达标。"""
+        engine = self.configure_auto()
+        self.items = self.items[:1]
+        strict = dict(self.rule,require={"min_height":2160})
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_subscription_rule(connection_id,entity_id,kind,rule_json,mode,"
+                        "preview_digest,created_at,updated_at) VALUES(1,1,'performer',?,'auto','ok','t','t')",
+                        (json.dumps(strict),))
+        self.restart(intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_download_intent").fetchone()[0],0)
+            self.assertEqual(con.execute("SELECT target_state FROM pt_target").fetchone()[0],"review")
+
+
 class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
     """真实应用入口，空白临时库中预置一条用户搜索留下的样本。"""
 
@@ -338,6 +368,7 @@ class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
         app = create_app(PeachSettings(configured=True, db_path=fresh_ledger(root), follow_state_root=root/'state'))
         self.addCleanup(app.state.http_transport.close)
         self.addCleanup(app.state.web_contract.stop_background_jobs)
+        self.state = app.state
         app.state.v1_authenticator = lambda request: None
         app.state.ledger_background_ready = True
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
@@ -445,3 +476,25 @@ class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
             save = dict(preview_id=valid["preview_id"],rule_digest=valid["rule_digest"],mode="auto",
                         idempotency_key="auto-subscription-0001")
             self.assertEqual((await self.client.post("http://127.0.0.1/api/v1/subscriptions",json=save)).status_code,409)
+
+    async def test_runtime_restores_intent_budget_before_consuming_subscriptions(self):
+        """写入端尚未恢复在途额度时，订阅不能抢先派发。"""
+        from peach.pt_runtime import Workers
+        rule = {**self.draft['rule'], "library_id":"lib", "latest_connections":[], "search_connections":[]}
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_subscription_rule(connection_id,kind,rule_json,created_at,updated_at) "
+                        "VALUES(1,'work',?,'t','t')",(json.dumps(rule),))
+            con.execute("INSERT INTO pt_target(library_id,code_key,target_state,created_at,updated_at) "
+                        "VALUES('lib','ABC-123','waiting_match','t','t')")
+            evidence = dict(code="ABC-123",connection_id="1",release=dict(remote_id="123",title="ABC-123 1080p",
+                                                                          observed_at=utc_now_text(),size_bytes=12))
+            con.execute("INSERT INTO pt_subscription_decision(rule_id,rule_revision,source_key,observation_id,target_id,"
+                        "evidence_json,outcome,reason_code,decided_at,created_at) VALUES(1,1,'event',1,1,?,"
+                        "'pending','PENDING','t','t')",(json.dumps(evidence),))
+        workers = Workers(self.state)
+        self.addCleanup(workers.close)
+        workers.subscription_tick()
+        self.assertEqual((await self.client.get("1/decisions")).json()['items'][0]['outcome'],"pending")
+        workers.recover_intents()
+        workers.subscription_tick()
+        self.assertEqual((await self.client.get("1/decisions")).json()['items'][0]['outcome'],"notify")
