@@ -1,0 +1,266 @@
+"""T003 P05 V04/V05，使用临时账本、无效域名与进程内离线适配器。"""
+import json
+import sqlite3
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import bencode2
+
+from support.ledger import fresh_ledger
+
+from peach.pt_capacity import CapacityBudgeter
+from peach.pt_clients.base import (
+    AddOutcome, AddResult, DownloaderConfig, FileEntry, TorrentSnapshot, TrackerSummary,
+)
+from peach.pt_intents import IntentEngine
+from peach.pt_search import save_observation
+from peach.pt_sites.base import SiteRelease, utc_now_text
+from peach.pt_sites.bencode_strict import validate_torrent
+from peach.pt_types import DownloadState, SeedingState, TrackerState, V1Error
+from peach.repository import LedgerDatabase
+
+
+class Crash(BaseException):
+    """模拟进程消失，跳过所有面向普通异常的补偿。"""
+
+
+class IntentTests(unittest.TestCase):
+    """模拟两台客户端，测试断点、预算、并发与未知状态。"""
+
+    def setUp(self):
+        """构建可复验的私有样本及两个独立实例，数据库开启外键。"""
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = LedgerDatabase(fresh_ledger(self.root))
+        self.mock = {}
+        self.adds = []
+        self.starts = []
+        self.resolves = []
+        self.fault = ""
+        self.lost = False
+        self.lookup_down = False
+        self.add_outcome = AddOutcome.ACCEPTED
+        self.release = SiteRelease("42", utc_now_text(), title="ABC-123 1080p", size_bytes=12)
+        self.torrent = bencode2.bencode({b"announce": b"https://tracker.example/announce?token=redacted",
+            b"info": {b"name": b"ABC-123.mkv", b"length": 12, b"private": 1,
+                      b"piece length": 1024, b"pieces": b"a" * 20}})
+        self.digest = validate_torrent(self.torrent).info_hash
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_site_connection(id,site_id,kind,name,label,profile_json,"
+                        "created_at,updated_at) VALUES(1,'site','mteam','test','test',?,'t','t')",
+                        (json.dumps({"tracker_hosts": ["tracker.example"]}),))
+            save_observation(con, 1, self.release)
+            for idx in (1, 2, 3, 4):
+                con.execute("INSERT INTO pt_target(id,library_id,code_key,edition_goal,target_state,"
+                            "created_at,updated_at) VALUES(?,'lib','ABC-123',?,'waiting_match','t','t')",
+                            (idx, str(idx)))
+            for idx in (1, 2):
+                con.execute("INSERT INTO pt_downloader(id,name,label,driver,endpoint,created_at,updated_at) "
+                            "VALUES(?,?,'fake','qbittorrent','https://client.example','t','t')", (idx, str(idx)))
+                con.execute("INSERT INTO pt_path_mapping(id,downloader_id,version,remote_root,source_root_id,"
+                            "library_root_id,mode,created_at,updated_at) "
+                            "VALUES(?,?,1,'/complete','downloads','lib','local','t','t')", (idx, idx))
+        self.engine = self.build()
+
+    def build(self):
+        """复用离线远端状态，但重建引擎、锁与进程内容量表。"""
+        return IntentEngine(self.db.db_path, site=lambda *_a, **_kw: self, client=self.client,
+                            source_root=lambda _: self.root, capacity=CapacityBudgeter(),
+                            checkpoint=self.checkpoint)
+
+    def checkpoint(self, name):
+        """精准在事务两侧模拟中止。"""
+        if name == self.fault:
+            self.fault = ""
+            raise Crash()
+
+    def no_write_lock(self):
+        """每次站点和下载器调用时，另开写事务验证没有持有 SQLite 写锁。"""
+        with self.db.write_transaction(notify=False, timeout=0) as con:
+            con.execute("BEGIN IMMEDIATE")
+
+    def detail(self, remote_id):
+        """复核详情不取种。"""
+        self.no_write_lock()
+        return self.release
+
+    def resolve(self, attempt):
+        """取种前直接读取本次尝试与预算。"""
+        self.no_write_lock()
+        self.resolves.append(attempt)
+        return self.torrent
+
+    def client(self, idx, **kw):
+        """同一个离线下载器也可以模拟响应在远端接收后丢失。"""
+        owner = self
+
+        class Client:
+            config = DownloaderConfig(idx, "qbittorrent", "https://client.example")
+
+            def inspect(self, info_hash):
+                """通过哈希查重或回读，不存在时返回空。"""
+                owner.no_write_lock()
+                if owner.lookup_down and owner.adds:
+                    raise TimeoutError()
+                return owner.mock.get((idx, info_hash))
+
+            def add(self, request):
+                """先建立远端任务，再根据注入的故障返回结果。"""
+                owner.no_write_lock()
+                owner.adds.append(request)
+                if owner.add_outcome != AddOutcome.REJECTED:
+                    owner.mock[idx, owner.digest] = TorrentSnapshot(
+                        owner.digest, 1, DownloadState.PAUSED, SeedingState.STOPPED, utc_now_text(),
+                        save_root=request.save_path, tags=request.tags, added_at=utc_now_text(),
+                        trackers=(TrackerSummary("https://tracker.example/announce", TrackerState.WORKING),),
+                        files=(FileEntry(0, "ABC-123.mkv", 12, 0, True),))
+                owner.checkpoint("after_receive")
+                if owner.lost:
+                    raise TimeoutError()
+                return AddResult(owner.add_outcome)
+
+            def control(self, action, info_hash):
+                """记录所有控制操作，确保未知任务不会重发或强制删除。"""
+                owner.no_write_lock()
+                owner.starts.append((idx, action, info_hash))
+
+        return Client()
+
+    def submit(self, target=1, downloader=1, key="intent-request-0001", **kwargs):
+        """模拟由服务端从会话解析候选，HTTP 请求中不携带发布身份。"""
+        def lookup(_cid, **_kw):
+            return {"observation_id": 1, "target_id": target, "library_id": "lib",
+                    "connection_id": 1, "connection_revision": 1, "remote_id": "42",
+                    "code": "ABC-123", "rule": {}}
+        return self.engine.create_intent(candidate_id=f"C{target}", candidate_lookup=lookup,
+                                         target_id=str(target), downloader_id=str(downloader),
+                                         strategy="index_in_place", idempotency_key=key, **kwargs)
+
+    def rows(self, table):
+        """按主键检查数据库事实。"""
+        with self.db.read_connection() as con:
+            return [dict(r) for r in con.execute(f"SELECT * FROM {table} ORDER BY id")]
+
+    def test_double_click_and_timeout(self):
+        """重复点击只接受一次，网络丢响应也只允许一项远端任务。"""
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            responses = list(pool.map(lambda _: self.submit(), range(8)))
+        self.assertTrue(all(response == responses[0] for response in responses))
+        self.assertEqual(len(self.rows("pt_request_receipt")), 1)
+        self.assertEqual(self.engine.lookup("intent-request-0001"), responses[0])
+        with self.assertRaises(V1Error) as err:
+            self.submit(downloader=2)
+        self.assertEqual(err.exception.reason, "KEY_REUSED")
+        with self.assertRaises(V1Error) as err:
+            self.submit(downloader=2, key="intent-request-0002")
+        self.assertEqual(err.exception.reason, "TARGET_BUSY")
+        self.lost = True
+        self.lookup_down = True
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "submit_unknown")
+        self.assertFalse(self.rows("pt_client_task"))
+        self.assertEqual(self.adds[0].torrent_bytes, self.torrent)
+        self.lookup_down = False
+        self.engine = self.build()
+        self.engine.recover()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "submitted")
+        self.assertEqual(len(self.adds), 1)
+        self.assertEqual(len(self.resolves), 1)
+        self.assertEqual(len(self.rows("pt_task_file")), 1)
+        self.assertIsNone(self.rows("pt_download_intent")[0]["manifest_json"])
+        data = json.loads(self.rows("pt_download_intent")[0]["budget_json"])
+        self.assertEqual(data["file_sizes"], {"0": 12})
+        self.assertEqual(data["remote_indices"], {"0": 0})
+        self.assertEqual(data["task_added_at"], self.mock[1, self.digest].added_at)
+        self.assertEqual(self.rows("pt_client_task")[0]["ownership"], "peach_managed")
+        self.assertEqual(self.engine.capacity.snapshot()[0]["key"], "task:1")
+        self.assertNotIn("redacted", str(self.rows("pt_download_intent")))
+
+    def test_pending_confirmation_and_rejection(self):
+        """待确认不占容量，确认后才投递，明确拒绝且查无任务才释放。"""
+        self.submit(pending_confirm=True)
+        self.engine.tick()
+        self.assertFalse(self.resolves)
+        self.assertEqual(self.engine.capacity.snapshot(), [])
+        request = dict(action="confirm", expected_revision=1, idempotency_key="confirm-test-001")
+        response = self.engine.action(1, **request)
+        self.assertEqual(self.engine.action(1, **request), response)
+        self.assertEqual(self.engine.get(1)["submission_state"], "queued")
+        self.add_outcome = AddOutcome.REJECTED
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "rejected")
+        self.assertEqual(self.engine.capacity.snapshot(), [])
+
+    def test_same_hash_conflict_and_hold(self):
+        """两个目标选不同下载器，获取后发现同哈希时只保留第一份。"""
+        self.submit(start_mode="hold")
+        self.submit(2, 2, key="intent-request-0002")
+        self.engine.tick()
+        self.assertEqual(len(self.adds), 1)
+        self.assertFalse(self.starts)
+        self.assertEqual(self.engine.get(2)["submission_state"], "blocked")
+        self.assertIsNone(self.rows("pt_download_intent")[1]["submit_attempt_id"])
+
+    def test_capacity_rolls_back_receipt(self):
+        """实时预算不足时不签发成功回执。"""
+        self.engine.capacity.safety_reserve = 1 << 62
+        with self.assertRaises(V1Error):
+            self.submit()
+        self.assertFalse(self.rows("pt_request_receipt"))
+        self.assertFalse(self.rows("pt_download_intent"))
+
+    def test_crash_boundaries(self):
+        """中止前未提交的更改全回滚。恢复时不重新申请地址、也不重发。"""
+        cases = (("before_t1a", 0, 0, "submitted"), ("after_t1a", 0, 0, "acquisition_unknown"),
+                 ("before_t2", 1, 0, "acquisition_unknown"), ("after_t2", 1, 0, "submit_unknown"),
+                 ("after_receive", 1, 1, "submitted"), ("during_t3", 1, 1, "submitted"))
+        for point, acquired, sent, expected in cases:
+            with self.subTest(point=point):
+                self.setUp()
+                self.fault = point
+                self.submit()
+                with self.assertRaises(Crash):
+                    self.engine.tick()
+                self.assertEqual(len(self.resolves), acquired)
+                self.assertEqual(len(self.adds), sent)
+                self.assertFalse(self.rows("pt_task_file"))
+                self.assertFalse(self.rows("pt_client_task"))
+                self.engine = self.build()
+                self.engine.recover()
+                self.engine.tick()
+                self.assertEqual(self.engine.get(1)["submission_state"], expected)
+                self.assertEqual(len(self.resolves), acquired + int(point == "before_t1a"))
+                self.assertEqual(len(self.adds), sent + int(point == "before_t1a"))
+                self.assertEqual(len(self.rows("pt_client_task")), int(expected == "submitted"))
+
+    def test_archive_three_generations(self):
+        """确认退出的历史不占当前代唯一键，活跃时不允许同哈希重复登记。"""
+        for generation in range(1, 5):
+            self.submit(generation, key=f"generation-request-{generation}")
+            self.engine.tick()
+            row = self.rows("pt_client_task")[-1]
+            self.assertEqual(row["task_generation"], generation)
+            if generation < 4:
+                self.mock.clear()
+                with self.db.write_transaction() as con:
+                    con.execute("UPDATE pt_client_task SET active_flag=0 WHERE id=?", (row["id"],))
+        with self.assertRaises(sqlite3.IntegrityError), self.db.write_transaction() as con:
+            con.execute("UPDATE pt_client_task SET active_flag=1 WHERE id=1")
+
+    def test_promo_drift_and_cancel(self):
+        """发布身份变化时停在复核，取消后允许同目标重新下单。"""
+        self.submit()
+        self.release = replace(self.release, remote_id="43")
+        self.engine.tick()
+        response = self.engine.get(1)
+        self.assertEqual(response["submission_state"], "blocked")
+        self.assertFalse(self.resolves)
+        self.engine.action(1, action="cancel", expected_revision=response["revision"],
+                           idempotency_key="cancel-request-0001")
+        self.assertEqual(self.engine.get(1)["submission_state"], "cancelled")
+        self.assertEqual(self.submit(key="intent-request-0002")["submission_state"], "queued")

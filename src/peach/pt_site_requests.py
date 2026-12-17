@@ -39,7 +39,10 @@ def charge(con, row, kind: str, now: datetime) -> None:
             waits.append(int((until - now).total_seconds() * 1000))
         events = json.loads(other["budget_json"]).get("events", {})
         combined.state["events"].setdefault(kind, []).extend(events.get(kind, []))
-    waits.append(combined.check(kind, ms) or 0)
+    # 账号请求分散在不同连接，按实际发生时间计算下一次释放额度。
+    combined.state["events"].get(kind, []).sort()
+    if row["kind"] == "mteam":
+        waits.append(combined.check(kind, ms) or 0)
     if max(waits) > 0:
         raise SiteRateLimited("shared budget exhausted", retry_after_ms=max(waits))
     ledger = BudgetLedger(BUDGET_WINDOWS, json.loads(row["budget_json"]))

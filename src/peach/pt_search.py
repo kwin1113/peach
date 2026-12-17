@@ -198,7 +198,12 @@ class SearchService:
             for cid in (rows if ids is None else ids):
                 if cid not in rows:
                     raise V1Error("CONFIG_SOURCE_UNVERIFIED", status_code=409)
-                result[cid] = _Source(rows[cid])
+                row = rows[cid]
+                if row["kind"] == "rss" or "search" not in json.loads(row["profile_json"]).get("uses", ["search"]):
+                    if ids is not None:
+                        raise V1Error("ACTION_DENIED", status_code=403)
+                    continue
+                result[cid] = _Source(row)
         if scope != "pt" and self.magnets:
             result["magnet"] = _Source({"site_id": "magnet", "id": None, "revision": 0})
         return result

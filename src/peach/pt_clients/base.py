@@ -243,6 +243,8 @@ class TorrentSnapshot:
     error_string: str | None = None
     trackers: tuple[TrackerSummary, ...] = ()
     files: tuple[FileEntry, ...] = ()
+    # 标签仅供新建任务对账，与哈希、目录、时间及提交前查重证据一起使用。
+    tags: tuple[str, ...] = ()
 
     def task_row(self) -> dict[str, Any]:
         """对齐 `pt_client_task` 列的行形状：P05/P06 直接取用，归属与代次由上层补。"""

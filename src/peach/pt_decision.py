@@ -11,10 +11,11 @@ from .catalog_rules import (
     jav_edition_badges, normalise_code_key, release_code_from_filename, same_release_code,
 )
 from .catalog_vocabulary import EDITION_ORDER
+from .content_words import COMPILATION_TITLE
 from .pt_sites.base import SiteRelease, parse_utc_text
 
 _HEIGHT = re.compile(r"(?<![a-z0-9])(4320p?|2160p?|1440p?|1080[pi]?|720p?|480p?|4k|8k|uhd)(?![a-z0-9])", re.I)
-_COMPILATION = re.compile(r"\b(?:compilation|collection|pack)\b|合集|総集編", re.I)
+_COMPILATION = re.compile(r"\b(?:compilation|collection|pack)\b|" + COMPILATION_TITLE, re.I)
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,25 @@ def _promo_reason(release: SiteRelease, require: dict, now: datetime) -> str | N
     return "MISSING_EVIDENCE"
 
 
+def _content_checks(release, require, editions, height, reject):
+    """内容硬限制和数字门槛采用含边界比较，未知值不能通过自动筛选。"""
+    if require.get("exclude_compilation") and _COMPILATION.search(release.title):
+        reject("COMPILATION")
+    if require.get("editions") and not set(require["editions"]).intersection(editions):
+        reject("EDITION_MISMATCH")
+    for name, actual, reason in (("min_height", height, "LOW_RESOLUTION"),
+                                 ("min_bytes", release.size_bytes, "TOO_SMALL"),
+                                 ("max_bytes", release.size_bytes, "TOO_LARGE"),
+                                 ("min_seeders", release.seeders, "LOW_SEEDERS")):
+        bound = require.get(name)
+        if bound is None:
+            continue
+        if actual is None:
+            reject("MISSING_EVIDENCE", "wait")
+        elif (actual > bound if name.startswith("max") else actual < bound):
+            reject(reason)
+
+
 def decide(release: SiteRelease, rule: dict, *, code: str = "", now: datetime | None = None,
            inventory: dict | None = None, transport: str = "torrent") -> Decision:
     """显式保留硬拒绝、人工复核和暂时等待，不把缺证据当成数值零。"""
@@ -93,21 +113,7 @@ def decide(release: SiteRelease, rule: dict, *, code: str = "", now: datetime | 
                          ("stale", "STALE_INVENTORY"), ("partial", "PARTIAL_SOURCES")):
         if inventory.get(flag) and not (flag == "partial" and rule.get("allow_partial")):
             reject(reason, "excluded" if flag == "owned" else "wait")
-    if require.get("exclude_compilation") and _COMPILATION.search(release.title):
-        reject("COMPILATION")
-    if require.get("editions") and not set(require["editions"]).intersection(editions):
-        reject("EDITION_MISMATCH")
-    for name, actual, reason in (("min_height", height, "LOW_RESOLUTION"),
-                                 ("min_bytes", release.size_bytes, "TOO_SMALL"),
-                                 ("max_bytes", release.size_bytes, "TOO_LARGE"),
-                                 ("min_seeders", release.seeders, "LOW_SEEDERS")):
-        bound = require.get(name)
-        if bound is None:
-            continue
-        if actual is None:
-            reject("MISSING_EVIDENCE", "wait")
-        elif (actual > bound if name.startswith("max") else actual < bound):
-            reject(reason)
+    _content_checks(release, require, editions, height, reject)
     if require.get("free_only"):
         reason = _promo_reason(release, require, now)
         if reason:

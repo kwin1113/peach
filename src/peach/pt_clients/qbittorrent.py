@@ -444,6 +444,7 @@ class QBittorrentAdapter(DownloaderAdapter):
             ratio=_clamp_ratio(row.get("ratio")),
             seeding_seconds=seeding_time if seeding_time is not None and seeding_time >= 0 else None,
             added_at=epoch_to_iso(row.get("added_on")),
+            tags=tuple(t.strip() for t in str(row.get("tags") or "").split(",") if t.strip()),
             error_kind="client_error" if state in ("error", "missingFiles") else None)
 
     # -- 提交与控制

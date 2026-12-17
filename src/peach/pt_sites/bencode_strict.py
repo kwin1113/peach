@@ -121,6 +121,8 @@ class TorrentMeta:
     creation_date: int | None = None
     comment: str | None = None
     created_by: str | None = None
+    # 只有一个条目的多文件种子也必须保留根目录。
+    multi_file: bool = False
 
     @property
     def padding_files(self) -> tuple[TorrentFileEntry, ...]:
@@ -405,7 +407,7 @@ def validate_torrent(data: bytes | bytearray | memoryview,
     _check_trackers(announce, announce_list,
                     frozenset(allowed_announce_hosts) if allowed_announce_hosts is not None else None)
     root_name = _root_name(info)
-    entries, _multi = _file_entries(info, root_name)
+    entries, multi_file = _file_entries(info, root_name)
     _check_normalized_collisions(entries)
     total_size = sum(entry.length for entry in entries)
     if total_size > MAX_TOTAL_BYTES:
@@ -420,6 +422,7 @@ def validate_torrent(data: bytes | bytearray | memoryview,
         piece_length=info[b"piece length"],
         total_size=total_size,
         files=tuple(entries),
+        multi_file=multi_file,
         announce=announce,
         announce_list=announce_list,
         raw_info_span=(start, end),

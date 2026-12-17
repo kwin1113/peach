@@ -1,0 +1,247 @@
+"""T1–T3 共用的事务内验证、清单与任务物化。所有方法均不发网络请求。"""
+from __future__ import annotations
+
+import json
+from datetime import timedelta
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import pt_receipts
+from .pt_clients.base import AddOutcome
+from .pt_site_requests import connection
+from .pt_sites.base import SiteRelease, parse_utc_text, utc_now_text
+from .pt_sites.bencode_strict import TorrentRejected, validate_torrent
+from .pt_types import OperationState, V1Error, opaque_id
+
+
+def conflict(reason: str):
+    """业务冲突只保留原因码，不把远端地址和正文写入响应。"""
+    raise V1Error(reason, status_code=409)
+
+
+def load(con, intent_id):
+    """读取单个意图，内部统一使用数据库整数 ID。"""
+    row = con.execute("SELECT * FROM pt_download_intent WHERE id=?", (intent_id,)).fetchone()
+    if not row:
+        raise V1Error("NOT_FOUND", status_code=404)
+    return dict(row)
+
+
+def view(row, request_id=None):
+    """意图只读视图严禁包含下载凭据、清单和内部预算。"""
+    state = row["submission_state"]
+    next_action = {"submit_unknown": "reconcile", "blocked": "review", "submitted": "open_task",
+                   "acquisition_unknown": "review", "pending_confirm": "confirm",
+                   "cancelled": "none", "rejected": "none"}.get(state, "poll_intent")
+    result = {"intent_id": str(row["id"]), "submission_state": state,
+              "client_task_id": str(row["client_task_id"]) if row["client_task_id"] else None,
+              "next_action": next_action, "request_id": request_id or opaque_id("req_")}
+    if request_id is None:
+        result.update({key: row[key] for key in ("reason", "attempt_count", "revision", "updated_at")})
+    return result
+
+
+def change(con, old, state, *, reason=None, **extra):
+    """比较修订、状态和尝试编号。取消、重试、对账竞争时只有一方获得本次推进权。"""
+    updated = {"submission_state": state, "reason": reason, "updated_at": utc_now_text(), **extra}
+    assignments = ",".join(f"{field}=?" for field in updated)
+    affected = con.execute(f"UPDATE pt_download_intent SET {assignments}, revision=revision+1 "
+                           "WHERE id=? AND revision=? AND submission_state=? AND submit_attempt_id IS ?",
+                           (*updated.values(), old["id"], old["revision"], old["submission_state"],
+                            old["submit_attempt_id"]))
+    if affected.rowcount != 1:
+        conflict("REVISION_CONFLICT")
+    current = load(con, old["id"])
+    if state in {"cancelled", "rejected"} and old["submission_state"] != "pending_confirm":
+        con.execute("UPDATE pt_target SET target_state='waiting_match',revision=revision+1,updated_at=? "
+                    "WHERE id=? AND target_state='reserved'", (current["updated_at"], old["target_id"]))
+    # 回执的首个响应保持不变。业务终态另记，未决项永不按过期处理。
+    if state in {"submitted", "cancelled", "rejected"}:
+        final = {"submitted": OperationState.SUCCEEDED, "cancelled": OperationState.CANCELLED,
+                 "rejected": OperationState.FAILED}[state]
+        receipts = con.execute("SELECT id FROM pt_request_receipt WHERE operation='create_intent' "
+                               "AND business_ref_json=? AND finalized_at IS NULL",
+                               (json.dumps({"intent_id": old["id"]}),)).fetchall()
+        for receipt in receipts:
+            pt_receipts.finalize(con, receipt["id"], state=final, results=[view(current)])
+    return current
+
+
+def target_available(con, target_id):
+    """已满足、忽略和活跃占用的目标不会因更换下载器而解锁。"""
+    row = con.execute("SELECT * FROM pt_target WHERE id=?", (target_id,)).fetchone()
+    if not row:
+        raise V1Error("NOT_FOUND", status_code=404)
+    if row["target_state"] in {"satisfied", "reserved", "ignored"}:
+        conflict("TARGET_BUSY")
+    return row
+
+
+def reserve_target(con, target_id):
+    """在同一个写事务中转移目标占用。"""
+    target_available(con, target_id)
+    con.execute("UPDATE pt_target SET target_state='reserved',revision=revision+1,updated_at=? WHERE id=?",
+                (utc_now_text(), target_id))
+
+
+def mapping_for(con, downloader_id, mapping_id):
+    """要求显式绑定下载端的映射，只有唯一候选可省略版本 ID。"""
+    rows = con.execute("SELECT * FROM pt_path_mapping WHERE downloader_id=? AND (? IS NULL OR id=?)",
+                       (downloader_id, mapping_id, mapping_id)).fetchall()
+    if len(rows) != 1:
+        conflict("MAPPING_STALE")
+    row = rows[0]
+    path = row["remote_root"]
+    if (not path.startswith("/") or "//" in path or ".." in path.split("/") or "." in path.split("/")
+            or "\\" in path or not path.strip("/")):
+        conflict("MAPPING_STALE")
+    newer = con.execute("SELECT 1 FROM pt_path_mapping WHERE downloader_id=? AND version>? "
+                        "AND source_root_id=? AND library_root_id=?",
+                        (downloader_id, row["version"], row["source_root_id"], row["library_root_id"])).fetchone()
+    if newer:
+        conflict("MAPPING_STALE")
+    return row
+
+
+def destination(con, downloader_id, generation=None):
+    """拒绝停用或代次漂移的下载器。"""
+    row = con.execute("SELECT * FROM pt_downloader WHERE id=? AND enabled=1", (downloader_id,)).fetchone()
+    if not row or (generation is not None and generation != row["generation"]):
+        conflict("CONFIG_SOURCE_UNVERIFIED")
+    return row
+
+
+def require_config(con, intent, data):
+    """T1a、T2 和启动前重读授权、站点修订、下载器代次、映射、目标及自动规则。"""
+    site = connection(con, data["connection_id"], data["connection_revision"])
+    client = destination(con, intent["downloader_id"], intent["downloader_generation"])
+    mapping = mapping_for(con, intent["downloader_id"], intent["mapping_id"])
+    if (mapping["revision"] != data["mapping_revision"] or mapping["version"] != data["mapping_version"]
+            or mapping["source_root_id"] != data["source_root_id"] or mapping["remote_root"] != data["remote_root"]
+            or client["revision"] != data["downloader_revision"]):
+        conflict("MAPPING_STALE")
+    if data.get("rule_id") is not None:
+        rule = con.execute("SELECT * FROM pt_subscription_rule WHERE id=? AND enabled=1",
+                           (data["rule_id"],)).fetchone()
+        if not rule or rule["revision"] != data["rule_revision"] or rule["mode"] != "auto":
+            conflict("REVISION_CONFLICT")
+    target = con.execute("SELECT * FROM pt_target WHERE id=?", (intent["target_id"],)).fetchone()
+    if (not target or data["library_id"] != target["library_id"] or data["target_code"] != target["code_key"]
+            or target["target_state"] in {"ignored", "satisfied"}):
+        conflict("TARGET_BUSY")
+    return site
+
+
+def observed(con, candidate):
+    """T1 复制独立发布快照，观测行随后过期也不改变任务身份。"""
+    row = con.execute("SELECT * FROM pt_release_observation WHERE id=? AND connection_id=? "
+                      "AND remote_release_id=?", (candidate["observation_id"], candidate["connection_id"],
+                                                 candidate["remote_id"])).fetchone()
+    if not row:
+        raise V1Error("CANDIDATE_EXPIRED", status_code=410)
+    summary = json.loads(row["summary_json"] or "{}")
+    if summary.get("magnet_only") or not row["size_bytes"] or row["size_bytes"] < 0:
+        conflict("MISSING_EVIDENCE")
+    return SiteRelease(remote_id=row["remote_release_id"], observed_at=row["observed_at"],
+                       title=summary.get("title", ""), subtitle=summary.get("subtitle", ""),
+                       size_bytes=row["size_bytes"], seeders=row["seeders"], promo_end_kind=row["promo_end_kind"],
+                       promo_until=row["promo_until"], download_factor=row["download_factor"],
+                       upload_factor=row["upload_factor"], promo_evidence=summary.get("promo_evidence", {}))
+
+
+def hash_available(con, info_hash, intent_id):
+    """所有启用实例共池。数据库写锁串行化 T2，避免两个端点同时通过网络查重。"""
+    pending = con.execute("SELECT 1 FROM pt_download_intent WHERE id<>? AND info_hash=? "
+                          "AND submit_attempt_id IS NOT NULL AND submission_state IN "
+                          "('submitting','submit_unknown','blocked')", (intent_id, info_hash)).fetchone()
+    active = con.execute("SELECT 1 FROM pt_client_task WHERE info_hash=? AND active_flag=1",
+                         (info_hash,)).fetchone()
+    if active or pending:
+        conflict("OWNERSHIP_CONFLICT")
+
+
+def manifest(payload, data, root: Path):
+    """T2 前严格校验原种、来源、总量和目标不存在，清单不得夹带地址或种子原文。"""
+    meta = validate_torrent(payload, allowed_announce_hosts=frozenset(data["tracker_hosts"]))
+    if not meta.announce and not meta.announce_list:
+        raise TorrentRejected("missing_tracker")
+    if data.get("candidate_hash") and meta.info_hash != data["candidate_hash"]:
+        raise TorrentRejected("hash_mismatch")
+    if meta.total_size <= 0 or not meta.content_files:
+        raise TorrentRejected("empty_content")
+    if (root / meta.name).exists() or (root / meta.name).is_symlink():
+        conflict("PATH_CONFLICT")
+    files = []
+    for i, entry in enumerate(meta.files):
+        path = "/".join((meta.name, *entry.path) if meta.multi_file else entry.path)
+        files.append({"file_index": i, "source_rel_path": path, "size_bytes": entry.length,
+                      "is_padding": entry.is_padding})
+    urls = [meta.announce, *(url for tier in meta.announce_list for url in tier)]
+    hosts = sorted({urlsplit(url).hostname for url in urls if url})
+    if not hosts:
+        raise TorrentRejected("missing_tracker")
+    return meta, {"version": 1, "files": files}, hosts
+
+
+def verify_snapshot(intent, data, snapshot):
+    """按规范路径和长度核对文件，可省略填充项。显式保留远端索引与种子索引映射。"""
+    if (snapshot.info_hash != intent["info_hash"] or snapshot.hash_version != 1
+            or (snapshot.save_root or "").rstrip("/") != data["remote_root"].rstrip("/")):
+        conflict("OWNERSHIP_CONFLICT")
+    tracker_hosts = {urlsplit(t.url).hostname for t in snapshot.trackers}
+    if not tracker_hosts or not tracker_hosts <= set(data["announce_hosts"]):
+        conflict("TRACKER_CONFLICT")
+    files = json.loads(intent["manifest_json"])["files"]
+    remote = {(f.name, f.size): f for f in snapshot.files}
+    if len(remote) != len(snapshot.files) or len({f.index for f in remote.values()}) != len(remote):
+        conflict("FILE_CONFLICT")
+    indices = {}
+    for item in files:
+        found = remote.pop((item["source_rel_path"], item["size_bytes"]), None)
+        if not found and item["is_padding"]:
+            continue
+        if not found or (not found.selected and not item["is_padding"]):
+            conflict("FILE_CONFLICT")
+        indices[str(item["file_index"])] = found.index
+    if remote:
+        conflict("FILE_CONFLICT")
+    # 路径与填充信息在 T3 移交给血缘表，只保留后续对账必需且表中没有的长度与远端索引。
+    data.update(remote_indices=indices, task_added_at=snapshot.added_at,
+                file_sizes={str(f["file_index"]): f["size_bytes"] for f in files})
+    return files
+
+
+def ownership(intent, data, snapshot):
+    """通用成功或仅查到同哈希不足以接管，新任务必须有专属凭据。"""
+    if data.get("outcome") in {AddOutcome.DUPLICATE, AddOutcome.REJECTED}:
+        return "adopted_observe"
+    added = parse_utc_text(snapshot.added_at or "")
+    submitted = parse_utc_text(data["submit_time"])
+    valid_time = added and submitted - timedelta(seconds=5) <= added <= submitted + timedelta(minutes=2)
+    marked = valid_time and intent["submit_attempt_id"] in snapshot.tags
+    unique = data.get("outcome") == AddOutcome.ACCEPTED and data.get("added_hash") == intent["info_hash"]
+    return "peach_managed" if marked or unique else "adopted_observe"
+
+
+def insert_task(con, intent, data, snapshot, files, root, checkpoint):
+    """先建任务再建血缘，整个 T3 失败时全部回滚。历史代次只递增不复用。"""
+    hash_available(con, snapshot.info_hash, intent["id"])
+    now = utc_now_text()
+    generation = con.execute("SELECT coalesce(max(task_generation),0)+1 FROM pt_client_task "
+                             "WHERE downloader_id=? AND info_hash=?",
+                             (intent["downloader_id"], snapshot.info_hash)).fetchone()[0]
+    task_id = con.execute("INSERT INTO pt_client_task(downloader_id,downloader_generation,task_generation,"
+                          "info_hash,ownership,download_state,seeding_state,observed_at,created_at,updated_at) "
+                          "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                          (intent["downloader_id"], intent["downloader_generation"], generation,
+                           snapshot.info_hash, ownership(intent, data, snapshot), snapshot.download_state,
+                           snapshot.seeding_state, now, now, now)).lastrowid
+    checkpoint("during_t3")
+    con.executemany("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
+                    "is_padding,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+                    ((task_id, f["file_index"], f["source_rel_path"], str(root / f["source_rel_path"]),
+                      f["is_padding"], now, now) for f in files))
+    con.execute("UPDATE pt_target SET target_state='reserved',revision=revision+1,updated_at=? "
+                "WHERE id=?", (now, intent["target_id"]))
+    return change(con, intent, "submitted", client_task_id=task_id, manifest_json=None,
+                  budget_json=json.dumps(data))
