@@ -1485,7 +1485,17 @@
       "internalError": "服务内部错误，请稍后重试或附上请求 ID 反馈。",
       "dependencyOffline": "依赖的服务暂不可用，恢复后会自动重试。",
       "configSourceUnverified": "代理来源尚未验证，配置管理暂不开放。",
-      "invalidIdempotencyKey": "幂等键须为 {{min}}–{{max}} 位随机字符串。"
+      "invalidIdempotencyKey": "幂等键须为 {{min}}–{{max}} 位随机字符串。",
+      "sites": {
+        "credentialsMissing": "站点连接缺少凭据，请先在凭据存储中配置后再试。",
+        "authFailed": "站点拒绝了当前凭据，请更新凭据后重试。",
+        "rateLimited": "站点请求受到限制，请稍后再试。",
+        "protocolDrift": "站点响应与协议预期不一致，已暂停该操作。",
+        "torrentRejected": "种子文件未通过严格校验（{{reason}}），已拒绝。",
+        "xmlRejected": "索引器响应被拒绝（{{reason}}）。",
+        "acquisitionUnknown": "取种结果未知，需人工确认后才能重试。",
+        "torrentMissing": "该来源只提供磁力链接，缺少 PT 下载所需的原始种子。"
+      }
     },
     "ledger": {
       "writeBusy": "本地数据库正忙：这次写入排队超过 {{seconds}} 秒，没有保存，请稍后重试。",

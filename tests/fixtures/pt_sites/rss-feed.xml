@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example RSS</title>
+    <link>https://rss.example-test.net/feed</link>
+    <description>Example feed for offline tests</description>
+    <item>
+      <title>GHI-012 1080p</title>
+      <guid isPermaLink="false">rss-item-9</guid>
+      <link>https://rss.example-test.net/detail/9</link>
+      <pubDate>Tue, 16 Dec 2026 07:30:00 +0000</pubDate>
+      <enclosure url="https://rss.example-test.net/download/9.torrent" length="5368709120" type="application/x-bittorrent" />
+    </item>
+    <item>
+      <title>GHI-013 magnet only</title>
+      <guid isPermaLink="false">rss-item-10</guid>
+      <link>magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567</link>
+      <pubDate>Tue, 16 Dec 2026 06:30:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

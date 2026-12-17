@@ -132,6 +132,8 @@ core = [
     "test_mount.py", "test_tray.py", "test_certs.py", "test_folder_picker.py", "test_fsutil.py",
     "test_runtime_consistency.py", "test_subprocess_encoding.py", "test_outbound_proxy_policy.py",
     "test_windows_update.py", "test_buildinfo.py", "test_pt_foundation.py",
+    "test_pt_sites_bencode.py", "test_pt_sites_base.py", "test_pt_sites_mteam.py",
+    "test_pt_sites_xml.py", "test_pt_sites_bridge.py",
 ]
 packaging = [
     "test_dependency_policy.py", "test_buildinfo.py", "test_onboarding.py", "test_macos_standalone.py",
@@ -167,6 +169,15 @@ follow = [
 "src/peach/pt_receipts.py" = ["core"]
 "src/peach/pt_runtime.py" = ["core"]
 "src/peach/web_v1_common.py" = ["core", "web"]
+# T003 P03 站点协议层：严格 Bencode、M-Team/Torznab/RSS 适配器与旧索引器桥接的
+# 行为验收都在 test_pt_sites*.py（core）。
+"src/peach/pt_sites/__init__.py" = ["core"]
+"src/peach/pt_sites/base.py" = ["core"]
+"src/peach/pt_sites/bencode_strict.py" = ["core"]
+"src/peach/pt_sites/mteam.py" = ["core"]
+"src/peach/pt_sites/xml_parser.py" = ["core"]
+"src/peach/pt_sites/torznab.py" = ["core"]
+"src/peach/pt_sites/legacy_indexers_bridge.py" = ["core"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]
@@ -412,6 +423,12 @@ scopes = ["metadata"]
 [[auto_scope_prefixes]]
 prefix = "tests/fixtures/source-replay/"
 scopes = ["metadata"]
+
+# T003 P03 站点协议层的离线夹具（Torznab/RSS XML、合成种子、旧索引器样本）：
+# 由 test_pt_sites*.py（core）消费，改夹具不必全量。
+[[auto_scope_prefixes]]
+prefix = "tests/fixtures/pt_sites/"
+scopes = ["core"]
 
 [[auto_scope_prefixes]]
 prefix = "scripts/record_source_fixtures.py"
