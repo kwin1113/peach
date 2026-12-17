@@ -1758,6 +1758,8 @@
     "spaceRequired": "Space required",
     "video": "Video",
     "subtitle": "Subtitle",
+    "removed": "Derived file removed",
+    "retained": "Existing file retained",
     "sidecar": "Sidecar",
     "planEmpty": "No plans yet",
     "applyPlan": "Confirm organization",

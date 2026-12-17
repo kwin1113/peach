@@ -1635,6 +1635,8 @@
     "spaceRequired": "预计占用",
     "video": "视频",
     "subtitle": "字幕",
+    "removed": "已清理派生文件",
+    "retained": "保留已有文件",
     "sidecar": "附属文件",
     "planEmpty": "还没有整理计划",
     "applyPlan": "确认整理",

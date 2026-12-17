@@ -28,7 +28,10 @@ def plan(conn, plan_id):
     row = conn.execute('SELECT * FROM pt_organization_plan WHERE id=?', (plan_id,)).fetchone()
     if not row:
         raise V1Error(NOT_FOUND, status_code=404)
-    return row, json.loads(row['items_json'])
+    ctx = json.loads(row['items_json'])
+    # 早期计划总是选择全部配对字幕，升级时无须为其推断任何新文件或创建权限。
+    ctx.setdefault('omitted', [])
+    return row, ctx
 
 
 def authorize(conn, task_id, mapping_id, strategy):
@@ -406,7 +409,9 @@ def _run(state, receipt):
         """在下一次文件操作前持久化当前结果及创建证据。"""
         with state.database.write_transaction(notify=False) as conn:
             save(conn, plan_id, ctx, status)
-        store.progress(run.id, current=sum(i['state'] == 'verified' for i in ctx['items']), throttle=0)
+        # 正向按落盘进度计数，撤回按已清理或已确认保留的项目计数。
+        done = {'removed', 'retained'} if receipt['operation'] == REVERT else {'verified'}
+        store.progress(run.id, current=sum(i['state'] in done for i in ctx['items']), throttle=0)
 
     outcome = 'interrupted'
     try:
@@ -425,6 +430,7 @@ def _run(state, receipt):
             results.extend(dict(file_index=i['file_index'], state='pending', reason=i['reason']) for i in pending)
             pt_receipts.finalize(conn, receipt['id'], results=results,
                                  state=OperationState.PARTIAL if pending else OperationState.SUCCEEDED)
+        store.progress(run.id, current=len(ctx['items']), throttle=0)
         outcome = 'succeeded'
     except (V1Error, OSError, ValueError, KeyError) as exc:
         _fail(state, receipt, plan_id, exc)
@@ -454,11 +460,24 @@ def _fail(state, receipt, plan_id, exc):
                              results=[dict(plan_id=str(plan_id), organization_state=status, reason=reason)])
 
 
+def _expire_previews(database):
+    """到期的未确认计划释放扫描占用。只在存在过期项时获取写锁，再核对是否已经受理。"""
+    expired = "organization_state='planned' AND json_extract(items_json,'$.expires_at')<=?"
+    now = utc_now_text()
+    with database.read_connection() as conn:
+        if not conn.execute('SELECT 1 FROM pt_organization_plan WHERE ' + expired + ' LIMIT 1', (now,)).fetchone():
+            return
+    with database.write_transaction(notify=False) as conn:
+        conn.execute("UPDATE pt_organization_plan SET organization_state='failed',revision=revision+1,"
+                     "updated_at=? WHERE " + expired, (now, now))
+
+
 def recover(state):
     """串行处理已受理的整理任务；未确认的预览绝不执行。"""
     if state.pt.paused() or not _WORKER.acquire(blocking=False):
         return
     try:
+        _expire_previews(state.database)
         with state.database.read_connection() as conn:
             pending = conn.execute("SELECT * FROM pt_request_receipt WHERE actor='owner' AND operation IN (?,?) "
                                    "AND state IN ('pending','running') ORDER BY id", (APPLY, REVERT)).fetchall()

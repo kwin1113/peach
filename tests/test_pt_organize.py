@@ -164,6 +164,32 @@ class OrganizationTests(OrganizationFixture):
         self.assertEqual(path['library_rel_path'], 'ABC-123/ABC-123.CD1.mp4')
         self.assertTrue(path['created_here'])
 
+    def test_expired_preview_releases_scan_path(self):
+        """没有受理回执的旧预览到期后，扫描无需等待下一次用户预览。"""
+        from peach import pt_protection
+        draft = self.preview()
+        with self.db.write_transaction() as conn:
+            conn.execute("""UPDATE pt_organization_plan SET items_json=json_set(
+                            items_json,'$.expires_at','2020-01-01T00:00:00Z')""")
+        self.run_worker()
+        with self.db.write_transaction() as conn:
+            self.assertFalse(pt_protection.reserved_paths(conn))
+        self.assertEqual(self.get('organization/plans/' + draft['plan_id'])['organization_state'], 'failed')
+
+    def test_revert_plan_before_selective_subtitles(self):
+        """升级前全选计划没有未选字幕列表，重启后必须仍能核验原件并安全回切。"""
+        draft = self.preview()
+        self.submit(draft)
+        self.run_worker()
+        with self.db.write_transaction() as conn:
+            conn.execute("UPDATE pt_organization_plan SET items_json=json_remove(items_json,'$.omitted')")
+        op = self.revert(self.get('organization/plans/' + draft['plan_id']))
+        self.run_worker()
+        self.assertEqual(self.get('operations/' + op['operation_id'])['state'], 'succeeded')
+        self.assertEqual(self.get('operations/' + op['operation_id'])['progress'], 1)
+        self.assertTrue((self.source / 'ABC-123-CD1.mp4').is_file())
+        self.assertFalse((self.library / 'ABC-123/ABC-123.CD1.mp4').exists())
+
     def test_copy_is_independent(self):
         """复制保留源时间与字节，使用不同 inode；临时文件收净。"""
         self.mapping('copy')
