@@ -40,7 +40,7 @@ def fetch(root: Path, code: str, *, quick: bool = False, edition_preferences: tu
     result = search(root, code, stop_on_preferred=False, skip_javdb_after_preferred=quick,
                     edition_preferences=edition_preferences, retry_source=retry_source)
     linked = result.pop('linked_resources', [])
-    ranked = [{**row, 'id': 'magnet:' + row['info_hash'], 'size': row['size_text']} for row in result['items']]
+    ranked = [{**row, 'id': 'magnet:' + row['info_hash'], 'size': row['size_text'], 'size_bytes': row.get('size')} for row in result['items']]
     items = merge_resources([*ranked, *linked])
     if edition_preferences:
         items.sort(key=lambda item: edition_rank(item, code, edition_preferences)
@@ -259,6 +259,7 @@ def _search_for(root: Path) -> MagnetSearch:
 
 
 def search_for(root: Path) -> MagnetSearch:
+    """定时订阅、手动搜索、想要列表共用请求间隔和缓存。"""
     # lru_cache 允许首次并发调用重复构造；工厂锁让所有卡片共用同一把查询锁。
     with _FACTORY_LOCK:
         return _search_for(Path(root).resolve())

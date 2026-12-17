@@ -405,11 +405,8 @@ def w_feed_check(contract, body) -> dict:
     """拉一轮订阅。不带参数只拉到期的源，`all` 拉全部启用的源。
 
     定时那一跳没有到期的源就什么也不起：每半小时一跳（`feeds.TICK_MINUTES`），任务中心
-    不该每半小时多一行空跑。定时那一跳也顺带给「想要」查资源：有到期的才起一轮，与订阅源到没到期无关。
+    不该每半小时多一行空跑。「想要」的到期检查由统一订阅调度触发。
     """
-    if body.get("automatic") and not body.get("background"):
-        # 续跑的那一次带 `background`，跑在订阅源任务的恢复上下文里，不顺带起别的任务。
-        web_wants.start_search(contract)
     if body.get("automatic") and "sources" not in body and not body.get("all"):
         with contract.database.read_connection() as connection:
             if not feeds.due_sources(connection):
@@ -1188,3 +1185,17 @@ def w_feed_discovery(contract, body) -> dict:
     contract.cache_bust()
     return {"ok": True, "action": action, "affected": affected,
             **({"changed_ids": changed} if action == "read" else {})}
+
+
+def subscription_page_reader(contract):
+    """补历史只沿用已配置源的受控请求通道，不能跟随页面提供的任意地址。"""
+    transport = _transport(contract)
+
+    def read(url):
+        """304 或登录、限流均不能伪装成空历史页。"""
+        response = fetch(transport, url)
+        if response.status != 200:
+            raise UserValueError("api.feeds.sourceHttpStatus", {"status":response.status})
+        return response.body
+
+    return read

@@ -2,48 +2,18 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from . import media_identity, media_libraries, pt_receipts, pt_submission, settings_file
-from .pt_types import V1Error
+from .pt_types import Filters, Name, StrictBody, V1Error
 from .web_v1_common import paginate, require_v1_config, require_v1_read, require_v1_write, v1_request_id
 
 router = APIRouter(prefix="/api/v1")
 _READ = [Depends(require_v1_read)]
 _WRITE = [Depends(require_v1_write)]
-Name = Annotated[str, Field(min_length=1, max_length=256)]
-Count = Annotated[int, Field(ge=0, le=2**63-1)]
-
-
-class StrictBody(BaseModel):
-    """拒绝额外字段及隐式转换，避免调用方注入地址或自报下载状态。"""
-
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-
-class Require(StrictBody):
-    """所有硬性条件必须由决策器识别，未知要求不能静默放行。"""
-
-    min_height: Count | None = None
-    min_bytes: Count | None = None
-    max_bytes: Count | None = None
-    min_seeders: Count | None = None
-    promo_margin_s: Count | None = None
-    exact_code: bool | None = None
-    exclude_compilation: bool | None = None
-    free_only: bool | None = None
-    require_known_end_time: bool | None = None
-    editions: list[Name] | None = None
-
-
-class Filters(StrictBody):
-    """硬条件用于筛选，偏好仅在通过筛选后参与排序。"""
-
-    require: Require = Field(default_factory=Require)
-    prefer: list[Name] = Field(default_factory=list)
 
 
 class Key(StrictBody):
@@ -124,6 +94,10 @@ def status(request: Request):
         connections = [_option(r) for r in con.execute(
             "SELECT id,label,name,enabled,profile_json FROM pt_site_connection WHERE kind!='rss' ORDER BY id")
             if "search" in json.loads(r["profile_json"]).get("uses", ["search"])]
+        # 追新、查找、自动提交分别授权，旧搜索选择器继续只显示可搜索连接。
+        subscriptions = [dict(**_option(r), kind=r["kind"],
+                              uses=json.loads(r["profile_json"]).get("uses", ["search"]))
+                         for r in con.execute("SELECT * FROM pt_site_connection ORDER BY id")]
         clients = {}
         monitor = getattr(state, "mount_reachability", None)
         # 同一根可能存在多代映射。复用投递端的选择器，界面不得提供失效的目标。
@@ -150,7 +124,7 @@ def status(request: Request):
                                 downloadable=writable and bool(getattr(state, "pt", None))
                                 and any(c["enabled"] and c["mappings"] for c in clients.values()),
                                 organizable=organizable, mounts=mounts, libraries=libraries, connections=connections,
-                                downloaders=list(clients.values())))
+                                subscription_connections=subscriptions, downloaders=list(clients.values())))
 
 
 @router.post("/search", dependencies=_WRITE, status_code=202)

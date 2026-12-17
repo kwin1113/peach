@@ -131,6 +131,11 @@ def require_config(con, intent, data):
                            (data["rule_id"],)).fetchone()
         if not rule or rule["revision"] != data["rule_revision"] or rule["mode"] != "auto":
             conflict("REVISION_CONFLICT")
+        from .pt_subscription_rules import verify
+        if (not rule["preview_digest"] or json.loads(rule["rule_json"]) != data["rule"]
+                or str(site["id"]) not in data["rule"]["binding"]["sources"]):
+            conflict("CONFIG_SOURCE_UNVERIFIED")
+        verify(con, data["rule"], "auto")
     target = con.execute("SELECT * FROM pt_target WHERE id=?", (intent["target_id"],)).fetchone()
     if (not target or data["library_id"] != target["library_id"] or data["target_code"] != target["code_key"]
             or target["target_state"] in {"ignored", "satisfied"}):
@@ -236,6 +241,12 @@ def insert_task(con, intent, data, snapshot, files, root, checkpoint):
     generation = con.execute("SELECT coalesce(max(task_generation),0)+1 FROM pt_client_task "
                              "WHERE downloader_id=? AND info_hash=?",
                              (intent["downloader_id"], snapshot.info_hash)).fetchone()[0]
+    owner = ownership(intent, data, snapshot)
+    if owner == "peach_managed" and not data.get("rule_id"):
+        # T3 已核对来源、Tracker、文件和实际归属。不能把旧代次或只观察的任务当作验证。
+        con.execute("UPDATE pt_site_connection SET capabilities_json=json_set(coalesce(capabilities_json,'{}'),"
+                    "'$.verified_submission',revision,'$.verified_at',?) WHERE id=? AND revision=? AND enabled=1",
+                    (now, data["connection_id"],data["connection_revision"]))
     task_id = con.execute("INSERT INTO pt_client_task(downloader_id,downloader_generation,task_generation,"
                           "info_hash,ownership,download_state,seeding_state,observed_at,created_at,updated_at) "
                           "VALUES(?,?,?,?,?,?,?,?,?,?)",

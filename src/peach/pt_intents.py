@@ -10,11 +10,11 @@ import logging
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import pt_receipts, pt_submission as tx
+from . import pt_receipts, pt_subscription_budget, pt_submission as tx
 from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
@@ -151,7 +151,7 @@ class IntentEngine:
         if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h for h in hosts):
             tx.conflict("CONFIG_SOURCE_UNVERIFIED")
         data = {k: candidate[k] for k in ("connection_id", "connection_revision", "remote_id",
-                "library_id", "rule", "rule_id", "rule_revision", "code", "candidate_hash") if k in candidate}
+                "library_id", "rule", "rule_id", "rule_revision", "code", "candidate_hash", "decision_id") if k in candidate}
         data.update(release=asdict(release), size_bytes=release.size_bytes, tracker_hosts=hosts,
                     mapping_version=mapping["version"], mapping_revision=mapping["revision"],
                     source_root_id=mapping["source_root_id"], remote_root=mapping["remote_root"],
@@ -199,6 +199,7 @@ class IntentEngine:
                     (target_id, candidate["observation_id"], downloader_id, draft["downloader_generation"],
                      draft["mapping_id"], state, strategy, start_mode, json.dumps(data), now, now)).lastrowid
                 row = tx.load(con, intent_id)
+                pt_subscription_budget.accept(con, data, row)
                 response = _accept(con, _CREATE, key, digest, row)
             if not pending_confirm:
                 self._occupy(row, data)
@@ -322,6 +323,9 @@ class IntentEngine:
             with self._write() as con:
                 tx.change(con, row, "acquisition_unknown", reason="ACQUISITION_INTERRUPTED")
             return
+        if row["submission_state"] == "queued" and self._rule_withdrawn(row):
+            self._finish(row,"cancelled","REVISION_CONFLICT")
+            return
         with self._write() as con:
             intent = tx.change(con, row, "rechecking")
         data = json.loads(intent["budget_json"])
@@ -361,8 +365,11 @@ class IntentEngine:
         """取种及启动前共用资格判定，不能用旧优惠代替服务端最新结论。"""
         if release.remote_id != data["remote_id"] or release.magnet_only:
             tx.conflict("RELEASE_CHANGED")
-        if release.size_bytes is not None and release.size_bytes != data["size_bytes"]:
+        accepted_sizes = (data["size_bytes"],data.get("declared_size_bytes"))
+        if release.size_bytes is not None and release.size_bytes not in accepted_sizes:
             tx.conflict("RELEASE_CHANGED")
+        if "declared_size_bytes" in data:
+            release = replace(release,size_bytes=data["size_bytes"])
         result = decide(release, data["rule"], code=data.get("code", ""))
         if result.outcome != "eligible":
             tx.conflict(result.reasons[0])
@@ -404,6 +411,10 @@ class IntentEngine:
                 tx.conflict("OWNERSHIP_CONFLICT")
         reserved = data["size_bytes"]
         data.update(size_bytes=meta.total_size, announce_hosts=hosts, submit_time=utc_now_text())
+        if data.get("rule_id"):
+            # 用户的单条限制按种内文件合计核算，不能沿用搜索页可能偏低的预估。
+            data["declared_size_bytes"] = reserved
+            self._check_release(SiteRelease(**data["release"]),data)
         attempt_id = opaque_id("pt_")
         with self._capacity_lock:
             self._preflight(data, reserved=reserved)
@@ -413,6 +424,8 @@ class IntentEngine:
                 if [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")] != pool:
                     tx.conflict("CONFIG_SOURCE_UNVERIFIED")
                 tx.hash_available(con, meta.info_hash, intent["id"])
+                # 原始元数据可能大于预估。增补必须发生在登记提交尝试前。
+                pt_subscription_budget.check(con, data, intent["created_at"], exclude=intent["id"])
                 submitting = tx.change(con, intent, "submitting", info_hash=meta.info_hash,
                                        submit_attempt_id=attempt_id, manifest_json=json.dumps(manifest),
                                        budget_json=json.dumps(data))
@@ -428,6 +441,8 @@ class IntentEngine:
             current = tx.load(con, intent["id"])
         if self.paused() or current["revision"] != intent["revision"]:
             return
+        if data.get("rule_id"):
+            self._check_release(SiteRelease(**data["release"]),data)
         try:
             result = adapter.add(request)
         except Exception:
@@ -545,10 +560,22 @@ class IntentEngine:
             if state in {"rejected", "cancelled"} or (state == "blocked" and not row["submit_attempt_id"]):
                 self.capacity.release(_intent_key(row))
 
+    def _rule_withdrawn(self,row):
+        """暂停或修改即撤销尚未提交的自动授权。手动、未知和已提交不受此分支影响。"""
+        data = json.loads(row["budget_json"])
+        if not data.get("rule_id"):
+            return False
+        with self.db.read_connection() as con:
+            return not con.execute("SELECT 1 FROM pt_subscription_rule WHERE id=? AND revision=? "
+                                   "AND enabled=1 AND mode='auto'",(data["rule_id"],data["rule_revision"])).fetchone()
+
     def _settle(self, intent_id, exc):
         """中断后以已提交状态决定处置。取消与版本竞争不得覆盖赢家状态。"""
         row = self._load(intent_id)
         if isinstance(exc, V1Error) and exc.reason == "REVISION_CONFLICT":
+            if row["submission_state"] in ("rechecking","acquiring") and self._rule_withdrawn(row):
+                self._finish(row,"cancelled","REVISION_CONFLICT")
+                return
             if row["submission_state"] != "rechecking":
                 return
         reason = _error_reason(exc)

@@ -503,11 +503,12 @@ class ScheduledSearchTests(WantWebFixture):
         self.assertEqual((result['total'], result['none'], result['failed']), (1, 0, 0))
         self.assertEqual(self.outcomes(), {'DEMO-021': None})
 
-    def test_the_scheduled_feed_tick_starts_the_search_even_without_due_sources(self):
+    def test_the_scheduled_feed_tick_no_longer_starts_a_parallel_search(self):
+        """P09 统一调度，旧半小时回调不能再抢同一批次。"""
         from peach import web_feeds
         with patch.object(web_wants, 'start_search') as start:
             self.assertTrue(web_feeds.w_feed_check(self.contract, {'automatic': True})['idle'])
-            start.assert_called_once_with(self.contract)
+            start.assert_not_called()
 
 
 class FeedEntryTests(WantWebFixture):

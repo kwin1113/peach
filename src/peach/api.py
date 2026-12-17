@@ -43,7 +43,7 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddle
 from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, proxy_trust, pt_runtime, tunnel, web_contract,
                web_feeds, web_follow, web_settings, web_v1_common)
 from . import routes_api, routes_auth, routes_configuration, routes_feedback, routes_jav_browser, routes_media, routes_pages, routes_subtitles
-from . import routes_v1_core, routes_v1_organize, routes_v1_settings, routes_v1_tasks
+from . import routes_v1_core, routes_v1_organize, routes_v1_settings, routes_v1_subscriptions, routes_v1_tasks
 from .buildinfo import frozen_build
 from .config import LOCATION_ROOT_DECLARATIONS, MEDIA_ROOT_DECLARATIONS, PeachSettings
 from .ffmpeg import FFmpegResolver
@@ -1336,6 +1336,7 @@ def create_app(
     app.include_router(routes_v1_core.router)
     app.include_router(routes_v1_organize.router)
     app.include_router(routes_v1_settings.router)
+    app.include_router(routes_v1_subscriptions.router)
     app.include_router(routes_v1_tasks.router)
     app.include_router(web_v1_common.v1_router)
     app.include_router(web_v1_common.v1_fallback_router)

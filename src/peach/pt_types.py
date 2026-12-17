@@ -12,9 +12,9 @@ from __future__ import annotations
 import os
 import time
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .user_messages import UserFacingError
 
@@ -368,3 +368,35 @@ class VisibilityRequest(BaseModel):
 
     hidden: bool
     reason: str | None = None
+
+
+Name = Annotated[str, Field(min_length=1, max_length=256)]
+Count = Annotated[int, Field(ge=0, le=2**63-1)]
+
+
+class StrictBody(BaseModel):
+    """拒绝额外字段及隐式转换，避免调用方注入地址或自报下载状态。"""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Require(StrictBody):
+    """所有硬性条件必须由决策器识别，未知要求不能静默放行。"""
+
+    min_height: Count | None = None
+    min_bytes: Count | None = None
+    max_bytes: Count | None = None
+    min_seeders: Count | None = None
+    promo_margin_s: Count | None = None
+    exact_code: bool | None = None
+    exclude_compilation: bool | None = None
+    free_only: bool | None = None
+    require_known_end_time: bool | None = None
+    editions: list[Name] | None = None
+
+
+class Filters(StrictBody):
+    """硬条件用于筛选，偏好仅在通过筛选后参与排序。"""
+
+    require: Require = Field(default_factory=Require)
+    prefer: list[Name] = Field(default_factory=list)

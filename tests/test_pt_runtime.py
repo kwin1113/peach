@@ -102,9 +102,13 @@ class RuntimeTests(unittest.TestCase):
 
     def test_no_raw_magnet_uri_and_blocked_hash(self):
         """既有磁力源只贡献公开元数据。"""
-        result = dict(items=[dict(name='Title', info_hash='b' * 40, uri='private', size=100)])
+        result = dict(items=[dict(name='Title', info_hash='b' * 40, uri='private', size=100,
+                                  protocol='magnet', size_text='100', attributes=[], origins=['sample'])])
         with patch('peach.magnet_chain.search', Mock(return_value=result)):
+            from peach.wants_magnets import search_for
             rows = list(pt_runtime.Adapters(self.state).magnets('AB-123'))
+            cached = search_for(self.state.settings.secrets_root).known_magnets('AB-123')
+            self.assertTrue(cached)
         self.assertTrue(rows[0].magnet_only)
         self.assertNotIn('private', repr(rows))
 
