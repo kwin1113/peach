@@ -1,0 +1,106 @@
+"""P10 公开磁力使用与 PT 相同的持久事务，不借道站点取种。"""
+import json
+import unittest
+from dataclasses import replace
+
+import test_pt_intents
+
+from peach.pt_types import V1Error
+
+
+class MagnetTests(unittest.TestCase):
+    """复用 P05 双客户端、独立临时账本。"""
+
+    def setUp(self):
+        """公开磁力无需站点，保留两台客户端以检查全池去重。"""
+        self.fx = fx = test_pt_intents.IntentTests()
+        self.addCleanup(fx.doCleanups)
+        fx.setUp()
+        with fx.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET enabled=0")
+        self.candidate = dict(transport="magnet", info_hash=fx.digest, library_id="lib",
+                              code="ABC-123", size_bytes=None, target_id="1")
+
+    def submit(self, target=1, downloader=1, **kwargs):
+        """只传公开候选索引和用户授权，不把可控 URI 透传给下载器。"""
+        return self.fx.engine.create_intent(candidate_id="public", target_id=target,
+            downloader_id=downloader, mapping_id=downloader, strategy="index_in_place",
+            candidate_lookup=lambda *_a, **_kw: self.candidate,
+            idempotency_key=f"public-intent-key-{target}", **kwargs)
+
+    def test_public_magnet(self):
+        """无站点也能派发，先停再启动，重放与不同实例竞争不会添加第二次。"""
+        fx = self.fx
+        result = self.submit()
+        self.assertEqual(self.submit(), result)
+        self.candidate.update(target_id=2)
+        with self.assertRaises(V1Error):
+            self.submit(2, 2)
+        fx.engine.tick()
+        self.assertEqual(fx.engine.get(1)["submission_state"], "submitted")
+        self.assertFalse(fx.resolves)
+        self.assertEqual(len(fx.adds), 1)
+        self.assertEqual(fx.adds[0].magnet_uri, "magnet:?xt=urn:btih:" + fx.digest)
+        self.assertTrue(fx.adds[0].paused)
+        self.assertEqual(fx.starts, [(1, "start", fx.digest)])
+        row = fx.rows("pt_download_intent")[0]
+        self.assertIsNone(row["observation_id"])
+        self.assertNotIn("magnet:?", row["budget_json"])
+        self.assertEqual(json.loads(row["budget_json"])["file_sizes"], {"0": 12})
+
+    def test_validate_target_and_provenance(self):
+        """不可把 PT 候选、错库、错编号、伪造哈希或未授权启动混入公开链。"""
+        for field, value in (("connection_id", 1), ("target_id", 2), ("library_id", "other"),
+                             ("code", "ABC-456"), ("info_hash", self.fx.digest + "&tr=secret")):
+            original = self.candidate.copy()
+            self.candidate[field] = value
+            with self.subTest(field=field), self.assertRaises(V1Error):
+                self.submit()
+            self.candidate = original
+        with self.assertRaises(V1Error):
+            self.submit(start_mode="hold")
+        self.assertFalse(self.fx.rows("pt_download_intent"))
+        self.submit()
+        with self.fx.db.write_transaction() as con:
+            con.execute("UPDATE pt_downloader SET generation=2 WHERE id=1")
+        self.fx.engine.tick()
+        self.assertEqual(self.fx.engine.get(1)["submission_state"], "blocked")
+        self.assertFalse(self.fx.adds)
+
+    def test_no_metadata(self):
+        """远端需启动后才能取得真实元数据。即便仍显示暂停和再次启动进程也不重复控制。"""
+        fx = self.fx
+        self.submit()
+        fx.lookup_down = True
+        fx.engine.tick()
+        fx.lookup_down = False
+        snapshot = replace(fx.mock[1, fx.digest], trackers=())
+        fx.mock[1, fx.digest] = replace(snapshot, files=())
+        fx.engine.reconcile(1)
+        self.assertFalse(fx.starts)
+        for _ in range(2):
+            fx.engine = fx.build()
+            fx.engine.recover()
+            fx.engine.tick()
+            self.assertEqual(len(fx.starts), 1)
+            self.assertFalse(fx.rows("pt_task_file"))
+        fx.mock[1, fx.digest] = snapshot
+        fx.engine.reconcile(1)
+        self.assertEqual(fx.engine.get(1)["submission_state"], "submitted")
+        self.assertEqual(len(fx.adds), 1)
+        self.assertEqual(len(fx.starts), 1)
+
+    def test_lost_receipt_does_not_claim_foreign_task(self):
+        """未知添加结果且仅同哈希不能拿到写权限，也不回落第二个实例。"""
+        fx = self.fx
+        self.submit()
+        fx.fault = "after_receive"
+        with self.assertRaises(test_pt_intents.Crash):
+            fx.engine.tick()
+        fx.mock[1, fx.digest] = replace(fx.mock[1, fx.digest], tags=(), trackers=())
+        fx.engine = fx.build()
+        fx.engine.recover()
+        fx.engine.tick()
+        self.assertFalse(fx.starts)
+        self.assertEqual(fx.rows("pt_client_task")[0]["ownership"], "adopted_observe")
+        self.assertEqual(len(fx.adds), 1)

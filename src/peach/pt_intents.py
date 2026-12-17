@@ -14,7 +14,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import pt_receipts, pt_subscription_budget, pt_submission as tx
+from . import pt_magnets, pt_receipts, pt_subscription_budget, pt_submission as tx
 from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
@@ -181,7 +181,11 @@ class IntentEngine:
                 if replay := _replay(con, _CREATE, key, digest):
                     return replay
             candidate = candidate_lookup(candidate_id, actor=actor)
-            draft, data = self._draft(candidate, target_id, downloader_id, mapping_id)
+            if candidate.get("transport") == "magnet":
+                with self.db.read_connection() as con:
+                    draft, data = pt_magnets.draft(con, candidate, target_id, downloader_id, mapping_id, start_mode)
+            else:
+                draft, data = self._draft(candidate, target_id, downloader_id, mapping_id)
             if not pending_confirm:
                 self._preflight(data)
             with self._write() as con:
@@ -190,14 +194,16 @@ class IntentEngine:
                 tx.require_config(con, draft, data)
                 if not pending_confirm:
                     tx.reserve_target(con, target_id)
+                if draft.get("info_hash"):
+                    tx.hash_available(con, draft["info_hash"], 0)
                 now = utc_now_text()
                 state = "pending_confirm" if pending_confirm else "queued"
                 intent_id = con.execute(
                     "INSERT INTO pt_download_intent(target_id,observation_id,downloader_id,downloader_generation,"
-                    "mapping_id,submission_state,strategy,start_mode,budget_json,created_at,updated_at) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                    (target_id, candidate["observation_id"], downloader_id, draft["downloader_generation"],
-                     draft["mapping_id"], state, strategy, start_mode, json.dumps(data), now, now)).lastrowid
+                    "mapping_id,submission_state,strategy,start_mode,budget_json,created_at,updated_at,info_hash) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (target_id, candidate.get("observation_id"), downloader_id, draft["downloader_generation"],
+                     draft["mapping_id"], state, strategy, start_mode, json.dumps(data), now, now, draft.get("info_hash"))).lastrowid
                 row = tx.load(con, intent_id)
                 pt_subscription_budget.accept(con, data, row)
                 response = _accept(con, _CREATE, key, digest, row)
@@ -331,6 +337,9 @@ class IntentEngine:
         data = json.loads(intent["budget_json"])
         with self.db.read_connection() as con:
             site = tx.require_config(con, intent, data)
+        if data.get("transport") == "magnet":
+            self._commit_submit(intent, data, intent["info_hash"], data["size_bytes"])
+            return
         adapter = self.site(site["id"], revision=site["revision"])
         with site_slot(self.db, site):
             release = self._detail(site, adapter, data)
@@ -404,17 +413,22 @@ class IntentEngine:
         root = self._root(data)
         self._check_release(SiteRelease(**data["release"]), data)
         meta, manifest, hosts = tx.manifest(payload, data, root)
-        with self.db.read_connection() as con:
-            pool = [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")]
-        for idx, generation in pool:
-            if self._client(idx, generation).inspect(meta.info_hash) is not None:
-                tx.conflict("OWNERSHIP_CONFLICT")
         reserved = data["size_bytes"]
-        data.update(size_bytes=meta.total_size, announce_hosts=hosts, submit_time=utc_now_text())
+        data.update(size_bytes=meta.total_size, announce_hosts=hosts)
         if data.get("rule_id"):
             # 用户的单条限制按种内文件合计核算，不能沿用搜索页可能偏低的预估。
             data["declared_size_bytes"] = reserved
             self._check_release(SiteRelease(**data["release"]),data)
+        self._commit_submit(intent, data, meta.info_hash, reserved, manifest, payload)
+
+    def _commit_submit(self, intent, data, info_hash, reserved, manifest=None, payload=None):
+        """磁力和原种使用同一个跨实例检查与 T2。只有跨过本事务的栈帧持有发送权。"""
+        with self.db.read_connection() as con:
+            pool = [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")]
+        for idx, generation in pool:
+            if self._client(idx, generation).inspect(info_hash) is not None:
+                tx.conflict("OWNERSHIP_CONFLICT")
+        data["submit_time"] = utc_now_text()
         attempt_id = opaque_id("pt_")
         with self._capacity_lock:
             self._preflight(data, reserved=reserved)
@@ -423,15 +437,17 @@ class IntentEngine:
                 tx.require_config(con, intent, data)
                 if [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")] != pool:
                     tx.conflict("CONFIG_SOURCE_UNVERIFIED")
-                tx.hash_available(con, meta.info_hash, intent["id"])
+                tx.hash_available(con, info_hash, intent["id"])
                 # 原始元数据可能大于预估。增补必须发生在登记提交尝试前。
                 pt_subscription_budget.check(con, data, intent["created_at"], exclude=intent["id"])
-                submitting = tx.change(con, intent, "submitting", info_hash=meta.info_hash,
-                                       submit_attempt_id=attempt_id, manifest_json=json.dumps(manifest),
+                submitting = tx.change(con, intent, "submitting", info_hash=info_hash,
+                                       submit_attempt_id=attempt_id, manifest_json=json.dumps(manifest) if manifest else None,
                                        budget_json=json.dumps(data))
             self._occupy(submitting, data)
         self.checkpoint("after_t2")
-        self._send(submitting, data, AddRequest(data["remote_root"], torrent_bytes=payload, tags=(attempt_id,)))
+        magnet = "magnet:?xt=urn:btih:" + info_hash if payload is None else None
+        self._send(submitting, data, AddRequest(data["remote_root"], torrent_bytes=payload,
+                                                magnet_uri=magnet, tags=(attempt_id,)))
 
     def _send(self, intent, data, request):
         """T2 提交后至多一次 add。无论响应如何都先回读，不会故障换端。"""
@@ -479,11 +495,19 @@ class IntentEngine:
             else:
                 self._defer(row, data, "NOT_OBSERVED")
             return
+        if data.get("transport") == "magnet":
+            return pt_magnets.reconcile(self, row, data, snapshot, adapter, allow_start)
         if not snapshot.files or not snapshot.trackers:
             self._defer(row, data, "MISSING_EVIDENCE")
             return
         root = self._root(data)
         files = tx.verify_snapshot(row, data, snapshot)
+        submitted = self._materialize(row, data, snapshot, files, root)
+        if allow_start and not data.get("cancel_requested") and row["start_mode"] == "after_verify":
+            self._start_verified(submitted, data, snapshot, adapter)
+
+    def _materialize(self, row, data, snapshot, files, root):
+        """T3 同一事务物化任务与血缘，成功后移交预算。"""
         with self._capacity_lock:
             with self._write() as con:
                 tx.destination(con, row["downloader_id"], row["downloader_generation"])
@@ -491,8 +515,7 @@ class IntentEngine:
             remaining = sum(max(0, f.size - f.completed) for f in snapshot.files if f.selected)
             self.capacity.handoff(_intent_key(row), f"task:{submitted['client_task_id']}",
                                   root=root, remaining=remaining)
-        if allow_start and not data.get("cancel_requested") and row["start_mode"] == "after_verify":
-            self._start_verified(submitted, data, snapshot, adapter)
+        return submitted
 
     @staticmethod
     def _same_task(row, data, snapshot, current):
