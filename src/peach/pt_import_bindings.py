@@ -1,0 +1,77 @@
+"""导入授权独立于取种意图。远端实例、任务代次与文件指纹缺一不可。"""
+from __future__ import annotations
+
+import json
+
+from .pt_sites.base import utc_now_text
+from .pt_staging import REGISTRY
+from .pt_types import ACTION_DENIED, REVISION_CONFLICT, TARGET_BUSY, V1Error
+
+
+def _insert(conn, stamp, item, snap, root, now):
+    """按下载端和哈希单调分配任务代次，同事务建立每个文件的原件保护。"""
+    downloader = stamp['downloader_id']
+    generation = conn.execute("SELECT coalesce(max(task_generation),0)+1 FROM pt_client_task "
+                              "WHERE downloader_id=? AND info_hash=?", (downloader, snap.info_hash)).fetchone()[0]
+    task_id = conn.execute(
+        "INSERT INTO pt_client_task(downloader_id,downloader_generation,task_generation,info_hash,hash_version,"
+        "ownership,download_state,seeding_state,observed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        (downloader, stamp['generation'], generation, snap.info_hash, snap.hash_version, item['ownership'],
+         snap.download_state, snap.seeding_state, now, now, now)).lastrowid
+    conn.executemany("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,"
+                     "created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                     ((task_id, f.index, f.name, str(root/f.name), now, now) for f in snap.files))
+    return task_id, generation
+
+
+def _renew(conn, existing, stamp, item, snap, root, now):
+    """重授权不能覆盖本机管理权、关联不同实例或替换已有资产及文件血缘。"""
+    from . import pt_ingest, pt_task_actions
+
+    task_id = existing['id']
+    if (existing['ownership'] == 'peach_managed' or existing['downloader_generation'] != stamp['generation']
+            or existing['hash_version'] != snap.hash_version or existing['missing_flag']
+            or task_id in pt_task_actions.busy_ids(conn)):
+        raise V1Error(ACTION_DENIED, status_code=403)
+    spec, files = pt_ingest.read_binding(conn, task_id)
+    if (not spec or not pt_ingest.consistent(spec, files, snap)
+            or any(str(root/f['source_rel_path']) != f['source_abs_path'] for f in files)):
+        raise V1Error(REVISION_CONFLICT, status_code=409)
+    conn.execute("UPDATE pt_client_task SET ownership=?,revision=revision+1,updated_at=? WHERE id=?",
+                 (item['ownership'], now, task_id))
+    return task_id, existing['task_generation']
+
+
+def apply(conn, stamp, mapping, item, snap):
+    """核对 T2 提交占用和当前任务修订，只有同一快照才能在写锁内授予权限。"""
+    now = utc_now_text()
+    proof = item['proof']
+    root = REGISTRY.source_root(mapping['source_root_id'])
+    existing = conn.execute("SELECT * FROM pt_client_task WHERE downloader_id=? AND info_hash=? AND active_flag=1",
+                            (stamp['downloader_id'], snap.info_hash)).fetchone()
+    if ((existing and existing['id']) != proof['task_id']
+            or existing and existing['revision'] != proof['revision']):
+        raise V1Error(REVISION_CONFLICT, status_code=409)
+    if conn.execute("SELECT 1 FROM pt_download_intent WHERE info_hash=? AND submit_attempt_id IS NOT NULL "
+                    "AND submission_state IN ('submitting','submit_unknown','blocked')", (snap.info_hash,)).fetchone():
+        raise V1Error(TARGET_BUSY, status_code=409)
+    if existing:
+        task_id, generation = _renew(conn, existing, stamp, item, snap, root, now)
+    else:
+        task_id, generation = _insert(conn, stamp, item, snap, root, now)
+    # 旧 T3 的文件索引可能与客户端序号不同，按已核对的文件名对齐，绝不重排原有资产关系。
+    by_name = {f.name: f for f in snap.files}
+    entries = {str(r[0]): by_name[r[1]] for r in conn.execute(
+        'SELECT file_index,source_rel_path FROM pt_task_file WHERE client_task_id=? AND is_padding=0', (task_id,))}
+    grant = dict(ownership=item['ownership'], actions=item['actions'], granted_at=now,
+                 downloader_id=stamp['downloader_id'], downloader_generation=stamp['generation'],
+                 task_generation=generation, info_hash=snap.info_hash, hash_version=snap.hash_version,
+                 infohash_v2=snap.infohash_v2, task_added_at=snap.added_at,
+                 library_id=proof['library_id'], code_key=proof['code_key'],
+                 index_state='reserved' if proof['code_key'] else 'review',
+                 file_sizes={k: f.size for k, f in entries.items()}, remote_indices={k: f.index for k, f in entries.items()})
+    conn.execute("INSERT INTO pt_import_binding(client_task_id,mapping_id,binding_json,created_at,updated_at)"
+                 " VALUES(?,?,?,?,?) ON CONFLICT(client_task_id) DO UPDATE SET mapping_id=excluded.mapping_id,"
+                 "binding_json=excluded.binding_json,updated_at=excluded.updated_at",
+                 (task_id, mapping['id'], json.dumps(grant), now, now))
+    return task_id

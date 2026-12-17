@@ -60,14 +60,26 @@ class SourceFile:
 def binding(database, task_id: int):
     """取回 T3 已绑定的不可变映射版本和文件清单。观察任务不自动认领。"""
     with database.read_connection() as c:
+        return read_binding(c, task_id)
+
+
+def read_binding(c, task_id):
+    """复用当前事务读取血缘，原生任务保持原来真实的提交凭据。"""
+    spec = c.execute(
+        "SELECT i.id intent_id,i.target_id,i.strategy,i.budget_json,"
+        "m.remote_root,m.source_root_id,t.library_id,t.code_key,t.target_state "
+        "FROM pt_download_intent i JOIN pt_path_mapping m ON m.id=i.mapping_id "
+        "JOIN pt_target t ON t.id=i.target_id WHERE i.client_task_id=? "
+        "AND i.submission_state='submitted' ORDER BY i.id LIMIT 1", (task_id,)).fetchone()
+    files = c.execute("SELECT * FROM pt_task_file WHERE client_task_id=? ORDER BY file_index",
+                      (task_id,)).fetchall()
+    if not spec:
         spec = c.execute(
-            "SELECT i.id intent_id,i.target_id,i.strategy,i.budget_json,"
-            "m.remote_root,m.source_root_id,t.library_id,t.code_key,t.target_state "
-            "FROM pt_download_intent i JOIN pt_path_mapping m ON m.id=i.mapping_id "
-            "JOIN pt_target t ON t.id=i.target_id WHERE i.client_task_id=? "
-            "AND i.submission_state='submitted' ORDER BY i.id LIMIT 1", (task_id,)).fetchone()
-        files = c.execute("SELECT * FROM pt_task_file WHERE client_task_id=? ORDER BY file_index",
-                          (task_id,)).fetchall()
+            "SELECT NULL intent_id,NULL target_id,'index_in_place' strategy,b.binding_json budget_json,"
+            "m.remote_root,m.source_root_id,json_extract(b.binding_json,'$.library_id') library_id,"
+            "json_extract(b.binding_json,'$.code_key') code_key,json_extract(b.binding_json,'$.index_state') target_state "
+            "FROM pt_import_binding b JOIN pt_path_mapping m ON m.id=b.mapping_id "
+            "WHERE b.client_task_id=?", (task_id,)).fetchone()
     return spec, files
 
 
