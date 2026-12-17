@@ -65,6 +65,25 @@ class StagingTests(unittest.TestCase):
         pt_staging.REGISTRY.clear()
         self.assertEqual(backend.allowed_roots, ())
 
+    def test_home_default_filter_includes_local_staging(self):
+        """首页的本地范围应包含暂存视频，云盘筛选无权夹带本地内容。"""
+        from peach import web_catalog, pt_ingest
+        from peach.web_state import WebContract
+
+        self.refresh()
+        name = pt_staging.REGISTRY.roots()[0].declared + r'\ABC-125.mp4'
+        with self.db.write_transaction() as c:
+            c.execute("INSERT INTO asset(id,location,path,name,medium,code) "
+                      "VALUES(1,'pt_staging',?,'ABC-125.mp4','video','ABC-125')", (name,))
+        web = WebContract(self.db.db_path, self.base)
+        self.addCleanup(web.stop_background_jobs)
+        for selected, count in [('local,115', 1), ('local', 1), ('115', 0)]:
+            self.assertEqual(web_catalog.q_items(web, {'loc': selected})['total'], count)
+        pt_ingest.set_visibility(self.db, 1, True)
+        self.assertEqual(web_catalog.q_items(web, {'loc': 'local,115'})['total'], 0)
+        pt_ingest.set_visibility(self.db, 1, False)
+        self.assertEqual(web_catalog.q_items(web, {'loc': 'local,115'})['total'], 1)
+
     def test_bad_refresh_keeps_snapshot(self):
         """拒绝嵌套与越界，失败后完整保留旧快照。"""
         self.refresh()

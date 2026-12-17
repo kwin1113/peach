@@ -439,6 +439,9 @@ def _catalog_storage_filters(contract, args, *, trash):
     where, parameters = folder_filter(contract, args)
     if location_filter := args.get("loc"):
         locations = [item for item in location_filter.split(",") if item]
+        # 旧首页将本地固定编码为 local。仅扩充展示查询，独立根仍不参与扫描和文件管理。
+        if "local" in locations and "pt_staging" not in locations:
+            locations.append("pt_staging")
         where.append("a.location IN (%s)" % ",".join("?" * len(locations)))
         parameters.extend(locations)
     if library := args.get("library"):
