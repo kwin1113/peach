@@ -1,22 +1,22 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "664235ff-b4d6-451b-9c64-385ab9d227ea", e._sentryDebugIdIdentifier = "sentry-dbid-664235ff-b4d6-451b-9c64-385ab9d227ea");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "03023bc3-8d17-461b-9df7-d8055ef098ab", e._sentryDebugIdIdentifier = "sentry-dbid-03023bc3-8d17-461b-9df7-d8055ef098ab");
 	} catch {}
 })();
-import { $03e8ab2d84d7657a$export$4338b53315abf666 as e, $0c4a58759813079a$export$4e328f61c538687f as t, $121970af65029459$export$f8aeda7b10753fa1 as n, $12a3c853105e5a70$export$ad991b66133851cf as r, $191c9b6d48a0a4e2$export$294aa081a6c6f55d as i, $1dfb119a85e764e5$export$cc77c4ff7e8673c5 as a, $1f3c3b1a70cec653$export$ff05c3ac10437e03 as o, $23f2114a1b82827e$export$4282f70798064fe0 as s, $23f2114a1b82827e$export$cd4e5573fbe2b576 as c, $23f2114a1b82827e$export$e58f029f0fbfdb29 as l, $2aaf608024c21ca1$export$680ea196effce5f as u, $2aaf608024c21ca1$export$99faa760c7908e4f as d, $2add3ce32c6007eb$export$fedb369cb70207f1 as f, $2c9edc598a03d523$export$420e68273165f4ec as p, $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7 as m, $2ec61d1d4f780267$export$a8a3e93435678ff9 as h, $3274bf1495747a7b$export$5add1d006293d136 as g, $3578607fe3d4b096$export$cfa2225e87938781 as _, $390e54f620492c70$export$f680877a34711e37 as v, $3a442827418ebe87$export$eb2fcfdbd7ba97d4 as y, $3a442827418ebe87$export$f9c6924e160136d1 as b, $3e6197669829fe11$export$40bfa8c7b0832715 as x, $41fb335299a4a39e$export$37fb8590cf2c088c as S, $41fb335299a4a39e$export$f5b8910cec6cf069 as C, $43a3b93638fe5db9$export$75b6ee27786ba447 as w, $51a3e22a5186a962$export$c826860796309d1b as T, $535772f9d2c1f38d$export$2d6ec8fc375ceafa as E, $535772f9d2c1f38d$export$c5251b9e124bf29 as D, $542a13ca2fa5b484$export$5b6b19405a83ff9d as O, $58246871e4652552$export$c9698ec7f05a07e1 as k, $600b3cf69ae46262$export$90fc3a17d93f704c as ee, $60f33508b4cd9d3b$export$85fd5fdf27bacc79 as te, $7230ffa83bc0c2cf$export$2881499e37b75b9a as ne, $7230ffa83bc0c2cf$export$29f1550f4b0d4415 as re, $7230ffa83bc0c2cf$export$4d86445c2cf5e3 as A, $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8 as ie, $7230ffa83bc0c2cf$export$df3a06d6289f983e as j, $7230ffa83bc0c2cf$export$ef03459518577ad4 as ae, $7230ffa83bc0c2cf$export$fabf2dc03a41866e as oe, $72abaeab4d80592f$export$78efe591171d7d45 as se, $757ec6630f26125c$export$e908e06f4b8e3402 as ce, $8296dad1a4c5e0dc$export$8f71654801c2f7cd as le, $84102b64e5ca022f$export$dd0bbc9b26defe37 as M, $860f7da480e22816$export$b8473d3665f3a75a as ue, $8e9d2fae0ecb9001$export$457c3d6518dd4c6f as de, $93635573935797de$export$80ee6245ec4f29ec as fe, $a747a10fe70a57da$export$c17fa47878dc55b6 as pe, $ad063034c8620db8$export$461939dd4422153 as me, $ad063034c8620db8$export$aa8b41735afcabd2 as he, $ad063034c8620db8$export$d0bdf45af03a6ea3 as ge, $ad063034c8620db8$export$dbc69fd56b53d5e as _e, $b27c684a33948c64$export$2f817fcdc4b89ae0 as ve, $bbaa08b3cd72f041$export$9d1611c77c2fe928 as ye, $c4867b2f328c2698$export$e5c5a5f917a5871c as be, $cdaed739b1139372$export$c24727297075ec6a as xe, $cf2482eff2eeeec2$export$87b761675e8eaa10 as Se, $cf2482eff2eeeec2$export$f12b703ca79dfbb1 as Ce, $d07e34cce18680fd$export$84c95a83c799e074 as we, $d07e34cce18680fd$export$93522d1a439f3617 as Te, $d07e34cce18680fd$export$b21e0b124e224484 as Ee, $d07e34cce18680fd$export$b4a036af3fc0b032 as De, $d07e34cce18680fd$export$d33f79e3ffc3dc83 as Oe, $d27d541f9569d26d$export$45712eceda6fad21 as ke, $e8ac3c3f5d4bae7f$export$d6875122194c7b44 as Ae, $e969f22b6713ca4a$export$ae780daf29e6d456 as je, $ea3928288112382f$export$439d29a4e110a164 as Me, $eb76cf4feb040f77$export$cd11ab140839f11d as Ne, $ef182bb9912241d8$export$3274cf84b703fff as Pe, $efe09c6d1c304b50$export$9afb8bc826b033ea as Fe, $f2ff30fde7b014be$export$3ddf2d174ce01153 as Ie, $fd2148440a13ec26$export$fc1a364ae1f3ff10 as Le, $fe21c36db05242bb$export$a98f0dcb43a68a25 as Re, $fe21c36db05242bb$export$d7b12c4107be0d61 as ze, ACCENTS as Be, AILibrarySettings as Ve, API as He, ActionSpinner as Ue, ActivityStatus as We, AnimatedItems as Ge, AnimatedNumber as Ke, ApiError as qe, Button as N, ButtonLink as Je, CLOUD_LOCATIONS as Ye, CLOUD_PROXY_HELP as Xe, CONFIGURATION_KEY as Ze, CONFIGURATION_SECTIONS as Qe, CONFIGURATION_URL as $e, CREDENTIAL_STATE as et, Cell as tt, ChartBackground as nt, ChartContainer as rt, ChartLegend as it, ChartLegendContent as at, ChartTip as ot, ChartTooltip as st, ChartTooltipContent as ct, Checkbox as lt, Chip as ut, Choice as dt, CodeBlock as ft, CommandBlock as pt, CommandSteps as mt, ConfigurationChoice as ht, ConfigurationInput as gt, ConfigurationNumber as _t, Curve as vt, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as yt, DATA_ITEM_INDEX_ATTRIBUTE_NAME as bt, DataLabelColorsContextProvider as xt, DataLabelThemeContextProvider as St, DefaultZIndexes as Ct, DeleteIcon as wt, Disclosure as Tt, EDITION_TONE as Et, ENTRY_LINKS_HELP as Dt, ENTRY_LINKS_HINT as Ot, EmptyState as kt, ErrorText as P, Eu as At, EvilBarChart as jt, ExternalLink as Mt, FOLLOW_CREDENTIALS_KEY as Nt, FOLLOW_CREDENTIALS_KEY$1 as Pt, FOLLOW_INITIAL_RANGE_OPTIONS as Ft, Fact as F, FactList as It, FieldErrorText as Lt, FieldLabel as Rt, FillObjectDefinition as zt, Footer as I, Help as L, HintText as Bt, Input as R, L1 as Vt, LIBRARY_FOLDER_HELP as Ht, LIBRARY_PROCESSING_KEY as Ut, Label as Wt, LabelList as Gt, LabelListFromLabelProp as Kt, Layer as qt, LinkButton as Jt, LoadingIndicator as Yt, MEDIA_PROCESSING_KEY as Xt, MEDIA_PROCESSING_URL as Zt, MEDIA_SOURCE_ICONS as Qt, MENU_POPOVER_SURFACE as $t, NavigationOrderRows as en, Note as z, NumberSetting as tn, PICK_FOLDER_URL as nn, POLICY_COLUMNS as rn, POLICY_COVER_NOTE as an, POLICY_MATRIX as on, POLICY_SUMMARY as sn, PathLine as cn, PolarLabelContextProvider as ln, PolarLabelListContextProvider as un, Problem as dn, ProcessingMode as fn, Progress as pn, QueryErrorNote as mn, RELEASE_NOTICE_EVENT as hn, REPAIR_CENTER_PATH as gn, RegisterGraphicalItemId as _n, Rows as vn, SCHEDULES as yn, SCRAPING_KEY as bn, SCRAPING_SETTINGS_URL as xn, SEGMENT as Sn, SEGMENTED_TRACK as Cn, SETTINGS_KEY as wn, SETTINGS_URL as Tn, Section as B, SectionSkeleton as En, SectionToc as Dn, Sector as On, SegmentedControl as kn, SegmentedControlItem as An, SegmentedRadioGroup as jn, Select as Mn, Select$1 as Nn, SelectItem as Pn, SelectItem$1 as Fn, SetPolarGraphicalItem as In, SetPolarLegendPayload as Ln, SetTooltipEntrySettings as Rn, SettingsCard as zn, SettingsRow as V, Shape as Bn, SiteLabel as Vn, SortableBoardTabs as Hn, SourceLabel as Un, SourceMark as Wn, Stack as H, StatusLabel as Gn, Switch as Kn, THUMBNAIL_JOBS_KEY as qn, TIP_SWATCH as Jn, TaskCenterLink as Yn, TaskProgress as Xn, Text as Zn, Textarea as Qn, Uz as $n, ZIndexLayer as er, __toESM as tr, _p as nr, activityKind as rr, adaptEventsOfChild as ir, apiGet as ar, apiSend as U, appSettingsStore as or, applyLabelTheme as sr, arrayTooltipSearcher as cr, block as lr, bodyFieldErrors as ur, busyProps as W, card as dr, cardClass as fr, checkClientUpdates as pr, choices as mr, cloudProxySkeleton as hr, clsx as gr, cn$1 as _r, codedText as vr, configurationDescriptionKey as yr, confirmModal as br, createSelector as xr, credentialDone as Sr, credentialsSkeleton as Cr, cx as wr, d6 as Tr, date as Er, devicesSkeleton as Dr, editionName as Or, enc as kr, errorMessage as G, fetchConfiguration as Ar, fetchCredentials as jr, fetchLibraryProcessing as Mr, fetchMediaProcessing as Nr, fetchSettings as Pr, fetchSources as Fr, fetchThumbnailJobs as Ir, fields as Lr, filledShapeLabelColors as Rr, findAllByType as zr, fmtSize as Br, gB as Vr, get as Hr, getActiveStyleOverrides as Ur, getClassNameFromUnknown as Wr, getColorGraphicalItems as Gr, getColorsCount as Kr, getEntryFillId as qr, getFillUrl as Jr, getIndexedEntryFillObject as Yr, getMaxRadius as Xr, getOwnStyles as Zr, getPercentValue as Qr, getTooltipNameProp as $r, getValueByDataKey as ei, h8 as ti, hasOwnColors as ni, i2 as ri, indexersSkeleton as ii, inputFieldClassName as ai, interfaceLanguage as oi, interpolate as si, isDataAttribute as ci, isNumber as li, isSvgElementPropKey as ui, javBrowserSkeleton as di, jobText as fi, joinList as pi, l1 as mi, label as hi, ledgerBackupsSkeleton as gi, localizedFact as _i, matchAppend as vi, mathSign as yi, momentText as bi, motion as xi, note as Si, overlayHost as Ci, peachHistory$1 as wi, pickServerFolder as Ti, polarToCartesian as Ei, pollUntil as Di, previewLibraryColor as Oi, processingActive as ki, providerIcon as Ai, pt as K, queryClient as ji, randomId as Mi, readEntryFill as Ni, rememberShape as Pi, rememberedShape as Fi, repositoryDocument as Ii, requestKey as Li, require_jsx_runtime as Ri, require_react as zi, resolveDefaultProps as Bi, restartEffectText as Vi, row as Hi, saveCredential as Ui, schedulePollInterval as Wi, sectionTitle as Gi, selectActiveTooltipDataKey as Ki, selectActiveTooltipGraphicalItemId as qi, selectActiveTooltipIndex as Ji, selectChartDataAndAlwaysIgnoreIndexes as Yi, selectChartOffsetInternal as Xi, serverLabel as q, serverLabelList as Zi, serverText as Qi, settingsPath as $i, shellNavigate as ea, sourceDefaultCost as ta, splitFill as na, stageText as ra, svgPropertiesNoEvents as ia, svgPropertiesNoEventsFromUnknown as aa, t as J, t3 as oa, tone as sa, translateWithNodes as ca, useAction as la, useAction$1 as Y, useAnimationCallbacks as ua, useAppSelector as da, useBackwardsCompatibleTheme as fa, useClientUpdates as pa, useDataLabelThemeResolver as ma, useIndexedLabelThemeResolver as ha, useLibraryTints as ga, useMouseClickItemDispatch as _a, useMouseEnterItemDispatch as va, useMouseLeaveItemDispatch as ya, useMutation as ba, useOptions as xa, useOrderedLibraries as Sa, usePolarChartLayout as Ca, useQuery as X, useQueryClient as wa, useRead as Ta, useRunSchedule as Ea, useSaveSchedule as Da, useSaveSettings as Oa, useSaveThumbnailMode as ka, useThemeFillObjects as Aa, v1Send as ja, we as Ma, withoutColors as Na, write as Pa, writeClipboardText as Fa, z3 as Ia } from "./peach-app.js";
-import { useCheckReceipt as La } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
-import { ConnectionStatus as Ra } from "./peach-app.connection-status-C8hVIgjG.js";
-import { BrowserIcon as za, DirectoryInput as Ba, browserIconId as Va } from "./peach-app.browser-icon-4_6PXkdE.js";
-import { SETTINGS_ROW as Ha, SettingsRow as Ua } from "./peach-app.settings-row-CcQ64NdM.js";
-import { PolarChart as Wa, defaultPolarChartProps as Ga, selectUnfilteredPolarItems as Ka } from "./peach-app.PolarChart-CeCYLBHr.js";
-import { FolderField as qa, FolderFieldLine as Ja, FolderRow as Ya, MEDIA_SOURCES as Xa, MediaReadPolicy as Za, MediaReadPolicyHelp as Qa, SourceSelect as $a, isCloudSource as eo, sourceMark as to, useFolderRows as no } from "./peach-app.folder-rows-DnYZvEtf.js";
-import { StatusCount as ro } from "./peach-app.status-count-yvlPnLnE.js";
-import { ManualSourceLogin as io, SourceBrowserLoginButton as ao, SourceBrowserLoginStatus as oo, sourceBrowserLoginUrl as so, useSourceBrowserLogin as co } from "./peach-app.source-browser-login-CwtkSKTI.js";
-import { SourceIcon as lo } from "./peach-app.source-view-Cxwe9GbI.js";
+import { $03e8ab2d84d7657a$export$4338b53315abf666 as e, $0c4a58759813079a$export$4e328f61c538687f as t, $121970af65029459$export$f8aeda7b10753fa1 as n, $12a3c853105e5a70$export$ad991b66133851cf as r, $191c9b6d48a0a4e2$export$294aa081a6c6f55d as i, $1dfb119a85e764e5$export$cc77c4ff7e8673c5 as a, $1f3c3b1a70cec653$export$ff05c3ac10437e03 as o, $23f2114a1b82827e$export$4282f70798064fe0 as s, $23f2114a1b82827e$export$cd4e5573fbe2b576 as c, $23f2114a1b82827e$export$e58f029f0fbfdb29 as l, $2aaf608024c21ca1$export$680ea196effce5f as u, $2aaf608024c21ca1$export$99faa760c7908e4f as d, $2add3ce32c6007eb$export$fedb369cb70207f1 as f, $2c9edc598a03d523$export$420e68273165f4ec as p, $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7 as m, $2ec61d1d4f780267$export$a8a3e93435678ff9 as h, $3274bf1495747a7b$export$5add1d006293d136 as g, $3578607fe3d4b096$export$cfa2225e87938781 as _, $390e54f620492c70$export$f680877a34711e37 as v, $3a442827418ebe87$export$eb2fcfdbd7ba97d4 as y, $3a442827418ebe87$export$f9c6924e160136d1 as b, $3e6197669829fe11$export$40bfa8c7b0832715 as x, $41fb335299a4a39e$export$37fb8590cf2c088c as S, $41fb335299a4a39e$export$f5b8910cec6cf069 as C, $43a3b93638fe5db9$export$75b6ee27786ba447 as w, $51a3e22a5186a962$export$c826860796309d1b as T, $535772f9d2c1f38d$export$2d6ec8fc375ceafa as E, $535772f9d2c1f38d$export$c5251b9e124bf29 as D, $542a13ca2fa5b484$export$5b6b19405a83ff9d as O, $58246871e4652552$export$c9698ec7f05a07e1 as k, $600b3cf69ae46262$export$90fc3a17d93f704c as A, $60f33508b4cd9d3b$export$85fd5fdf27bacc79 as ee, $7230ffa83bc0c2cf$export$2881499e37b75b9a as te, $7230ffa83bc0c2cf$export$29f1550f4b0d4415 as ne, $7230ffa83bc0c2cf$export$4d86445c2cf5e3 as j, $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8 as re, $7230ffa83bc0c2cf$export$df3a06d6289f983e as ie, $7230ffa83bc0c2cf$export$ef03459518577ad4 as ae, $7230ffa83bc0c2cf$export$fabf2dc03a41866e as oe, $72abaeab4d80592f$export$78efe591171d7d45 as se, $757ec6630f26125c$export$e908e06f4b8e3402 as ce, $8296dad1a4c5e0dc$export$8f71654801c2f7cd as le, $84102b64e5ca022f$export$dd0bbc9b26defe37 as M, $860f7da480e22816$export$b8473d3665f3a75a as ue, $8e9d2fae0ecb9001$export$457c3d6518dd4c6f as de, $93635573935797de$export$80ee6245ec4f29ec as fe, $a747a10fe70a57da$export$c17fa47878dc55b6 as pe, $ad063034c8620db8$export$461939dd4422153 as me, $ad063034c8620db8$export$aa8b41735afcabd2 as he, $ad063034c8620db8$export$d0bdf45af03a6ea3 as ge, $ad063034c8620db8$export$dbc69fd56b53d5e as _e, $b27c684a33948c64$export$2f817fcdc4b89ae0 as ve, $bbaa08b3cd72f041$export$9d1611c77c2fe928 as ye, $c4867b2f328c2698$export$e5c5a5f917a5871c as be, $cdaed739b1139372$export$c24727297075ec6a as xe, $cf2482eff2eeeec2$export$87b761675e8eaa10 as Se, $cf2482eff2eeeec2$export$f12b703ca79dfbb1 as Ce, $d07e34cce18680fd$export$84c95a83c799e074 as we, $d07e34cce18680fd$export$93522d1a439f3617 as Te, $d07e34cce18680fd$export$b21e0b124e224484 as Ee, $d07e34cce18680fd$export$b4a036af3fc0b032 as De, $d07e34cce18680fd$export$d33f79e3ffc3dc83 as Oe, $d27d541f9569d26d$export$45712eceda6fad21 as ke, $e8ac3c3f5d4bae7f$export$d6875122194c7b44 as Ae, $e969f22b6713ca4a$export$ae780daf29e6d456 as je, $ea3928288112382f$export$439d29a4e110a164 as Me, $eb76cf4feb040f77$export$cd11ab140839f11d as Ne, $ef182bb9912241d8$export$3274cf84b703fff as Pe, $efe09c6d1c304b50$export$9afb8bc826b033ea as Fe, $f2ff30fde7b014be$export$3ddf2d174ce01153 as Ie, $fd2148440a13ec26$export$fc1a364ae1f3ff10 as Le, $fe21c36db05242bb$export$a98f0dcb43a68a25 as Re, $fe21c36db05242bb$export$d7b12c4107be0d61 as ze, ACCENTS as Be, AILibrarySettings as Ve, API as He, ActionSpinner as Ue, ActivityStatus as We, AnimatedItems as Ge, AnimatedNumber as Ke, ApiError as qe, Button as N, ButtonLink as Je, CLOUD_LOCATIONS as Ye, CLOUD_PROXY_HELP as Xe, CONFIGURATION_KEY as Ze, CONFIGURATION_SECTIONS as Qe, CONFIGURATION_URL as $e, CREDENTIAL_STATE as et, Cell as tt, ChartBackground as nt, ChartContainer as rt, ChartLegend as it, ChartLegendContent as at, ChartTip as ot, ChartTooltip as st, ChartTooltipContent as ct, Checkbox as lt, Chip as ut, Choice as dt, CodeBlock as ft, CommandBlock as pt, CommandSteps as mt, ConfigurationChoice as ht, ConfigurationInput as gt, ConfigurationNumber as _t, Curve as vt, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as yt, DATA_ITEM_INDEX_ATTRIBUTE_NAME as bt, DataLabelColorsContextProvider as xt, DataLabelThemeContextProvider as St, DefaultZIndexes as Ct, DeleteIcon as wt, Disclosure as Tt, EDITION_TONE as Et, ENTRY_LINKS_HELP as Dt, ENTRY_LINKS_HINT as Ot, EmptyState as kt, ErrorText as P, Eu as At, EvilBarChart as jt, ExternalLink as Mt, FOLLOW_CREDENTIALS_KEY as Nt, FOLLOW_CREDENTIALS_KEY$1 as Pt, FOLLOW_INITIAL_RANGE_OPTIONS as Ft, Fact as F, FactList as It, FieldErrorText as Lt, FieldLabel as Rt, FillObjectDefinition as zt, Footer as I, Help as L, HintText as Bt, Input as R, L1 as Vt, LIBRARY_FOLDER_HELP as Ht, LIBRARY_PROCESSING_KEY as Ut, Label as Wt, LabelList as Gt, LabelListFromLabelProp as Kt, Layer as qt, LinkButton as Jt, LoadingIndicator as Yt, MEDIA_PROCESSING_KEY as Xt, MEDIA_PROCESSING_URL as Zt, MEDIA_SOURCE_ICONS as Qt, MENU_POPOVER_SURFACE as $t, NavigationOrderRows as en, Note as z, NumberSetting as tn, PICK_FOLDER_URL as nn, POLICY_COLUMNS as rn, POLICY_COVER_NOTE as an, POLICY_MATRIX as on, POLICY_SUMMARY as sn, PathLine as cn, PolarLabelContextProvider as ln, PolarLabelListContextProvider as un, Problem as dn, ProcessingMode as fn, Progress as pn, PtSubscriptions as mn, QueryErrorNote as hn, RELEASE_NOTICE_EVENT as gn, REPAIR_CENTER_PATH as _n, RegisterGraphicalItemId as vn, Rows as yn, SCHEDULES as bn, SCRAPING_KEY as xn, SCRAPING_SETTINGS_URL as Sn, SEGMENT as Cn, SEGMENTED_TRACK as wn, SETTINGS_KEY as Tn, SETTINGS_URL as En, Section as B, SectionSkeleton as Dn, SectionToc as On, Sector as kn, SegmentedControl as An, SegmentedControlItem as jn, SegmentedRadioGroup as Mn, Select as Nn, Select$1 as Pn, SelectItem as Fn, SelectItem$1 as In, SetPolarGraphicalItem as Ln, SetPolarLegendPayload as Rn, SetTooltipEntrySettings as zn, SettingsCard as Bn, SettingsRow as V, Shape as Vn, SiteLabel as Hn, SortableBoardTabs as Un, SourceLabel as Wn, SourceMark as Gn, Stack as H, StatusLabel as Kn, Switch as qn, THUMBNAIL_JOBS_KEY as Jn, TIP_SWATCH as Yn, TaskCenterLink as Xn, TaskProgress as Zn, Text as Qn, Textarea as $n, Uz as er, ZIndexLayer as tr, __toESM as nr, _p as rr, activityKind as ir, adaptEventsOfChild as ar, apiGet as or, apiSend as U, appSettingsStore as sr, applyLabelTheme as cr, arrayTooltipSearcher as lr, block as ur, bodyFieldErrors as dr, busyProps as W, card as fr, cardClass as pr, checkClientUpdates as mr, choices as hr, cloudProxySkeleton as gr, clsx as _r, cn$1 as vr, codedText as yr, configurationDescriptionKey as br, confirmModal as xr, createSelector as Sr, credentialDone as Cr, credentialsSkeleton as wr, cx as Tr, d6 as Er, date as Dr, devicesSkeleton as Or, editionName as kr, enc as Ar, errorMessage as G, fetchConfiguration as jr, fetchCredentials as Mr, fetchLibraryProcessing as Nr, fetchMediaProcessing as Pr, fetchSettings as Fr, fetchSources as Ir, fetchThumbnailJobs as Lr, fields as Rr, filledShapeLabelColors as zr, findAllByType as Br, fmtSize as Vr, gB as Hr, get as Ur, getActiveStyleOverrides as Wr, getClassNameFromUnknown as Gr, getColorGraphicalItems as Kr, getColorsCount as qr, getEntryFillId as Jr, getFillUrl as Yr, getIndexedEntryFillObject as Xr, getMaxRadius as Zr, getOwnStyles as Qr, getPercentValue as $r, getTooltipNameProp as ei, getValueByDataKey as ti, h8 as ni, hasOwnColors as ri, i2 as ii, indexersSkeleton as ai, inputFieldClassName as oi, interfaceLanguage as si, interpolate as ci, isDataAttribute as li, isNumber as ui, isSvgElementPropKey as di, javBrowserSkeleton as fi, jobText as pi, joinList as mi, l1 as hi, label as gi, ledgerBackupsSkeleton as _i, localizedFact as vi, matchAppend as yi, mathSign as bi, momentText as xi, motion as Si, note as Ci, overlayHost as wi, peachHistory$1 as Ti, pickServerFolder as Ei, polarToCartesian as Di, pollUntil as Oi, previewLibraryColor as ki, processingActive as Ai, providerIcon as ji, pt as K, queryClient as Mi, randomId as Ni, readEntryFill as Pi, rememberShape as Fi, rememberedShape as Ii, repositoryDocument as Li, requestKey as Ri, require_jsx_runtime as zi, require_react as Bi, resolveDefaultProps as Vi, restartEffectText as Hi, row as Ui, saveCredential as Wi, schedulePollInterval as Gi, sectionTitle as Ki, selectActiveTooltipDataKey as qi, selectActiveTooltipGraphicalItemId as Ji, selectActiveTooltipIndex as Yi, selectChartDataAndAlwaysIgnoreIndexes as Xi, selectChartOffsetInternal as Zi, serverLabel as q, serverLabelList as Qi, serverText as $i, settingsPath as ea, shellNavigate as ta, sourceDefaultCost as na, splitFill as ra, stageText as ia, svgPropertiesNoEvents as aa, svgPropertiesNoEventsFromUnknown as oa, t as J, t3 as sa, tone as ca, translateWithNodes as la, useAction as ua, useAction$1 as Y, useAnimationCallbacks as da, useAppSelector as fa, useBackwardsCompatibleTheme as pa, useClientUpdates as ma, useDataLabelThemeResolver as ha, useIndexedLabelThemeResolver as ga, useLibraryTints as _a, useMouseClickItemDispatch as va, useMouseEnterItemDispatch as ya, useMouseLeaveItemDispatch as ba, useMutation as xa, useOptions as Sa, useOrderedLibraries as Ca, usePolarChartLayout as wa, useQuery as X, useQueryClient as Ta, useRead as Ea, useRunSchedule as Da, useSaveSchedule as Oa, useSaveSettings as ka, useSaveThumbnailMode as Aa, useThemeFillObjects as ja, v1Send as Ma, we as Na, withoutColors as Pa, write as Fa, writeClipboardText as Ia, z3 as La } from "./peach-app.js";
+import { useCheckReceipt as Ra } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
+import { ConnectionStatus as za } from "./peach-app.connection-status-C8hVIgjG.js";
+import { BrowserIcon as Ba, DirectoryInput as Va, browserIconId as Ha } from "./peach-app.browser-icon-4_6PXkdE.js";
+import { SETTINGS_ROW as Ua, SettingsRow as Wa } from "./peach-app.settings-row-CcQ64NdM.js";
+import { PolarChart as Ga, defaultPolarChartProps as Ka, selectUnfilteredPolarItems as qa } from "./peach-app.PolarChart-CeCYLBHr.js";
+import { FolderField as Ja, FolderFieldLine as Ya, FolderRow as Xa, MEDIA_SOURCES as Za, MediaReadPolicy as Qa, MediaReadPolicyHelp as $a, SourceSelect as eo, isCloudSource as to, sourceMark as no, useFolderRows as ro } from "./peach-app.folder-rows-DnYZvEtf.js";
+import { StatusCount as io } from "./peach-app.status-count-yvlPnLnE.js";
+import { ManualSourceLogin as ao, SourceBrowserLoginButton as oo, SourceBrowserLoginStatus as so, sourceBrowserLoginUrl as co, useSourceBrowserLogin as lo } from "./peach-app.source-browser-login-CwtkSKTI.js";
+import { SourceIcon as uo } from "./peach-app.source-view-Cxwe9GbI.js";
 // node_modules/react-aria/dist/private/intl/datepicker/ar-AE.mjs
-var uo = {};
-uo = {
+var fo = {};
+fo = {
 	calendar: "التقويم",
 	day: "يوم",
 	dayPeriod: "ص/م",
@@ -35,8 +35,8 @@ uo = {
 	year: "السنة"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/bg-BG.mjs
-var fo = {};
-fo = {
+var po = {};
+po = {
 	calendar: "Календар",
 	day: "ден",
 	dayPeriod: "пр.об./сл.об.",
@@ -55,8 +55,8 @@ fo = {
 	year: "година"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/cs-CZ.mjs
-var po = {};
-po = {
+var mo = {};
+mo = {
 	calendar: "Kalendář",
 	day: "den",
 	dayPeriod: "část dne",
@@ -75,8 +75,8 @@ po = {
 	year: "rok"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/da-DK.mjs
-var mo = {};
-mo = {
+var ho = {};
+ho = {
 	calendar: "Kalender",
 	day: "dag",
 	dayPeriod: "AM/PM",
@@ -95,8 +95,8 @@ mo = {
 	year: "år"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/de-DE.mjs
-var ho = {};
-ho = {
+var go = {};
+go = {
 	calendar: "Kalender",
 	day: "Tag",
 	dayPeriod: "Tageshälfte",
@@ -115,8 +115,8 @@ ho = {
 	year: "Jahr"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/el-GR.mjs
-var go = {};
-go = {
+var _o = {};
+_o = {
 	calendar: "Ημερολόγιο",
 	day: "ημέρα",
 	dayPeriod: "π.μ./μ.μ.",
@@ -135,8 +135,8 @@ go = {
 	year: "έτος"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/en-US.mjs
-var _o = {};
-_o = {
+var vo = {};
+vo = {
 	era: "era",
 	year: "year",
 	month: "month",
@@ -155,8 +155,8 @@ _o = {
 	selectedTimeDescription: (e) => `Selected Time: ${e.time}`
 };
 // node_modules/react-aria/dist/private/intl/datepicker/es-ES.mjs
-var vo = {};
-vo = {
+var yo = {};
+yo = {
 	calendar: "Calendario",
 	day: "día",
 	dayPeriod: "a.\xA0m./p.\xA0m.",
@@ -175,8 +175,8 @@ vo = {
 	year: "año"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/et-EE.mjs
-var yo = {};
-yo = {
+var bo = {};
+bo = {
 	calendar: "Kalender",
 	day: "päev",
 	dayPeriod: "enne/pärast lõunat",
@@ -195,8 +195,8 @@ yo = {
 	year: "aasta"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/fi-FI.mjs
-var bo = {};
-bo = {
+var xo = {};
+xo = {
 	calendar: "Kalenteri",
 	day: "päivä",
 	dayPeriod: "vuorokaudenaika",
@@ -215,8 +215,8 @@ bo = {
 	year: "vuosi"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/fr-FR.mjs
-var xo = {};
-xo = {
+var So = {};
+So = {
 	calendar: "Calendrier",
 	day: "jour",
 	dayPeriod: "cadran",
@@ -235,8 +235,8 @@ xo = {
 	year: "année"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/he-IL.mjs
-var So = {};
-So = {
+var Co = {};
+Co = {
 	calendar: "לוח שנה",
 	day: "יום",
 	dayPeriod: "לפנה״צ/אחה״צ",
@@ -255,8 +255,8 @@ So = {
 	year: "שנה"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/hr-HR.mjs
-var Co = {};
-Co = {
+var wo = {};
+wo = {
 	calendar: "Kalendar",
 	day: "dan",
 	dayPeriod: "AM/PM",
@@ -275,8 +275,8 @@ Co = {
 	year: "godina"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/hu-HU.mjs
-var wo = {};
-wo = {
+var To = {};
+To = {
 	calendar: "Naptár",
 	day: "nap",
 	dayPeriod: "napszak",
@@ -295,8 +295,8 @@ wo = {
 	year: "év"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/it-IT.mjs
-var To = {};
-To = {
+var Eo = {};
+Eo = {
 	calendar: "Calendario",
 	day: "giorno",
 	dayPeriod: "AM/PM",
@@ -315,8 +315,8 @@ To = {
 	year: "anno"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/ja-JP.mjs
-var Eo = {};
-Eo = {
+var Do = {};
+Do = {
 	calendar: "カレンダー",
 	day: "日",
 	dayPeriod: "午前/午後",
@@ -335,8 +335,8 @@ Eo = {
 	year: "年"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/ko-KR.mjs
-var Do = {};
-Do = {
+var Oo = {};
+Oo = {
 	calendar: "달력",
 	day: "일",
 	dayPeriod: "오전/오후",
@@ -355,8 +355,8 @@ Do = {
 	year: "년"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/lt-LT.mjs
-var Oo = {};
-Oo = {
+var ko = {};
+ko = {
 	calendar: "Kalendorius",
 	day: "diena",
 	dayPeriod: "iki pietų / po pietų",
@@ -375,8 +375,8 @@ Oo = {
 	year: "metai"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/lv-LV.mjs
-var ko = {};
-ko = {
+var Ao = {};
+Ao = {
 	calendar: "Kalendārs",
 	day: "diena",
 	dayPeriod: "priekšpusdienā/pēcpusdienā",
@@ -395,8 +395,8 @@ ko = {
 	year: "gads"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/nb-NO.mjs
-var Ao = {};
-Ao = {
+var jo = {};
+jo = {
 	calendar: "Kalender",
 	day: "dag",
 	dayPeriod: "a.m./p.m.",
@@ -415,8 +415,8 @@ Ao = {
 	year: "år"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/nl-NL.mjs
-var jo = {};
-jo = {
+var Mo = {};
+Mo = {
 	calendar: "Kalender",
 	day: "dag",
 	dayPeriod: "a.m./p.m.",
@@ -435,8 +435,8 @@ jo = {
 	year: "jaar"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/pl-PL.mjs
-var Mo = {};
-Mo = {
+var No = {};
+No = {
 	calendar: "Kalendarz",
 	day: "dzień",
 	dayPeriod: "rano / po południu / wieczorem",
@@ -455,8 +455,8 @@ Mo = {
 	year: "rok"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/pt-BR.mjs
-var No = {};
-No = {
+var Po = {};
+Po = {
 	calendar: "Calendário",
 	day: "dia",
 	dayPeriod: "AM/PM",
@@ -475,8 +475,8 @@ No = {
 	year: "ano"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/pt-PT.mjs
-var Po = {};
-Po = {
+var Fo = {};
+Fo = {
 	calendar: "Calendário",
 	day: "dia",
 	dayPeriod: "am/pm",
@@ -495,8 +495,8 @@ Po = {
 	year: "ano"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/ro-RO.mjs
-var Fo = {};
-Fo = {
+var Io = {};
+Io = {
 	calendar: "Calendar",
 	day: "zi",
 	dayPeriod: "a.m/p.m.",
@@ -515,8 +515,8 @@ Fo = {
 	year: "an"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/ru-RU.mjs
-var Io = {};
-Io = {
+var Lo = {};
+Lo = {
 	calendar: "Календарь",
 	day: "день",
 	dayPeriod: "AM/PM",
@@ -535,8 +535,8 @@ Io = {
 	year: "год"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/sk-SK.mjs
-var Lo = {};
-Lo = {
+var Ro = {};
+Ro = {
 	calendar: "Kalendár",
 	day: "deň",
 	dayPeriod: "AM/PM",
@@ -555,8 +555,8 @@ Lo = {
 	year: "rok"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/sl-SI.mjs
-var Ro = {};
-Ro = {
+var zo = {};
+zo = {
 	calendar: "Koledar",
 	day: "dan",
 	dayPeriod: "dop/pop",
@@ -575,8 +575,8 @@ Ro = {
 	year: "leto"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/sr-SP.mjs
-var zo = {};
-zo = {
+var Bo = {};
+Bo = {
 	calendar: "Kalendar",
 	day: "дан",
 	dayPeriod: "пре подне/по подне",
@@ -595,8 +595,8 @@ zo = {
 	year: "година"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/sv-SE.mjs
-var Bo = {};
-Bo = {
+var Vo = {};
+Vo = {
 	calendar: "Kalender",
 	day: "dag",
 	dayPeriod: "fm/em",
@@ -615,8 +615,8 @@ Bo = {
 	year: "år"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/tr-TR.mjs
-var Vo = {};
-Vo = {
+var Ho = {};
+Ho = {
 	calendar: "Takvim",
 	day: "gün",
 	dayPeriod: "ÖÖ/ÖS",
@@ -635,8 +635,8 @@ Vo = {
 	year: "yıl"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/uk-UA.mjs
-var Ho = {};
-Ho = {
+var Uo = {};
+Uo = {
 	calendar: "Календар",
 	day: "день",
 	dayPeriod: "дп/пп",
@@ -655,8 +655,8 @@ Ho = {
 	year: "рік"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/zh-CN.mjs
-var Uo = {};
-Uo = {
+var Wo = {};
+Wo = {
 	calendar: "日历",
 	day: "日",
 	dayPeriod: "上午/下午",
@@ -675,8 +675,8 @@ Uo = {
 	year: "年"
 };
 // node_modules/react-aria/dist/private/intl/datepicker/zh-TW.mjs
-var Wo = {};
-Wo = {
+var Go = {};
+Go = {
 	calendar: "日曆",
 	day: "日",
 	dayPeriod: "上午/下午",
@@ -695,46 +695,46 @@ Wo = {
 	year: "年"
 };
 // node_modules/react-aria/dist/private/datepicker/intlStrings.mjs
-var Go = {};
-Go = {
-	"ar-AE": uo,
-	"bg-BG": fo,
-	"cs-CZ": po,
-	"da-DK": mo,
-	"de-DE": ho,
-	"el-GR": go,
-	"en-US": _o,
-	"es-ES": vo,
-	"et-EE": yo,
-	"fi-FI": bo,
-	"fr-FR": xo,
-	"he-IL": So,
-	"hr-HR": Co,
-	"hu-HU": wo,
-	"it-IT": To,
-	"ja-JP": Eo,
-	"ko-KR": Do,
-	"lt-LT": Oo,
-	"lv-LV": ko,
-	"nb-NO": Ao,
-	"nl-NL": jo,
-	"pl-PL": Mo,
-	"pt-BR": No,
-	"pt-PT": Po,
-	"ro-RO": Fo,
-	"ru-RU": Io,
-	"sk-SK": Lo,
-	"sl-SI": Ro,
-	"sr-SP": zo,
-	"sv-SE": Bo,
-	"tr-TR": Vo,
-	"uk-UA": Ho,
-	"zh-CN": Uo,
-	"zh-TW": Wo
+var Ko = {};
+Ko = {
+	"ar-AE": fo,
+	"bg-BG": po,
+	"cs-CZ": mo,
+	"da-DK": ho,
+	"de-DE": go,
+	"el-GR": _o,
+	"en-US": vo,
+	"es-ES": yo,
+	"et-EE": bo,
+	"fi-FI": xo,
+	"fr-FR": So,
+	"he-IL": Co,
+	"hr-HR": wo,
+	"hu-HU": To,
+	"it-IT": Eo,
+	"ja-JP": Do,
+	"ko-KR": Oo,
+	"lt-LT": ko,
+	"lv-LV": Ao,
+	"nb-NO": jo,
+	"nl-NL": Mo,
+	"pl-PL": No,
+	"pt-BR": Po,
+	"pt-PT": Fo,
+	"ro-RO": Io,
+	"ru-RU": Lo,
+	"sk-SK": Ro,
+	"sl-SI": zo,
+	"sr-SP": Bo,
+	"sv-SE": Vo,
+	"tr-TR": Ho,
+	"uk-UA": Uo,
+	"zh-CN": Wo,
+	"zh-TW": Go
 };
 // node_modules/react-aria/dist/private/datepicker/useDatePickerGroup.mjs
-var Z = /* @__PURE__ */ tr(zi(), 1);
-function Ko(e, t, n) {
+var Z = /* @__PURE__ */ nr(Bi(), 1);
+function qo(e, t, n) {
 	let { direction: r } = m(), i = (0, Z.useMemo)(() => D(t), [t]), { keyboardProps: a } = le({
 		shortcuts: {
 			"Alt+ArrowDown": () => {
@@ -749,7 +749,7 @@ function Ko(e, t, n) {
 				if (n) return !1;
 				if (r === "rtl") {
 					if (t.current) {
-						let n = l(e), r = qo(t.current, n.getBoundingClientRect().left, -1);
+						let n = l(e), r = Jo(t.current, n.getBoundingClientRect().left, -1);
 						r && r.focus();
 					}
 				} else i.focusPrevious();
@@ -758,7 +758,7 @@ function Ko(e, t, n) {
 				if (n) return !1;
 				if (r === "rtl") {
 					if (t.current) {
-						let n = l(e), r = qo(t.current, n.getBoundingClientRect().left, 1);
+						let n = l(e), r = Jo(t.current, n.getBoundingClientRect().left, 1);
 						r && r.focus();
 					}
 				} else i.focusNext();
@@ -792,7 +792,7 @@ function Ko(e, t, n) {
 	});
 	return ye(s, a);
 }
-function qo(e, t, n) {
+function Jo(e, t, n) {
 	let r = E(e, { tabbable: !0 }), i = r.nextNode(), a = null, o = 1e400;
 	for (; i;) {
 		let e = i.getBoundingClientRect().left - t, s = Math.abs(e);
@@ -801,11 +801,11 @@ function qo(e, t, n) {
 	return a;
 }
 // node_modules/react-aria/dist/private/datepicker/useDateField.mjs
-function Jo(e) {
+function Yo(e) {
 	return e && e.__esModule ? e.default : e;
 }
-var Yo = /* @__PURE__ */ new WeakMap(), Xo = "__reactAriaDateFieldRole", Zo = "__reactAriaDateFieldFocusManager";
-function Qo(e, t, r) {
+var Xo = /* @__PURE__ */ new WeakMap(), Zo = "__reactAriaDateFieldRole", Qo = "__reactAriaDateFieldFocusManager";
+function $o(e, t, r) {
 	let { isInvalid: a, validationErrors: o, validationDetails: s } = t.displayValidation, { labelProps: c, fieldProps: l, descriptionProps: u, errorMessageProps: d } = i({
 		...e,
 		labelElementType: "span",
@@ -823,8 +823,8 @@ function Qo(e, t, r) {
 	}), { keyboardProps: h } = le({
 		onKeyDown: e.onKeyDown,
 		onKeyUp: e.onKeyUp
-	}), _ = Ce(Jo(Go), "@react-aria/datepicker"), v = t.maxGranularity === "hour" ? "selectedTimeDescription" : "selectedDateDescription", y = t.maxGranularity === "hour" ? "time" : "date", b = t.value ? _.format(v, { [y]: t.formatValue({ month: "long" }) }) : "", x = n(b), S = e.__reactAriaDateFieldRole === "presentation" ? l["aria-describedby"] : [x["aria-describedby"], l["aria-describedby"]].filter(Boolean).join(" ") || void 0, C = e[Zo], w = (0, Z.useMemo)(() => C || D(r), [C, r]), T = Ko(t, r, e[Xo] === "presentation");
-	Yo.set(t, {
+	}), _ = Ce(Yo(Ko), "@react-aria/datepicker"), v = t.maxGranularity === "hour" ? "selectedTimeDescription" : "selectedDateDescription", y = t.maxGranularity === "hour" ? "time" : "date", b = t.value ? _.format(v, { [y]: t.formatValue({ month: "long" }) }) : "", x = n(b), S = e.__reactAriaDateFieldRole === "presentation" ? l["aria-describedby"] : [x["aria-describedby"], l["aria-describedby"]].filter(Boolean).join(" ") || void 0, C = e[Qo], w = (0, Z.useMemo)(() => C || D(r), [C, r]), T = qo(t, r, e[Zo] === "presentation");
+	Xo.set(t, {
 		ariaLabel: e["aria-label"],
 		ariaLabelledBy: [c.id, e["aria-labelledby"]].filter(Boolean).join(" ") || void 0,
 		ariaDescribedBy: S,
@@ -851,7 +851,7 @@ function Qo(e, t, r) {
 		disabled: e.isDisabled
 	};
 	e.validationBehavior === "native" && (k.type = "text", k.hidden = !0, k.required = e.isRequired, k.onChange = () => {});
-	let ee = de(e);
+	let A = de(e);
 	return {
 		labelProps: {
 			...c,
@@ -859,7 +859,7 @@ function Qo(e, t, r) {
 				w.focusFirst();
 			}
 		},
-		fieldProps: ye(ee, O, T, m, h, { style: { unicodeBidi: "isolate" } }),
+		fieldProps: ye(A, O, T, m, h, { style: { unicodeBidi: "isolate" } }),
 		inputProps: k,
 		descriptionProps: u,
 		errorMessageProps: d,
@@ -868,25 +868,25 @@ function Qo(e, t, r) {
 		validationDetails: s
 	};
 }
-function $o(e, t, n) {
-	let r = Qo(e, t, n);
+function es(e, t, n) {
+	let r = $o(e, t, n);
 	return r.inputProps.value = t.timeValue?.toString() || "", r;
 }
 // node_modules/react-aria/dist/private/datepicker/useDisplayNames.mjs
-function es(e) {
+function ts(e) {
 	return e && e.__esModule ? e.default : e;
 }
-function ts() {
-	let { locale: e } = m(), t = Se(es(Go), "@react-aria/datepicker");
+function ns() {
+	let { locale: e } = m(), t = Se(ts(Ko), "@react-aria/datepicker");
 	return (0, Z.useMemo)(() => {
 		try {
 			return new Intl.DisplayNames(e, { type: "dateTimeField" });
 		} catch {
-			return new ns(e, t);
+			return new rs(e, t);
 		}
 	}, [e, t]);
 }
-var ns = class {
+var rs = class {
 	constructor(e, t) {
 		this.locale = e, this.dictionary = t;
 	}
@@ -895,11 +895,11 @@ var ns = class {
 	}
 };
 // node_modules/react-aria/dist/private/datepicker/useDateSegment.mjs
-function rs(e, t, n) {
-	let r = (0, Z.useRef)(""), { locale: i, direction: a } = m(), o = ts(), { ariaLabel: l, ariaLabelledBy: u, ariaDescribedBy: p, focusManager: h } = Yo.get(t), g = e.isPlaceholder ? "" : e.text, y = (0, Z.useMemo)(() => t.dateFormatter.resolvedOptions(), [t.dateFormatter]), b = te({
+function is(e, t, n) {
+	let r = (0, Z.useRef)(""), { locale: i, direction: a } = m(), o = ns(), { ariaLabel: l, ariaLabelledBy: u, ariaDescribedBy: p, focusManager: h } = Xo.get(t), g = e.isPlaceholder ? "" : e.text, y = (0, Z.useMemo)(() => t.dateFormatter.resolvedOptions(), [t.dateFormatter]), b = ee({
 		month: "long",
 		timeZone: y.timeZone
-	}), x = te({
+	}), x = ee({
 		hour: "numeric",
 		hour12: y.hour12,
 		timeZone: y.timeZone
@@ -950,14 +950,14 @@ function rs(e, t, n) {
 			"Mod+a": () => {}
 		},
 		allowRepeats: !0
-	}), { startsWith: D } = Pe({ sensitivity: "base" }), O = te({
+	}), { startsWith: D } = Pe({ sensitivity: "base" }), O = ee({
 		hour: "numeric",
 		hour12: !0
-	}), [k, ne] = (0, Z.useMemo)(() => [is(O, 0), is(O, 12)], [O]), re = te({
+	}), [k, te] = (0, Z.useMemo)(() => [as(O, 0), as(O, 12)], [O]), ne = ee({
 		year: "numeric",
 		era: "narrow",
 		timeZone: "UTC"
-	}), A = (0, Z.useMemo)(() => {
+	}), j = (0, Z.useMemo)(() => {
 		if (e.type !== "era") return [];
 		let n = De(new d(1, 1, 1), t.calendar), r = t.calendar.getEras().map((e) => {
 			let t = n.set({
@@ -968,27 +968,27 @@ function rs(e, t, n) {
 			}).toDate("UTC");
 			return {
 				era: e,
-				formatted: re.formatToParts(t).find((e) => e.type === "era")?.value ?? e
+				formatted: ne.formatToParts(t).find((e) => e.type === "era")?.value ?? e
 			};
-		}), i = os(r.map((e) => e.formatted));
+		}), i = ss(r.map((e) => e.formatted));
 		if (i) for (let e of r) e.formatted = e.formatted.slice(i);
 		return r;
 	}, [
-		re,
+		ne,
 		t.calendar,
 		e.type
-	]), ie = (n) => {
+	]), re = (n) => {
 		if (t.isDisabled || t.isReadOnly) return;
 		let i = r.current + n;
 		switch (e.type) {
 			case "dayPeriod":
-				if (as(k, n, D)) t.setSegment("dayPeriod", 0);
-				else if (as(ne, n, D)) t.setSegment("dayPeriod", 1);
+				if (os(k, n, D)) t.setSegment("dayPeriod", 0);
+				else if (os(te, n, D)) t.setSegment("dayPeriod", 1);
 				else break;
 				h.focusNext();
 				break;
 			case "era": {
-				let e = A.find((e) => D(e.formatted, n));
+				let e = j.find((e) => D(e.formatted, n));
 				e && (t.setSegment("era", e.era), h.focusNext());
 				break;
 			}
@@ -1005,15 +1005,15 @@ function rs(e, t, n) {
 				break;
 			}
 		}
-	}, j = () => {
+	}, ie = () => {
 		r.current = "", n.current && T(n.current, { containingElement: _(n.current) }), window.getSelection()?.collapse(n.current);
 	}, ae = (0, Z.useRef)(typeof document < "u" ? document : null);
-	ee(ae, "selectionchange", () => {
+	A(ae, "selectionchange", () => {
 		let e = window.getSelection();
 		e?.anchorNode && s(n.current, e?.anchorNode) && c() === n.current && e.collapse(n.current);
 	});
 	let oe = (0, Z.useRef)("");
-	ee(n, "beforeinput", (r) => {
+	A(n, "beforeinput", (r) => {
 		if (n.current) switch (r.preventDefault(), r.inputType) {
 			case "deleteContentBackward":
 			case "deleteContentForward":
@@ -1022,11 +1022,11 @@ function rs(e, t, n) {
 			case "insertCompositionText":
 				oe.current = n.current.textContent, n.current.textContent = n.current.textContent;
 				break;
-			default: r.data != null && ie(r.data);
+			default: r.data != null && re(r.data);
 		}
-	}), ee(n, "input", (e) => {
+	}), A(n, "input", (e) => {
 		let { inputType: t, data: r } = e;
-		t === "insertCompositionText" && (n.current && (n.current.textContent = oe.current), r != null && (as(k, r, D) || as(ne, r, D)) && ie(r));
+		t === "insertCompositionText" && (n.current && (n.current.textContent = oe.current), r != null && (os(k, r, D) || os(te, r, D)) && re(r));
 	}), be(() => {
 		let e = n.current;
 		return () => {
@@ -1067,7 +1067,7 @@ function rs(e, t, n) {
 		enterKeyHint: ue ? "next" : void 0,
 		inputMode: t.isDisabled || e.type === "dayPeriod" || e.type === "era" || !ue ? void 0 : "numeric",
 		tabIndex: t.isDisabled ? void 0 : 0,
-		onFocus: j,
+		onFocus: ie,
 		style: pe,
 		onPointerDown(e) {
 			e.stopPropagation();
@@ -1077,335 +1077,335 @@ function rs(e, t, n) {
 		}
 	}) };
 }
-function is(e, t) {
+function as(e, t) {
 	let n = new Date(2e3, 0, 1, t, 0, 0, 0);
 	return e.formatToParts(n).find((e) => e.type === "dayPeriod")?.value ?? "";
 }
-function as(e, t, n) {
+function os(e, t, n) {
 	return e !== "" && t !== "" && n(e, t);
 }
-function os(e) {
+function ss(e) {
 	e.sort();
 	let t = e[0], n = e[e.length - 1];
 	for (let e = 0; e < t.length; e++) if (t[e] !== n[e]) return e;
 	return 0;
 }
 // node_modules/react-stately/dist/private/intl/datepicker/ar-AE.mjs
-var ss = {};
-ss = {
+var cs = {};
+cs = {
 	rangeOverflow: (e) => `\u{64A}\u{62C}\u{628} \u{623}\u{646} \u{62A}\u{643}\u{648}\u{646} \u{627}\u{644}\u{642}\u{64A}\u{645}\u{629} ${e.maxValue} \u{623}\u{648} \u{642}\u{628}\u{644} \u{630}\u{644}\u{643}.`,
 	rangeReversed: "تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء.",
 	rangeUnderflow: (e) => `\u{64A}\u{62C}\u{628} \u{623}\u{646} \u{62A}\u{643}\u{648}\u{646} \u{627}\u{644}\u{642}\u{64A}\u{645}\u{629} ${e.minValue} \u{623}\u{648} \u{628}\u{639}\u{62F} \u{630}\u{644}\u{643}.`,
 	unavailableDate: "البيانات المحددة غير متاحة."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/bg-BG.mjs
-var cs = {};
-cs = {
+var ls = {};
+ls = {
 	rangeOverflow: (e) => `\u{421}\u{442}\u{43E}\u{439}\u{43D}\u{43E}\u{441}\u{442}\u{442}\u{430} \u{442}\u{440}\u{44F}\u{431}\u{432}\u{430} \u{434}\u{430} \u{435} ${e.maxValue} \u{438}\u{43B}\u{438} \u{43F}\u{43E}-\u{440}\u{430}\u{43D}\u{43D}\u{430}.`,
 	rangeReversed: "Началната дата трябва да е преди крайната.",
 	rangeUnderflow: (e) => `\u{421}\u{442}\u{43E}\u{439}\u{43D}\u{43E}\u{441}\u{442}\u{442}\u{430} \u{442}\u{440}\u{44F}\u{431}\u{432}\u{430} \u{434}\u{430} \u{435} ${e.minValue} \u{438}\u{43B}\u{438} \u{43F}\u{43E}-\u{43A}\u{44A}\u{441}\u{43D}\u{43E}.`,
 	unavailableDate: "Избраната дата не е налична."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/cs-CZ.mjs
-var ls = {};
-ls = {
+var us = {};
+us = {
 	rangeOverflow: (e) => `Hodnota mus\xed b\xfdt ${e.maxValue} nebo d\u{159}\xedv\u{11B}j\u{161}\xed.`,
 	rangeReversed: "Datum zahájení musí předcházet datu ukončení.",
 	rangeUnderflow: (e) => `Hodnota mus\xed b\xfdt ${e.minValue} nebo pozd\u{11B}j\u{161}\xed.`,
 	unavailableDate: "Vybrané datum není k dispozici."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/da-DK.mjs
-var us = {};
-us = {
+var ds = {};
+ds = {
 	rangeOverflow: (e) => `V\xe6rdien skal v\xe6re ${e.maxValue} eller tidligere.`,
 	rangeReversed: "Startdatoen skal være før slutdatoen.",
 	rangeUnderflow: (e) => `V\xe6rdien skal v\xe6re ${e.minValue} eller nyere.`,
 	unavailableDate: "Den valgte dato er ikke tilgængelig."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/de-DE.mjs
-var ds = {};
-ds = {
+var fs = {};
+fs = {
 	rangeOverflow: (e) => `Der Wert muss ${e.maxValue} oder fr\xfcher sein.`,
 	rangeReversed: "Das Startdatum muss vor dem Enddatum liegen.",
 	rangeUnderflow: (e) => `Der Wert muss ${e.minValue} oder sp\xe4ter sein.`,
 	unavailableDate: "Das ausgewählte Datum ist nicht verfügbar."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/el-GR.mjs
-var fs = {};
-fs = {
+var ps = {};
+ps = {
 	rangeOverflow: (e) => `\u{397} \u{3C4}\u{3B9}\u{3BC}\u{3AE} \u{3C0}\u{3C1}\u{3AD}\u{3C0}\u{3B5}\u{3B9} \u{3BD}\u{3B1} \u{3B5}\u{3AF}\u{3BD}\u{3B1}\u{3B9} ${e.maxValue} \u{3AE} \u{3C0}\u{3B1}\u{3BB}\u{3B1}\u{3B9}\u{3CC}\u{3C4}\u{3B5}\u{3C1}\u{3B7}.`,
 	rangeReversed: "Η ημερομηνία έναρξης πρέπει να είναι πριν από την ημερομηνία λήξης.",
 	rangeUnderflow: (e) => `\u{397} \u{3C4}\u{3B9}\u{3BC}\u{3AE} \u{3C0}\u{3C1}\u{3AD}\u{3C0}\u{3B5}\u{3B9} \u{3BD}\u{3B1} \u{3B5}\u{3AF}\u{3BD}\u{3B1}\u{3B9} ${e.minValue} \u{3AE} \u{3BC}\u{3B5}\u{3C4}\u{3B1}\u{3B3}\u{3B5}\u{3BD}\u{3AD}\u{3C3}\u{3C4}\u{3B5}\u{3C1}\u{3B7}.`,
 	unavailableDate: "Η επιλεγμένη ημερομηνία δεν είναι διαθέσιμη."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/en-US.mjs
-var ps = {};
-ps = {
+var ms = {};
+ms = {
 	rangeUnderflow: (e) => `Value must be ${e.minValue} or later.`,
 	rangeOverflow: (e) => `Value must be ${e.maxValue} or earlier.`,
 	rangeReversed: "Start date must be before end date.",
 	unavailableDate: "Selected date unavailable."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/es-ES.mjs
-var ms = {};
-ms = {
+var hs = {};
+hs = {
 	rangeOverflow: (e) => `El valor debe ser ${e.maxValue} o anterior.`,
 	rangeReversed: "La fecha de inicio debe ser anterior a la fecha de finalización.",
 	rangeUnderflow: (e) => `El valor debe ser ${e.minValue} o posterior.`,
 	unavailableDate: "Fecha seleccionada no disponible."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/et-EE.mjs
-var hs = {};
-hs = {
+var gs = {};
+gs = {
 	rangeOverflow: (e) => `V\xe4\xe4rtus peab olema ${e.maxValue} v\xf5i varasem.`,
 	rangeReversed: "Alguskuupäev peab olema enne lõppkuupäeva.",
 	rangeUnderflow: (e) => `V\xe4\xe4rtus peab olema ${e.minValue} v\xf5i hilisem.`,
 	unavailableDate: "Valitud kuupäev pole saadaval."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/fi-FI.mjs
-var gs = {};
-gs = {
+var _s = {};
+_s = {
 	rangeOverflow: (e) => `Arvon on oltava ${e.maxValue} tai sit\xe4 aikaisempi.`,
 	rangeReversed: "Aloituspäivän on oltava ennen lopetuspäivää.",
 	rangeUnderflow: (e) => `Arvon on oltava ${e.minValue} tai sit\xe4 my\xf6h\xe4isempi.`,
 	unavailableDate: "Valittu päivämäärä ei ole käytettävissä."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/fr-FR.mjs
-var _s = {};
-_s = {
+var vs = {};
+vs = {
 	rangeOverflow: (e) => `La valeur doit \xeatre ${e.maxValue} ou ant\xe9rieure.`,
 	rangeReversed: "La date de début doit être antérieure à la date de fin.",
 	rangeUnderflow: (e) => `La valeur doit \xeatre ${e.minValue} ou ult\xe9rieure.`,
 	unavailableDate: "La date sélectionnée n’est pas disponible."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/he-IL.mjs
-var vs = {};
-vs = {
+var ys = {};
+ys = {
 	rangeOverflow: (e) => `\u{5D4}\u{5E2}\u{5E8}\u{5DA} \u{5D7}\u{5D9}\u{5D9}\u{5D1} \u{5DC}\u{5D4}\u{5D9}\u{5D5}\u{5EA} ${e.maxValue} \u{5D0}\u{5D5} \u{5DE}\u{5D5}\u{5E7}\u{5D3}\u{5DD} \u{5D9}\u{5D5}\u{5EA}\u{5E8}.`,
 	rangeReversed: "תאריך ההתחלה חייב להיות לפני תאריך הסיום.",
 	rangeUnderflow: (e) => `\u{5D4}\u{5E2}\u{5E8}\u{5DA} \u{5D7}\u{5D9}\u{5D9}\u{5D1} \u{5DC}\u{5D4}\u{5D9}\u{5D5}\u{5EA} ${e.minValue} \u{5D0}\u{5D5} \u{5DE}\u{5D0}\u{5D5}\u{5D7}\u{5E8} \u{5D9}\u{5D5}\u{5EA}\u{5E8}.`,
 	unavailableDate: "התאריך הנבחר אינו זמין."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/hr-HR.mjs
-var ys = {};
-ys = {
+var bs = {};
+bs = {
 	rangeOverflow: (e) => `Vrijednost mora biti ${e.maxValue} ili ranije.`,
 	rangeReversed: "Datum početka mora biti prije datuma završetka.",
 	rangeUnderflow: (e) => `Vrijednost mora biti ${e.minValue} ili kasnije.`,
 	unavailableDate: "Odabrani datum nije dostupan."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/hu-HU.mjs
-var bs = {};
-bs = {
+var xs = {};
+xs = {
 	rangeOverflow: (e) => `Az \xe9rt\xe9knek ${e.maxValue} vagy kor\xe1bbinak kell lennie.`,
 	rangeReversed: "A kezdő dátumnak a befejező dátumnál korábbinak kell lennie.",
 	rangeUnderflow: (e) => `Az \xe9rt\xe9knek ${e.minValue} vagy k\xe9s\u{151}bbinek kell lennie.`,
 	unavailableDate: "A kiválasztott dátum nem érhető el."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/it-IT.mjs
-var xs = {};
-xs = {
+var Ss = {};
+Ss = {
 	rangeOverflow: (e) => `Il valore deve essere ${e.maxValue} o precedente.`,
 	rangeReversed: "La data di inizio deve essere antecedente alla data di fine.",
 	rangeUnderflow: (e) => `Il valore deve essere ${e.minValue} o successivo.`,
 	unavailableDate: "Data selezionata non disponibile."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/ja-JP.mjs
-var Ss = {};
-Ss = {
+var Cs = {};
+Cs = {
 	rangeOverflow: (e) => `\u{5024}\u{306F} ${e.maxValue} \u{4EE5}\u{4E0B}\u{306B}\u{3059}\u{308B}\u{5FC5}\u{8981}\u{304C}\u{3042}\u{308A}\u{307E}\u{3059}\u{3002}`,
 	rangeReversed: "開始日は終了日より前にする必要があります。",
 	rangeUnderflow: (e) => `\u{5024}\u{306F} ${e.minValue} \u{4EE5}\u{4E0A}\u{306B}\u{3059}\u{308B}\u{5FC5}\u{8981}\u{304C}\u{3042}\u{308A}\u{307E}\u{3059}\u{3002}`,
 	unavailableDate: "選択した日付は使用できません。"
 };
 // node_modules/react-stately/dist/private/intl/datepicker/ko-KR.mjs
-var Cs = {};
-Cs = {
+var ws = {};
+ws = {
 	rangeOverflow: (e) => `\u{AC12}\u{C740} ${e.maxValue} \u{C774}\u{C804}\u{C774}\u{C5B4}\u{C57C} \u{D569}\u{B2C8}\u{B2E4}.`,
 	rangeReversed: "시작일은 종료일 이전이어야 합니다.",
 	rangeUnderflow: (e) => `\u{AC12}\u{C740} ${e.minValue} \u{C774}\u{D6C4}\u{C5EC}\u{C57C} \u{D569}\u{B2C8}\u{B2E4}.`,
 	unavailableDate: "선택한 날짜를 사용할 수 없습니다."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/lt-LT.mjs
-var ws = {};
-ws = {
+var Ts = {};
+Ts = {
 	rangeOverflow: (e) => `Reik\u{161}m\u{117} turi b\u{16B}ti ${e.maxValue} arba ankstesn\u{117}.`,
 	rangeReversed: "Pradžios data turi būti ankstesnė nei pabaigos data.",
 	rangeUnderflow: (e) => `Reik\u{161}m\u{117} turi b\u{16B}ti ${e.minValue} arba naujesn\u{117}.`,
 	unavailableDate: "Pasirinkta data nepasiekiama."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/lv-LV.mjs
-var Ts = {};
-Ts = {
+var Es = {};
+Es = {
 	rangeOverflow: (e) => `V\u{113}rt\u{12B}bai ir j\u{101}b\u{16B}t ${e.maxValue} vai agr\u{101}kai.`,
 	rangeReversed: "Sākuma datumam ir jābūt pirms beigu datuma.",
 	rangeUnderflow: (e) => `V\u{113}rt\u{12B}bai ir j\u{101}b\u{16B}t ${e.minValue} vai v\u{113}l\u{101}kai.`,
 	unavailableDate: "Atlasītais datums nav pieejams."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/nb-NO.mjs
-var Es = {};
-Es = {
+var Ds = {};
+Ds = {
 	rangeOverflow: (e) => `Verdien m\xe5 v\xe6re ${e.maxValue} eller tidligere.`,
 	rangeReversed: "Startdatoen må være før sluttdatoen.",
 	rangeUnderflow: (e) => `Verdien m\xe5 v\xe6re ${e.minValue} eller senere.`,
 	unavailableDate: "Valgt dato utilgjengelig."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/nl-NL.mjs
-var Ds = {};
-Ds = {
+var Os = {};
+Os = {
 	rangeOverflow: (e) => `Waarde moet ${e.maxValue} of eerder zijn.`,
 	rangeReversed: "De startdatum moet voor de einddatum liggen.",
 	rangeUnderflow: (e) => `Waarde moet ${e.minValue} of later zijn.`,
 	unavailableDate: "Geselecteerde datum niet beschikbaar."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/pl-PL.mjs
-var Os = {};
-Os = {
+var ks = {};
+ks = {
 	rangeOverflow: (e) => `Warto\u{15B}\u{107} musi mie\u{107} warto\u{15B}\u{107} ${e.maxValue} lub wcze\u{15B}niejsz\u{105}.`,
 	rangeReversed: "Data rozpoczęcia musi być wcześniejsza niż data zakończenia.",
 	rangeUnderflow: (e) => `Warto\u{15B}\u{107} musi mie\u{107} warto\u{15B}\u{107} ${e.minValue} lub p\xf3\u{17A}niejsz\u{105}.`,
 	unavailableDate: "Wybrana data jest niedostępna."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/pt-BR.mjs
-var ks = {};
-ks = {
+var As = {};
+As = {
 	rangeOverflow: (e) => `O valor deve ser ${e.maxValue} ou anterior.`,
 	rangeReversed: "A data inicial deve ser anterior à data final.",
 	rangeUnderflow: (e) => `O valor deve ser ${e.minValue} ou posterior.`,
 	unavailableDate: "Data selecionada indisponível."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/pt-PT.mjs
-var As = {};
-As = {
+var js = {};
+js = {
 	rangeOverflow: (e) => `O valor tem de ser ${e.maxValue} ou anterior.`,
 	rangeReversed: "A data de início deve ser anterior à data de fim.",
 	rangeUnderflow: (e) => `O valor tem de ser ${e.minValue} ou posterior.`,
 	unavailableDate: "Data selecionada indisponível."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/ro-RO.mjs
-var js = {};
-js = {
+var Ms = {};
+Ms = {
 	rangeOverflow: (e) => `Valoarea trebuie s\u{103} fie ${e.maxValue} sau anterioar\u{103}.`,
 	rangeReversed: "Data de început trebuie să fie anterioară datei de sfârșit.",
 	rangeUnderflow: (e) => `Valoarea trebuie s\u{103} fie ${e.minValue} sau ulterioar\u{103}.`,
 	unavailableDate: "Data selectată nu este disponibilă."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/ru-RU.mjs
-var Ms = {};
-Ms = {
+var Ns = {};
+Ns = {
 	rangeOverflow: (e) => `\u{417}\u{43D}\u{430}\u{447}\u{435}\u{43D}\u{438}\u{435} \u{434}\u{43E}\u{43B}\u{436}\u{43D}\u{43E} \u{431}\u{44B}\u{442}\u{44C} \u{43D}\u{435} \u{43F}\u{43E}\u{437}\u{436}\u{435} ${e.maxValue}.`,
 	rangeReversed: "Дата начала должна предшествовать дате окончания.",
 	rangeUnderflow: (e) => `\u{417}\u{43D}\u{430}\u{447}\u{435}\u{43D}\u{438}\u{435} \u{434}\u{43E}\u{43B}\u{436}\u{43D}\u{43E} \u{431}\u{44B}\u{442}\u{44C} \u{43D}\u{435} \u{440}\u{430}\u{43D}\u{44C}\u{448}\u{435} ${e.minValue}.`,
 	unavailableDate: "Выбранная дата недоступна."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/sk-SK.mjs
-var Ns = {};
-Ns = {
+var Ps = {};
+Ps = {
 	rangeOverflow: (e) => `Hodnota mus\xed by\u{165} ${e.maxValue} alebo skor\u{161}ia.`,
 	rangeReversed: "Dátum začiatku musí byť skorší ako dátum konca.",
 	rangeUnderflow: (e) => `Hodnota mus\xed by\u{165} ${e.minValue} alebo neskor\u{161}ia.`,
 	unavailableDate: "Vybratý dátum je nedostupný."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/sl-SI.mjs
-var Ps = {};
-Ps = {
+var Fs = {};
+Fs = {
 	rangeOverflow: (e) => `Vrednost mora biti ${e.maxValue} ali starej\u{161}a.`,
 	rangeReversed: "Začetni datum mora biti pred končnim datumom.",
 	rangeUnderflow: (e) => `Vrednost mora biti ${e.minValue} ali novej\u{161}a.`,
 	unavailableDate: "Izbrani datum ni na voljo."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/sr-SP.mjs
-var Fs = {};
-Fs = {
+var Is = {};
+Is = {
 	rangeOverflow: (e) => `Vrednost mora da bude ${e.maxValue} ili starija.`,
 	rangeReversed: "Datum početka mora biti pre datuma završetka.",
 	rangeUnderflow: (e) => `Vrednost mora da bude ${e.minValue} ili novija.`,
 	unavailableDate: "Izabrani datum nije dostupan."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/sv-SE.mjs
-var Is = {};
-Is = {
+var Ls = {};
+Ls = {
 	rangeOverflow: (e) => `V\xe4rdet m\xe5ste vara ${e.maxValue} eller tidigare.`,
 	rangeReversed: "Startdatumet måste vara före slutdatumet.",
 	rangeUnderflow: (e) => `V\xe4rdet m\xe5ste vara ${e.minValue} eller senare.`,
 	unavailableDate: "Det valda datumet är inte tillgängligt."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/tr-TR.mjs
-var Ls = {};
-Ls = {
+var Rs = {};
+Rs = {
 	rangeOverflow: (e) => `De\u{11F}er, ${e.maxValue} veya \xf6ncesi olmal\u{131}d\u{131}r.`,
 	rangeReversed: "Başlangıç tarihi bitiş tarihinden önce olmalıdır.",
 	rangeUnderflow: (e) => `De\u{11F}er, ${e.minValue} veya sonras\u{131} olmal\u{131}d\u{131}r.`,
 	unavailableDate: "Seçilen tarih kullanılamıyor."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/uk-UA.mjs
-var Rs = {};
-Rs = {
+var zs = {};
+zs = {
 	rangeOverflow: (e) => `\u{417}\u{43D}\u{430}\u{447}\u{435}\u{43D}\u{43D}\u{44F} \u{43C}\u{430}\u{454} \u{431}\u{443}\u{442}\u{438} \u{43D}\u{435} \u{43F}\u{456}\u{437}\u{43D}\u{456}\u{448}\u{435} ${e.maxValue}.`,
 	rangeReversed: "Дата початку має передувати даті завершення.",
 	rangeUnderflow: (e) => `\u{417}\u{43D}\u{430}\u{447}\u{435}\u{43D}\u{43D}\u{44F} \u{43C}\u{430}\u{454} \u{431}\u{443}\u{442}\u{438} \u{43D}\u{435} \u{440}\u{430}\u{43D}\u{456}\u{448}\u{435} ${e.minValue}.`,
 	unavailableDate: "Вибрана дата недоступна."
 };
 // node_modules/react-stately/dist/private/intl/datepicker/zh-CN.mjs
-var zs = {};
-zs = {
+var Bs = {};
+Bs = {
 	rangeOverflow: (e) => `\u{503C}\u{5FC5}\u{987B}\u{662F} ${e.maxValue} \u{6216}\u{66F4}\u{65E9}\u{65E5}\u{671F}\u{3002}`,
 	rangeReversed: "开始日期必须早于结束日期。",
 	rangeUnderflow: (e) => `\u{503C}\u{5FC5}\u{987B}\u{662F} ${e.minValue} \u{6216}\u{66F4}\u{665A}\u{65E5}\u{671F}\u{3002}`,
 	unavailableDate: "所选日期不可用。"
 };
 // node_modules/react-stately/dist/private/intl/datepicker/zh-TW.mjs
-var Bs = {};
-Bs = {
+var Vs = {};
+Vs = {
 	rangeOverflow: (e) => `\u{503C}\u{5FC5}\u{9808}\u{662F} ${e.maxValue} \u{6216}\u{66F4}\u{65E9}\u{3002}`,
 	rangeReversed: "開始日期必須在結束日期之前。",
 	rangeUnderflow: (e) => `\u{503C}\u{5FC5}\u{9808}\u{662F} ${e.minValue} \u{6216}\u{66F4}\u{665A}\u{3002}`,
 	unavailableDate: "所選日期無法使用。"
 };
 // node_modules/react-stately/dist/private/datepicker/intlStrings.mjs
-var Vs = {};
-Vs = {
-	"ar-AE": ss,
-	"bg-BG": cs,
-	"cs-CZ": ls,
-	"da-DK": us,
-	"de-DE": ds,
-	"el-GR": fs,
-	"en-US": ps,
-	"es-ES": ms,
-	"et-EE": hs,
-	"fi-FI": gs,
-	"fr-FR": _s,
-	"he-IL": vs,
-	"hr-HR": ys,
-	"hu-HU": bs,
-	"it-IT": xs,
-	"ja-JP": Ss,
-	"ko-KR": Cs,
-	"lt-LT": ws,
-	"lv-LV": Ts,
-	"nb-NO": Es,
-	"nl-NL": Ds,
-	"pl-PL": Os,
-	"pt-BR": ks,
-	"pt-PT": As,
-	"ro-RO": js,
-	"ru-RU": Ms,
-	"sk-SK": Ns,
-	"sl-SI": Ps,
-	"sr-SP": Fs,
-	"sv-SE": Is,
-	"tr-TR": Ls,
-	"uk-UA": Rs,
-	"zh-CN": zs,
-	"zh-TW": Bs
+var Hs = {};
+Hs = {
+	"ar-AE": cs,
+	"bg-BG": ls,
+	"cs-CZ": us,
+	"da-DK": ds,
+	"de-DE": fs,
+	"el-GR": ps,
+	"en-US": ms,
+	"es-ES": hs,
+	"et-EE": gs,
+	"fi-FI": _s,
+	"fr-FR": vs,
+	"he-IL": ys,
+	"hr-HR": bs,
+	"hu-HU": xs,
+	"it-IT": Ss,
+	"ja-JP": Cs,
+	"ko-KR": ws,
+	"lt-LT": Ts,
+	"lv-LV": Es,
+	"nb-NO": Ds,
+	"nl-NL": Os,
+	"pl-PL": ks,
+	"pt-BR": As,
+	"pt-PT": js,
+	"ro-RO": Ms,
+	"ru-RU": Ns,
+	"sk-SK": Ps,
+	"sl-SI": Fs,
+	"sr-SP": Is,
+	"sv-SE": Ls,
+	"tr-TR": Rs,
+	"uk-UA": zs,
+	"zh-CN": Bs,
+	"zh-TW": Vs
 };
 // node_modules/react-stately/dist/private/datepicker/utils.mjs
-function Hs(e) {
+function Us(e) {
 	return e && e.__esModule ? e.default : e;
 }
-var Us = new pe(Hs(Vs));
-function Ws() {
+var Ws = new pe(Us(Hs));
+function Gs() {
 	let e = typeof navigator < "u" && (navigator.language || navigator.userLanguage) || "en-US";
 	try {
 		Intl.DateTimeFormat.supportedLocalesOf([e]);
@@ -1414,10 +1414,10 @@ function Ws() {
 	}
 	return e;
 }
-function Gs(e, t, n, i, a) {
+function Ks(e, t, n, i, a) {
 	let o = e != null && n != null && e.compare(n) > 0, s = e != null && t != null && e.compare(t) < 0, c = e != null && i?.(e) || !1, l = o || s || c, u = [];
 	if (l) {
-		let e = Ws(), i = pe.getGlobalDictionaryForPackage("@react-stately/datepicker") || Us, l = new ve(e, i), d = new r(e, Js({}, a)), f = d.resolvedOptions().timeZone;
+		let e = Gs(), i = pe.getGlobalDictionaryForPackage("@react-stately/datepicker") || Ws, l = new ve(e, i), d = new r(e, Ys({}, a)), f = d.resolvedOptions().timeZone;
 		s && t != null && u.push(l.format("rangeUnderflow", { minValue: d.format(t.toDate(f)) })), o && n != null && u.push(l.format("rangeOverflow", { maxValue: d.format(n.toDate(f)) })), c && u.push(l.format("unavailableDate"));
 	}
 	return {
@@ -1438,14 +1438,14 @@ function Gs(e, t, n, i, a) {
 		}
 	};
 }
-var Ks = {
+var qs = {
 	year: "numeric",
 	month: "numeric",
 	day: "numeric",
 	hour: "numeric",
 	minute: "2-digit",
 	second: "2-digit"
-}, qs = {
+}, Js = {
 	year: "numeric",
 	month: "2-digit",
 	day: "2-digit",
@@ -1453,9 +1453,9 @@ var Ks = {
 	minute: "2-digit",
 	second: "2-digit"
 };
-function Js(e, t) {
+function Ys(e, t) {
 	e = {
-		...t.shouldForceLeadingZeros ? qs : Ks,
+		...t.shouldForceLeadingZeros ? Js : qs,
 		...e
 	};
 	let n = t.granularity || "minute", r = Object.keys(e), i = r.indexOf(t.maxGranularity ?? "year");
@@ -1465,12 +1465,12 @@ function Js(e, t) {
 	let o = r.slice(i, a + 1).reduce((t, n) => (t[n] = e[n], t), {});
 	return t.hourCycle != null && (o.hour12 = t.hourCycle === 12), o.timeZone = t.timeZone || "UTC", (n === "hour" || n === "minute" || n === "second") && t.timeZone && !t.hideTimeZone && (o.timeZoneName = "short"), t.showEra && i === 0 && (o.era = "short"), o;
 }
-function Ys(e, t) {
+function Xs(e, t) {
 	if (e === null) return null;
 	if (e) return De(e, t);
 }
-function Xs(e, t, n, r) {
-	if (e) return Ys(e, n);
+function Zs(e, t, n, r) {
+	if (e) return Xs(e, n);
 	let i = De(me(r ?? he()).set({
 		hour: 0,
 		minute: 0,
@@ -1479,7 +1479,7 @@ function Xs(e, t, n, r) {
 	}), n);
 	return t === "year" || t === "month" || t === "day" ? Te(i) : r ? i : Ee(i);
 }
-function Zs(e, t) {
+function Qs(e, t) {
 	let n = e && "timeZone" in e ? e.timeZone : void 0, r = e && "minute" in e ? "minute" : "day";
 	if (e && t && !(t in e)) throw Error("Invalid granularity " + t + " for value " + e.toString());
 	let [i, a] = (0, Z.useState)([r, n]);
@@ -1488,7 +1488,7 @@ function Zs(e, t) {
 	return [t, o];
 }
 // node_modules/react-stately/dist/private/datepicker/placeholders.mjs
-var Qs = new pe({
+var $s = new pe({
 	ach: {
 		year: "mwaka",
 		month: "dwe",
@@ -1880,14 +1880,14 @@ var Qs = new pe({
 		day: "日"
 	}
 }, "en");
-function $s(e, t, n) {
-	return e === "era" || e === "dayPeriod" ? t : e === "year" || e === "month" || e === "day" ? Qs.getStringForLocale(e, n) : "––";
+function ec(e, t, n) {
+	return e === "era" || e === "dayPeriod" ? t : e === "year" || e === "month" || e === "day" ? $s.getStringForLocale(e, n) : "––";
 }
 // node_modules/react-stately/dist/private/datepicker/IncompleteDate.mjs
-var ec = class e {
+var tc = class e {
 	constructor(e, t, n) {
 		if (this.era = n?.era ?? null, this.calendar = e, this.year = n?.year ?? null, this.month = n?.month ?? null, this.day = n?.day ?? null, this.hour = n?.hour ?? null, this.hourCycle = t, this.dayPeriod = null, this.minute = n?.minute ?? null, this.second = n?.second ?? null, this.millisecond = n?.millisecond ?? null, this.offset = "offset" in (n ?? {}) ? n.offset : null, this.hour != null) {
-			let [e, n] = nc(this.hour, t);
+			let [e, n] = rc(this.hour, t);
 			this.dayPeriod = e, this.hour = n;
 		}
 	}
@@ -1901,7 +1901,7 @@ var ec = class e {
 	validate(e, t) {
 		return t.every((t) => {
 			if ((t === "hour" || t === "dayPeriod") && "hour" in e) {
-				let [t, n] = nc(e.hour, this.hourCycle);
+				let [t, n] = rc(e.hour, this.hourCycle);
 				return this.dayPeriod === t && this.hour === n;
 			}
 			return this[t] === e[t];
@@ -1912,7 +1912,7 @@ var ec = class e {
 	}
 	set(e, t, n) {
 		let r = this.copy();
-		return r[e] = t, e === "hour" && r.dayPeriod == null && "hour" in n && (r.dayPeriod = nc(n.hour, this.hourCycle)[0]), e === "year" && r.era == null && (r.era = n.era), e !== "second" && e !== "literal" && e !== "timeZoneName" && (r.offset = null), r;
+		return r[e] = t, e === "hour" && r.dayPeriod == null && "hour" in n && (r.dayPeriod = rc(n.hour, this.hourCycle)[0]), e === "year" && r.era == null && (r.era = n.era), e !== "second" && e !== "literal" && e !== "timeZoneName" && (r.offset = null), r;
 	}
 	clear(e) {
 		let t = this.copy();
@@ -1922,7 +1922,7 @@ var ec = class e {
 		let i = this.copy();
 		if (i[e] == null && e !== "dayPeriod" && e !== "era") {
 			if (e === "hour" && "hour" in n) {
-				let [e, t] = nc(n.hour, this.hourCycle);
+				let [e, t] = rc(n.hour, this.hourCycle);
 				i.dayPeriod = e, i.hour = t;
 			} else i[e] = n[e];
 			return e === "year" && i.era == null && (i.era = n.era), i;
@@ -1930,7 +1930,7 @@ var ec = class e {
 		switch (e) {
 			case "era": {
 				let e = this.calendar.getEras(), n = e.indexOf(i.era);
-				n = tc(n, t, 0, e.length - 1), i.era = e[n];
+				n = nc(n, t, 0, e.length - 1), i.era = e[n];
 				break;
 			}
 			case "year": {
@@ -1939,10 +1939,10 @@ var ec = class e {
 				break;
 			}
 			case "month":
-				i.month = tc(i.month ?? 1, t, 1, this.calendar.getMaximumMonthsInYear());
+				i.month = nc(i.month ?? 1, t, 1, this.calendar.getMaximumMonthsInYear());
 				break;
 			case "day":
-				i.day = tc(i.day ?? 1, t, 1, this.calendar.getMaximumDaysInMonth());
+				i.day = nc(i.day ?? 1, t, 1, this.calendar.getMaximumDaysInMonth());
 				break;
 			case "hour": {
 				let e = r.some((e) => [
@@ -1956,28 +1956,28 @@ var ec = class e {
 						hourCycle: this.hourCycle === "h12" ? 12 : 24,
 						round: !1
 					});
-					let [r, a] = nc(e.hour, this.hourCycle);
+					let [r, a] = rc(e.hour, this.hourCycle);
 					i.hour = a, i.dayPeriod = r, i.offset = e.offset;
 				} else {
 					let e = i.hour ?? 0, r = this.getSegmentLimits("hour");
-					i.hour = tc(e, t, r.minValue, r.maxValue), i.dayPeriod == null && "hour" in n && (i.dayPeriod = nc(n.hour, this.hourCycle)[0]);
+					i.hour = nc(e, t, r.minValue, r.maxValue), i.dayPeriod == null && "hour" in n && (i.dayPeriod = rc(n.hour, this.hourCycle)[0]);
 				}
 				break;
 			}
 			case "dayPeriod":
-				i.dayPeriod = tc(i.dayPeriod ?? 0, t, 0, 1);
+				i.dayPeriod = nc(i.dayPeriod ?? 0, t, 0, 1);
 				break;
 			case "minute":
-				i.minute = tc(i.minute ?? 0, t, 0, 59, !0);
+				i.minute = nc(i.minute ?? 0, t, 0, 59, !0);
 				break;
-			case "second": i.second = tc(i.second ?? 0, t, 0, 59, !0);
+			case "second": i.second = nc(i.second ?? 0, t, 0, 59, !0);
 		}
 		return i;
 	}
 	toValue(e) {
 		if ("hour" in e) {
 			let t = this.hour;
-			t == null ? (this.hourCycle === "h12" || this.hourCycle === "h11") && (t = this.dayPeriod === 1 ? 12 : 0) : t = rc(t, this.dayPeriod ?? 0, this.hourCycle);
+			t == null ? (this.hourCycle === "h12" || this.hourCycle === "h11") && (t = this.dayPeriod === 1 ? 12 : 0) : t = ic(t, this.dayPeriod ?? 0, this.hourCycle);
 			let n = e.set({
 				era: this.era ?? e.era,
 				year: this.year ?? e.year,
@@ -2048,7 +2048,7 @@ var ec = class e {
 		}
 	}
 };
-function tc(e, t, n, r, i = !1) {
+function nc(e, t, n, r, i = !1) {
 	if (i) {
 		e += Math.sign(t), e < n && (e = r);
 		let i = Math.abs(t);
@@ -2056,7 +2056,7 @@ function tc(e, t, n, r, i = !1) {
 	} else e += t, e < n ? e = r - (n - e - 1) : e > r && (e = n + (e - r - 1));
 	return e;
 }
-function nc(e, t) {
+function rc(e, t) {
 	let n = +(e >= 12);
 	switch (t) {
 		case "h11":
@@ -2072,7 +2072,7 @@ function nc(e, t) {
 	}
 	return [n, e];
 }
-function rc(e, t, n) {
+function ic(e, t, n) {
 	switch (n) {
 		case "h11":
 			t === 1 && (e += 12);
@@ -2085,7 +2085,7 @@ function rc(e, t, n) {
 	return e;
 }
 // node_modules/react-stately/dist/private/datepicker/useDateFieldState.mjs
-var ic = {
+var ac = {
 	year: !0,
 	month: !0,
 	day: !0,
@@ -2094,21 +2094,21 @@ var ic = {
 	second: !0,
 	dayPeriod: !0,
 	era: !0
-}, ac = {
+}, oc = {
 	year: 5,
 	month: 2,
 	day: 7,
 	hour: 2,
 	minute: 15,
 	second: 15
-}, oc = {
+}, sc = {
 	dayperiod: "dayPeriod",
 	relatedYear: "year",
 	yearName: "literal",
 	unknown: "literal"
 };
-function sc(e) {
-	let { locale: t, createCalendar: n, hideTimeZone: i, isDisabled: a = !1, isReadOnly: o = !1, isRequired: s = !1, minValue: c, maxValue: l, isDateUnavailable: u } = e, d = e.value || e.defaultValue || e.placeholderValue || null, [f, p] = Zs(d, e.granularity), m = p || "UTC";
+function cc(e) {
+	let { locale: t, createCalendar: n, hideTimeZone: i, isDisabled: a = !1, isReadOnly: o = !1, isRequired: s = !1, minValue: c, maxValue: l, isDateUnavailable: u } = e, d = e.value || e.defaultValue || e.placeholderValue || null, [f, p] = Qs(d, e.granularity), m = p || "UTC";
 	if (d && !(f in d)) throw Error("Invalid granularity " + f + " for value " + d.toString());
 	let [h, g] = (0, Z.useMemo)(() => {
 		let i = new r(t, {
@@ -2121,7 +2121,7 @@ function sc(e) {
 		t,
 		e.hourCycle,
 		n
-	]), [_, v] = x(e.value, e.defaultValue ?? null, e.onChange), [y] = (0, Z.useState)(_), b = (0, Z.useMemo)(() => Ys(_, h) ?? null, [_, h]), [S, C] = (0, Z.useState)(() => new ec(h, g, b)), w = h.identifier === "gregory" && S.era === "BC", T = (0, Z.useMemo)(() => ({
+	]), [_, v] = x(e.value, e.defaultValue ?? null, e.onChange), [y] = (0, Z.useState)(_), b = (0, Z.useMemo)(() => Xs(_, h) ?? null, [_, h]), [S, C] = (0, Z.useState)(() => new tc(h, g, b)), w = h.identifier === "gregory" && S.era === "BC", T = (0, Z.useMemo)(() => ({
 		granularity: f,
 		maxGranularity: e.maxGranularity ?? "year",
 		timeZone: p,
@@ -2137,12 +2137,12 @@ function sc(e) {
 		p,
 		i,
 		w
-	]), E = (0, Z.useMemo)(() => Js({}, T), [T]), D = (0, Z.useMemo)(() => new r(t, E), [t, E]), O = (0, Z.useMemo)(() => D.resolvedOptions(), [D]), k = (0, Z.useMemo)(() => Xs(e.placeholderValue, f, h, p), [
+	]), E = (0, Z.useMemo)(() => Ys({}, T), [T]), D = (0, Z.useMemo)(() => new r(t, E), [t, E]), O = (0, Z.useMemo)(() => D.resolvedOptions(), [D]), k = (0, Z.useMemo)(() => Zs(e.placeholderValue, f, h, p), [
 		e.placeholderValue,
 		f,
 		h,
 		p
-	]), ee = (0, Z.useMemo)(() => {
+	]), A = (0, Z.useMemo)(() => {
 		let t = g === "h11" || g === "h12", n = [
 			"era",
 			"year",
@@ -2158,19 +2158,19 @@ function sc(e) {
 		e.maxGranularity,
 		f,
 		g
-	]), [te, ne] = (0, Z.useState)(b), [re, A] = (0, Z.useState)(h), [ie, j] = (0, Z.useState)(g);
-	b === te && g === ie && _e(h, re) || (S = new ec(h, g, b), ne(b), A(h), j(g), C(S));
+	]), [ee, te] = (0, Z.useState)(b), [ne, j] = (0, Z.useState)(h), [re, ie] = (0, Z.useState)(g);
+	b === ee && g === re && _e(h, ne) || (S = new tc(h, g, b), te(b), j(h), ie(g), C(S));
 	let ae = (t) => {
 		if (!(e.isDisabled || e.isReadOnly)) {
-			if (t == null || t instanceof ec && t.isCleared(ee)) C(new ec(h, g, b)), v(null);
-			else if (!(t instanceof ec)) t = De(t, d?.calendar || new fe()), C(new ec(h, g, b)), v(t);
+			if (t == null || t instanceof tc && t.isCleared(A)) C(new tc(h, g, b)), v(null);
+			else if (!(t instanceof tc)) t = De(t, d?.calendar || new fe()), C(new tc(h, g, b)), v(t);
 			else {
-				if (t.isComplete(ee)) {
+				if (t.isComplete(A)) {
 					let e = t.toValue(b ?? k);
-					if (t.validate(e, ee)) {
+					if (t.validate(e, A)) {
 						let t = De(e, d?.calendar || new fe());
 						if (!_ || t.compare(_) !== 0) {
-							C(new ec(h, g, b)), v(t);
+							C(new tc(h, g, b)), v(t);
 							return;
 						}
 					}
@@ -2183,7 +2183,7 @@ function sc(e) {
 		m,
 		b,
 		k
-	]), se = (0, Z.useMemo)(() => cc(oe, S, D, O, h, t, f), [
+	]), se = (0, Z.useMemo)(() => lc(oe, S, D, O, h, t, f), [
 		oe,
 		D,
 		O,
@@ -2192,8 +2192,8 @@ function sc(e) {
 		t,
 		f
 	]), ce = (e, t) => {
-		ae(S.cycle(e, t, k, ee));
-	}, le = (0, Z.useMemo)(() => Gs(_, c, l, u, T), [
+		ae(S.cycle(e, t, k, A));
+	}, le = (0, Z.useMemo)(() => Ks(_, c, l, u, T), [
 		_,
 		c,
 		l,
@@ -2227,10 +2227,10 @@ function sc(e) {
 			ce(e, -1);
 		},
 		incrementPage(e) {
-			ce(e, ac[e] || 1);
+			ce(e, oc[e] || 1);
 		},
 		decrementPage(e) {
-			ce(e, -(ac[e] || 1));
+			ce(e, -(oc[e] || 1));
 		},
 		incrementToMax(e) {
 			let t = e === "hour" && g === "h12" ? 11 : S.getSegmentLimits(e).maxValue;
@@ -2244,9 +2244,9 @@ function sc(e) {
 			ae(S.set(e, t, k));
 		},
 		confirmPlaceholder() {
-			if (!(e.isDisabled || e.isReadOnly) && S.isComplete(ee)) {
+			if (!(e.isDisabled || e.isReadOnly) && S.isComplete(A)) {
 				let e = S.toValue(b ?? k), t = De(e, d?.calendar || new fe());
-				_ && t.compare(_) === 0 || v(t), C(new ec(h, g, b));
+				_ && t.compare(_) === 0 || v(t), C(new tc(h, g, b));
 			}
 		},
 		clearSegment(e) {
@@ -2255,11 +2255,11 @@ function sc(e) {
 		},
 		formatValue(e) {
 			if (!b) return "";
-			let n = Js(e, T);
+			let n = Ys(e, T);
 			return new r(t, n).format(oe);
 		},
 		getDateFormatter(e, t) {
-			let n = Js({}, {
+			let n = Ys({}, {
 				...T,
 				...t
 			});
@@ -2267,7 +2267,7 @@ function sc(e) {
 		}
 	};
 }
-function cc(e, t, n, r, i, o, s) {
+function lc(e, t, n, r, i, o, s) {
 	let c = [
 		"hour",
 		"minute",
@@ -2282,9 +2282,9 @@ function cc(e, t, n, r, i, o, s) {
 	}
 	let f = [];
 	for (let e of l) {
-		let n = oc[e.type] || e.type, r = ic[n];
+		let n = sc[e.type] || e.type, r = ac[n];
 		n === "era" && i.getEras().length === 1 && (r = !1);
-		let a = ic[n] && t[e.type] == null, l = ic[n] ? $s(n, e.value, o) : null, u = {
+		let a = ac[n] && t[e.type] == null, l = ac[n] ? ec(n, e.value, o) : null, u = {
 			type: n,
 			text: a ? l : e.value,
 			...t.getSegmentLimits(n),
@@ -2315,19 +2315,19 @@ function cc(e, t, n, r, i, o, s) {
 	return f;
 }
 // node_modules/react-stately/dist/private/datepicker/useTimeFieldState.mjs
-function lc(e) {
+function uc(e) {
 	let { placeholderValue: t = new u(), minValue: n, maxValue: r, defaultValue: i, granularity: a, validate: o } = e, [s, c] = x(e.value, i ?? null, e.onChange), l = s || t, d = l && "day" in l ? l : void 0, f = i && "timeZone" in i ? i.timeZone : void 0, p = (0, Z.useMemo)(() => {
 		let e = l && "timeZone" in l ? l.timeZone : void 0;
-		return (e || f) && t ? we(uc(t), e || f) : uc(t);
+		return (e || f) && t ? we(dc(t), e || f) : dc(t);
 	}, [
 		t,
 		l,
 		f
-	]), m = (0, Z.useMemo)(() => uc(n, d), [n, d]), h = (0, Z.useMemo)(() => uc(r, d), [r, d]), g = (0, Z.useMemo)(() => s && "day" in s ? Oe(s) : s, [s]), _ = (0, Z.useMemo)(() => s == null ? null : uc(s), [s]), v = (0, Z.useMemo)(() => i == null ? null : uc(i), [i]), y = (e) => {
+	]), m = (0, Z.useMemo)(() => dc(n, d), [n, d]), h = (0, Z.useMemo)(() => dc(r, d), [r, d]), g = (0, Z.useMemo)(() => s && "day" in s ? Oe(s) : s, [s]), _ = (0, Z.useMemo)(() => s == null ? null : dc(s), [s]), v = (0, Z.useMemo)(() => i == null ? null : dc(i), [i]), y = (e) => {
 		c(d || f ? e : e && Oe(e));
 	};
 	return {
-		...sc({
+		...cc({
 			...e,
 			value: _,
 			defaultValue: v,
@@ -2343,22 +2343,22 @@ function lc(e) {
 		timeValue: g
 	};
 }
-function uc(e, t = ge(he())) {
+function dc(e, t = ge(he())) {
 	return e ? "day" in e ? e : Ee(t, e) : null;
 }
 // node_modules/react-aria-components/dist/private/DateField.mjs
-var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.createContext)(null), pc = /*#__PURE__*/ (0, Z.createContext)(null), mc = /*#__PURE__*/ (0, Z.createContext)(null), hc = /*#__PURE__*/ (0, Z.forwardRef)(function(e, t) {
-	[e, t] = re(e, t, fc);
-	let { validationBehavior: n } = oe(xe) || {}, r = e.validationBehavior ?? n ?? "native", { locale: i } = m(), a = lc({
+var fc = /*#__PURE__*/ (0, Z.createContext)(null), pc = /*#__PURE__*/ (0, Z.createContext)(null), mc = /*#__PURE__*/ (0, Z.createContext)(null), hc = /*#__PURE__*/ (0, Z.createContext)(null), gc = /*#__PURE__*/ (0, Z.forwardRef)(function(e, t) {
+	[e, t] = ne(e, t, pc);
+	let { validationBehavior: n } = oe(xe) || {}, r = e.validationBehavior ?? n ?? "native", { locale: i } = m(), a = uc({
 		...e,
 		locale: i,
 		validationBehavior: r
-	}), s = (0, Z.useRef)(null), [c, l] = ie(!e["aria-label"] && !e["aria-labelledby"]), u = (0, Z.useRef)(null), { labelProps: d, fieldProps: f, inputProps: p, descriptionProps: h, errorMessageProps: g, ..._ } = $o({
+	}), s = (0, Z.useRef)(null), [c, l] = re(!e["aria-label"] && !e["aria-labelledby"]), u = (0, Z.useRef)(null), { labelProps: d, fieldProps: f, inputProps: p, descriptionProps: h, errorMessageProps: g, ..._ } = es({
 		...ae(e),
 		label: l,
 		inputRef: u,
 		validationBehavior: r
-	}, a, s), v = A({
+	}, a, s), v = j({
 		...e,
 		values: {
 			state: a,
@@ -2369,8 +2369,8 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 		},
 		defaultClassName: "react-aria-TimeField"
 	}), y = de(e, { global: !0 });
-	return delete y.id, /*#__PURE__*/ Z.createElement(ne, { values: [
-		[mc, a],
+	return delete y.id, /*#__PURE__*/ Z.createElement(te, { values: [
+		[hc, a],
 		[b, {
 			...f,
 			ref: s,
@@ -2391,7 +2391,7 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 			errorMessage: g
 		} }],
 		[o, _]
-	] }, /*#__PURE__*/ Z.createElement(j.div, {
+	] }, /*#__PURE__*/ Z.createElement(ie.div, {
 		...y,
 		...v,
 		ref: t,
@@ -2401,26 +2401,26 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 		"data-readonly": a.isReadOnly || void 0,
 		"data-required": e.isRequired || void 0
 	}));
-}), gc = /*#__PURE__*/ (0, Z.forwardRef)(function(e, t) {
-	let n = (0, Z.useContext)(pc), r = (0, Z.useContext)(mc);
-	return n || r ? /*#__PURE__*/ Z.createElement(vc, {
+}), _c = /*#__PURE__*/ (0, Z.forwardRef)(function(e, t) {
+	let n = (0, Z.useContext)(mc), r = (0, Z.useContext)(hc);
+	return n || r ? /*#__PURE__*/ Z.createElement(yc, {
 		...e,
 		ref: t
-	}) : /*#__PURE__*/ Z.createElement(_c, {
+	}) : /*#__PURE__*/ Z.createElement(vc, {
 		...e,
 		ref: t
 	});
-}), _c = /*#__PURE__*/ (0, Z.forwardRef)((e, t) => {
-	let [n, r] = re({ slot: e.slot }, t, dc), { locale: i } = m(), a = sc({
+}), vc = /*#__PURE__*/ (0, Z.forwardRef)((e, t) => {
+	let [n, r] = ne({ slot: e.slot }, t, fc), { locale: i } = m(), a = cc({
 		...n,
 		locale: i,
 		createCalendar: M
-	}), o = (0, Z.useRef)(null), { fieldProps: s, inputProps: c } = Qo({
+	}), o = (0, Z.useRef)(null), { fieldProps: s, inputProps: c } = $o({
 		...n,
 		inputRef: o
 	}, a, r);
-	return /*#__PURE__*/ Z.createElement(ne, { values: [
-		[pc, a],
+	return /*#__PURE__*/ Z.createElement(te, { values: [
+		[mc, a],
 		[S, {
 			...c,
 			ref: o
@@ -2431,9 +2431,9 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 			isInvalid: a.isInvalid,
 			isDisabled: a.isDisabled
 		}]
-	] }, /*#__PURE__*/ Z.createElement(vc, e));
-}), vc = /*#__PURE__*/ (0, Z.forwardRef)((e, t) => {
-	let { className: n, children: r } = e, i = (0, Z.useContext)(pc), a = (0, Z.useContext)(mc), o = i ?? a;
+	] }, /*#__PURE__*/ Z.createElement(yc, e));
+}), yc = /*#__PURE__*/ (0, Z.forwardRef)((e, t) => {
+	let { className: n, children: r } = e, i = (0, Z.useContext)(mc), a = (0, Z.useContext)(hc), o = i ?? a;
 	return /*#__PURE__*/ Z.createElement(Z.Fragment, null, /*#__PURE__*/ Z.createElement(y, {
 		...e,
 		ref: t,
@@ -2443,11 +2443,11 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 		isInvalid: o.isInvalid,
 		isDisabled: o.isDisabled
 	}, o.segments.map((e, t) => /*#__PURE__*/ (0, Z.cloneElement)(r(e), { key: t }))), /*#__PURE__*/ Z.createElement(C, { className: "" }));
-}), yc = /*#__PURE__*/ (0, Z.forwardRef)(function({ segment: n, ...r }, i) {
-	let a = (0, Z.useContext)(pc), o = (0, Z.useContext)(mc), s = a ?? o, c = e(i), { segmentProps: l } = rs(n, s, c), { focusProps: u, isFocused: d, isFocusVisible: f } = t(), { hoverProps: p, isHovered: m } = je({
+}), bc = /*#__PURE__*/ (0, Z.forwardRef)(function({ segment: n, ...r }, i) {
+	let a = (0, Z.useContext)(mc), o = (0, Z.useContext)(hc), s = a ?? o, c = e(i), { segmentProps: l } = is(n, s, c), { focusProps: u, isFocused: d, isFocusVisible: f } = t(), { hoverProps: p, isHovered: m } = je({
 		...r,
 		isDisabled: s.isDisabled || n.type === "literal"
-	}), h = A({
+	}), h = j({
 		...r,
 		values: {
 			...n,
@@ -2461,7 +2461,7 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 		defaultChildren: n.text,
 		defaultClassName: "react-aria-DateSegment"
 	});
-	return /*#__PURE__*/ Z.createElement(j.span, {
+	return /*#__PURE__*/ Z.createElement(ie.span, {
 		...ye(de(r, { global: !0 }), l, u, p),
 		...h,
 		style: l.style,
@@ -2477,7 +2477,7 @@ var dc = /*#__PURE__*/ (0, Z.createContext)(null), fc = /*#__PURE__*/ (0, Z.crea
 	});
 });
 // node_modules/recharts/es6/state/selectors/pieSelectors.js
-function bc(e, t) {
+function xc(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -2487,30 +2487,30 @@ function bc(e, t) {
 	}
 	return n;
 }
-function xc(e) {
+function Sc(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? bc(Object(n), !0).forEach(function(t) {
-			Sc(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : bc(Object(n)).forEach(function(t) {
+		t % 2 ? xc(Object(n), !0).forEach(function(t) {
+			Cc(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : xc(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function Sc(e, t, n) {
-	return (t = Cc(t)) in e ? Object.defineProperty(e, t, {
+function Cc(e, t, n) {
+	return (t = wc(t)) in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function Cc(e) {
-	var t = wc(e, "string");
+function wc(e) {
+	var t = Tc(e, "string");
 	return typeof t == "symbol" ? t : t + "";
 }
-function wc(e, t) {
+function Tc(e, t) {
 	if (typeof e != "object" || !e) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
@@ -2520,72 +2520,72 @@ function wc(e, t) {
 	}
 	return (t === "string" ? String : Number)(e);
 }
-var Tc = xr([Ka, (e, t) => t], (e, t) => e.filter((e) => e.type === "pie").find((e) => e.id === t)), Ec = [], Dc = (e, t, n) => n?.length === 0 ? Ec : n, Oc = xr([
-	Yi,
-	Tc,
-	Dc
+var Ec = Sr([qa, (e, t) => t], (e, t) => e.filter((e) => e.type === "pie").find((e) => e.id === t)), Dc = [], Oc = (e, t, n) => n?.length === 0 ? Dc : n, kc = Sr([
+	Xi,
+	Ec,
+	Oc
 ], (e, t, n) => {
 	var r = e.chartData;
 	if (t != null) {
 		var i = t?.data != null && t.data.length > 0 ? t.data : r;
-		if (i && i.length || n == null || (i = n.map((e) => xc(xc({}, t.presentationProps), e.props))), i != null) return i;
+		if (i && i.length || n == null || (i = n.map((e) => Sc(Sc({}, t.presentationProps), e.props))), i != null) return i;
 	}
-}), kc = xr([
-	Oc,
-	Tc,
-	Dc
+}), Ac = Sr([
+	kc,
+	Ec,
+	Oc
 ], (e, t, n) => {
 	if (e != null && t != null) return e.map((e, r) => {
-		var i, a = ei(e, t.nameKey, t.name), o = Ni(n == null || (i = n[r]) == null ? void 0 : i.props).color ?? Ni(e).color ?? t.fill;
+		var i, a = ti(e, t.nameKey, t.name), o = Pi(n == null || (i = n[r]) == null ? void 0 : i.props).color ?? Pi(e).color ?? t.fill;
 		return {
-			value: $r(a, t.dataKey),
+			value: ei(a, t.dataKey),
 			dataKey: t.dataKey,
 			color: o,
 			payload: e,
 			type: t.legendType
 		};
 	});
-}), Ac = xr([
+}), jc = Sr([
+	kc,
+	Ec,
 	Oc,
-	Tc,
-	Dc,
-	Xi
+	Zi
 ], (e, t, n, r) => {
-	if (t != null && e != null) return cl({
+	if (t != null && e != null) return ll({
 		offset: r,
 		pieSettings: t,
 		displayedData: e,
 		cells: n
 	});
-}), jc = ["key"], Mc = [
+}), Mc = ["key"], Nc = [
 	"onMouseEnter",
 	"onClick",
 	"onMouseLeave"
-], Nc = [
+], Pc = [
 	"id",
 	"graphicalItems",
 	"explicitStyleProps",
 	"pieFillObject"
-], Pc = ["id"];
-function Fc() {
-	return Fc = Object.assign ? Object.assign.bind() : function(e) {
+], Fc = ["id"];
+function Ic() {
+	return Ic = Object.assign ? Object.assign.bind() : function(e) {
 		for (var t = 1; t < arguments.length; t++) {
 			var n = arguments[t];
 			for (var r in n) ({}).hasOwnProperty.call(n, r) && (e[r] = n[r]);
 		}
 		return e;
-	}, Fc.apply(null, arguments);
+	}, Ic.apply(null, arguments);
 }
-function Ic(e, t) {
+function Lc(e, t) {
 	if (e == null) return {};
-	var n, r, i = Lc(e, t);
+	var n, r, i = Rc(e, t);
 	if (Object.getOwnPropertySymbols) {
 		var a = Object.getOwnPropertySymbols(e);
 		for (r = 0; r < a.length; r++) n = a[r], t.indexOf(n) === -1 && {}.propertyIsEnumerable.call(e, n) && (i[n] = e[n]);
 	}
 	return i;
 }
-function Lc(e, t) {
+function Rc(e, t) {
 	if (e == null) return {};
 	var n = {};
 	for (var r in e) if ({}.hasOwnProperty.call(e, r)) {
@@ -2594,7 +2594,7 @@ function Lc(e, t) {
 	}
 	return n;
 }
-function Rc(e, t) {
+function zc(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -2607,27 +2607,27 @@ function Rc(e, t) {
 function Q(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? Rc(Object(n), !0).forEach(function(t) {
-			zc(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : Rc(Object(n)).forEach(function(t) {
+		t % 2 ? zc(Object(n), !0).forEach(function(t) {
+			Bc(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : zc(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function zc(e, t, n) {
-	return (t = Bc(t)) in e ? Object.defineProperty(e, t, {
+function Bc(e, t, n) {
+	return (t = Vc(t)) in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function Bc(e) {
-	var t = Vc(e, "string");
+function Vc(e) {
+	var t = Hc(e, "string");
 	return typeof t == "symbol" ? t : t + "";
 }
-function Vc(e, t) {
+function Hc(e, t) {
 	if (typeof e != "object" || !e) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
@@ -2637,22 +2637,22 @@ function Vc(e, t) {
 	}
 	return (t === "string" ? String : Number)(e);
 }
-var Hc = /* @__PURE__ */ new Set([
+var Uc = /* @__PURE__ */ new Set([
 	"cx",
 	"cy",
 	"r",
 	"name"
 ]);
-function Uc(e) {
+function Wc(e) {
 	var t = {};
-	for (var n in e) Object.prototype.hasOwnProperty.call(e, n) && (n === "id" || ci(n) || (!ui(n) || Hc.has(n)) && (t[n] = e[n]));
+	for (var n in e) Object.prototype.hasOwnProperty.call(e, n) && (n === "id" || li(n) || (!di(n) || Uc.has(n)) && (t[n] = e[n]));
 	return t;
 }
-var Wc = On;
-function Gc(e, t, n, r) {
+var Gc = kn;
+function Kc(e, t, n, r) {
 	var i = n[t % n.length];
 	if (i != null) {
-		var a = typeof e == "object" && e ? Q(Q({}, e), {}, { fill: Ni(e).color }) : {}, o = Q(Q({}, Zr(r)), Zr(a)), s = ni(a) || ni(r);
+		var a = typeof e == "object" && e ? Q(Q({}, e), {}, { fill: Pi(e).color }) : {}, o = Q(Q({}, Qr(r)), Qr(a)), s = ri(a) || ri(r);
 		return {
 			fill: s ? o.fill : i.fill,
 			fillOpacity: o.fillOpacity ?? i.fillOpacity,
@@ -2663,29 +2663,29 @@ function Gc(e, t, n, r) {
 		};
 	}
 }
-function Kc(e) {
+function qc(e) {
 	return e.fill && e.fill !== "none" ? e.fill : e.stroke;
 }
-function qc(e, t, n, r) {
-	var i = Gc(e.payload, t, n, r);
+function Jc(e, t, n, r) {
+	var i = Kc(e.payload, t, n, r);
 	return i == null ? e : Q(Q(Q({}, e), i), {}, { tooltipPayload: e.tooltipPayload?.map((e) => Q(Q({}, e), {}, {
-		color: Kc(i),
+		color: qc(i),
 		fill: i.fill
 	})) });
 }
-function Jc(e) {
-	var t = (0, Z.useMemo)(() => zr(e.children, tt), [e.children]), n = Aa(), r = da((n) => kc(n, e.id, t));
+function Yc(e) {
+	var t = (0, Z.useMemo)(() => Br(e.children, tt), [e.children]), n = ja(), r = fa((n) => Ac(n, e.id, t));
 	if (r == null) return null;
 	var i = r.map((r, i) => {
-		var a, o = Q(Q({}, r.payload), t == null || (a = t[i]) == null ? void 0 : a.props), s = Yr(o, i, e.pieFillObject, n, ni(e.explicitStyleProps)), c = Gc(o, i, e.graphicalItems, e.explicitStyleProps);
+		var a, o = Q(Q({}, r.payload), t == null || (a = t[i]) == null ? void 0 : a.props), s = Xr(o, i, e.pieFillObject, n, ri(e.explicitStyleProps)), c = Kc(o, i, e.graphicalItems, e.explicitStyleProps);
 		return c == null ? s == null ? r : Q(Q({}, r), {}, { fill: s }) : Q(Q({}, r), {}, {
-			color: Kc(c),
+			color: qc(c),
 			fill: s
 		});
 	});
-	return /*#__PURE__*/ Z.createElement(Ln, { legendPayload: i });
+	return /*#__PURE__*/ Z.createElement(Rn, { legendPayload: i });
 }
-function Yc(e) {
+function Xc(e) {
 	if (e != null && typeof e != "boolean" && typeof e != "function") {
 		if (/*#__PURE__*/ Z.isValidElement(e)) {
 			var t = e.props?.fill;
@@ -2695,8 +2695,8 @@ function Yc(e) {
 		return typeof n == "string" ? n : void 0;
 	}
 }
-var Xc = /*#__PURE__*/ Z.memo((e) => {
-	var t = e.dataKey, n = e.nameKey, r = e.sectors, i = e.stroke, a = e.strokeWidth, o = e.fill, s = e.name, c = e.hide, l = e.tooltipType, u = e.formatter, d = e.id, f = Yc(e.activeShape), p = {
+var Zc = /*#__PURE__*/ Z.memo((e) => {
+	var t = e.dataKey, n = e.nameKey, r = e.sectors, i = e.stroke, a = e.strokeWidth, o = e.fill, s = e.name, c = e.hide, l = e.tooltipType, u = e.formatter, d = e.id, f = Xc(e.activeShape), p = {
 		dataDefinedOnItem: r.map((e) => {
 			var t = e.tooltipPayload;
 			return f == null || t == null ? t : t.map((e) => Q(Q({}, e), {}, {
@@ -2711,7 +2711,7 @@ var Xc = /*#__PURE__*/ Z.memo((e) => {
 			fill: o,
 			dataKey: t,
 			nameKey: n,
-			name: $r(s, t),
+			name: ei(s, t),
 			hide: c,
 			type: l,
 			color: o,
@@ -2720,51 +2720,51 @@ var Xc = /*#__PURE__*/ Z.memo((e) => {
 			graphicalItemId: d
 		}
 	};
-	return /*#__PURE__*/ Z.createElement(Rn, { tooltipEntrySettings: p });
-}), Zc = (e, t) => e > t ? "start" : e < t ? "end" : "middle", Qc = (e, t, n) => Qr(typeof t == "function" ? t(e) : t, n, n * .8), $c = (e, t, n) => {
-	var r = t.top, i = t.left, a = t.width, o = t.height, s = e.maxRadius ?? Xr(a, o);
+	return /*#__PURE__*/ Z.createElement(zn, { tooltipEntrySettings: p });
+}), Qc = (e, t) => e > t ? "start" : e < t ? "end" : "middle", $c = (e, t, n) => $r(typeof t == "function" ? t(e) : t, n, n * .8), el = (e, t, n) => {
+	var r = t.top, i = t.left, a = t.width, o = t.height, s = e.maxRadius ?? Zr(a, o);
 	return {
-		cx: i + Qr(e.cx, a, a / 2),
-		cy: r + Qr(e.cy, o, o / 2),
-		innerRadius: Qr(e.innerRadius, s, 0),
-		outerRadius: Qc(n, e.outerRadius, s),
+		cx: i + $r(e.cx, a, a / 2),
+		cy: r + $r(e.cy, o, o / 2),
+		innerRadius: $r(e.innerRadius, s, 0),
+		outerRadius: $c(n, e.outerRadius, s),
 		maxRadius: e.maxRadius ?? Math.sqrt(a * a + o * o) / 2
 	};
-}, el = (e, t) => yi(t - e) * Math.min(Math.abs(t - e), 360), tl = (e, t) => {
+}, tl = (e, t) => bi(t - e) * Math.min(Math.abs(t - e), 360), nl = (e, t) => {
 	if (/*#__PURE__*/ Z.isValidElement(e)) return /*#__PURE__*/ Z.cloneElement(e, t);
 	if (typeof e == "function") return e(t);
-	var n = gr("recharts-pie-label-line", typeof e == "boolean" ? "" : e.className);
+	var n = _r("recharts-pie-label-line", typeof e == "boolean" ? "" : e.className);
 	t.key;
-	var r = Ic(t, jc);
-	return /*#__PURE__*/ Z.createElement(vt, Fc({}, r, {
+	var r = Lc(t, Mc);
+	return /*#__PURE__*/ Z.createElement(vt, Ic({}, r, {
 		type: "linear",
 		className: n
 	}));
-}, nl = (e, t, n, r) => {
+}, rl = (e, t, n, r) => {
 	if (/*#__PURE__*/ Z.isValidElement(e)) return /*#__PURE__*/ Z.cloneElement(e, t);
 	var i = n;
 	if (typeof e == "function" && (i = e(t), /*#__PURE__*/ Z.isValidElement(i))) return i;
-	var a = gr("recharts-pie-label-text", Wr(e));
-	return /*#__PURE__*/ Z.createElement(Zn, Fc({}, t, {
+	var a = _r("recharts-pie-label-text", Gr(e));
+	return /*#__PURE__*/ Z.createElement(Qn, Ic({}, t, {
 		alignmentBaseline: "middle",
 		className: a,
 		background: r
 	}), i);
 };
-function rl(e) {
+function il(e) {
 	if (!(typeof e != "object" || !e || /*#__PURE__*/ Z.isValidElement(e) || "position" in e)) return e;
 }
-function il(e) {
-	var t = e.sectors, n = e.props, r = e.showLabels, i = ma(), a = n.label, o = n.labelLine, s = n.dataKey;
+function al(e) {
+	var t = e.sectors, n = e.props, r = e.showLabels, i = ha(), a = n.label, o = n.labelLine, s = n.dataKey;
 	if (!r || !a || !t) return null;
-	var c = ia(n), l = aa(a), u = rl(a), d = aa(o), f = typeof a == "object" && "offsetRadius" in a && typeof a.offsetRadius == "number" && a.offsetRadius || 20, p = t.map((e, t) => {
-		var n = (e.startAngle + e.endAngle) / 2, r = Ei(e.cx, e.cy, e.outerRadius + f, n), p = Uc(e), m = Q(Q(Q(Q({}, c), p), {}, {
+	var c = aa(n), l = oa(a), u = il(a), d = oa(o), f = typeof a == "object" && "offsetRadius" in a && typeof a.offsetRadius == "number" && a.offsetRadius || 20, p = t.map((e, t) => {
+		var n = (e.startAngle + e.endAngle) / 2, r = Di(e.cx, e.cy, e.outerRadius + f, n), p = Wc(e), m = Q(Q(Q(Q({}, c), p), {}, {
 			fill: e.fill,
 			stroke: "none"
 		}, l), {}, {
 			index: t,
-			textAnchor: Zc(r.x, e.cx)
-		}, r), h = sr(i?.(t), {
+			textAnchor: Qc(r.x, e.cx)
+		}, r), h = cr(i?.(t), {
 			fill: u?.fill,
 			style: u?.style ?? m.style,
 			background: u?.background
@@ -2773,26 +2773,26 @@ function il(e) {
 			stroke: e.fill
 		}, d), {}, {
 			index: t,
-			points: [Ei(e.cx, e.cy, e.outerRadius, n), r],
+			points: [Di(e.cx, e.cy, e.outerRadius, n), r],
 			key: "line"
 		});
-		return /*#__PURE__*/ Z.createElement(er, {
+		return /*#__PURE__*/ Z.createElement(tr, {
 			zIndex: Ct.label,
 			key: `label-${e.startAngle}-${e.endAngle}-${e.midAngle}-${t}`
-		}, /*#__PURE__*/ Z.createElement(qt, null, o && tl(o, _), nl(a, g, ei(e.payload, s, e.value), h.background)));
+		}, /*#__PURE__*/ Z.createElement(qt, null, o && nl(o, _), rl(a, g, ti(e.payload, s, e.value), h.background)));
 	});
 	return /*#__PURE__*/ Z.createElement(qt, { className: "recharts-pie-labels" }, p);
 }
-function al(e) {
+function ol(e) {
 	var t = e.sectors, n = e.props, r = e.showLabels, i = n.label;
-	return typeof i == "object" && i && "position" in i ? /*#__PURE__*/ Z.createElement(Kt, { label: i }) : /*#__PURE__*/ Z.createElement(il, {
+	return typeof i == "object" && i && "position" in i ? /*#__PURE__*/ Z.createElement(Kt, { label: i }) : /*#__PURE__*/ Z.createElement(al, {
 		sectors: t,
 		props: n,
 		showLabels: r
 	});
 }
-function ol(e) {
-	var t = e.sectors, n = e.activeShape, r = e.inactiveShape, i = e.allOtherPieProps, a = e.shape, o = e.id, s = e.animationElapsedTime, c = e.isAnimating, l = e.isEntrance, u = e.indexedActiveStyles, d = da(Ji), f = da(Ki), p = da(qi), m = i.onMouseEnter, h = i.onClick, g = i.onMouseLeave, _ = Ic(i, Mc), v = va(m, i.dataKey, o), y = ya(g), b = _a(h, i.dataKey, o);
+function sl(e) {
+	var t = e.sectors, n = e.activeShape, r = e.inactiveShape, i = e.allOtherPieProps, a = e.shape, o = e.id, s = e.animationElapsedTime, c = e.isAnimating, l = e.isEntrance, u = e.indexedActiveStyles, d = fa(Yi), f = fa(qi), p = fa(Ji), m = i.onMouseEnter, h = i.onClick, g = i.onMouseLeave, _ = Lc(i, Nc), v = ya(m, i.dataKey, o), y = ba(g), b = va(h, i.dataKey, o);
 	return t == null || t.length === 0 ? null : /*#__PURE__*/ Z.createElement(Z.Fragment, null, t.map((e, m) => {
 		if (e?.startAngle === 0 && e?.endAngle === 0 && t.length !== 1) return null;
 		var h = p == null || p === o, g = String(m) === d && (f == null || i.dataKey === f) && h, x = d ? r : null, S, C = !1;
@@ -2808,41 +2808,41 @@ function ol(e) {
 			isEntrance: l,
 			[bt]: m,
 			[yt]: o
-		}), T = g && !C ? Ur(S === Wc || S, u[m % u.length], e.payload) : void 0, E = T == null ? w : Q(Q({}, w), T);
-		return /*#__PURE__*/ Z.createElement(qt, Fc({
+		}), T = g && !C ? Wr(S === Gc || S, u[m % u.length], e.payload) : void 0, E = T == null ? w : Q(Q({}, w), T);
+		return /*#__PURE__*/ Z.createElement(qt, Ic({
 			key: `sector-${e?.startAngle}-${e?.endAngle}-${e.midAngle}-${m}`,
 			tabIndex: -1,
 			className: "recharts-pie-sector"
-		}, ir(_, e, m), {
+		}, ar(_, e, m), {
 			onMouseEnter: v(e, m),
 			onMouseLeave: y(e, m),
 			onClick: b(e, m)
-		}), /*#__PURE__*/ Z.createElement(Bn, {
+		}), /*#__PURE__*/ Z.createElement(Vn, {
 			option: S,
-			DefaultShape: Wc,
+			DefaultShape: Gc,
 			shapeProps: E
 		}));
 	}));
 }
-function sl(e) {
-	return li(e) && e !== 0;
-}
 function cl(e) {
-	var t = e.pieSettings, n = e.displayedData, r = e.cells, i = e.offset, a = t.cornerRadius, o = t.startAngle, s = t.endAngle, c = t.dataKey, l = t.nameKey, u = t.tooltipType, d = Math.abs(t.minAngle), f = el(o, s), p = Math.abs(f), m = n.filter((e) => sl(ei(e, c, 0))).length, h = m <= 1 ? 0 : t.paddingAngle ?? 0, g = n.findIndex((e) => sl(ei(e, c, 0))), _ = (p >= 360 ? m : m - 1) * h, v = n.reduce((e, t) => {
-		var n = ei(t, c, 0);
-		return e + (li(n) ? n : 0);
+	return ui(e) && e !== 0;
+}
+function ll(e) {
+	var t = e.pieSettings, n = e.displayedData, r = e.cells, i = e.offset, a = t.cornerRadius, o = t.startAngle, s = t.endAngle, c = t.dataKey, l = t.nameKey, u = t.tooltipType, d = Math.abs(t.minAngle), f = tl(o, s), p = Math.abs(f), m = n.filter((e) => cl(ti(e, c, 0))).length, h = m <= 1 ? 0 : t.paddingAngle ?? 0, g = n.findIndex((e) => cl(ti(e, c, 0))), _ = (p >= 360 ? m : m - 1) * h, v = n.reduce((e, t) => {
+		var n = ti(t, c, 0);
+		return e + (ui(n) ? n : 0);
 	}, 0), y = d > 0 && v > 0 && n.some((e) => {
-		var t = ei(e, c, 0), n = (li(t) ? t : 0) / v;
-		return sl(t) && n * p < d;
+		var t = ti(e, c, 0), n = (ui(t) ? t : 0) / v;
+		return cl(t) && n * p < d;
 	}) ? d : 0, b = p - m * y - _, x;
 	if (v > 0) {
 		var S;
 		x = n.map((e, n) => {
-			var s = ei(e, c, 0), d = ei(e, l, n), p = $c(t, i, e), m = (li(s) ? s : 0) / v, _, x = Q(Q({}, e), r && r[n] && r[n].props), C = Q({}, x);
+			var s = ti(e, c, 0), d = ti(e, l, n), p = el(t, i, e), m = (ui(s) ? s : 0) / v, _, x = Q(Q({}, e), r && r[n] && r[n].props), C = Q({}, x);
 			delete C.id;
-			var w = Ni(x), T = w.color ?? t.fill, E = n > 0 && n === g, D = sl(s) && !E;
-			_ = n ? S.endAngle + yi(f) * h * +!!D : o;
-			var O = _ + yi(f) * ((sl(s) ? y : 0) + m * b), k = (_ + O) / 2, ee = (p.innerRadius + p.outerRadius) / 2, te = [{
+			var w = Pi(x), T = w.color ?? t.fill, E = n > 0 && n === g, D = cl(s) && !E;
+			_ = n ? S.endAngle + bi(f) * h * +!!D : o;
+			var O = _ + bi(f) * ((cl(s) ? y : 0) + m * b), k = (_ + O) / 2, A = (p.innerRadius + p.outerRadius) / 2, ee = [{
 				name: d,
 				value: s,
 				payload: x,
@@ -2851,28 +2851,28 @@ function cl(e) {
 				color: T,
 				fill: T,
 				graphicalItemId: t.id
-			}], ne = Ei(p.cx, p.cy, ee, k);
+			}], te = Di(p.cx, p.cy, A, k);
 			return S = Q(Q(Q(Q(Q({}, t.presentationProps), {}, {
 				percent: m,
 				cornerRadius: typeof a == "string" ? parseFloat(a) : a,
 				name: d,
-				tooltipPayload: te,
+				tooltipPayload: ee,
 				midAngle: k,
-				middleRadius: ee,
-				tooltipPosition: ne
+				middleRadius: A,
+				tooltipPosition: te
 			}, C), w.fillObject == null ? void 0 : { fill: T }), p), {}, {
 				value: s,
 				dataKey: c,
 				startAngle: _,
 				endAngle: O,
 				payload: x,
-				paddingAngle: D ? yi(f) * h : 0
+				paddingAngle: D ? bi(f) * h : 0
 			}), S;
 		});
 	}
 	return x;
 }
-function ll(e) {
+function ul(e) {
 	var t = e.showLabels, n = e.sectors, r = e.children, i = (0, Z.useMemo)(() => !t || !n ? [] : n.map((e) => ({
 		value: e.value,
 		payload: e.payload,
@@ -2891,19 +2891,19 @@ function ll(e) {
 	})), [n, t]);
 	return /*#__PURE__*/ Z.createElement(un, { value: t ? i : void 0 }, r);
 }
-var ul = (e, t) => {
+var dl = (e, t) => {
 	if (e == null) return [];
 	var n = [], r = e.find((e) => e.status !== "removed"), i = r ? r.next.startAngle : 0;
 	return e.forEach((e, r) => {
 		if (e.status !== "removed") {
 			if (e.status === "matched") {
-				var a = r > 0 ? si(Hr(e.prev, "paddingAngle", 0), Hr(e.next, "paddingAngle", 0), t) : 0, o = si(e.prev.endAngle - e.prev.startAngle, e.next.endAngle - e.next.startAngle, t), s = Q(Q({}, e.next), {}, {
+				var a = r > 0 ? ci(Ur(e.prev, "paddingAngle", 0), Ur(e.next, "paddingAngle", 0), t) : 0, o = ci(e.prev.endAngle - e.prev.startAngle, e.next.endAngle - e.next.startAngle, t), s = Q(Q({}, e.next), {}, {
 					startAngle: i + a,
 					endAngle: i + o + a
 				});
 				n.push(s), i = s.endAngle;
 			} else {
-				var c = r > 0 ? Hr(e.next, "paddingAngle", 0) : 0, l = si(0, e.next.endAngle - e.next.startAngle, t), u = Q(Q({}, e.next), {}, {
+				var c = r > 0 ? Ur(e.next, "paddingAngle", 0) : 0, l = ci(0, e.next.endAngle - e.next.startAngle, t), u = Q(Q({}, e.next), {}, {
 					startAngle: i + c,
 					endAngle: i + l + c
 				});
@@ -2912,11 +2912,11 @@ var ul = (e, t) => {
 		}
 	}), n;
 };
-function dl(e) {
-	var t = e.props, n = e.previousSectorsRef, r = e.id, i = e.graphicalItems, a = e.indexedActiveStyles, o = t.sectors, s = t.activeShape, c = t.inactiveShape, l = t.animationInterpolateFn, u = ha(i), d = ua(t.onAnimationStart, t.onAnimationEnd), f = d.isAnimating, p = d.handleAnimationStart, m = d.handleAnimationEnd, h = Ca();
+function fl(e) {
+	var t = e.props, n = e.previousSectorsRef, r = e.id, i = e.graphicalItems, a = e.indexedActiveStyles, o = t.sectors, s = t.activeShape, c = t.inactiveShape, l = t.animationInterpolateFn, u = ga(i), d = da(t.onAnimationStart, t.onAnimationEnd), f = d.isAnimating, p = d.handleAnimationStart, m = d.handleAnimationEnd, h = wa();
 	if (h == null) return null;
 	var g = o[0];
-	return /*#__PURE__*/ Z.createElement(St, { value: u }, /*#__PURE__*/ Z.createElement(xt, { value: Rr }, /*#__PURE__*/ Z.createElement(ll, {
+	return /*#__PURE__*/ Z.createElement(St, { value: u }, /*#__PURE__*/ Z.createElement(xt, { value: zr }, /*#__PURE__*/ Z.createElement(ul, {
 		showLabels: !f,
 		sectors: o
 	}, /*#__PURE__*/ Z.createElement(Ge, {
@@ -2933,7 +2933,7 @@ function dl(e) {
 		animationInterpolateFn: l,
 		animationMatchBy: t.animationMatchBy,
 		layout: h
-	}, (e, n, i) => /*#__PURE__*/ Z.createElement(qt, null, /*#__PURE__*/ Z.createElement(ol, {
+	}, (e, n, i) => /*#__PURE__*/ Z.createElement(qt, null, /*#__PURE__*/ Z.createElement(sl, {
 		sectors: e,
 		activeShape: s,
 		inactiveShape: c,
@@ -2944,7 +2944,7 @@ function dl(e) {
 		animationElapsedTime: n,
 		isAnimating: f || n < 1,
 		isEntrance: i
-	}))), /*#__PURE__*/ Z.createElement(al, {
+	}))), /*#__PURE__*/ Z.createElement(ol, {
 		showLabels: !f,
 		sectors: o,
 		props: t
@@ -2958,12 +2958,12 @@ function dl(e) {
 		clockWise: !1
 	}, t.children))));
 }
-var fl = {
+var pl = {
 	animationBegin: 400,
 	animationDuration: 1500,
 	animationEasing: "ease",
-	animationInterpolateFn: ul,
-	animationMatchBy: vi,
+	animationInterpolateFn: dl,
+	animationMatchBy: yi,
 	cx: "50%",
 	cy: "50%",
 	dataKey: "value",
@@ -2980,19 +2980,19 @@ var fl = {
 	outerRadius: "80%",
 	paddingAngle: 0,
 	rootTabIndex: 0,
-	shape: Wc,
+	shape: Gc,
 	startAngle: 0,
 	stroke: "#fff",
 	zIndex: Ct.area
 };
-function pl(e) {
-	var t = e.id, n = e.graphicalItems, r = e.explicitStyleProps, i = e.pieFillObject, a = Ic(e, Nc), o = e.hide, s = e.className, c = e.rootTabIndex, l = Aa(), u = (0, Z.useMemo)(() => zr(e.children, tt), [e.children]), d = ni(r), f = (0, Z.useMemo)(() => n.map((e) => d ? Na(e.active) : e.active), [n, d]), p = da((e) => Ac(e, t, u)), m = (0, Z.useRef)(null), h = gr("recharts-pie", s);
+function ml(e) {
+	var t = e.id, n = e.graphicalItems, r = e.explicitStyleProps, i = e.pieFillObject, a = Lc(e, Pc), o = e.hide, s = e.className, c = e.rootTabIndex, l = ja(), u = (0, Z.useMemo)(() => Br(e.children, tt), [e.children]), d = ri(r), f = (0, Z.useMemo)(() => n.map((e) => d ? Pa(e.active) : e.active), [n, d]), p = fa((e) => jc(e, t, u)), m = (0, Z.useRef)(null), h = _r("recharts-pie", s);
 	if (o || p == null) return m.current = null, /*#__PURE__*/ Z.createElement(qt, {
 		tabIndex: c,
 		className: h
 	});
-	var g = p.map((e, t) => qc(e, t, n, r)), _ = g.map((e, t) => Yr(e.payload, t, i, l, d)), v = _.map((e, n) => e == null ? void 0 : Jr(qr(t, n))), y = n.length > 0;
-	return /*#__PURE__*/ Z.createElement(er, { zIndex: e.zIndex }, /*#__PURE__*/ Z.createElement(Xc, {
+	var g = p.map((e, t) => Jc(e, t, n, r)), _ = g.map((e, t) => Xr(e.payload, t, i, l, d)), v = _.map((e, n) => e == null ? void 0 : Yr(Jr(t, n))), y = n.length > 0;
+	return /*#__PURE__*/ Z.createElement(tr, { zIndex: e.zIndex }, /*#__PURE__*/ Z.createElement(Zc, {
 		dataKey: e.dataKey,
 		nameKey: e.nameKey,
 		sectors: g,
@@ -3010,10 +3010,10 @@ function pl(e) {
 		className: h
 	}, _.some((e) => e != null) && /*#__PURE__*/ Z.createElement("defs", null, _.map((e, n) => e == null ? null : /*#__PURE__*/ Z.createElement(zt, {
 		key: n,
-		id: qr(t, n),
+		id: Jr(t, n),
 		fillObject: e,
 		color: g[n]?.fill
-	}))), /*#__PURE__*/ Z.createElement(dl, {
+	}))), /*#__PURE__*/ Z.createElement(fl, {
 		props: Q(Q({}, a), {}, {
 			sectors: g,
 			sectorPaintFills: v
@@ -3024,19 +3024,19 @@ function pl(e) {
 		indexedActiveStyles: f
 	})));
 }
-function ml(e) {
-	var t = na(e.fill), n = t.color, r = t.fillObject, i = Q(Q({}, e), {}, { fill: n }), a = Bi(i, fl), o = fa((e) => ({ graphicalItems: e.graphicalItems }), {}, void 0), s = {
+function hl(e) {
+	var t = ra(e.fill), n = t.color, r = t.fillObject, i = Q(Q({}, e), {}, { fill: n }), a = Vi(i, pl), o = pa((e) => ({ graphicalItems: e.graphicalItems }), {}, void 0), s = {
 		fill: i.fill,
 		fillOpacity: i.fillOpacity,
 		stroke: i.stroke,
 		strokeOpacity: i.strokeOpacity,
 		strokeWidth: i.strokeWidth,
 		strokeDasharray: i.strokeDasharray
-	}, c = a.id, l = Ic(a, Pc), u = ia(l);
-	return /*#__PURE__*/ Z.createElement(_n, {
+	}, c = a.id, l = Lc(a, Fc), u = aa(l);
+	return /*#__PURE__*/ Z.createElement(vn, {
 		id: c,
 		type: "pie"
-	}, (e) => /*#__PURE__*/ Z.createElement(Z.Fragment, null, /*#__PURE__*/ Z.createElement(In, {
+	}, (e) => /*#__PURE__*/ Z.createElement(Z.Fragment, null, /*#__PURE__*/ Z.createElement(Ln, {
 		type: "pie",
 		id: e,
 		data: l.data,
@@ -3060,22 +3060,22 @@ function ml(e) {
 		cornerRadius: l.cornerRadius,
 		presentationProps: u,
 		maxRadius: a.maxRadius
-	}), /*#__PURE__*/ Z.createElement(Jc, Fc({}, l, {
+	}), /*#__PURE__*/ Z.createElement(Yc, Ic({}, l, {
 		id: e,
-		graphicalItems: Gr(o?.graphicalItems) ?? [],
+		graphicalItems: Kr(o?.graphicalItems) ?? [],
 		explicitStyleProps: s,
 		pieFillObject: r
-	})), /*#__PURE__*/ Z.createElement(pl, Fc({}, l, {
+	})), /*#__PURE__*/ Z.createElement(ml, Ic({}, l, {
 		id: e,
-		graphicalItems: Gr(o?.graphicalItems) ?? [],
+		graphicalItems: Kr(o?.graphicalItems) ?? [],
 		explicitStyleProps: s,
 		pieFillObject: r
 	}))));
 }
-var hl = ml;
-hl.displayName = "Pie";
+var gl = hl;
+gl.displayName = "Pie";
 // node_modules/recharts/es6/chart/PieChart.js
-function gl(e, t) {
+function _l(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -3085,30 +3085,30 @@ function gl(e, t) {
 	}
 	return n;
 }
-function _l(e) {
+function vl(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? gl(Object(n), !0).forEach(function(t) {
-			vl(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : gl(Object(n)).forEach(function(t) {
+		t % 2 ? _l(Object(n), !0).forEach(function(t) {
+			yl(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : _l(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function vl(e, t, n) {
-	return (t = yl(t)) in e ? Object.defineProperty(e, t, {
+function yl(e, t, n) {
+	return (t = bl(t)) in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function yl(e) {
-	var t = bl(e, "string");
+function bl(e) {
+	var t = xl(e, "string");
 	return typeof t == "symbol" ? t : t + "";
 }
-function bl(e, t) {
+function xl(e, t) {
 	if (typeof e != "object" || !e) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
@@ -3118,29 +3118,29 @@ function bl(e, t) {
 	}
 	return (t === "string" ? String : Number)(e);
 }
-var xl = ["item"], Sl = _l(_l({}, Ga), {}, {
+var Sl = ["item"], Cl = vl(vl({}, Ka), {}, {
 	layout: "centric",
 	startAngle: 0,
 	endAngle: 360
-}), Cl = /*#__PURE__*/ (0, Z.forwardRef)((e, t) => {
-	var n = Bi(e, Sl);
-	return /*#__PURE__*/ Z.createElement(Wa, {
+}), wl = /*#__PURE__*/ (0, Z.forwardRef)((e, t) => {
+	var n = Vi(e, Cl);
+	return /*#__PURE__*/ Z.createElement(Ga, {
 		chartName: "PieChart",
 		defaultTooltipEventType: "item",
-		validateTooltipEventTypes: xl,
-		tooltipPayloadSearcher: cr,
+		validateTooltipEventTypes: Sl,
+		tooltipPayloadSearcher: lr,
 		categoricalChartProps: n,
 		ref: t
 	});
-}), $ = Ri();
-function wl(e, t) {
+}), $ = zi();
+function Tl(e, t) {
 	return e.filter((e) => e.kind === t).map((e) => ({
 		id: e.root_id,
-		label: e.label + " · " + hi(e.mount_state) + (e.available_bytes == null ? "" : " · " + Br(e.available_bytes))
+		label: e.label + " · " + gi(e.mount_state) + (e.available_bytes == null ? "" : " · " + Vr(e.available_bytes))
 	}));
 }
-function Tl({ clients: e }) {
-	let t = xa("roots"), n = xa("mappings"), r = la(), [i, a] = (0, Z.useState)(""), [o, s] = (0, Z.useState)(""), [c, l] = (0, Z.useState)(""), [u, d] = (0, Z.useState)(""), [f, p] = (0, Z.useState)("index_in_place"), [m, h] = (0, Z.useState)(!1), [g, _] = (0, Z.useState)(), v = e.find((e) => e.id === i) || (!i && e.length === 1 ? e[0] : void 0), y = wl(t.data || [], "source"), b = wl(t.data || [], "library"), x = o || (y.length === 1 ? y[0].id : ""), S = c || (b.length === 1 ? b[0].id : ""), C = v && u.trim() && n.data && y.some((e) => e.id === x) && b.some((e) => e.id === S), w = n.data?.filter((e) => e.downloader_id === v?.id && e.source_root_id === x && e.library_root_id === S).sort((e, t) => t.version - e.version)[0];
+function El({ clients: e }) {
+	let t = Sa("roots"), n = Sa("mappings"), r = ua(), [i, a] = (0, Z.useState)(""), [o, s] = (0, Z.useState)(""), [c, l] = (0, Z.useState)(""), [u, d] = (0, Z.useState)(""), [f, p] = (0, Z.useState)("index_in_place"), [m, h] = (0, Z.useState)(!1), [g, _] = (0, Z.useState)(), v = e.find((e) => e.id === i) || (!i && e.length === 1 ? e[0] : void 0), y = Tl(t.data || [], "source"), b = Tl(t.data || [], "library"), x = o || (y.length === 1 ? y[0].id : ""), S = c || (b.length === 1 ? b[0].id : ""), C = v && u.trim() && n.data && y.some((e) => e.id === x) && b.some((e) => e.id === S), w = n.data?.filter((e) => e.downloader_id === v?.id && e.source_root_id === x && e.library_root_id === S).sort((e, t) => t.version - e.version)[0];
 	(0, Z.useEffect)(() => {
 		_(void 0), h(!1);
 	}, [
@@ -3159,7 +3159,7 @@ function Tl({ clients: e }) {
 		let e = setTimeout(() => _(void 0), Math.max(0, Date.parse(g.expires_at) - Date.now()));
 		return () => clearTimeout(e);
 	}, [g]), /* @__PURE__ */ (0, $.jsxs)("section", {
-		className: lr,
+		className: ur,
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("strong", { children: K("paths") }),
 			n.data?.filter((e) => e.active).map((t) => /* @__PURE__ */ (0, $.jsxs)("p", { children: [
@@ -3171,10 +3171,10 @@ function Tl({ clients: e }) {
 				" · ",
 				t.library_root_id,
 				" · ",
-				hi(t.mode)
+				gi(t.mode)
 			] }, t.mapping_id)),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: Lr,
+				className: Rr,
 				children: [
 					/* @__PURE__ */ (0, $.jsx)(dt, {
 						name: "client",
@@ -3209,13 +3209,13 @@ function Tl({ clients: e }) {
 						name: "strategy",
 						select: p,
 						value: f,
-						options: mr("index_in_place", "hardlink", "copy"),
+						options: hr("index_in_place", "hardlink", "copy"),
 						disabled: r.busy
 					})
 				]
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("p", {
-				className: Si,
+				className: Ci,
 				children: [
 					K(f === "index_in_place" ? "mappingHelp" : "probeHelp"),
 					" ",
@@ -3231,7 +3231,7 @@ function Tl({ clients: e }) {
 				children: K(f === "hardlink" ? "allowHardlink" : "allowCopy")
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: Hi,
+				className: Ui,
 				children: [/* @__PURE__ */ (0, $.jsx)(N, {
 					size: "small",
 					variant: "secondary",
@@ -3245,16 +3245,16 @@ function Tl({ clients: e }) {
 							library_root_id: S,
 							mode: f,
 							allow_test_files: m,
-							...m ? { idempotency_key: Li() } : {}
+							...m ? { idempotency_key: Ri() } : {}
 						};
-						_(m ? await Pa("mappings/probe", e) : await ja(He + "mappings/probe", e));
+						_(m ? await Fa("mappings/probe", e) : await Ma(He + "mappings/probe", e));
 					}),
 					children: K("probePath")
 				}), /* @__PURE__ */ (0, $.jsx)(N, {
 					size: "small",
 					disabled: r.busy || !C || !E,
 					onClick: () => r.run(async () => {
-						_(void 0), E && g && Date.parse(g.expires_at) > Date.now() && (await Pa("mappings", {
+						_(void 0), E && g && Date.parse(g.expires_at) > Date.now() && (await Fa("mappings", {
 							downloader_id: v?.id,
 							probe_id: g.probe_id,
 							mode: f,
@@ -3269,11 +3269,11 @@ function Tl({ clients: e }) {
 				role: "status",
 				children: [
 					g.checks.map((e) => /* @__PURE__ */ (0, $.jsxs)("span", { children: [
-						hi(e.name),
+						gi(e.name),
 						" · ",
-						hi(e.state),
+						gi(e.state),
 						" ",
-						e.reason && hi(e.reason)
+						e.reason && gi(e.reason)
 					] }, e.name)),
 					g.sample && /* @__PURE__ */ (0, $.jsxs)("span", { children: [
 						g.sample.remote_path,
@@ -3285,7 +3285,7 @@ function Tl({ clients: e }) {
 						children: [
 							K("validUntil"),
 							" ",
-							Er(g.expires_at)
+							Dr(g.expires_at)
 						]
 					})
 				]
@@ -3295,16 +3295,16 @@ function Tl({ clients: e }) {
 	});
 }
 // src/react/pt/settings.tsx
-var El = (e) => e.split(/[,，\s]+/).filter(Boolean);
-function Dl({ data: e }) {
+var Dl = (e) => e.split(/[,，\s]+/).filter(Boolean);
+function Ol({ data: e }) {
 	return e ? /* @__PURE__ */ (0, $.jsxs)("div", {
-		className: Si,
+		className: Ci,
 		role: "status",
 		children: [
 			/* @__PURE__ */ (0, $.jsxs)("p", { children: [
-				hi(e.state),
+				gi(e.state),
 				" ",
-				e.reason && hi(e.reason),
+				e.reason && gi(e.reason),
 				" ",
 				e.app_version,
 				" ",
@@ -3313,210 +3313,235 @@ function Dl({ data: e }) {
 				e.default_save_path
 			] }),
 			/* @__PURE__ */ (0, $.jsx)("div", {
-				className: Hi,
+				className: Ui,
 				children: Object.entries(e.capabilities || {}).map(([e, t]) => /* @__PURE__ */ (0, $.jsxs)("span", {
-					title: Er(t.checked_at),
+					title: Dr(t.checked_at),
 					children: [
-						hi(e),
+						gi(e),
 						" · ",
-						hi(t.state),
+						gi(t.state),
 						" ",
-						t.reason && hi(t.reason)
+						t.reason && gi(t.reason)
 					]
 				}, e))
 			}),
-			e.risks?.map((e) => /* @__PURE__ */ (0, $.jsx)("p", { children: hi(e) }, e))
+			e.risks?.map((e) => /* @__PURE__ */ (0, $.jsx)("p", { children: gi(e) }, e))
 		]
 	}) : null;
 }
-function Ol({ kind: e, saved: t, close: n }) {
-	let r = e === "connections", [i, a] = (0, Z.useState)(t?.kind || t?.driver || (r ? "mteam" : "qbittorrent")), [o, s] = (0, Z.useState)(t?.label || ""), [c, l] = (0, Z.useState)(t?.site_id || "mteam"), [u, d] = (0, Z.useState)(t ? "keep" : "normal"), [f, p] = (0, Z.useState)(""), [m, h] = (0, Z.useState)(""), [g, _] = (0, Z.useState)(""), [v, y] = (0, Z.useState)(t?.categories?.join(", ") || ""), [b, x] = (0, Z.useState)(""), [S, C] = (0, Z.useState)(""), [w, T] = (0, Z.useState)(t ? "keep" : "replace"), [E, D] = (0, Z.useState)(), O = la(), k = i === "rss", ee = i === "mteam", te = w === "replace", ne = o.trim() && (!r || c.trim()) && (f.trim() || t && !k || ee || t && !te) && (!t || !f.trim() || w !== "keep") && (!te || k || (r ? S || !t && !ee : !t || b || S)), re = () => ({
-		label: o.trim(),
+function kl({ kind: e, saved: t, close: n }) {
+	let r = e === "connections", [i, a] = (0, Z.useState)(t?.kind || t?.driver || (r ? "mteam" : "qbittorrent")), [o, s] = (0, Z.useState)(t?.uses || [i === "rss" ? "latest" : "search"]), [c, l] = (0, Z.useState)(t?.label || ""), [u, d] = (0, Z.useState)(t?.site_id || "mteam"), [f, p] = (0, Z.useState)(t ? "keep" : "normal"), [m, h] = (0, Z.useState)(""), [g, _] = (0, Z.useState)(""), [v, y] = (0, Z.useState)(""), [b, x] = (0, Z.useState)(t?.categories?.join(", ") || ""), [S, C] = (0, Z.useState)(""), [w, T] = (0, Z.useState)(""), [E, D] = (0, Z.useState)(t ? "keep" : "replace"), [O, k] = (0, Z.useState)(), A = ua(), ee = i === "rss", te = i === "mteam", ne = E === "replace", j = c.trim() && (!r || u.trim() && o.some((e) => e !== "auto")) && (m.trim() || t && !ee || te || t && !ne) && (!t || !m.trim() || E !== "keep") && (!ne || ee || (r ? w || !t && !te : !t || S || w)), re = () => ({
+		label: c.trim(),
 		...t ? {
 			expected_revision: t.revision,
-			secret_action: w
+			secret_action: E
 		} : {},
 		...r ? {
 			...t ? {} : {
-				site_id: c.trim(),
-				kind: i,
-				uses: [k ? "latest" : "search"]
+				site_id: u.trim(),
+				kind: i
 			},
-			...f.trim() ? { endpoint_profile: f.trim() } : {},
+			uses: o,
+			...m.trim() ? { endpoint_profile: m.trim() } : {},
 			profile: {
-				...ee && u !== "keep" ? { mode: u } : {},
-				...m.trim() ? { tracker_hosts: El(m) } : {},
-				...g.trim() ? { download_hosts: El(g) } : {}
+				...te && f !== "keep" ? { mode: f } : {},
+				...g.trim() ? { tracker_hosts: Dl(g) } : {},
+				...v.trim() ? { download_hosts: Dl(v) } : {}
 			},
-			categories: El(v),
-			...te && !k ? { secret: { [ee ? "x_api_key" : "api_key"]: S } } : {}
+			categories: Dl(b),
+			...ne && !ee ? { secret: { [te ? "x_api_key" : "api_key"]: w } } : {}
 		} : {
 			...t ? {} : {
 				driver: i,
 				mapping_ids: []
 			},
-			...f.trim() ? { endpoint: f.trim() } : {},
-			...te ? { auth: {
-				username: b,
-				password: S
+			...m.trim() ? { endpoint: m.trim() } : {},
+			...ne ? { auth: {
+				username: S,
+				password: w
 			} } : {}
 		}
 	});
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
-		className: lr,
-		onInput: () => D(void 0),
+		className: ur,
+		onInput: () => k(void 0),
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("strong", { children: K(t ? "edit" : r ? "addSite" : "addClient") }),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: Lr,
+				className: Rr,
 				children: [
 					/* @__PURE__ */ (0, $.jsx)(dt, {
 						name: "protocol",
-						disabled: !!t || O.busy,
+						disabled: !!t || A.busy,
 						value: i,
-						options: r ? mr("mteam", "torznab", "rss") : mr("qbittorrent", "transmission"),
+						options: r ? hr("mteam", "torznab", "rss") : hr("qbittorrent", "transmission"),
 						select: (e) => {
-							a(e), l(e), D(void 0), p(""), C(""), x("");
+							a(e), d(e), s([e === "rss" ? "latest" : "search"]), k(void 0), h(""), T(""), C("");
 						}
 					}),
 					/* @__PURE__ */ (0, $.jsx)(R, {
 						label: K("label"),
-						value: o,
-						onChange: s,
-						isDisabled: O.busy
+						value: c,
+						onChange: l,
+						isDisabled: A.busy
 					}),
 					r && /* @__PURE__ */ (0, $.jsx)(R, {
 						label: K("siteId"),
-						value: c,
-						onChange: l,
-						isDisabled: !!t || O.busy
-					}),
-					ee && /* @__PURE__ */ (0, $.jsx)(dt, {
-						name: "mode",
 						value: u,
-						disabled: O.busy,
-						options: t ? mr("keep", "normal", "adult") : mr("normal", "adult"),
+						onChange: d,
+						isDisabled: !!t || A.busy
+					}),
+					te && /* @__PURE__ */ (0, $.jsx)(dt, {
+						name: "mode",
+						value: f,
+						disabled: A.busy,
+						options: t ? hr("keep", "normal", "adult") : hr("normal", "adult"),
 						select: (e) => {
-							d(e), D(void 0);
+							p(e), k(void 0);
 						}
 					}),
 					t && /* @__PURE__ */ (0, $.jsx)(dt, {
 						name: "credentials",
-						value: w,
-						options: mr("keep", "replace", "clear"),
-						disabled: O.busy,
+						value: E,
+						options: hr("keep", "replace", "clear"),
+						disabled: A.busy,
 						select: (e) => {
-							T(e), C(""), x(""), p("");
+							D(e), T(""), C(""), h("");
 						}
 					}),
-					(!t || te || !k && w === "clear") && /* @__PURE__ */ (0, $.jsx)(R, {
-						label: K(k ? "feed" : "endpoint"),
-						type: k ? "password" : "text",
-						placeholder: t ? K("unchanged") : ee ? K("defaultMteam") : void 0,
+					(!t || ne || !ee && E === "clear") && /* @__PURE__ */ (0, $.jsx)(R, {
+						label: K(ee ? "feed" : "endpoint"),
+						type: ee ? "password" : "text",
+						placeholder: t ? K("unchanged") : te ? K("defaultMteam") : void 0,
 						autoComplete: "off",
-						value: f,
-						onChange: p,
-						isDisabled: O.busy
+						value: m,
+						onChange: h,
+						isDisabled: A.busy
 					}),
-					!r && te && /* @__PURE__ */ (0, $.jsx)(R, {
+					!r && ne && /* @__PURE__ */ (0, $.jsx)(R, {
 						label: K("user"),
-						value: b,
-						onChange: x,
-						isDisabled: O.busy,
+						value: S,
+						onChange: C,
+						isDisabled: A.busy,
 						autoComplete: "off"
 					}),
-					te && !k && /* @__PURE__ */ (0, $.jsx)(R, {
+					ne && !ee && /* @__PURE__ */ (0, $.jsx)(R, {
 						label: K(r ? "apiKey" : "password"),
 						type: "password",
 						autoComplete: "new-password",
-						value: S,
-						onChange: C,
-						isDisabled: O.busy
+						value: w,
+						onChange: T,
+						isDisabled: A.busy
 					}),
 					r && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 						/* @__PURE__ */ (0, $.jsx)(R, {
 							label: K("trackerHosts"),
-							value: m,
-							onChange: h,
-							isDisabled: O.busy
-						}),
-						ee && /* @__PURE__ */ (0, $.jsx)(R, {
-							label: K("downloadHosts"),
 							value: g,
 							onChange: _,
-							isDisabled: O.busy
+							isDisabled: A.busy
+						}),
+						te && /* @__PURE__ */ (0, $.jsx)(R, {
+							label: K("downloadHosts"),
+							value: v,
+							onChange: y,
+							isDisabled: A.busy
 						}),
 						/* @__PURE__ */ (0, $.jsx)(R, {
 							label: K("categories"),
-							value: v,
-							onChange: y,
-							isDisabled: O.busy
+							value: b,
+							onChange: x,
+							isDisabled: A.busy
 						})
 					] })
 				]
 			}),
+			r && /* @__PURE__ */ (0, $.jsxs)("fieldset", {
+				className: "flex min-w-0 flex-col gap-2",
+				children: [
+					/* @__PURE__ */ (0, $.jsx)("legend", { children: K("uses") }),
+					/* @__PURE__ */ (0, $.jsx)("div", {
+						className: "flex min-w-0 flex-wrap items-center gap-2",
+						children: (ee ? ["latest", "auto"] : [
+							"search",
+							"latest",
+							"auto"
+						]).map((e) => /* @__PURE__ */ (0, $.jsx)(lt, {
+							isDisabled: A.busy,
+							isSelected: o.includes(e),
+							onChange: (t) => {
+								k(void 0), s(t ? [...o, e] : o.filter((t) => t !== e));
+							},
+							children: K(e === "auto" ? "authorizeAuto" : e)
+						}, e))
+					}),
+					/* @__PURE__ */ (0, $.jsx)("p", {
+						className: "text-body-2-regular text-text-tertiary",
+						children: K("sitePermissionHelp")
+					})
+				]
+			}),
 			/* @__PURE__ */ (0, $.jsx)("p", {
-				className: Si,
+				className: Ci,
 				children: K(r ? "hostHelp" : "clientHelp")
 			}),
-			t && w !== "keep" && /* @__PURE__ */ (0, $.jsx)("p", { children: K("changedSecret") }),
+			t && E !== "keep" && /* @__PURE__ */ (0, $.jsx)("p", { children: K("changedSecret") }),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: Hi,
+				className: Ui,
 				children: [
 					!t && /* @__PURE__ */ (0, $.jsx)(N, {
 						size: "small",
 						variant: "secondary",
-						disabled: O.busy || !ne,
-						onClick: () => O.run(async () => D(await ja("/api/v1/" + e + "/probe", re()))),
+						disabled: A.busy || !j,
+						onClick: () => A.run(async () => k(await Ma("/api/v1/" + e + "/probe", re()))),
 						children: K("probe")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						size: "small",
-						disabled: O.busy || !ne || !t && !E?.ok,
-						onClick: () => O.run(async () => {
-							t ? await Pa(e + "/" + kr(t.id), re(), "PATCH") : await Pa(e, re()), n();
+						disabled: A.busy || !j || !t && !O?.ok,
+						onClick: () => A.run(async () => {
+							t ? await Fa(e + "/" + Ar(t.id), re(), "PATCH") : await Fa(e, re()), n();
 						}),
 						children: K("save")
 					}),
 					t && /* @__PURE__ */ (0, $.jsx)(N, {
 						size: "small",
 						variant: "secondary",
-						disabled: O.busy,
+						disabled: A.busy,
 						onClick: n,
 						children: K("back")
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsx)(Dl, { data: E }),
-			/* @__PURE__ */ (0, $.jsx)(dn, { error: O.error })
+			/* @__PURE__ */ (0, $.jsx)(Ol, { data: O }),
+			/* @__PURE__ */ (0, $.jsx)(dn, { error: A.error })
 		]
 	});
 }
-function kl({ item: e, kind: t }) {
-	let [n, r] = (0, Z.useState)(!1), [i, a] = (0, Z.useState)(), o = la(), s = () => Pa(t + "/probe", { [t === "connections" ? "connection_id" : "downloader_id"]: e.id });
+function Al({ item: e, kind: t }) {
+	let [n, r] = (0, Z.useState)(!1), [i, a] = (0, Z.useState)(), o = ua(), s = () => Fa(t + "/probe", { [t === "connections" ? "connection_id" : "downloader_id"]: e.id });
 	return /* @__PURE__ */ (0, $.jsxs)("article", {
-		className: lr,
+		className: ur,
 		children: [
 			/* @__PURE__ */ (0, $.jsxs)("strong", { children: [
 				e.label,
 				" · ",
-				hi(e.kind || e.driver),
+				gi(e.kind || e.driver),
 				" · ",
 				K(e.enabled ? "enabled" : "disabled")
 			] }),
 			/* @__PURE__ */ (0, $.jsx)("span", {
-				className: Si,
+				className: Ci,
 				children: K(e.secret_present ? "savedSecret" : "noSecret")
 			}),
-			/* @__PURE__ */ (0, $.jsx)(Dl, { data: i || e }),
-			n ? /* @__PURE__ */ (0, $.jsx)(Ol, {
+			/* @__PURE__ */ (0, $.jsx)(Ol, { data: i || e }),
+			n ? /* @__PURE__ */ (0, $.jsx)(kl, {
 				kind: t,
 				saved: e,
 				close: () => {
 					r(!1), a(void 0);
 				}
 			}) : /* @__PURE__ */ (0, $.jsxs)("div", {
-				className: Hi,
+				className: Ui,
 				children: [
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						size: "small",
@@ -3543,7 +3568,7 @@ function kl({ item: e, kind: t }) {
 								if (a(e), !e.ok) return;
 								n = e.revision;
 							}
-							await Pa(t + "/" + kr(e.id), {
+							await Fa(t + "/" + Ar(e.id), {
 								enabled: !e.enabled,
 								expected_revision: n
 							}, "PATCH");
@@ -3556,20 +3581,20 @@ function kl({ item: e, kind: t }) {
 		]
 	});
 }
-function Al({ kind: e }) {
-	let t = Ta("status");
+function jl({ kind: e }) {
+	let t = Ea("status");
 	return t.error ? /* @__PURE__ */ (0, $.jsx)(dn, {
 		error: t.error,
 		retry: t.refetch
-	}) : t.data ? t.data.configurable && t.data.writable ? /* @__PURE__ */ (0, $.jsx)(jl, { kind: e }) : /* @__PURE__ */ (0, $.jsx)("p", {
-		className: Si,
+	}) : t.data ? t.data.configurable && t.data.writable ? /* @__PURE__ */ (0, $.jsx)(Ml, { kind: e }) : /* @__PURE__ */ (0, $.jsx)("p", {
+		className: Ci,
 		children: K("permission")
 	}) : null;
 }
-function jl({ kind: e }) {
-	let t = xa(e), [n, r] = (0, Z.useState)(0);
+function Ml({ kind: e }) {
+	let t = Sa(e), [n, r] = (0, Z.useState)(0);
 	return /* @__PURE__ */ (0, $.jsxs)("section", {
-		className: dr,
+		className: fr,
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("h2", {
 				className: "text-title-2-medium text-text-primary",
@@ -3579,28 +3604,28 @@ function jl({ kind: e }) {
 				error: t.error,
 				retry: t.refetch
 			}),
-			t.data?.map((t) => /* @__PURE__ */ (0, $.jsx)(kl, {
+			t.data?.map((t) => /* @__PURE__ */ (0, $.jsx)(Al, {
 				item: t,
 				kind: e
 			}, t.id)),
-			/* @__PURE__ */ (0, $.jsx)(Ol, {
+			/* @__PURE__ */ (0, $.jsx)(kl, {
 				kind: e,
 				close: () => r(n + 1)
 			}, n),
-			e === "downloaders" && t.data?.length ? /* @__PURE__ */ (0, $.jsx)(Tl, { clients: t.data }) : null
+			e === "downloaders" && t.data?.length ? /* @__PURE__ */ (0, $.jsx)(El, { clients: t.data }) : null
 		]
 	});
 }
-function Ml() {
-	return /* @__PURE__ */ (0, $.jsx)(Al, { kind: "connections" });
-}
 function Nl() {
-	return /* @__PURE__ */ (0, $.jsx)(Al, { kind: "downloaders" });
+	return /* @__PURE__ */ (0, $.jsx)(jl, { kind: "connections" });
+}
+function Pl() {
+	return /* @__PURE__ */ (0, $.jsx)(jl, { kind: "downloaders" });
 }
 // src/react/settings/configuration-contents.tsx
-function Pl({ entries: e }) {
+function Fl({ entries: e }) {
 	let t = e.filter((e) => !!e);
-	return t.length ? /* @__PURE__ */ (0, $.jsx)(Dn, {
+	return t.length ? /* @__PURE__ */ (0, $.jsx)(On, {
 		inline: !0,
 		label: J("settings:configurationPage.contents"),
 		entries: t,
@@ -3612,24 +3637,24 @@ function Pl({ entries: e }) {
 	}) : null;
 }
 // src/core/local-download-clients.ts
-var Fl = {
+var Il = {
 	qbittorrent: "qBittorrent",
 	transmission: "Transmission",
 	aria2: "aria2"
-}, Il = (e) => Object.hasOwn(Fl, e);
+}, Ll = (e) => Object.hasOwn(Il, e);
 // src/react/settings/userscript-status.tsx
-function Ll(e, t) {
+function Rl(e, t) {
 	let n = e.split(".").map(Number), r = t.split(".").map(Number);
 	for (let e = 0; e < 3; e++) if (n[e] !== r[e]) return n[e] > r[e];
 	return !0;
 }
-function Rl(e, t, n) {
+function zl(e, t, n) {
 	if (typeof e == "string") return e;
-	let r = n && e.paired, i = Ll(e.version, t.minimum_version);
-	return t.version && !Ll(e.version, t.version) ? i ? "available" : "required" : !i || !e.canPair && !r ? "unsupported" : r ? "enabled" : e.paired ? "disabled" : "unpaired";
+	let r = n && e.paired, i = Rl(e.version, t.minimum_version);
+	return t.version && !Rl(e.version, t.version) ? i ? "available" : "required" : !i || !e.canPair && !r ? "unsupported" : r ? "enabled" : e.paired ? "disabled" : "unpaired";
 }
-function zl({ enabled: e, release: t, probe: n, connect: r, connecting: i, disabled: a, recheck: o }) {
-	let { frame: s, attempt: c, status: l } = n, { checked: u } = La(), d = (0, Z.useRef)(0), f = typeof l == "object", p = Rl(l, t, e), m = p === "unsupported" && !t.version ? "installedNoPairing" : p, h = p === "enabled", g = p === "required", _ = p === "available", v = l === "checking" ? "progress" : l === "missing" ? "neutral" : g || _ || !h ? "warning" : "success", y = J(l === "checking" ? "settings:userscriptStatus.checking" : l === "missing" ? "settings:mediaLibraries.dependencyMissing" : g ? "settings:userscriptStatus.updateRequired" : _ ? "settings:userscriptStatus.updateAvailable" : p === "unsupported" ? "settings:userscriptStatus.noPairing" : h ? "settings:userscriptStatus.connected" : "settings:userscriptStatus.unpaired");
+function Bl({ enabled: e, release: t, probe: n, connect: r, connecting: i, disabled: a, recheck: o }) {
+	let { frame: s, attempt: c, status: l } = n, { checked: u } = Ra(), d = (0, Z.useRef)(0), f = typeof l == "object", p = zl(l, t, e), m = p === "unsupported" && !t.version ? "installedNoPairing" : p, h = p === "enabled", g = p === "required", _ = p === "available", v = l === "checking" ? "progress" : l === "missing" ? "neutral" : g || _ || !h ? "warning" : "success", y = J(l === "checking" ? "settings:userscriptStatus.checking" : l === "missing" ? "settings:mediaLibraries.dependencyMissing" : g ? "settings:userscriptStatus.updateRequired" : _ ? "settings:userscriptStatus.updateAvailable" : p === "unsupported" ? "settings:userscriptStatus.noPairing" : h ? "settings:userscriptStatus.connected" : "settings:userscriptStatus.unpaired");
 	return (0, Z.useEffect)(() => {
 		l !== "checking" && d.current !== c && (d.current = c, u(J("settings:userscriptStatus.checkResult", { result: y })));
 	}, [
@@ -3645,7 +3670,7 @@ function zl({ enabled: e, release: t, probe: n, connect: r, connecting: i, disab
 	}, c), /* @__PURE__ */ (0, $.jsxs)("div", {
 		"aria-live": "polite",
 		"data-userscript-status": "",
-		className: fr({
+		className: pr({
 			variant: "raised",
 			bordered: "line",
 			className: "flex flex-col gap-3"
@@ -3656,7 +3681,7 @@ function zl({ enabled: e, release: t, probe: n, connect: r, connecting: i, disab
 				children: [/* @__PURE__ */ (0, $.jsx)("span", {
 					className: "text-body-medium text-text-primary",
 					children: J("settings:userscriptStatus.title")
-				}), /* @__PURE__ */ (0, $.jsx)(Ra, {
+				}), /* @__PURE__ */ (0, $.jsx)(za, {
 					tone: v,
 					children: /* @__PURE__ */ (0, $.jsx)("span", {
 						"data-copy-key": `userscript.${p}.status`,
@@ -3674,7 +3699,7 @@ function zl({ enabled: e, release: t, probe: n, connect: r, connecting: i, disab
 				children: [/* @__PURE__ */ (0, $.jsx)("span", {
 					className: "text-body-regular text-text-secondary",
 					children: J("settings:userscriptStatus.addFromBrowser")
-				}), /* @__PURE__ */ (0, $.jsx)(Gn, {
+				}), /* @__PURE__ */ (0, $.jsx)(Kn, {
 					tone: e ? "success" : "neutral",
 					children: /* @__PURE__ */ (0, $.jsx)("span", {
 						"data-copy-key": `userscript.adding.${e ? "enabled" : "disabled"}`,
@@ -3738,10 +3763,10 @@ function zl({ enabled: e, release: t, probe: n, connect: r, connecting: i, disab
 	})] });
 }
 // src/react/settings/userscript-probe.ts
-function Bl() {
+function Vl() {
 	let e = (0, Z.useRef)(null), [t, n] = (0, Z.useState)(0), [r, i] = (0, Z.useState)("checking");
 	return (0, Z.useEffect)(() => {
-		let t = Mi(), n = !1, r = e.current, a, o = () => {
+		let t = Ni(), n = !1, r = e.current, a, o = () => {
 			n = !0, clearInterval(u), i("missing");
 		}, s = () => {
 			n || (clearTimeout(a), a = setTimeout(o, 3e3), c());
@@ -3792,35 +3817,35 @@ function Bl() {
 	};
 }
 // src/react/settings/jav-browser-settings.tsx
-var Vl = "/api/configuration/jav-browser";
-function Hl({ receipt: e, refreshKey: t, hasCloud: n, active: r }) {
+var Hl = "/api/configuration/jav-browser";
+function Ul({ receipt: e, refreshKey: t, hasCloud: n, active: r }) {
 	let i = X({
 		queryKey: ["jav-browser-settings", t],
-		queryFn: ({ signal: e }) => ar(Vl, e),
+		queryFn: ({ signal: e }) => or(Hl, e),
 		enabled: r,
 		refetchOnMount: "always",
 		refetchOnWindowFocus: "always"
 	});
-	return i.error && !i.data ? /* @__PURE__ */ (0, $.jsx)(mn, {
+	return i.error && !i.data ? /* @__PURE__ */ (0, $.jsx)(hn, {
 		titleKey: "settings:browserAdd.loadFailed",
 		query: i
-	}) : i.isFetching && !i.data ? /* @__PURE__ */ (0, $.jsx)(En, {
+	}) : i.isFetching && !i.data ? /* @__PURE__ */ (0, $.jsx)(Dn, {
 		label: J("settings:browserAdd.loading"),
-		html: di
-	}) : i.data ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [i.error ? /* @__PURE__ */ (0, $.jsx)(mn, {
+		html: fi
+	}) : i.data ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [i.error ? /* @__PURE__ */ (0, $.jsx)(hn, {
 		titleKey: "settings:browserAdd.loadFailed",
 		query: i
-	}) : null, /* @__PURE__ */ (0, $.jsx)(Ul, {
+	}) : null, /* @__PURE__ */ (0, $.jsx)(Wl, {
 		initial: i.data,
 		receipt: e,
 		hasCloud: n,
 		active: r
 	})] }) : null;
 }
-function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
-	let [i, a] = (0, Z.useState)(e), o = Y(), s = Bl(), c = X({
+function Wl({ initial: e, receipt: t, hasCloud: n, active: r }) {
+	let [i, a] = (0, Z.useState)(e), o = Y(), s = Vl(), c = X({
 		queryKey: ["jav-browser-public-release"],
-		queryFn: ({ signal: e }) => ar(Vl + "/release", e),
+		queryFn: ({ signal: e }) => or(Hl + "/release", e),
 		enabled: r,
 		staleTime: 6e4,
 		retry: !1
@@ -3831,9 +3856,9 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 	(0, Z.useEffect)(() => {
 		a(e);
 	}, [e]);
-	let u = i.providers.filter((e) => e.configured && e.target), d = u.length > 0, f = Rl(s.status, l, i.enabled);
+	let u = i.providers.filter((e) => e.configured && e.target), d = u.length > 0, f = zl(s.status, l, i.enabled);
 	(0, Z.useEffect)(() => {
-		f !== "checking" && Pi("javBrowser", {
+		f !== "checking" && Fi("javBrowser", {
 			enabled: i.enabled,
 			ready: d,
 			display: f,
@@ -3847,17 +3872,17 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 	]);
 	let p = () => {
 		o.run("pair", async (e) => {
-			let t = "peach.userscript.browser", n = localStorage.getItem(t) || Mi().replaceAll("-", "");
+			let t = "peach.userscript.browser", n = localStorage.getItem(t) || Ni().replaceAll("-", "");
 			localStorage.setItem(t, n);
-			let { token: r } = await U(Vl, {
+			let { token: r } = await U(Hl, {
 				action: "pair",
 				browser: n
-			}, "POST", e), i = Mi();
-			return await s.exchange("pair", i, r, e), await U(Vl, {
+			}, "POST", e), i = Ni();
+			return await s.exchange("pair", i, r, e), await U(Hl, {
 				action: "confirm",
 				browser: n,
 				token: r
-			}, "POST", e), await s.exchange("save", i, r, e), U(Vl, {
+			}, "POST", e), await s.exchange("save", i, r, e), U(Hl, {
 				action: "activate",
 				browser: n,
 				token: r
@@ -3866,7 +3891,7 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 			a(e), s.retry(), t(J("settings:browserAdd.connected"));
 		});
 	}, m = (e, n = "") => {
-		o.run(e, (t) => U(Vl, {
+		o.run(e, (t) => U(Hl, {
 			action: e,
 			provider: n
 		}, "POST", t), (n) => {
@@ -3889,7 +3914,7 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 			className: "flex min-w-0 flex-col gap-4",
 			children: [
-				/* @__PURE__ */ (0, $.jsx)(zl, {
+				/* @__PURE__ */ (0, $.jsx)(Bl, {
 					enabled: i.enabled,
 					release: l,
 					probe: s,
@@ -3909,7 +3934,7 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 					className: "flex flex-col gap-1",
 					children: [
 						/* @__PURE__ */ (0, $.jsx)(Rt, { children: J("settings:browserAdd.channel") }),
-						/* @__PURE__ */ (0, $.jsx)(Nn, {
+						/* @__PURE__ */ (0, $.jsx)(Pn, {
 							"aria-label": J("settings:browserAdd.channel"),
 							selectedKey: g?.key ?? null,
 							placeholder: J("settings:browserAdd.chooseChannel"),
@@ -3918,11 +3943,11 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 							},
 							isDisabled: !i.available || !!o.busy,
 							children: u.map((e) => {
-								let t = J(Il(e.key) ? "settings:browserAdd.localDestination" : "settings:browserAdd.cloudDestination", { name: e.label });
-								return /* @__PURE__ */ (0, $.jsx)(Fn, {
+								let t = J(Ll(e.key) ? "settings:browserAdd.localDestination" : "settings:browserAdd.cloudDestination", { name: e.label });
+								return /* @__PURE__ */ (0, $.jsx)(In, {
 									id: e.key,
 									textValue: t,
-									children: /* @__PURE__ */ (0, $.jsx)(Un, {
+									children: /* @__PURE__ */ (0, $.jsx)(Wn, {
 										source: e.key,
 										label: t
 									})
@@ -3962,7 +3987,7 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 				/* @__PURE__ */ (0, $.jsx)("div", { children: /* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:browserAdd.wantOnNoMatch"),
 					description: J("settings:browserAdd.wantOnNoMatchHelp"),
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:browserAdd.wantOnNoMatch"),
 						isSelected: i.want_on_no_match,
 						isDisabled: !!o.busy || !i.enabled,
@@ -3980,8 +4005,8 @@ function Ul({ initial: e, receipt: t, hasCloud: n, active: r }) {
 	});
 }
 // src/react/settings/field-validation.ts
-var Wl = "input:not([type=\"hidden\"]), textarea, button[aria-haspopup=\"listbox\"]";
-function Gl() {
+var Gl = "input:not([type=\"hidden\"]), textarea, button[aria-haspopup=\"listbox\"]";
+function Kl() {
 	let [e, t] = (0, Z.useState)({});
 	return {
 		errors: e,
@@ -3998,7 +4023,7 @@ function Gl() {
 			t(n);
 			let r = Object.keys(n).filter((e) => n[e]);
 			return !r.length || (requestAnimationFrame(() => {
-				let t = [...e?.querySelectorAll("[data-settings-field]") ?? []].filter((e) => r.includes(e.dataset.settingsField ?? "")).map((e) => e.querySelector(Wl)).filter((e) => !(!e || e.matches(":disabled")));
+				let t = [...e?.querySelectorAll("[data-settings-field]") ?? []].filter((e) => r.includes(e.dataset.settingsField ?? "")).map((e) => e.querySelector(Gl)).filter((e) => !(!e || e.matches(":disabled")));
 				t[0]?.focus();
 				let n = t.map((e) => e.closest("[data-input-size]>div") ?? e).filter((e) => getComputedStyle(e).animationName === "field-shake");
 				for (let e of n) e.style.animationName = "none";
@@ -4008,9 +4033,9 @@ function Gl() {
 		}
 	};
 }
-var Kl = (e) => e.trim().replace(/\/+$/, "");
-function ql(e) {
-	let t = Kl(e);
+var ql = (e) => e.trim().replace(/\/+$/, "");
+function Jl(e) {
+	let t = ql(e);
 	if (!t) return "";
 	let n = t.includes("://") ? t : `http://${t}`, r = Array.from(t).some((e) => e.charCodeAt(0) < 32);
 	if (!/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(n) || r) return "errors.downloads.addressFormat";
@@ -4023,27 +4048,27 @@ function ql(e) {
 	}
 	return "";
 }
-function Jl(e) {
-	let t = Kl(e);
-	if (!t || ql(t)) return !1;
+function Yl(e) {
+	let t = ql(e);
+	if (!t || Jl(t)) return !1;
 	let { hostname: n } = new URL(t.includes("://") ? t : `http://${t}`);
 	return n === "localhost" || n === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(n);
 }
-function Yl(e) {
+function Xl(e) {
 	return "/" + e.trim().replaceAll("\\", "/").split("/").filter(Boolean).join("/");
 }
-function Xl(e) {
+function Zl(e) {
 	if (!e.trim()) return !1;
-	let t = Yl(e);
+	let t = Xl(e);
 	return t === "/" || t.split("/").some((e) => e === "." || e === "..");
 }
 // src/react/settings/download-profile.ts
-function Zl(e) {
-	let t = Kl(e);
-	return !t || ql(t) ? "" : new URL(t.includes("://") ? t : `http://${t}`).origin;
+function Ql(e) {
+	let t = ql(e);
+	return !t || Jl(t) ? "" : new URL(t.includes("://") ? t : `http://${t}`).origin;
 }
-function Ql(e, t, n, r) {
-	let i = Zl(t), [a, o] = (0, Z.useState)("");
+function $l(e, t, n, r) {
+	let i = Ql(t), [a, o] = (0, Z.useState)("");
 	return (0, Z.useEffect)(() => {
 		let e = setTimeout(() => o(i), 250);
 		return () => clearTimeout(e);
@@ -4061,53 +4086,53 @@ function Ql(e, t, n, r) {
 		enabled: r && !!i && i === a,
 		gcTime: 0,
 		retry: !1
-	}, ji);
+	}, Mi);
 }
 // src/react/settings/local-download-settings.tsx
-function $l(e) {
+function eu(e) {
 	return /^[a-z]:[\\/]|^\\\\/i.test(e) ? e.replaceAll("/", "\\").replace(/\\+$/, "").toLowerCase() : e.replace(/\/+$/, "") || e;
 }
-var eu = "/api/configuration/downloads", tu = (e, t) => {
-	let n = ql(e);
+var tu = "/api/configuration/downloads", nu = (e, t) => {
+	let n = Jl(e);
 	return n ? q(n, "", { label: t }) : "";
-}, nu = (e) => Xl(e) ? q("errors.downloads.localTargetInvalid", "") : "", ru = (e, t) => (e.problems ?? []).map((t, n) => {
+}, ru = (e) => Zl(e) ? q("errors.downloads.localTargetInvalid", "") : "", iu = (e, t) => (e.problems ?? []).map((t, n) => {
 	let r = e.problem_codes?.[n];
 	return r?.code ? q(r.code, t, r.params) : t;
-}).filter((e) => e.includes(t)), iu = (e) => e.problems.map((t, n) => {
+}).filter((e) => e.includes(t)), au = (e) => e.problems.map((t, n) => {
 	let r = e.problem_codes?.[n];
 	return r?.code ? q(r.code, t, r.params) : t;
 });
-function au(e) {
+function ou(e) {
 	let [t, n] = (0, Z.useState)("qbittorrent");
-	return /* @__PURE__ */ (0, $.jsx)(ou, {
+	return /* @__PURE__ */ (0, $.jsx)(su, {
 		...e,
 		client: t,
 		select: n
 	}, t);
 }
-function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }) {
-	let o = Fl[i], s = i === "qbittorrent", c = s ? eu + "/qbittorrent/check" : eu + "/local/" + i + "/check", l = eu + "/local/" + i + "/save", { checked: u, checkFailed: d } = La(), f = J("settings:connectionCheck.action", { service: o }), p = (i === "qbittorrent" ? t.qbittorrent : t.local_clients?.[i]) ?? {
+function su({ active: e, state: t, settle: n, receipt: r, client: i, select: a }) {
+	let o = Il[i], s = i === "qbittorrent", c = s ? tu + "/qbittorrent/check" : tu + "/local/" + i + "/check", l = tu + "/local/" + i + "/save", { checked: u, checkFailed: d } = Ra(), f = J("settings:connectionCheck.action", { service: o }), p = (i === "qbittorrent" ? t.qbittorrent : t.local_clients?.[i]) ?? {
 		address: "",
 		save_path: "",
 		media_root: "",
 		username: "",
 		password_set: !1
-	}, m = t.local_roots ?? [], [h, g] = (0, Z.useState)(), [_, v] = (0, Z.useState)(), [y, b] = (0, Z.useState)(), [x, S] = (0, Z.useState)(), C = (0, Z.useRef)(0), w = h ?? p.address, T = !(!e || !t.local_client_detection || w && !Jl(w)), E = X({
+	}, m = t.local_roots ?? [], [h, g] = (0, Z.useState)(), [_, v] = (0, Z.useState)(), [y, b] = (0, Z.useState)(), [x, S] = (0, Z.useState)(), C = (0, Z.useRef)(0), w = h ?? p.address, T = !(!e || !t.local_client_detection || w && !Yl(w)), E = X({
 		queryKey: ["bt-local-configuration", i],
-		queryFn: ({ signal: e }) => U(eu + "/local/" + i + "/detect", {}, "POST", e),
+		queryFn: ({ signal: e }) => U(tu + "/local/" + i + "/detect", {}, "POST", e),
 		enabled: T,
 		refetchOnMount: "always",
 		refetchOnWindowFocus: !0,
 		refetchInterval: T ? 3e4 : !1,
 		gcTime: 0,
 		retry: !1
-	}, ji), D = T && E.data?.found ? E.data : null, O = h ?? (D?.address || p.address), k = !!(D && Zl(O) === Zl(D.address)), ee = Zl(O) === Zl(p.address) && (_ === void 0 || _.trim() === p.username), te = Ql(i, O, _?.trim(), e && !ee && !!t.local_client_detection), ne = ee ? p : te.data?.found ? te.data : null, re = _ ?? (ne?.username || (k ? D?.username : "") || ""), A = y ?? (ne?.save_path || (k ? D?.save_path : "") || ""), ie = (k || Jl(O)) && A ? m.filter((e) => $l(e.root) === $l(A)) : [], j = x ?? (ne?.media_root || (ie.length === 1 ? ie[0].root : "")), ae = JSON.stringify([Zl(O), re.trim()]), [oe, se] = (0, Z.useState)({
+	}, Mi), D = T && E.data?.found ? E.data : null, O = h ?? (D?.address || p.address), k = !!(D && Ql(O) === Ql(D.address)), A = Ql(O) === Ql(p.address) && (_ === void 0 || _.trim() === p.username), ee = $l(i, O, _?.trim(), e && !A && !!t.local_client_detection), te = A ? p : ee.data?.found ? ee.data : null, ne = _ ?? (te?.username || (k ? D?.username : "") || ""), j = y ?? (te?.save_path || (k ? D?.save_path : "") || ""), re = (k || Yl(O)) && j ? m.filter((e) => eu(e.root) === eu(j)) : [], ie = x ?? (te?.media_root || (re.length === 1 ? re[0].root : "")), ae = JSON.stringify([Ql(O), ne.trim()]), [oe, se] = (0, Z.useState)({
 		identity: "",
 		value: ""
 	}), ce = oe.identity === ae ? oe.value : "", le = (e) => se({
 		identity: ae,
 		value: e
-	}), [M, ue] = (0, Z.useState)(null), [de, fe] = (0, Z.useState)(""), pe = Y(), me = Gl(), { errors: he } = me, ge = (0, Z.useId)();
+	}), [M, ue] = (0, Z.useState)(null), [de, fe] = (0, Z.useState)(""), pe = Y(), me = Kl(), { errors: he } = me, ge = (0, Z.useId)();
 	(0, Z.useEffect)(() => {
 		g(void 0), C.current++, b(void 0), S(void 0), v(void 0);
 	}, [
@@ -4118,22 +4143,22 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 	]);
 	let _e = s ? {
 		qbittorrent_address: O,
-		qbittorrent_save_path: A,
-		qbittorrent_media_root: j,
-		qbittorrent_username: re,
+		qbittorrent_save_path: j,
+		qbittorrent_media_root: ie,
+		qbittorrent_username: ne,
 		qbittorrent_password: ce
 	} : {
 		address: O,
-		username: re,
+		username: ne,
 		password: ce,
-		save_path: A,
-		media_root: j
+		save_path: j,
+		media_root: ie
 	}, ve = (e, t) => {
-		let n = !!Kl(O), r = {
-			address: (t || n || !p.address) && !n ? q("errors.downloadRpc.address", "", { client: o }) : tu(O, o),
-			savePath: t || !n ? "" : A.trim() ? nu(A) : q("errors.downloadRpc.directory", ""),
-			mediaRoot: t || !n ? "" : j ? j && !m.some((e) => e.root.toLowerCase() === j.toLowerCase()) ? q("errors.downloads.notLocalRoot", "", {
-				root: j,
+		let n = !!ql(O), r = {
+			address: (t || n || !p.address) && !n ? q("errors.downloadRpc.address", "", { client: o }) : nu(O, o),
+			savePath: t || !n ? "" : j.trim() ? ru(j) : q("errors.downloadRpc.directory", ""),
+			mediaRoot: t || !n ? "" : ie ? ie && !m.some((e) => e.root.toLowerCase() === ie.toLowerCase()) ? q("errors.downloads.notLocalRoot", "", {
+				root: ie,
 				known: m.map((e) => e.root)
 			}) : "" : q("labels.downloadsQbittorrent.mediaRootMissing", "")
 		};
@@ -4149,7 +4174,7 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 				qbittorrent_save_path: ""
 			} : {}
 		}, "POST", e), (e) => {
-			ue(e), r === C.current && (t || !A.trim()) && e.save_path && b(e.save_path), fe(""), e.ok ? u(J("settings:connectionCheck.passed", { service: o })) : d(f, iu(e)[0] || J("settings:connectionCheck.details"));
+			ue(e), r === C.current && (t || !j.trim()) && e.save_path && b(e.save_path), fe(""), e.ok ? u(J("settings:connectionCheck.passed", { service: o })) : d(f, au(e)[0] || J("settings:connectionCheck.details"));
 		}, (e) => {
 			let t = G(e);
 			fe(t), d(f, t);
@@ -4169,17 +4194,17 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 			let n = e.data;
 			g(n.address), v(n.username), b(n.save_path), S(void 0), ue(null);
 		}, (e) => fe(G(e)));
-	}, xe = () => void pe.run("forget", (e) => U(eu + "/local/" + i + "/forget", {
+	}, xe = () => void pe.run("forget", (e) => U(tu + "/local/" + i + "/forget", {
 		address: O,
-		username: re
+		username: ne
 	}, "POST", e), (e) => {
-		n(e), le(""), ji.invalidateQueries({ queryKey: ["download-profile", i] }), r(J("settings:localDownload.credentialRemoved"));
+		n(e), le(""), Mi.invalidateQueries({ queryKey: ["download-profile", i] }), r(J("settings:localDownload.credentialRemoved"));
 	}, (e) => fe(G(e))), Se = (e) => {
 		e.preventDefault(), ve(e.currentTarget, !1) && pe.run("save", (e) => U(l, _e, "POST", e), (e) => {
 			let { report: t, qbittorrent_report: i, ...a } = e;
 			n(a), le(""), ue(i || null), fe(""), r(J("settings:localDownload.saved"));
 		}, (e) => fe(G(e)));
-	}, Ce = ru(t, o);
+	}, Ce = iu(t, o);
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:localDownload.title"),
 		onSubmit: Se,
@@ -4195,17 +4220,17 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					children: [/* @__PURE__ */ (0, $.jsx)(Rt, { children: /* @__PURE__ */ (0, $.jsx)("span", {
 						"data-copy-key": "settings.localDownload.client",
 						children: J("settings:localDownload.client")
-					}) }), /* @__PURE__ */ (0, $.jsx)(Mn, {
+					}) }), /* @__PURE__ */ (0, $.jsx)(Nn, {
 						"aria-label": J("settings:localDownload.client"),
 						selectedKey: i,
 						isDisabled: !!pe.busy,
 						onSelectionChange: (e) => {
-							typeof e == "string" && Il(e) && a(e);
+							typeof e == "string" && Ll(e) && a(e);
 						},
-						children: Object.entries(Fl).map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+						children: Object.entries(Il).map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: e,
 							textValue: t,
-							children: /* @__PURE__ */ (0, $.jsx)(Un, {
+							children: /* @__PURE__ */ (0, $.jsx)(Wn, {
 								source: e,
 								label: t
 							})
@@ -4215,7 +4240,7 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 				/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:localDownload.help") }),
 				k && D && /* @__PURE__ */ (0, $.jsx)(L, { children: J(D.rpc_enabled === !1 ? "settings:localDownload.detectedDisabled" : "settings:localDownload.detected", { name: o }) }),
 				T && E.error && /* @__PURE__ */ (0, $.jsx)(P, { children: G(E.error) }),
-				te.error && /* @__PURE__ */ (0, $.jsx)(P, { children: G(te.error) }),
+				ee.error && /* @__PURE__ */ (0, $.jsx)(P, { children: G(ee.error) }),
 				/* @__PURE__ */ (0, $.jsx)(R, {
 					label: J("settings:localDownload.address", { name: o }),
 					placeholder: i === "aria2" ? "http://127.0.0.1:6800" : s ? J("settings:localDownload.addressPlaceholder") : "http://127.0.0.1:9091",
@@ -4228,7 +4253,7 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					isInvalid: !!he.address,
 					hint: he.address,
 					onBlur: () => {
-						O.trim() && me.update("address", tu(O, o));
+						O.trim() && me.update("address", nu(O, o));
 					},
 					onChange: (e) => {
 						pe.cancel(), g(e), C.current++, b(void 0), S(void 0), v(void 0), le(""), ue(null), me.update("address");
@@ -4238,7 +4263,7 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					label: J("settings:localDownload.username", { name: o }),
 					autoComplete: "username",
 					maxLength: 200,
-					value: re,
+					value: ne,
 					isDisabled: !t.available,
 					onChange: (e) => {
 						pe.cancel(), v(e), le(""), b(void 0), S(void 0), ue(null);
@@ -4249,31 +4274,31 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					type: "password",
 					autoComplete: "current-password",
 					maxLength: 400,
-					placeholder: ne?.password_set ? J("settings:shared.savedLeaveBlank") : i === "aria2" ? "rpc-secret" : J("settings:localDownload.passwordPlaceholder", { name: o }),
+					placeholder: te?.password_set ? J("settings:shared.savedLeaveBlank") : i === "aria2" ? "rpc-secret" : J("settings:localDownload.passwordPlaceholder", { name: o }),
 					value: ce,
 					isDisabled: !t.available,
 					onChange: le
 				}),
-				ne?.password_set && /* @__PURE__ */ (0, $.jsx)("div", { children: /* @__PURE__ */ (0, $.jsx)(N, {
+				te?.password_set && /* @__PURE__ */ (0, $.jsx)("div", { children: /* @__PURE__ */ (0, $.jsx)(N, {
 					type: "button",
 					variant: "secondary",
 					disabled: !t.available || !!pe.busy,
 					onClick: xe,
 					children: J(i === "aria2" ? "settings:localDownload.clearSecret" : "settings:localDownload.clearPassword")
 				}) }),
-				/* @__PURE__ */ (0, $.jsx)(Ba, {
-					canBrowse: Jl(O),
+				/* @__PURE__ */ (0, $.jsx)(Va, {
+					canBrowse: Yl(O),
 					label: J("settings:localDownload.savePath"),
 					placeholder: J("settings:localDownload.savePathPlaceholder"),
 					autoComplete: "off",
 					maxLength: 500,
-					value: A,
+					value: j,
 					isDisabled: !t.available,
 					"data-settings-field": "savePath",
 					validationBehavior: "aria",
 					isInvalid: !!he.savePath,
 					hint: he.savePath || J("settings:localDownload.savePathHint", { name: o }),
-					onBlur: () => me.update("savePath", nu(A)),
+					onBlur: () => me.update("savePath", ru(j)),
 					onChange: (e) => {
 						C.current++, b(e), me.update("savePath");
 					}
@@ -4282,9 +4307,9 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					className: "flex flex-col gap-1",
 					children: [
 						/* @__PURE__ */ (0, $.jsx)(Rt, { children: J("settings:localDownload.mediaRoot") }),
-						m.length ? /* @__PURE__ */ (0, $.jsx)(Mn, {
+						m.length ? /* @__PURE__ */ (0, $.jsx)(Nn, {
 							"aria-label": J("settings:localDownload.mediaRoot"),
-							selectedKey: j || null,
+							selectedKey: ie || null,
 							"aria-describedby": he.mediaRoot ? ge : void 0,
 							"data-settings-field": "mediaRoot",
 							validationBehavior: "aria",
@@ -4294,7 +4319,7 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 							onSelectionChange: (e) => {
 								S(e === null ? "" : String(e)), me.update("mediaRoot");
 							},
-							children: m.map((e) => /* @__PURE__ */ (0, $.jsxs)(Pn, {
+							children: m.map((e) => /* @__PURE__ */ (0, $.jsxs)(Fn, {
 								id: e.root,
 								glyph: "folder-open",
 								textValue: J("shell:format.withNote", {
@@ -4347,7 +4372,7 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					M.problems.length ? /* @__PURE__ */ (0, $.jsx)(z, {
 						tone: "error",
 						title: J("settings:localDownload.checkFailed"),
-						children: iu(M).join("\n")
+						children: au(M).join("\n")
 					}) : null
 				]
 			}) : null,
@@ -4383,22 +4408,22 @@ function ou({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 	});
 }
 // src/react/settings/download-settings.tsx
-var su = "/api/configuration/downloads", cu = "/api/configuration/downloads/check", lu = "/api/configuration/downloads/folder", uu = "/api/configuration/downloads/pikpak/login", du = "/api/configuration/downloads/pikpak/logout", fu = "/api/configuration/downloads/pikpak/browser-login", pu = 2e3, mu = 9e5, hu = Ai("pikpak"), gu = (e) => (e.problems ?? []).map((t, n) => {
+var cu = "/api/configuration/downloads", lu = "/api/configuration/downloads/check", uu = "/api/configuration/downloads/folder", du = "/api/configuration/downloads/pikpak/login", fu = "/api/configuration/downloads/pikpak/logout", pu = "/api/configuration/downloads/pikpak/browser-login", mu = 2e3, hu = 9e5, gu = ji("pikpak"), _u = (e) => (e.problems ?? []).map((t, n) => {
 	let r = e.problem_codes?.[n];
 	return r?.code ? q(r.code, t, r.params) : t;
-}), _u = (e) => e.missing.map((t, n) => q(e.missing_codes?.[n] ?? "", t));
-function vu({ initial: e, receipt: t, active: n, issues: r }) {
+}), vu = (e) => e.missing.map((t, n) => q(e.missing_codes?.[n] ?? "", t));
+function yu({ initial: e, receipt: t, active: n, issues: r }) {
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 		r,
-		n && /* @__PURE__ */ (0, $.jsx)(Nl, {}),
-		e ? /* @__PURE__ */ (0, $.jsx)(yu, {
+		n && /* @__PURE__ */ (0, $.jsx)(Pl, {}),
+		e ? /* @__PURE__ */ (0, $.jsx)(bu, {
 			initial: e,
 			receipt: t,
 			active: n
 		}) : null
 	] });
 }
-function yu({ initial: e, receipt: t, active: n = !0 }) {
+function bu({ initial: e, receipt: t, active: n = !0 }) {
 	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)("");
 	(0, Z.useEffect)(() => {
 		i((t) => ({
@@ -4412,25 +4437,25 @@ function yu({ initial: e, receipt: t, active: n = !0 }) {
 		e.pikpak_roots,
 		e.local_roots
 	]);
-	let s = r.media_sources ?? [], c = s.includes("pikpak"), l = r.available && !!r.local_client_detection && (!r.config.clouddrive_address || Jl(r.config.clouddrive_address)), u = X({
+	let s = r.media_sources ?? [], c = s.includes("pikpak"), l = r.available && !!r.local_client_detection && (!r.config.clouddrive_address || Yl(r.config.clouddrive_address)), u = X({
 		queryKey: ["local-clouddrive-address"],
-		queryFn: ({ signal: e }) => ar(su + "/clouddrive/local", e),
+		queryFn: ({ signal: e }) => or(cu + "/clouddrive/local", e),
 		enabled: n && l,
 		refetchOnMount: "always",
 		refetchOnWindowFocus: !0,
 		gcTime: 0,
 		refetchInterval: 3e4,
 		retry: !1
-	}, ji), d = l && u.data?.address || "", [f, p] = (0, Z.useState)(!1);
+	}, Mi), d = l && u.data?.address || "", [f, p] = (0, Z.useState)(!1);
 	(0, Z.useEffect)(() => {
 		d && p(!0);
 	}, [d]);
 	let m = f || s.some((e) => Ye.includes(e)) || !!(d || r.config.clouddrive_address), h = c && (r.pikpak.logged_in || !!a.trim());
-	return /* @__PURE__ */ (0, $.jsx)(Pl, { entries: [
+	return /* @__PURE__ */ (0, $.jsx)(Fl, { entries: [
 		c && {
 			id: "downloads-pikpak",
 			label: J("settings:pikpakAccount.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Tu, {
+			content: /* @__PURE__ */ (0, $.jsx)(Eu, {
 				state: r,
 				settle: i,
 				receipt: t,
@@ -4441,20 +4466,20 @@ function yu({ initial: e, receipt: t, active: n = !0 }) {
 		m && {
 			id: "downloads-cloud",
 			label: J("settings:cloudDownload.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(bu, {
+			content: /* @__PURE__ */ (0, $.jsx)(xu, {
 				state: r,
 				settle: i,
 				receipt: t,
 				pikpakAccount: h,
 				active: n,
 				localAddress: d,
-				readLocal: (e, t) => e ? ar("/api/configuration/downloads/clouddrive/local?address=" + encodeURIComponent(e), t).then((e) => e.address) : u.refetch({ throwOnError: !0 }).then((e) => e.data?.address || "")
+				readLocal: (e, t) => e ? or("/api/configuration/downloads/clouddrive/local?address=" + encodeURIComponent(e), t).then((e) => e.address) : u.refetch({ throwOnError: !0 }).then((e) => e.data?.address || "")
 			})
 		},
 		{
 			id: "downloads-local",
 			label: J("settings:localDownload.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(au, {
+			content: /* @__PURE__ */ (0, $.jsx)(ou, {
 				active: n,
 				state: r,
 				settle: i,
@@ -4464,7 +4489,7 @@ function yu({ initial: e, receipt: t, active: n = !0 }) {
 		{
 			id: "downloads-browser",
 			label: J("settings:javBrowser.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Hl, {
+			content: /* @__PURE__ */ (0, $.jsx)(Ul, {
 				receipt: t,
 				hasCloud: m,
 				active: n,
@@ -4481,8 +4506,8 @@ function yu({ initial: e, receipt: t, active: n = !0 }) {
 		}
 	] });
 }
-function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, localAddress: a, readLocal: o }) {
-	let { checked: s, checkFailed: c } = La(), l = J("settings:connectionCheck.action", { service: "CloudDrive2" }), [u, d] = (0, Z.useState)(e.config), [f, p] = (0, Z.useState)(!1), m = !f && a ? a : u.clouddrive_address, h = Zl(m) === Zl(e.config.clouddrive_address), g = Ql("clouddrive2", m, void 0, i && !h && !!e.local_client_detection), [_, v] = (0, Z.useState)(!1), y = {
+function xu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, localAddress: a, readLocal: o }) {
+	let { checked: s, checkFailed: c } = Ra(), l = J("settings:connectionCheck.action", { service: "CloudDrive2" }), [u, d] = (0, Z.useState)(e.config), [f, p] = (0, Z.useState)(!1), m = !f && a ? a : u.clouddrive_address, h = Ql(m) === Ql(e.config.clouddrive_address), g = $l("clouddrive2", m, void 0, i && !h && !!e.local_client_detection), [_, v] = (0, Z.useState)(!1), y = {
 		...u,
 		clouddrive_address: m,
 		targets: _ || h ? u.targets : g.data?.targets || {},
@@ -4490,10 +4515,10 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 	}, b = h ? e.token_set : !!g.data?.password_set, [x, S] = (0, Z.useState)({
 		origin: "",
 		value: ""
-	}), C = Zl(m) === x.origin ? x.value : "", w = (e) => S({
-		origin: Zl(m),
+	}), C = Ql(m) === x.origin ? x.value : "", w = (e) => S({
+		origin: Ql(m),
 		value: e
-	}), [T, E] = (0, Z.useState)(String(e.config.wait_hours)), [D, O] = (0, Z.useState)(null), [k, ee] = (0, Z.useState)(""), [te, ne] = (0, Z.useState)(Cu), [re, A] = (0, Z.useState)(""), ie = Y(), j = Gl(), { errors: ae } = j, oe = (0, Z.useRef)(!1), se = e.media_sources ?? [], ce = se.includes("115"), le = se.includes("pikpak"), M = (e) => y.targets[e] ?? "", ue = (e, t) => {
+	}), [T, E] = (0, Z.useState)(String(e.config.wait_hours)), [D, O] = (0, Z.useState)(null), [k, A] = (0, Z.useState)(""), [ee, te] = (0, Z.useState)(wu), [ne, j] = (0, Z.useState)(""), re = Y(), ie = Kl(), { errors: ae } = ie, oe = (0, Z.useRef)(!1), se = e.media_sources ?? [], ce = se.includes("115"), le = se.includes("pikpak"), M = (e) => y.targets[e] ?? "", ue = (e, t) => {
 		v(!0), d({
 			...y,
 			targets: {
@@ -4502,22 +4527,22 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			}
 		});
 	}, de = (t) => {
-		ie.cancel(), p(!0), w("");
-		let n = Zl(t) === Zl(e.config.clouddrive_address);
+		re.cancel(), p(!0), w("");
+		let n = Ql(t) === Ql(e.config.clouddrive_address);
 		d({
 			...y,
 			clouddrive_address: t,
 			targets: n ? e.config.targets : {},
 			pikpak_root: n ? e.config.pikpak_root : ""
-		}), v(!1), O(null), ne(Cu), A(""), j.clear();
-	}, fe = () => void ie.run("read", async (e) => {
-		let t = !m || Jl(m) ? await o(m, e) : m;
+		}), v(!1), O(null), te(wu), j(""), ie.clear();
+	}, fe = () => void re.run("read", async (e) => {
+		let t = !m || Yl(m) ? await o(m, e) : m;
 		if (!t) throw Error(J("settings:cloudDownload.localNotFound"));
-		let n = Zl(m) !== Zl(t);
+		let n = Ql(m) !== Ql(t);
 		return {
 			targetAddress: t,
 			changed: n,
-			next: await U(cu, {
+			next: await U(lu, {
 				clouddrive_address: t,
 				token: n ? "" : C,
 				target: n ? "" : M("115"),
@@ -4532,10 +4557,10 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			target: t || !M("115"),
 			root: t || !y.pikpak_root
 		});
-	}, (e) => A(G(e))), pe = ce && !(!te.target || te.target.exists || M("115") !== te.target.path), me = (e, t, n = "") => {
+	}, (e) => j(G(e))), pe = ce && !(!ee.target || ee.target.exists || M("115") !== ee.target.path), me = (e, t, n = "") => {
 		let r = t.target ? e.suggested_target : null, i = !!(r && n && r.path === n), a = t.root ? e.suggested_pikpak_root : "";
 		(r || a) && v(!0), t.address && e.address && C && S({
-			origin: Zl(e.address),
+			origin: Ql(e.address),
 			value: C
 		}), d((n) => ({
 			...n,
@@ -4545,15 +4570,15 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 				115: r.path
 			} : n.targets,
 			pikpak_root: n.pikpak_root || a
-		})), O(e), ee(t.address ? e.address : ""), ne({
+		})), O(e), A(t.address ? e.address : ""), te({
 			target: r,
 			root: a,
 			saved: i
-		}), A("");
+		}), j("");
 	}, he = (e) => {
-		let t = ql(e);
+		let t = Jl(e);
 		return t ? q(t, "", { label: "CloudDrive2" }) : "";
-	}, ge = (e) => Xl(e) ? q("errors.downloads.targetIsRoot", "") : "", _e = () => T.trim() ? /^[+-]?\d+$/.test(T.trim()) ? Number(T) < 1 || Number(T) > e.max_wait_hours ? q("errors.downloads.waitHoursOutOfRange", "", { max: e.max_wait_hours }) : "" : q("errors.downloads.waitHoursNotNumber", "") : "";
+	}, ge = (e) => Zl(e) ? q("errors.downloads.targetIsRoot", "") : "", _e = () => T.trim() ? /^[+-]?\d+$/.test(T.trim()) ? Number(T) < 1 || Number(T) > e.max_wait_hours ? q("errors.downloads.waitHoursOutOfRange", "", { max: e.max_wait_hours }) : "" : q("errors.downloads.waitHoursNotNumber", "") : "";
 	(0, Z.useEffect)(() => {
 		if (!i || oe.current || (oe.current = !0, !h || !e.available || !e.config.clouddrive_address || !e.token_set)) return;
 		let t = {
@@ -4561,10 +4586,10 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			target: !e.config.targets[115],
 			root: !e.config.pikpak_root
 		};
-		ie.run("auto", (e) => ar(cu, e), (e) => me(e, t), (e) => A(G(e)));
+		re.run("auto", (e) => or(lu, e), (e) => me(e, t), (e) => j(G(e)));
 	}, [i]);
 	let ve = (e) => {
-		if (e.preventDefault(), A(""), !j.check(e.currentTarget, {
+		if (e.preventDefault(), j(""), !ie.check(e.currentTarget, {
 			address: he(y.clouddrive_address),
 			target115: ce ? ge(M("115")) || (pe ? J("settings:cloudDownload.createOrPick") : "") : "",
 			targetPikPak: le ? ge(M("pikpak")) : "",
@@ -4579,25 +4604,25 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			token: C,
 			pikpak_account: r
 		};
-		ie.run("save", (e) => U(su + "/cloud/save", a, "POST", e), (e) => {
+		re.run("save", (e) => U(cu + "/cloud/save", a, "POST", e), (e) => {
 			let { report: r, ...a } = e;
 			t(a), d(a.config), v(!1), E(String(a.config.wait_hours)), w(""), r ? me(r, {
 				address: !a.config.clouddrive_address,
 				target: i,
 				root: !a.config.pikpak_root
-			}, a.config.targets[115] ?? "") : (O(null), ee(""), ne(Cu), A("")), n(J("settings:shared.settingsSaved"));
-		}, (e) => A(G(e)));
+			}, a.config.targets[115] ?? "") : (O(null), A(""), te(wu), j("")), n(J("settings:shared.settingsSaved"));
+		}, (e) => j(G(e)));
 	}, ye = (e) => {
-		if (A(""), !j.check(e.currentTarget.form, {
+		if (j(""), !ie.check(e.currentTarget.form, {
 			address: he(y.clouddrive_address),
-			token: Kl(y.clouddrive_address) && !b && !C.trim() ? q("errors.downloadsClouddrive.tokenMissing", "") : "",
+			token: ql(y.clouddrive_address) && !b && !C.trim() ? q("errors.downloadsClouddrive.tokenMissing", "") : "",
 			target115: ce ? ge(M("115")) : ""
 		})) {
 			O(null);
 			return;
 		}
 		let t = {
-			address: !Kl(y.clouddrive_address),
+			address: !ql(y.clouddrive_address),
 			target: !M("115").trim(),
 			root: !y.pikpak_root
 		}, n = {
@@ -4607,11 +4632,11 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			pikpak_root: y.pikpak_root,
 			pikpak_account: r
 		};
-		ie.run("check", (e) => U(cu, n, "POST", e), (e) => {
-			me(e, t), e.ok ? s(J("settings:connectionCheck.passed", { service: "CloudDrive2" })) : c(l, gu(e)[0] || J("settings:connectionCheck.details"));
+		re.run("check", (e) => U(lu, n, "POST", e), (e) => {
+			me(e, t), e.ok ? s(J("settings:connectionCheck.passed", { service: "CloudDrive2" })) : c(l, _u(e)[0] || J("settings:connectionCheck.details"));
 		}, (e) => {
 			let t = G(e);
-			A(t), c(l, t);
+			j(t), c(l, t);
 		});
 	}, be = (e) => {
 		let t = {
@@ -4621,15 +4646,15 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			pikpak_root: y.pikpak_root,
 			pikpak_account: r
 		};
-		ie.run("folder", (e) => U(lu, t, "POST", e), (t) => {
-			O(t), ne((t) => ({
+		re.run("folder", (e) => U(uu, t, "POST", e), (t) => {
+			O(t), te((t) => ({
 				...t,
 				target: {
 					path: e,
 					exists: !0
 				}
-			})), j.update("target115"), A(""), n(J("settings:cloudDownload.directoryCreated"));
-		}, (e) => A(G(e)));
+			})), ie.update("target115"), j(""), n(J("settings:cloudDownload.directoryCreated"));
+		}, (e) => j(G(e)));
 	}, xe = D?.target_choices ?? [];
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "download",
@@ -4639,7 +4664,7 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 			e.problems?.length ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(z, {
 				tone: "error",
 				title: J("settings:cloudDownload.needsAttention"),
-				children: gu(e).join("\n")
+				children: _u(e).join("\n")
 			}) }) : null,
 			/* @__PURE__ */ (0, $.jsxs)(H, { children: [
 				/* @__PURE__ */ (0, $.jsx)(R, {
@@ -4653,7 +4678,7 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 					hint: ae.address || J("settings:cloudDownload.cloudDriveUrlHelp"),
 					value: y.clouddrive_address,
 					isDisabled: !e.available,
-					onBlur: () => j.update("address", he(y.clouddrive_address)),
+					onBlur: () => ie.update("address", he(y.clouddrive_address)),
 					onChange: de
 				}),
 				/* @__PURE__ */ (0, $.jsx)(R, {
@@ -4669,11 +4694,11 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 					value: C,
 					isDisabled: !e.available,
 					onChange: (e) => {
-						w(e), j.update("token");
+						w(e), ie.update("token");
 					}
 				}),
 				ce ? /* @__PURE__ */ (0, $.jsx)(R, {
-					label: /* @__PURE__ */ (0, $.jsx)(Un, {
+					label: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "115",
 						label: J("settings:cloudDownload.target115")
 					}),
@@ -4684,28 +4709,28 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 					validationBehavior: "aria",
 					isInvalid: !!(ae.target115 || pe),
 					hint: ae.target115 || J(pe ? "settings:cloudDownload.directoryMissing" : "settings:cloudDownload.target115Help"),
-					onBlur: () => j.update("target115", ge(M("115"))),
+					onBlur: () => ie.update("target115", ge(M("115"))),
 					value: M("115"),
 					isDisabled: !e.available,
 					onChange: (e) => {
-						ue("115", e), j.update("target115");
+						ue("115", e), ie.update("target115");
 					}
 				}) : null,
-				ce && xe.length > 1 && /* @__PURE__ */ (0, $.jsx)(Mn, {
+				ce && xe.length > 1 && /* @__PURE__ */ (0, $.jsx)(Nn, {
 					"aria-label": J("settings:cloudDownload.chooseMappedTarget"),
 					placeholder: J("settings:cloudDownload.chooseMappedTarget"),
 					selectedKey: xe.includes(M("115")) ? M("115") : null,
 					onSelectionChange: (e) => {
 						e !== null && ue("115", String(e));
 					},
-					children: xe.map((e) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+					children: xe.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 						id: e,
 						glyph: "folder-open",
 						children: e
 					}, e))
 				}),
 				le ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(R, {
-					label: /* @__PURE__ */ (0, $.jsx)(Un, {
+					label: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "pikpak",
 						label: J("settings:cloudDownload.targetPikpak")
 					}),
@@ -4716,18 +4741,18 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 					validationBehavior: "aria",
 					isInvalid: !!ae.targetPikPak,
 					hint: ae.targetPikPak || J("settings:cloudDownload.targetPikpakHelp"),
-					onBlur: () => j.update("targetPikPak", ge(M("pikpak"))),
+					onBlur: () => ie.update("targetPikPak", ge(M("pikpak"))),
 					value: M("pikpak"),
 					isDisabled: !e.available,
 					onChange: (e) => {
-						ue("pikpak", e), j.update("targetPikPak");
+						ue("pikpak", e), ie.update("targetPikPak");
 					}
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-col gap-1",
-					children: [/* @__PURE__ */ (0, $.jsx)(Rt, { children: /* @__PURE__ */ (0, $.jsx)(Un, {
+					children: [/* @__PURE__ */ (0, $.jsx)(Rt, { children: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "pikpak",
 						label: J("settings:cloudDownload.pikpakRootDirectory")
-					}) }), e.pikpak_roots.length ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Mn, {
+					}) }), e.pikpak_roots.length ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Nn, {
 						"aria-label": J("settings:cloudDownload.pikpakRootDirectory"),
 						selectedKey: y.pikpak_root || null,
 						isDisabled: !e.available || !r,
@@ -4738,7 +4763,7 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 								pikpak_root: e === null ? "" : String(e)
 							});
 						},
-						children: e.pikpak_roots.map((e) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+						children: e.pikpak_roots.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: e,
 							glyph: "folder-open",
 							children: e
@@ -4753,14 +4778,14 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 					validationBehavior: "aria",
 					isInvalid: !!ae.hours,
 					hint: ae.hours || J("settings:cloudDownload.waitHint", { max: e.max_wait_hours }),
-					onBlur: () => j.update("hours", _e()),
+					onBlur: () => ie.update("hours", _e()),
 					value: T,
 					isDisabled: !e.available,
 					onChange: (e) => {
-						E(e), j.update("hours");
+						E(e), ie.update("hours");
 					}
 				}),
-				/* @__PURE__ */ (0, $.jsx)(Su, {
+				/* @__PURE__ */ (0, $.jsx)(Cu, {
 					values: y.edition_preferences ?? [],
 					disabled: !e.available,
 					onChange: (e) => d((t) => ({
@@ -4769,27 +4794,27 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 					}))
 				})
 			] }),
-			ie.busy === "auto" ? /* @__PURE__ */ (0, $.jsx)(H, {
+			re.busy === "auto" ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
 				children: /* @__PURE__ */ (0, $.jsx)(We, {
 					kind: "radar",
 					label: J("settings:cloudDownload.checking")
 				})
 			}) : null,
-			D ? /* @__PURE__ */ (0, $.jsx)(wu, {
+			D ? /* @__PURE__ */ (0, $.jsx)(Tu, {
 				report: D,
 				detected: k,
-				suggested: te,
+				suggested: ee,
 				create: e.available ? be : void 0,
-				creating: ie.busy === "folder"
+				creating: re.busy === "folder"
 			}) : null,
 			g.error && /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
 				children: /* @__PURE__ */ (0, $.jsx)(P, { children: G(g.error) })
 			}),
-			re || ie.error ? /* @__PURE__ */ (0, $.jsx)(H, {
+			ne || re.error ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
-				children: /* @__PURE__ */ (0, $.jsx)(P, { children: re || ie.error })
+				children: /* @__PURE__ */ (0, $.jsx)(P, { children: ne || re.error })
 			}) : null,
 			/* @__PURE__ */ (0, $.jsxs)(I, {
 				status: e.available ? void 0 : J("settings:cloudDownload.primaryOnly"),
@@ -4798,20 +4823,20 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 						type: "button",
 						variant: "secondary",
 						onClick: fe,
-						disabled: !e.available || !!ie.busy,
+						disabled: !e.available || !!re.busy,
 						children: J("settings:localDownload.reread")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						variant: "secondary",
 						onClick: ye,
 						disabled: !e.available,
-						...W(ie.busy === "check"),
+						...W(re.busy === "check"),
 						children: J("settings:cloudDownload.testConnection")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						type: "submit",
 						disabled: !e.available,
-						...W(ie.busy === "save"),
+						...W(re.busy === "save"),
 						children: J("settings:shared.saveSettings")
 					})
 				]
@@ -4819,12 +4844,12 @@ function bu({ state: e, settle: t, receipt: n, pikpakAccount: r, active: i, loca
 		]
 	});
 }
-var xu = Object.keys(Et);
-function Su({ values: e, disabled: t, onChange: n }) {
-	let r = J("settings:cloudDownload.editionPreferences"), i = [...e, ...xu.filter((t) => !e.includes(t))], a = Object.fromEntries(xu.map((e) => [e, Or(e)])), o = {
+var Su = Object.keys(Et);
+function Cu({ values: e, disabled: t, onChange: n }) {
+	let r = J("settings:cloudDownload.editionPreferences"), i = [...e, ...Su.filter((t) => !e.includes(t))], a = Object.fromEntries(Su.map((e) => [e, kr(e)])), o = {
 		label: r,
 		keys: i,
-		defaults: xu,
+		defaults: Su,
 		commit: n
 	};
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -4842,7 +4867,7 @@ function Su({ values: e, disabled: t, onChange: n }) {
 				fixed: t ? i : [],
 				reset: !1,
 				render: (e) => /* @__PURE__ */ (0, $.jsx)("small", {
-					className: wr("javedition", Et[e]),
+					className: Tr("javedition", Et[e]),
 					children: a[e]
 				})
 			}),
@@ -4858,12 +4883,12 @@ function Su({ values: e, disabled: t, onChange: n }) {
 		]
 	});
 }
-var Cu = {
+var wu = {
 	target: null,
 	root: "",
 	saved: !1
 };
-function wu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
+function Tu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
 	let a = n.target, o = !!(t || a || n.root || e.permissions.length || e.folder || e.quota);
 	return !o && !e.problems.length ? null : /* @__PURE__ */ (0, $.jsxs)(H, {
 		divided: !0,
@@ -4879,14 +4904,14 @@ function wu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
 					children: J("settings:cloudDownload.detectedAddress", { address: t })
 				}) : null,
 				a?.exists ? /* @__PURE__ */ (0, $.jsx)(F, {
-					term: /* @__PURE__ */ (0, $.jsx)(Un, {
+					term: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "115",
 						label: J("settings:cloudDownload.target115")
 					}),
 					children: n.saved ? J("settings:cloudDownload.filledSaved", { path: a.path }) : J("settings:cloudDownload.filledPending", { path: a.path })
 				}) : null,
 				a && !a.exists ? /* @__PURE__ */ (0, $.jsxs)(F, {
-					term: /* @__PURE__ */ (0, $.jsx)(Un, {
+					term: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "115",
 						label: J("settings:cloudDownload.target115")
 					}),
@@ -4899,7 +4924,7 @@ function wu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
 					}) : null]
 				}) : null,
 				n.root ? /* @__PURE__ */ (0, $.jsx)(F, {
-					term: /* @__PURE__ */ (0, $.jsx)(Un, {
+					term: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "pikpak",
 						label: J("settings:cloudDownload.pikpakRoot")
 					}),
@@ -4907,7 +4932,7 @@ function wu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
 				}) : null,
 				e.permissions.length ? /* @__PURE__ */ (0, $.jsx)(F, {
 					term: J("settings:cloudDownload.offlinePermissions"),
-					children: e.missing.length ? _u(e).map((e) => /* @__PURE__ */ (0, $.jsx)(ut, {
+					children: e.missing.length ? vu(e).map((e) => /* @__PURE__ */ (0, $.jsx)(ut, {
 						variant: "caption",
 						color: "yellow",
 						children: J("settings:cloudDownload.missingPermission", { permission: e })
@@ -4922,7 +4947,7 @@ function wu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
 					children: e.folder.can_offline ? J("settings:cloudDownload.offlineSupported", { path: e.folder.path }) : J("settings:cloudDownload.offlineUnsupported", { path: e.folder.path })
 				}) : null,
 				e.quota ? /* @__PURE__ */ (0, $.jsx)(F, {
-					term: /* @__PURE__ */ (0, $.jsx)(Un, {
+					term: /* @__PURE__ */ (0, $.jsx)(Wn, {
 						source: "115",
 						label: J("settings:cloudDownload.quota115")
 					}),
@@ -4932,34 +4957,34 @@ function wu({ report: e, detected: t, suggested: n, create: r, creating: i }) {
 					})
 				}) : null
 			] }) : null,
-			gu(e).map((e) => /* @__PURE__ */ (0, $.jsx)(P, { children: e }, e))
+			_u(e).map((e) => /* @__PURE__ */ (0, $.jsx)(P, { children: e }, e))
 		]
 	});
 }
-function Tu({ state: e, settle: t, receipt: n, username: r, setUsername: i }) {
-	let [a, o] = (0, Z.useState)(""), s = Gl(), [c, l] = (0, Z.useState)(!1), [u, d] = (0, Z.useState)(""), [f, p] = (0, Z.useState)(""), [m, h] = (0, Z.useState)(""), g = Y(), _ = e.pikpak, v = e.pikpak_browser, y = v.state === "waiting";
+function Eu({ state: e, settle: t, receipt: n, username: r, setUsername: i }) {
+	let [a, o] = (0, Z.useState)(""), s = Kl(), [c, l] = (0, Z.useState)(!1), [u, d] = (0, Z.useState)(""), [f, p] = (0, Z.useState)(""), [m, h] = (0, Z.useState)(""), g = Y(), _ = e.pikpak, v = e.pikpak_browser, y = v.state === "waiting";
 	(0, Z.useEffect)(() => {
 		if (!y) return;
 		let e = new AbortController();
-		return Di({
+		return Oi({
 			signal: e.signal,
-			everyMs: pu,
-			limitMs: mu,
-			read: (e) => ar(fu, e),
+			everyMs: mu,
+			limitMs: hu,
+			read: (e) => or(pu, e),
 			apply: (e) => {
-				t(e), e.pikpak_browser.state === "done" ? n(J("settings:pikpakAccount.signedInReceipt")) : e.pikpak_browser.state !== "waiting" && h(fi(e.pikpak_browser));
+				t(e), e.pikpak_browser.state === "done" ? n(J("settings:pikpakAccount.signedInReceipt")) : e.pikpak_browser.state !== "waiting" && h(pi(e.pikpak_browser));
 			},
 			done: (e) => e.pikpak_browser.state !== "waiting",
 			failed: (e) => p(G(e))
 		}), () => e.abort();
 	}, [y]);
 	let b = () => {
-		h(""), g.run("browser", (e) => U(fu, {}, "POST", e), (e) => {
+		h(""), g.run("browser", (e) => U(pu, {}, "POST", e), (e) => {
 			t(e), p("");
 		}, (e) => p(G(e)));
 	}, x = () => {
-		g.run("cancel", (e) => U(`${fu}/cancel`, {}, "POST", e), (e) => {
-			t(e), p(""), h(fi(e.pikpak_browser));
+		g.run("cancel", (e) => U(`${pu}/cancel`, {}, "POST", e), (e) => {
+			t(e), p(""), h(pi(e.pikpak_browser));
 		}, (e) => p(G(e)));
 	}, S = (e) => {
 		if (e.preventDefault(), _.logged_in || (p(""), !s.check(e.currentTarget, {
@@ -4971,11 +4996,11 @@ function Tu({ state: e, settle: t, receipt: n, username: r, setUsername: i }) {
 			password: a,
 			remember: c
 		};
-		g.run("login", (e) => U(uu, i, "POST", e), (e) => {
+		g.run("login", (e) => U(du, i, "POST", e), (e) => {
 			t(e.settings), p(""), e.ok ? (d(""), o(""), n(J("settings:pikpakAccount.signedInReceipt"))) : d(e.captcha_url ?? "");
 		}, (e) => p(G(e)));
 	}, C = () => {
-		g.run("logout", (e) => U(du, {}, "POST", e), (e) => {
+		g.run("logout", (e) => U(fu, {}, "POST", e), (e) => {
 			t(e), p(""), n(J("settings:pikpakAccount.signedOutReceipt"));
 		}, (e) => p(G(e)));
 	}, w = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
@@ -5037,9 +5062,9 @@ function Tu({ state: e, settle: t, receipt: n, username: r, setUsername: i }) {
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "pikpak",
 		title: J("settings:pikpakAccount.title"),
-		icon: /* @__PURE__ */ (0, $.jsx)(hu, {}),
+		icon: /* @__PURE__ */ (0, $.jsx)(gu, {}),
 		onSubmit: S,
-		aside: /* @__PURE__ */ (0, $.jsx)(Gn, {
+		aside: /* @__PURE__ */ (0, $.jsx)(Kn, {
 			tone: _.logged_in ? "success" : y ? "progress" : E ? "error" : "neutral",
 			children: _.logged_in ? J("settings:pikpakAccount.signedIn") : J(y ? "settings:pikpakAccount.waiting" : E ? "settings:pikpakAccount.incomplete" : "settings:pikpakAccount.notSignedIn")
 		}),
@@ -5064,7 +5089,7 @@ function Tu({ state: e, settle: t, receipt: n, username: r, setUsername: i }) {
 			/* @__PURE__ */ (0, $.jsx)(I, {
 				status: !_.logged_in && y ? /* @__PURE__ */ (0, $.jsx)(We, {
 					kind: "clock",
-					label: fi(v) || J("settings:pikpakAccount.waitingBrowser")
+					label: pi(v) || J("settings:pikpakAccount.waitingBrowser")
 				}) : null,
 				children: _.logged_in ? /* @__PURE__ */ (0, $.jsx)(N, {
 					variant: "secondary",
@@ -5091,15 +5116,15 @@ function Tu({ state: e, settle: t, receipt: n, username: r, setUsername: i }) {
 	});
 }
 // src/react/settings/general-settings.tsx
-var Eu = "/api/configuration/startup";
-function Du({ active: e, initial: t, receipt: n }) {
+var Du = "/api/configuration/startup";
+function Ou({ active: e, initial: t, receipt: n }) {
 	let r = X({
 		queryKey: ["configuration", "startup"],
-		queryFn: ({ signal: e }) => ar(Eu, e),
+		queryFn: ({ signal: e }) => or(Du, e),
 		enabled: e,
 		initialData: t
 	});
-	return r.data ? /* @__PURE__ */ (0, $.jsx)(Ou, {
+	return r.data ? /* @__PURE__ */ (0, $.jsx)(ku, {
 		startup: r.data,
 		receipt: n
 	}) : e ? /* @__PURE__ */ (0, $.jsx)(B, {
@@ -5123,24 +5148,24 @@ function Du({ active: e, initial: t, receipt: n }) {
 		})
 	}) : null;
 }
-function Ou({ startup: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e.enabled), [i, a] = (0, Z.useState)(e.silent), [o, s] = (0, Z.useState)(e.desktop), c = Y(), l = e.available && !e.desktop_message, u = vr(e, "desktop_message"), d = vr(e, "message");
+function ku({ startup: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e.enabled), [i, a] = (0, Z.useState)(e.silent), [o, s] = (0, Z.useState)(e.desktop), c = Y(), l = e.available && !e.desktop_message, u = yr(e, "desktop_message"), d = yr(e, "message");
 	return e.available ? /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "startup",
 		title: J("settings:startup.title"),
 		onSubmit: (r) => {
-			r.preventDefault(), e.available && c.run("save", (e) => U(Eu, {
+			r.preventDefault(), e.available && c.run("save", (e) => U(Du, {
 				enabled: n,
 				silent: i,
 				desktop: o
 			}, "POST", e), () => t(J("settings:shared.settingsSaved")));
 		},
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [
 				/* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:startup.launchAtStartup"),
 					description: J("settings:startup.launchAtStartupHelp"),
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:startup.launchAtStartup"),
 						isSelected: n,
 						isDisabled: !e.available,
@@ -5150,7 +5175,7 @@ function Ou({ startup: e, receipt: t }) {
 				/* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:startup.trayOnly"),
 					description: J("settings:startup.trayOnlyHelp"),
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:startup.trayOnly"),
 						isSelected: i,
 						isDisabled: !e.available || !n,
@@ -5160,7 +5185,7 @@ function Ou({ startup: e, receipt: t }) {
 				e.desktop_message_code === "labels.desktopStartup.noDesktop" ? null : /* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:startup.desktopShortcut"),
 					description: u || void 0,
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:startup.desktopShortcut"),
 						isSelected: o,
 						isDisabled: !l,
@@ -5186,41 +5211,41 @@ function Ou({ startup: e, receipt: t }) {
 	});
 }
 // src/react/settings/ledger-backup-settings.tsx
-var ku = "/api/configuration/ledger-backups", Au = 1500, ju = 36e5, Mu = (e) => (/* @__PURE__ */ new Date(e.modified_at * 1e3)).toLocaleString(oi);
-function Nu(e) {
-	return [e.source === "manual" ? J("settings:databaseBackups.manual") : J("settings:databaseBackups.automatic", { purpose: q(`ledgerBackup.purpose.${e.purpose_code}`, e.purpose) }), Br(e.bytes)].join(" · ");
+var Au = "/api/configuration/ledger-backups", ju = 1500, Mu = 36e5, Nu = (e) => (/* @__PURE__ */ new Date(e.modified_at * 1e3)).toLocaleString(si);
+function Pu(e) {
+	return [e.source === "manual" ? J("settings:databaseBackups.manual") : J("settings:databaseBackups.automatic", { purpose: q(`ledgerBackup.purpose.${e.purpose_code}`, e.purpose) }), Vr(e.bytes)].join(" · ");
 }
-function Pu({ job: e, task: t, label: n }) {
+function Fu({ job: e, task: t, label: n }) {
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		"aria-live": "polite",
 		className: "flex flex-col gap-2",
-		children: [/* @__PURE__ */ (0, $.jsx)(Xn, {
+		children: [/* @__PURE__ */ (0, $.jsx)(Zn, {
 			embedded: !0,
-			kind: rr(t, e.stage_code),
-			label: [n, ra(e)].filter(Boolean).join(" · "),
+			kind: ir(t, e.stage_code),
+			label: [n, ia(e)].filter(Boolean).join(" · "),
 			value: e.done || 0,
 			total: e.total
-		}), /* @__PURE__ */ (0, $.jsx)(Yn, {})]
+		}), /* @__PURE__ */ (0, $.jsx)(Xn, {})]
 	});
 }
-function Fu({ receipt: e }) {
+function Iu({ receipt: e }) {
 	let [t, n] = (0, Z.useState)(null), [r, i] = (0, Z.useState)(""), a = Y(), o = t?.backup.status === "running", s = t?.restore.status === "running", c = o || s, l = (0, Z.useRef)({
 		backup: !1,
 		restore: !1
 	});
 	if ((0, Z.useEffect)(() => {
 		let e = new AbortController();
-		return ar(ku, e.signal).then(n, (t) => {
+		return or(Au, e.signal).then(n, (t) => {
 			e.signal.aborted || i(String(t?.message || t));
 		}), () => e.abort();
 	}, []), (0, Z.useEffect)(() => {
 		if (!c) return;
 		let e = new AbortController();
-		return Di({
+		return Oi({
 			signal: e.signal,
-			everyMs: Au,
-			limitMs: ju,
-			read: (e) => ar(ku, e),
+			everyMs: ju,
+			limitMs: Mu,
+			read: (e) => or(Au, e),
 			apply: n,
 			done: (e) => e.backup.status !== "running" && e.restore.status !== "running"
 		}), () => e.abort();
@@ -5229,9 +5254,9 @@ function Fu({ receipt: e }) {
 			let r = t[n];
 			r.status === "running" ? l.current[n] = !0 : l.current[n] && (l.current[n] = !1, r.status === "complete" && e(n === "backup" ? J("settings:databaseBackups.backedUp", { name: r.name }) : J("settings:databaseBackups.restored", { name: r.saved })));
 		}
-	}, [t]), !t && !r) return /* @__PURE__ */ (0, $.jsx)(En, {
+	}, [t]), !t && !r) return /* @__PURE__ */ (0, $.jsx)(Dn, {
 		label: J("settings:databaseBackups.loading"),
-		html: gi
+		html: _i
 	});
 	if (!t) return /* @__PURE__ */ (0, $.jsx)(B, {
 		id: "ledgerBackups",
@@ -5239,16 +5264,16 @@ function Fu({ receipt: e }) {
 		title: J("settings:databaseBackups.title"),
 		children: /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(P, { children: r }) })
 	});
-	let u = () => void a.run("backup", (e) => U(`${ku}/backup`, {}, "POST", e), n), d = (e) => void br({
+	let u = () => void a.run("backup", (e) => U(`${Au}/backup`, {}, "POST", e), n), d = (e) => void xr({
 		title: J("settings:databaseBackups.restoreTitle"),
 		danger: !0,
 		body: J("settings:databaseBackups.restoreBody", {
-			time: Mu(e),
-			details: Nu(e)
+			time: Nu(e),
+			details: Pu(e)
 		}),
 		confirmLabel: J("settings:databaseBackups.replaceCurrent"),
 		onConfirm: async () => {
-			l.current.restore = !0, n(await U(`${ku}/restore`, {
+			l.current.restore = !0, n(await U(`${Au}/restore`, {
 				id: e.id,
 				confirm: !0
 			}));
@@ -5261,27 +5286,27 @@ function Fu({ receipt: e }) {
 		children: [
 			/* @__PURE__ */ (0, $.jsxs)(H, { children: [
 				/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:databaseBackups.help") }),
-				t.writer ? null : /* @__PURE__ */ (0, $.jsxs)(L, { children: [J("settings:databaseBackups.notPrimary"), vr(t, "writer_reason")] }),
-				o ? /* @__PURE__ */ (0, $.jsx)(Pu, {
+				t.writer ? null : /* @__PURE__ */ (0, $.jsxs)(L, { children: [J("settings:databaseBackups.notPrimary"), yr(t, "writer_reason")] }),
+				o ? /* @__PURE__ */ (0, $.jsx)(Fu, {
 					job: t.backup,
 					task: "ledger-backup",
 					label: J("settings:databaseBackups.backupProgress")
 				}) : null,
-				s ? /* @__PURE__ */ (0, $.jsx)(Pu, {
+				s ? /* @__PURE__ */ (0, $.jsx)(Fu, {
 					job: t.restore,
 					task: "ledger-restore",
 					label: J("settings:databaseBackups.restoreProgress")
 				}) : null,
-				f ? /* @__PURE__ */ (0, $.jsx)(P, { children: fi(f, "error") || J("settings:databaseBackups.jobIncomplete") }) : null,
-				p ? p.outcome === "kept" || p.outcome === "completed" ? /* @__PURE__ */ (0, $.jsx)(L, { children: vr(p, "message") }) : /* @__PURE__ */ (0, $.jsx)(P, { children: vr(p, "message") }) : null,
+				f ? /* @__PURE__ */ (0, $.jsx)(P, { children: pi(f, "error") || J("settings:databaseBackups.jobIncomplete") }) : null,
+				p ? p.outcome === "kept" || p.outcome === "completed" ? /* @__PURE__ */ (0, $.jsx)(L, { children: yr(p, "message") }) : /* @__PURE__ */ (0, $.jsx)(P, { children: yr(p, "message") }) : null,
 				a.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: a.error }) : null
 			] }),
 			t.backups.length ? /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "border-t border-separator-border",
 				"data-ledger-backups": "",
-				children: /* @__PURE__ */ (0, $.jsx)(vn, { children: t.backups.map((e) => /* @__PURE__ */ (0, $.jsx)(V, {
-					label: Mu(e),
-					description: Nu(e),
+				children: /* @__PURE__ */ (0, $.jsx)(yn, { children: t.backups.map((e) => /* @__PURE__ */ (0, $.jsx)(V, {
+					label: Nu(e),
+					description: Pu(e),
 					children: /* @__PURE__ */ (0, $.jsx)(N, {
 						variant: "secondary",
 						disabled: !t.writer || c,
@@ -5303,11 +5328,11 @@ function Fu({ receipt: e }) {
 	});
 }
 // src/react/boardui/components/base/time-field/time-field.tsx
-var Iu = "rounded-md px-0.5 text-body-regular text-text-primary tabular-nums caret-transparent outline-none transition-colors duration-100 ease-out data-[placeholder]:text-text-tertiary data-[type=literal]:px-0 data-[type=literal]:text-text-tertiary data-[focused]:bg-accent-500 data-[focused]:text-white data-[disabled]:text-input-disabled-text";
-function Lu({ label: e, hint: t, tooltip: n, size: r = "medium", icon: i = Vr, className: a, fieldClassName: o, ...s }) {
-	return /* @__PURE__ */ (0, $.jsx)(hc, {
+var Lu = "rounded-md px-0.5 text-body-regular text-text-primary tabular-nums caret-transparent outline-none transition-colors duration-100 ease-out data-[placeholder]:text-text-tertiary data-[type=literal]:px-0 data-[type=literal]:text-text-tertiary data-[focused]:bg-accent-500 data-[focused]:text-white data-[disabled]:text-input-disabled-text";
+function Ru({ label: e, hint: t, tooltip: n, size: r = "medium", icon: i = Hr, className: a, fieldClassName: o, ...s }) {
+	return /* @__PURE__ */ (0, $.jsx)(gc, {
 		...s,
-		className: wr("group flex w-full flex-col items-start gap-1", a),
+		className: Tr("group flex w-full flex-col items-start gap-1", a),
 		children: ({ isInvalid: a }) => /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 			e ? /* @__PURE__ */ (0, $.jsx)(Wt, {
 				isRequired: s.isRequired,
@@ -5317,15 +5342,15 @@ function Lu({ label: e, hint: t, tooltip: n, size: r = "medium", icon: i = Vr, c
 			}) : null,
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "relative w-full",
-				children: [/* @__PURE__ */ (0, $.jsx)(gc, {
-					className: (e) => wr(ai(e, r), "peer block cursor-text whitespace-nowrap text-body-regular", i ? "ps-[34px]" : "ps-3", o),
-					children: (e) => /* @__PURE__ */ (0, $.jsx)(yc, {
+				children: [/* @__PURE__ */ (0, $.jsx)(_c, {
+					className: (e) => Tr(oi(e, r), "peer block cursor-text whitespace-nowrap text-body-regular", i ? "ps-[34px]" : "ps-3", o),
+					children: (e) => /* @__PURE__ */ (0, $.jsx)(bc, {
 						segment: e,
-						className: Iu
+						className: Lu
 					})
 				}), i ? /* @__PURE__ */ (0, $.jsx)(i, {
 					"aria-hidden": !0,
-					className: wr("pointer-events-none absolute start-2 top-1/2 size-5 -translate-y-1/2 text-foreground-icon-tertiary", "peer-data-[invalid]:text-foreground-icon-error peer-data-[disabled]:text-input-disabled-foreground")
+					className: Tr("pointer-events-none absolute start-2 top-1/2 size-5 -translate-y-1/2 text-foreground-icon-tertiary", "peer-data-[invalid]:text-foreground-icon-error peer-data-[disabled]:text-input-disabled-foreground")
 				}) : null]
 			}),
 			t ? /* @__PURE__ */ (0, $.jsx)(Bt, {
@@ -5336,7 +5361,7 @@ function Lu({ label: e, hint: t, tooltip: n, size: r = "medium", icon: i = Vr, c
 	});
 }
 // src/react/settings/background-work-settings.tsx
-var Ru = "/api/configuration/background-work", zu = ["background-work-settings"], Bu = {
+var zu = "/api/configuration/background-work", Bu = ["background-work-settings"], Vu = {
 	loudness_idle: "loudness",
 	playback_cache_idle: "playbackCache",
 	previews_idle: "previews",
@@ -5344,22 +5369,22 @@ var Ru = "/api/configuration/background-work", zu = ["background-work-settings"]
 	images_idle: "images",
 	precompute_idle: "idlePages",
 	precompute: "precompute"
-}, Vu = (e) => J("settings:backgroundWork." + e);
-function Hu({ name: e, control: t = !1 }) {
+}, Hu = (e) => J("settings:backgroundWork." + e);
+function Uu({ name: e, control: t = !1 }) {
 	return /* @__PURE__ */ (0, $.jsx)("span", {
 		"data-copy-key": "settings.backgroundWork." + e,
 		"data-copy-interact": t ? "" : void 0,
-		children: Vu(e)
+		children: Hu(e)
 	});
 }
-function Uu({ saved: e, ready: t, disabled: n, save: r }) {
+function Wu({ saved: e, ready: t, disabled: n, save: r }) {
 	let [i, a] = (0, Z.useState)(!!e), [o, s] = (0, Z.useState)(() => k(e?.start ?? "01:00")), [c, l] = (0, Z.useState)(() => k(e?.end ?? "06:00"));
 	(0, Z.useEffect)(() => {
 		a(!!e), s(k(e?.start ?? "01:00")), l(k(e?.end ?? "06:00"));
 	}, [e?.start, e?.end]);
 	let u = o?.toString().slice(0, 5), d = c?.toString().slice(0, 5), f = !!u && u === d, p = (0, Z.useId)(), m = i && (!u || !d || f), h = i ? u !== e?.start || d !== e?.end : e !== null;
 	return /* @__PURE__ */ (0, $.jsxs)("form", {
-		"aria-label": Vu("windowLabel"),
+		"aria-label": Hu("windowLabel"),
 		noValidate: !0,
 		className: "border-b border-separator-border",
 		onSubmit: (e) => {
@@ -5375,24 +5400,24 @@ function Uu({ saved: e, ready: t, disabled: n, save: r }) {
 					className: "min-w-40 flex-1",
 					children: [/* @__PURE__ */ (0, $.jsx)("p", {
 						className: "text-body-regular text-text-primary",
-						children: /* @__PURE__ */ (0, $.jsx)(Hu, { name: "windowLabel" })
+						children: /* @__PURE__ */ (0, $.jsx)(Uu, { name: "windowLabel" })
 					}), /* @__PURE__ */ (0, $.jsx)("p", {
 						className: "text-body-2-regular text-text-secondary",
-						children: /* @__PURE__ */ (0, $.jsx)(Hu, { name: "windowHelp" })
+						children: /* @__PURE__ */ (0, $.jsx)(Uu, { name: "windowHelp" })
 					})]
-				}), /* @__PURE__ */ (0, $.jsxs)(kn, {
-					"aria-label": Vu("windowLabel"),
+				}), /* @__PURE__ */ (0, $.jsxs)(An, {
+					"aria-label": Hu("windowLabel"),
 					selectedKeys: [i ? "range" : "all"],
 					isDisabled: !t || n,
 					onSelectionChange: (e) => a(e.has("range")),
-					children: [/* @__PURE__ */ (0, $.jsx)(An, {
+					children: [/* @__PURE__ */ (0, $.jsx)(jn, {
 						id: "all",
 						"data-copy-interact": "",
-						children: /* @__PURE__ */ (0, $.jsx)(Hu, { name: "allHours" })
-					}), /* @__PURE__ */ (0, $.jsx)(An, {
+						children: /* @__PURE__ */ (0, $.jsx)(Uu, { name: "allHours" })
+					}), /* @__PURE__ */ (0, $.jsx)(jn, {
 						id: "range",
 						"data-copy-interact": "",
-						children: /* @__PURE__ */ (0, $.jsx)(Hu, { name: "setHours" })
+						children: /* @__PURE__ */ (0, $.jsx)(Uu, { name: "setHours" })
 					})]
 				})]
 			}) }),
@@ -5400,9 +5425,9 @@ function Uu({ saved: e, ready: t, disabled: n, save: r }) {
 				divided: !0,
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex max-w-xs gap-3",
-					children: [/* @__PURE__ */ (0, $.jsx)(Lu, {
+					children: [/* @__PURE__ */ (0, $.jsx)(Ru, {
 						className: "min-w-0 flex-1",
-						label: /* @__PURE__ */ (0, $.jsx)(Hu, {
+						label: /* @__PURE__ */ (0, $.jsx)(Uu, {
 							name: "startTime",
 							control: !0
 						}),
@@ -5413,9 +5438,9 @@ function Uu({ saved: e, ready: t, disabled: n, save: r }) {
 						validationBehavior: "aria",
 						isInvalid: f,
 						"aria-describedby": f ? p : void 0
-					}), /* @__PURE__ */ (0, $.jsx)(Lu, {
+					}), /* @__PURE__ */ (0, $.jsx)(Ru, {
 						className: "min-w-0 flex-1",
-						label: /* @__PURE__ */ (0, $.jsx)(Hu, {
+						label: /* @__PURE__ */ (0, $.jsx)(Uu, {
 							name: "endTime",
 							control: !0
 						}),
@@ -5430,7 +5455,7 @@ function Uu({ saved: e, ready: t, disabled: n, save: r }) {
 				}), f ? /* @__PURE__ */ (0, $.jsx)(Lt, {
 					id: p,
 					role: "alert",
-					children: Vu("differentTimes")
+					children: Hu("differentTimes")
 				}) : null]
 			}) : null,
 			h ? /* @__PURE__ */ (0, $.jsx)(I, {
@@ -5439,7 +5464,7 @@ function Uu({ saved: e, ready: t, disabled: n, save: r }) {
 					type: "submit",
 					size: "small",
 					disabled: !t || n || m,
-					children: /* @__PURE__ */ (0, $.jsx)(Hu, {
+					children: /* @__PURE__ */ (0, $.jsx)(Uu, {
 						name: "saveWindow",
 						control: !0
 					})
@@ -5448,31 +5473,31 @@ function Uu({ saved: e, ready: t, disabled: n, save: r }) {
 		]
 	});
 }
-function Wu({ receipt: e }) {
+function Gu({ receipt: e }) {
 	let t = X({
-		queryKey: zu,
-		queryFn: ({ signal: e }) => ar(Ru, e)
-	}), n = Y(), r = (t) => void n.run("save", (e) => U(Ru, t, "POST", e), (t) => {
-		ji.setQueryData(zu, t), e(J("settings:shared.settingsSaved"));
+		queryKey: Bu,
+		queryFn: ({ signal: e }) => or(zu, e)
+	}), n = Y(), r = (t) => void n.run("save", (e) => U(zu, t, "POST", e), (t) => {
+		Mi.setQueryData(Bu, t), e(J("settings:shared.settingsSaved"));
 	});
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		id: "backgroundWork",
-		title: Vu("title"),
+		title: Hu("title"),
 		children: [
-			/* @__PURE__ */ (0, $.jsx)(Uu, {
+			/* @__PURE__ */ (0, $.jsx)(Wu, {
 				saved: t.data?.window ?? null,
 				ready: !!t.data,
 				disabled: !!n.busy,
 				save: (e) => r({ window: e })
 			}),
-			/* @__PURE__ */ (0, $.jsx)(vn, { children: Object.keys(Bu).map((e) => /* @__PURE__ */ (0, $.jsx)(Ua, {
-				label: /* @__PURE__ */ (0, $.jsx)(Hu, {
-					name: Bu[e],
+			/* @__PURE__ */ (0, $.jsx)(yn, { children: Object.keys(Vu).map((e) => /* @__PURE__ */ (0, $.jsx)(Wa, {
+				label: /* @__PURE__ */ (0, $.jsx)(Uu, {
+					name: Vu[e],
 					control: !0
 				}),
-				description: /* @__PURE__ */ (0, $.jsx)(Hu, { name: Bu[e] + "Help" }),
-				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
-					"aria-label": Vu(Bu[e]),
+				description: /* @__PURE__ */ (0, $.jsx)(Uu, { name: Vu[e] + "Help" }),
+				children: /* @__PURE__ */ (0, $.jsx)(qn, {
+					"aria-label": Hu(Vu[e]),
 					isSelected: t.data?.[e] ?? !1,
 					isDisabled: !t.data || !!n.busy,
 					onChange: (t) => r({ [e]: t })
@@ -5480,7 +5505,7 @@ function Wu({ receipt: e }) {
 			}, e)) }),
 			t.error ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
-				children: /* @__PURE__ */ (0, $.jsx)(mn, {
+				children: /* @__PURE__ */ (0, $.jsx)(hn, {
 					titleKey: "settings:backgroundWork.loadFailed",
 					query: t
 				})
@@ -5493,18 +5518,18 @@ function Wu({ receipt: e }) {
 	});
 }
 // src/react/settings/docker-update.tsx
-var Gu = 3e3, Ku = 9e5;
-async function qu(e, t, n) {
+var Ku = 3e3, qu = 9e5;
+async function Ju(e, t, n) {
 	let r = "";
-	return await Di({
-		read: n.read || ((e) => ar("/api/client-updates", e)),
+	return await Oi({
+		read: n.read || ((e) => or("/api/client-updates", e)),
 		apply: (t) => {
 			let n = t.runtime?.version;
 			n && n !== e && (r = n);
 		},
 		done: () => !!r,
 		signal: t,
-		everyMs: Gu,
+		everyMs: Ku,
 		limitMs: Math.max(1, n.limitMs),
 		pause: n.pause
 	}), t.aborted ? null : r ? {
@@ -5512,12 +5537,12 @@ async function qu(e, t, n) {
 		version: r
 	} : { state: "timeout" };
 }
-function Ju(e) {
+function Yu(e) {
 	let [t, n] = (0, Z.useState)({ state: "idle" }), r = Y(), i = (0, Z.useRef)(0), [a, o] = (0, Z.useState)("");
 	return (0, Z.useEffect)(() => {
 		if (t.state !== "updating") return;
 		let r = new AbortController();
-		return qu(e, r.signal, { limitMs: Ku - (Date.now() - i.current) }).then((e) => {
+		return Ju(e, r.signal, { limitMs: qu - (Date.now() - i.current) }).then((e) => {
 			e && n(e);
 		}), () => r.abort();
 	}, [t.state, e]), {
@@ -5533,8 +5558,8 @@ function Ju(e) {
 		recoveryCommand: a
 	};
 }
-function Yu({ job: e }) {
-	return e.state === "updating" ? /* @__PURE__ */ (0, $.jsx)(Xn, {
+function Xu({ job: e }) {
+	return e.state === "updating" ? /* @__PURE__ */ (0, $.jsx)(Zn, {
 		embedded: !0,
 		kind: "clock",
 		label: J("settings:dockerUpdate.updating")
@@ -5560,38 +5585,38 @@ function Yu({ job: e }) {
 	] }) : null;
 }
 // src/react/settings/release-updates.tsx
-var Xu = /* @__PURE__ */ new Set([
+var Zu = /* @__PURE__ */ new Set([
 	"downloading",
 	"verifying",
 	"extracting",
 	"preparing",
 	"restarting",
 	"installing"
-]), Zu = [
+]), Qu = [
 	65,
 	75,
 	90
-], Qu = 7, $u = "https://github.com/peach-mitao/peach/releases", ed = /((?:[\w.-]+\/[\w.-]+)?#\d+)/;
-function td(e) {
+], $u = 7, ed = "https://github.com/peach-mitao/peach/releases", td = /((?:[\w.-]+\/[\w.-]+)?#\d+)/;
+function nd(e) {
 	let [t, n] = e.split("#");
 	return `https://github.com/${t || "peach-mitao/peach"}/issues/${n}`;
 }
-function nd({ text: e }) {
+function rd({ text: e }) {
 	return /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: e.split("`").map((e, t) => t % 2 ? /* @__PURE__ */ (0, $.jsx)("code", {
 		className: "wrap-anywhere rounded-sm bg-background-tertiary-default px-1 font-mono",
 		children: e
-	}, t) : e.split(ed).map((e, n) => n % 2 ? /* @__PURE__ */ (0, $.jsx)("a", {
-		href: td(e),
+	}, t) : e.split(td).map((e, n) => n % 2 ? /* @__PURE__ */ (0, $.jsx)("a", {
+		href: nd(e),
 		target: "_blank",
 		rel: "noopener noreferrer",
 		className: "text-accent-600 hover:underline",
 		children: e
 	}, `${t}-${n}`) : e)) });
 }
-function rd({ notes: e }) {
-	let t = oi === "zh-CN" ? "zh-CN" : "en";
+function id({ notes: e }) {
+	let t = si === "zh-CN" ? "zh-CN" : "en";
 	return /* @__PURE__ */ (0, $.jsx)(Tt, {
-		summary: J("settings:releaseUpdates.changelogTitle", { versions: pi(e.map((e) => e.version)) }),
+		summary: J("settings:releaseUpdates.changelogTitle", { versions: mi(e.map((e) => e.version)) }),
 		children: /* @__PURE__ */ (0, $.jsx)("div", {
 			className: "flex flex-col gap-5 pt-3",
 			children: e.map((e) => /* @__PURE__ */ (0, $.jsxs)("section", {
@@ -5610,17 +5635,17 @@ function rd({ notes: e }) {
 					children: e[t].map((e, t) => /* @__PURE__ */ (0, $.jsxs)("li", { children: [e.title ? /* @__PURE__ */ (0, $.jsx)("span", {
 						className: "text-body-2-medium",
 						children: J("settings:releaseUpdates.highlightTitle", { title: e.title })
-					}) : null, /* @__PURE__ */ (0, $.jsx)(nd, { text: e.text })] }, t))
+					}) : null, /* @__PURE__ */ (0, $.jsx)(rd, { text: e.text })] }, t))
 				})]
 			}, e.version))
 		})
 	});
 }
-function id({ initial: e, initialJob: t }) {
+function ad({ initial: e, initialJob: t }) {
 	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(t || {
 		state: "idle",
 		progress: 0
-	}), { snapshot: o, failures: s } = pa(), c = (0, Z.useRef)(o), l = Y(), { checked: u, checkFailed: d } = La(), f = (0, Z.useRef)(!1), p = (0, Z.useRef)(!0), m = Xu.has(i.state), h = Ju(e.current_version), g = n.state === "available" && !!n.one_click?.available, _ = h.job.state === "updating", v = n.installation_code === "standalone", y = () => void br({
+	}), { snapshot: o, failures: s } = ma(), c = (0, Z.useRef)(o), l = Y(), { checked: u, checkFailed: d } = Ra(), f = (0, Z.useRef)(!1), p = (0, Z.useRef)(!0), m = Zu.has(i.state), h = Yu(e.current_version), g = n.state === "available" && !!n.one_click?.available, _ = h.job.state === "updating", v = n.installation_code === "standalone", y = () => void xr({
 		title: J("settings:releaseUpdates.oneClickUpdate"),
 		body: J("settings:releaseUpdates.dockerUpdateBody", { version: n.latest_version || "" }),
 		confirmLabel: J("settings:releaseUpdates.startUpdate"),
@@ -5632,8 +5657,8 @@ function id({ initial: e, initialJob: t }) {
 	}), []);
 	let b = async () => {
 		let e = await U("/api/configuration/update-restart", {});
-		p.current && a(e), pr();
-	}, x = () => void br({
+		p.current && a(e), mr();
+	}, x = () => void xr({
 		title: J("settings:releaseUpdates.updateReady"),
 		body: J("settings:releaseUpdates.installAfterRestart", { version: i.version || "" }),
 		confirmLabel: J("settings:releaseUpdates.restartNow"),
@@ -5654,11 +5679,11 @@ function id({ initial: e, initialJob: t }) {
 	}, [o]);
 	let S = () => {
 		m || (f.current = !1, l.run("download", (e) => U("/api/configuration/update", {}, "POST", e), (e) => {
-			a(e), pr();
+			a(e), mr();
 		}));
-	}, C = () => void l.run("check", (e) => ar("/api/configuration/updates", e), (e) => {
+	}, C = () => void l.run("check", (e) => or("/api/configuration/updates", e), (e) => {
 		r(e);
-		let t = Qi(e);
+		let t = $i(e);
 		e.state === "error" ? d(J("settings:releaseUpdates.check"), t) : u(t || J("settings:releaseUpdates.checkDone"));
 	}, (t) => {
 		let n = G(t);
@@ -5666,12 +5691,12 @@ function id({ initial: e, initialJob: t }) {
 			...e,
 			state: "error"
 		}), l.setError(n), d(J("settings:releaseUpdates.check"), n);
-	}), w = s >= Qu ? J("settings:releaseUpdates.connectionLost") : "", T = l.error || w || h.error, E = Qi(n), D = n.installation_code === "standalone" && (n.state === "available" || i.state !== "idle") ? n.package_kind : void 0, O = D === "update" ? J("settings:releaseUpdates.updatePackageHelp") : D === "full" ? J("settings:releaseUpdates.includesMediaTools") : D === "installer" ? J("settings:releaseUpdates.installerHelp") : "", k = i.state === "downloading" && i.total ? `${((i.downloaded || 0) / 1048576).toFixed(1)} / ${(i.total / 1048576).toFixed(1)} MB` : `${i.progress}%`;
+	}), w = s >= $u ? J("settings:releaseUpdates.connectionLost") : "", T = l.error || w || h.error, E = $i(n), D = n.installation_code === "standalone" && (n.state === "available" || i.state !== "idle") ? n.package_kind : void 0, O = D === "update" ? J("settings:releaseUpdates.updatePackageHelp") : D === "full" ? J("settings:releaseUpdates.includesMediaTools") : D === "installer" ? J("settings:releaseUpdates.installerHelp") : "", k = i.state === "downloading" && i.total ? `${((i.downloaded || 0) / 1048576).toFixed(1)} / ${(i.total / 1048576).toFixed(1)} MB` : `${i.progress}%`;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		id: "releaseUpdates",
 		guide: "updates",
 		title: J("settings:releaseUpdates.check"),
-		aside: /* @__PURE__ */ (0, $.jsx)(Gn, {
+		aside: /* @__PURE__ */ (0, $.jsx)(Kn, {
 			tone: T || n.state === "error" || i.state === "error" || h.job.state === "timeout" ? "error" : m || _ ? "progress" : h.job.state === "done" ? "success" : n.state === "available" ? "warning" : n.state === "unchecked" ? "neutral" : "success",
 			children: T || n.state === "error" || i.state === "error" ? J("settings:releaseUpdates.checkIncomplete") : h.job.state === "timeout" ? J("settings:releaseUpdates.updateIncomplete") : m ? J("settings:releaseUpdates.preparing") : _ ? J("settings:releaseUpdates.updating") : h.job.state === "done" ? J("settings:releaseUpdates.updated") : i.state === "ready" ? J("settings:releaseUpdates.readyToInstall") : n.state === "available" ? J("settings:releaseUpdates.updateAvailable") : n.state === "unchecked" ? J("settings:releaseUpdates.notChecked") : J("settings:releaseUpdates.checkDone")
 		}),
@@ -5702,12 +5727,12 @@ function id({ initial: e, initialJob: t }) {
 			n.state === "unchecked" && !n.checked_at && !T && i.state === "idle" ? null : /* @__PURE__ */ (0, $.jsxs)(H, {
 				divided: !0,
 				children: [
-					n.checked_at ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:releaseUpdates.checkedAt", { time: (/* @__PURE__ */ new Date(n.checked_at * 1e3)).toLocaleString(oi) }) }) : null,
+					n.checked_at ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:releaseUpdates.checkedAt", { time: (/* @__PURE__ */ new Date(n.checked_at * 1e3)).toLocaleString(si) }) }) : null,
 					h.job.state === "done" ? null : n.state === "available" && !T ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(z, {
 						tone: "info",
 						title: J("settings:releaseUpdates.updateAvailable"),
 						children: E
-					}), n.notes?.length ? /* @__PURE__ */ (0, $.jsx)(rd, { notes: n.notes }) : null] }) : T || n.state === "error" ? /* @__PURE__ */ (0, $.jsx)(P, { children: T || E }) : n.state === "unchecked" ? null : /* @__PURE__ */ (0, $.jsx)(L, {
+					}), n.notes?.length ? /* @__PURE__ */ (0, $.jsx)(id, { notes: n.notes }) : null] }) : T || n.state === "error" ? /* @__PURE__ */ (0, $.jsx)(P, { children: T || E }) : n.state === "unchecked" ? null : /* @__PURE__ */ (0, $.jsx)(L, {
 						role: "status",
 						children: E
 					}),
@@ -5723,14 +5748,14 @@ function id({ initial: e, initialJob: t }) {
 								}))
 							})
 						}),
-						/* @__PURE__ */ (0, $.jsx)(L, { children: (n.one_click?.reason ? vr(n.one_click, "reason") : "") || J("settings:releaseUpdates.watchtowerHint") })
+						/* @__PURE__ */ (0, $.jsx)(L, { children: (n.one_click?.reason ? yr(n.one_click, "reason") : "") || J("settings:releaseUpdates.watchtowerHint") })
 					] }) : null,
 					h.recoveryCommand && T === h.error ? /* @__PURE__ */ (0, $.jsx)(Tt, {
 						summary: J("settings:releaseUpdates.updateOnHost"),
 						children: /* @__PURE__ */ (0, $.jsx)(pt, { command: h.recoveryCommand })
 					}) : null,
-					/* @__PURE__ */ (0, $.jsx)(Yu, { job: h.job }),
-					i.state === "error" ? /* @__PURE__ */ (0, $.jsx)(P, { children: fi(i) }) : null,
+					/* @__PURE__ */ (0, $.jsx)(Xu, { job: h.job }),
+					i.state === "error" ? /* @__PURE__ */ (0, $.jsx)(P, { children: pi(i) }) : null,
 					i.state !== "idle" && i.state !== "error" ? /* @__PURE__ */ (0, $.jsxs)("div", {
 						"aria-live": "polite",
 						className: "flex flex-col gap-2",
@@ -5738,12 +5763,12 @@ function id({ initial: e, initialJob: t }) {
 							/* @__PURE__ */ (0, $.jsx)(pn, {
 								label: J("settings:releaseUpdates.progressLabel"),
 								value: i.progress,
-								stops: Zu
+								stops: Qu
 							}),
 							/* @__PURE__ */ (0, $.jsxs)(L, { children: [
 								J("settings:releaseUpdates.progressSteps"),
 								" ",
-								fi(i)
+								pi(i)
 							] }),
 							/* @__PURE__ */ (0, $.jsx)(L, { children: /* @__PURE__ */ (0, $.jsx)(Ke, { value: k }) })
 						]
@@ -5763,7 +5788,7 @@ function id({ initial: e, initialJob: t }) {
 							children: "GitHub"
 						}),
 						/* @__PURE__ */ (0, $.jsx)(Mt, {
-							href: n.release_url || $u,
+							href: n.release_url || ed,
 							children: J("settings:releaseUpdates.releasePage")
 						})
 					]
@@ -5771,7 +5796,7 @@ function id({ initial: e, initialJob: t }) {
 				children: [
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						variant: "ghost",
-						onClick: () => document.dispatchEvent(new Event(hn)),
+						onClick: () => document.dispatchEvent(new Event(gn)),
 						children: J("settings:releaseUpdates.whatsNew")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
@@ -5812,41 +5837,41 @@ function id({ initial: e, initialJob: t }) {
 	});
 }
 // src/react/settings/retention-settings.tsx
-var ad = "/api/configuration/retention", od = ["retention-settings"], sd = [
+var od = "/api/configuration/retention", sd = ["retention-settings"], cd = [
 	2,
 	5,
 	10,
 	20
-], cd = [
+], ld = [
 	30,
 	90,
 	183,
 	365
-], ld = (e) => e === 183 ? J("settings:retention.halfYear") : e === 365 ? J("settings:retention.oneYear") : J("settings:retention.days", { count: e });
-function ud({ receipt: e }) {
+], ud = (e) => e === 183 ? J("settings:retention.halfYear") : e === 365 ? J("settings:retention.oneYear") : J("settings:retention.days", { count: e });
+function dd({ receipt: e }) {
 	let t = X({
-		queryKey: od,
-		queryFn: ({ signal: e }) => ar(ad, e)
-	}), n = Y(), r = !t.data || !!n.busy, i = (t) => void n.run("save", (e) => U(ad, t, "POST", e), (t) => {
-		ji.setQueryData(od, t), e(J("settings:shared.settingsSaved"));
+		queryKey: sd,
+		queryFn: ({ signal: e }) => or(od, e)
+	}), n = Y(), r = !t.data || !!n.busy, i = (t) => void n.run("save", (e) => U(od, t, "POST", e), (t) => {
+		Mi.setQueryData(sd, t), e(J("settings:shared.settingsSaved"));
 	});
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:retention.title"),
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:retention.backups"),
 				description: J("settings:retention.backupsHelp"),
 				children: /* @__PURE__ */ (0, $.jsx)("div", {
 					id: "backupKeepSetting",
 					className: "shrink-0",
-					children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+					children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 						"aria-label": J("settings:retention.backups"),
 						selectedKey: String(t.data?.backup_keep ?? 5),
 						isDisabled: r,
 						onSelectionChange: (e) => {
 							e !== null && i({ backup_keep: Number(e) });
 						},
-						children: sd.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+						children: cd.map((e) => /* @__PURE__ */ (0, $.jsx)(In, {
 							id: String(e),
 							children: J("settings:retention.copies", { count: e })
 						}, e))
@@ -5858,23 +5883,23 @@ function ud({ receipt: e }) {
 				children: /* @__PURE__ */ (0, $.jsx)("div", {
 					id: "logDaysSetting",
 					className: "shrink-0",
-					children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+					children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 						"aria-label": J("settings:retention.logs"),
 						selectedKey: String(t.data?.log_days ?? 183),
 						isDisabled: r,
 						onSelectionChange: (e) => {
 							e !== null && i({ log_days: Number(e) });
 						},
-						children: cd.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+						children: ld.map((e) => /* @__PURE__ */ (0, $.jsx)(In, {
 							id: String(e),
-							children: ld(e)
+							children: ud(e)
 						}, e))
 					})
 				})
 			})] }),
 			t.error ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
-				children: /* @__PURE__ */ (0, $.jsx)(mn, {
+				children: /* @__PURE__ */ (0, $.jsx)(hn, {
 					titleKey: "settings:retention.loadFailed",
 					query: t
 				})
@@ -5887,13 +5912,13 @@ function ud({ receipt: e }) {
 	});
 }
 // src/react/settings/library-sharing-settings.tsx
-function dd({ value: e }) {
+function fd({ value: e }) {
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("ul", {
 		className: "list-disc space-y-2 pl-5",
-		children: Zi(e.fields, e.field_codes).map((e) => /* @__PURE__ */ (0, $.jsx)("li", { children: /* @__PURE__ */ (0, $.jsx)(L, { children: e }) }, e))
-	}), /* @__PURE__ */ (0, $.jsx)(L, { children: vr(e, "notice") })] });
+		children: Qi(e.fields, e.field_codes).map((e) => /* @__PURE__ */ (0, $.jsx)("li", { children: /* @__PURE__ */ (0, $.jsx)(L, { children: e }) }, e))
+	}), /* @__PURE__ */ (0, $.jsx)(L, { children: yr(e, "notice") })] });
 }
-function fd({ value: e }) {
+function pd({ value: e }) {
 	let t = e.participation, n = {
 		"not-attempted": J("settings:librarySharing.notSent"),
 		queued: J("settings:librarySharing.waiting"),
@@ -5913,7 +5938,7 @@ function fd({ value: e }) {
 			divided: !0,
 			children: [/* @__PURE__ */ (0, $.jsx)("span", {
 				className: "self-start",
-				children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 					tone: "warning",
 					children: J("settings:librarySharing.needsConsent")
 				})
@@ -5923,19 +5948,19 @@ function fd({ value: e }) {
 			divided: !0,
 			children: [/* @__PURE__ */ (0, $.jsx)(It, { children: /* @__PURE__ */ (0, $.jsx)(F, {
 				term: J("settings:librarySharing.participation"),
-				children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 					"aria-label": J("settings:librarySharing.participation"),
 					tone: t.pending_state ? "progress" : r[t.status] || "neutral",
 					children: t.pending_state ? t.pending_state === "disabled" ? J("settings:librarySharing.pendingOff") : J("settings:librarySharing.pendingOn") : n[t.status] || J("settings:librarySharing.resultUnknown")
 				})
-			}) }), e.last_sent_at ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.lastSentAt", { date: new Date(e.last_sent_at).toLocaleDateString(oi) }) }) : null]
+			}) }), e.last_sent_at ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.lastSentAt", { date: new Date(e.last_sent_at).toLocaleDateString(si) }) }) : null]
 		}) : null,
 		e.enabled && e.last_attempt?.snapshot_id ? /* @__PURE__ */ (0, $.jsxs)(H, {
 			divided: !0,
 			children: [
 				/* @__PURE__ */ (0, $.jsxs)(It, { children: [/* @__PURE__ */ (0, $.jsx)(F, {
 					term: J("settings:librarySharing.snapshot"),
-					children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 						tone: r[e.last_attempt.status || ""] || "neutral",
 						children: n[e.last_attempt.status || ""] || J("settings:librarySharing.waitingData")
 					})
@@ -5954,7 +5979,7 @@ function fd({ value: e }) {
 			divided: !0,
 			children: [/* @__PURE__ */ (0, $.jsx)("span", {
 				className: "self-start",
-				children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 					tone: e.last_attempt.attempted ? "error" : "warning",
 					children: e.last_attempt.attempted ? J("settings:librarySharing.uploadFailed") : J("settings:librarySharing.retryPending")
 				})
@@ -5964,14 +5989,14 @@ function fd({ value: e }) {
 			divided: !0,
 			children: [/* @__PURE__ */ (0, $.jsx)("span", {
 				className: "self-start",
-				children: /* @__PURE__ */ (0, $.jsx)(Gn, { children: J("settings:librarySharing.waitingData") })
+				children: /* @__PURE__ */ (0, $.jsx)(Kn, { children: J("settings:librarySharing.waitingData") })
 			}), /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.waitingDataHelp") })]
 		}) : null,
 		e.enabled && e.last_attempt?.status === "unknown" ? /* @__PURE__ */ (0, $.jsxs)(H, {
 			divided: !0,
 			children: [/* @__PURE__ */ (0, $.jsx)("span", {
 				className: "self-start",
-				children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 					tone: "warning",
 					children: J("settings:librarySharing.resultUnknown")
 				})
@@ -5979,7 +6004,7 @@ function fd({ value: e }) {
 		}) : null
 	] });
 }
-function pd({ preview: e }) {
+function md({ preview: e }) {
 	let t = JSON.stringify(e.data, null, 2);
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 		/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.snapshotSizes", {
@@ -5996,7 +6021,7 @@ function pd({ preview: e }) {
 	] });
 }
 // src/react/settings/seed-sharing-details.tsx
-function md() {
+function hd() {
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 		/* @__PURE__ */ (0, $.jsx)("ul", {
 			className: "list-disc space-y-2 pl-5",
@@ -6013,12 +6038,12 @@ function md() {
 		/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:seedSharing.notice") })
 	] });
 }
-function hd({ value: e }) {
+function gd({ value: e }) {
 	let t = e.last_attempt.status;
 	return /* @__PURE__ */ (0, $.jsxs)(H, {
 		divided: !0,
 		children: [
-			/* @__PURE__ */ (0, $.jsx)(Gn, {
+			/* @__PURE__ */ (0, $.jsx)(Kn, {
 				className: "self-start",
 				tone: t === "failed" ? "error" : t === "accepted" ? "success" : "neutral",
 				children: J(t ? `settings:seedSharing.status.${t}` : "settings:librarySharing.notSent")
@@ -6028,7 +6053,7 @@ function hd({ value: e }) {
 		]
 	});
 }
-function gd({ preview: e }) {
+function _d({ preview: e }) {
 	let t = JSON.stringify(e.data, null, 2);
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(ft, {
 		code: t,
@@ -6038,11 +6063,11 @@ function gd({ preview: e }) {
 	}), t.length > 24e3 ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.truncated") }) : null] });
 }
 // src/react/settings/sharing-choice.tsx
-function _d({ label: e, description: t, selected: n, available: r, disabled: i, busy: a = !1, onChange: o }) {
-	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+function vd({ label: e, description: t, selected: n, available: r, disabled: i, busy: a = !1, onChange: o }) {
+	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 		label: e,
 		description: t,
-		children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+		children: /* @__PURE__ */ (0, $.jsx)(qn, {
 			"aria-label": e,
 			isSelected: n,
 			isDisabled: i,
@@ -6051,27 +6076,27 @@ function _d({ label: e, description: t, selected: n, available: r, disabled: i, 
 		})
 	}) }), r === !1 ? /* @__PURE__ */ (0, $.jsx)(H, {
 		divided: !0,
-		children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+		children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 			className: "self-start",
 			children: J("settings:librarySharing.unavailable")
 		})
 	}) : null] });
 }
 // src/react/settings/community-sharing-settings.tsx
-var vd = "/api/configuration/community-sharing", yd = ["community-sharing"];
-async function bd(e) {
-	let t = await ar(vd, e);
+var yd = "/api/configuration/community-sharing", bd = ["community-sharing"];
+async function xd(e) {
+	let t = await or(yd, e);
 	if (!t?.library || !t.metadata || !t.product_usage) throw Error(J("settings:communitySharing.readFailed"));
 	return t;
 }
-function xd(e) {
+function Sd(e) {
 	let t = JSON.stringify({
 		library: e.library.data,
 		public_metadata: e.metadata.data
 	}, null, 2), n = URL.createObjectURL(new Blob([t], { type: "application/json" })), r = document.createElement("a");
 	r.href = n, r.download = "peach-community-sharing-preview.json", r.click(), setTimeout(() => URL.revokeObjectURL(n), 1e3);
 }
-function Sd({ title: e, children: t }) {
+function Cd({ title: e, children: t }) {
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex min-w-0 flex-col gap-2",
 		children: [/* @__PURE__ */ (0, $.jsx)("p", {
@@ -6080,22 +6105,22 @@ function Sd({ title: e, children: t }) {
 		}), t]
 	});
 }
-function Cd({ active: e, receipt: t }) {
-	let n = wa(), r = X({
-		queryKey: yd,
+function wd({ active: e, receipt: t }) {
+	let n = Ta(), r = X({
+		queryKey: bd,
 		enabled: e,
-		queryFn: ({ signal: e }) => bd(e)
+		queryFn: ({ signal: e }) => xd(e)
 	}), [i, a] = (0, Z.useState)(null), o = (0, Z.useRef)(null);
 	(0, Z.useEffect)(() => {
 		i && o.current?.focus();
 	}, [i]);
-	let s = Y(), c = r.data, l = c?.library.enabled === !0, u = c?.metadata.enabled === !0, d = c?.product_usage.enabled === !0, f = l || u || d, p = l && u && d, m = c ? c.library.available && c.metadata.available && c.product_usage.available : void 0, h = f && !p, g = c?.library.participation, _ = c?.product_usage.delivery, v = !!(c && (c.library.consent_state === "needs-consent" || c.library.last_sent_at || c.library.last_attempt?.status || g?.pending_state || g?.status && g.status !== "not-attempted" || c.metadata.last_attempt.status || _ || Object.values(c.metadata.name_candidates ?? {}).some(Boolean))), y = (e) => n.setQueryData(yd, e), b = () => void s.run("refresh", bd, y), x = () => void s.run("preview", async (e) => {
-		let [t, n] = await Promise.all([ar("/api/configuration/library-sharing/preview", e), ar("/api/configuration/seed-sharing/preview", e)]);
+	let s = Y(), c = r.data, l = c?.library.enabled === !0, u = c?.metadata.enabled === !0, d = c?.product_usage.enabled === !0, f = l || u || d, p = l && u && d, m = c ? c.library.available && c.metadata.available && c.product_usage.available : void 0, h = f && !p, g = c?.library.participation, _ = c?.product_usage.delivery, v = !!(c && (c.library.consent_state === "needs-consent" || c.library.last_sent_at || c.library.last_attempt?.status || g?.pending_state || g?.status && g.status !== "not-attempted" || c.metadata.last_attempt.status || _ || Object.values(c.metadata.name_candidates ?? {}).some(Boolean))), y = (e) => n.setQueryData(bd, e), b = () => void s.run("refresh", xd, y), x = () => void s.run("preview", async (e) => {
+		let [t, n] = await Promise.all([or("/api/configuration/library-sharing/preview", e), or("/api/configuration/seed-sharing/preview", e)]);
 		return {
 			library: t,
 			metadata: n
 		};
-	}, a), S = (e) => void s.run("save", (t) => U(vd, {
+	}, a), S = (e) => void s.run("save", (t) => U(yd, {
 		enabled: e,
 		...e && i ? {
 			consent: !0,
@@ -6114,7 +6139,7 @@ function Cd({ active: e, receipt: t }) {
 		s.setError(G(e)), r.refetch();
 	});
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-		/* @__PURE__ */ (0, $.jsx)(_d, {
+		/* @__PURE__ */ (0, $.jsx)(vd, {
 			label: J("settings:communitySharing.enable"),
 			description: J("settings:communitySharing.description"),
 			selected: f,
@@ -6125,7 +6150,7 @@ function Cd({ active: e, receipt: t }) {
 		}),
 		h ? /* @__PURE__ */ (0, $.jsx)(H, {
 			divided: !0,
-			children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+			children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 				className: "self-start",
 				tone: "warning",
 				children: J("settings:communitySharing.partial")
@@ -6158,12 +6183,12 @@ function Cd({ active: e, receipt: t }) {
 						summary: J("settings:communitySharing.previewDetails"),
 						children: /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "flex min-w-0 flex-col gap-6",
-							children: [/* @__PURE__ */ (0, $.jsxs)(Sd, {
+							children: [/* @__PURE__ */ (0, $.jsxs)(Cd, {
 								title: J("settings:communitySharing.study"),
-								children: [/* @__PURE__ */ (0, $.jsx)(dd, { value: c.library }), /* @__PURE__ */ (0, $.jsx)(pd, { preview: i.library })]
-							}), /* @__PURE__ */ (0, $.jsxs)(Sd, {
+								children: [/* @__PURE__ */ (0, $.jsx)(fd, { value: c.library }), /* @__PURE__ */ (0, $.jsx)(md, { preview: i.library })]
+							}), /* @__PURE__ */ (0, $.jsxs)(Cd, {
 								title: J("settings:seedSharing.title"),
-								children: [/* @__PURE__ */ (0, $.jsx)(md, {}), /* @__PURE__ */ (0, $.jsx)(gd, { preview: i.metadata })]
+								children: [/* @__PURE__ */ (0, $.jsx)(hd, {}), /* @__PURE__ */ (0, $.jsx)(_d, { preview: i.metadata })]
 							})]
 						})
 					})
@@ -6182,13 +6207,13 @@ function Cd({ active: e, receipt: t }) {
 					summary: J("settings:communitySharing.deliveryStatus"),
 					children: [
 						_ ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:communitySharing.productDelivery." + _.status) }) : null,
-						/* @__PURE__ */ (0, $.jsx)(Sd, {
+						/* @__PURE__ */ (0, $.jsx)(Cd, {
 							title: J("settings:communitySharing.study"),
-							children: /* @__PURE__ */ (0, $.jsx)(fd, { value: c.library })
+							children: /* @__PURE__ */ (0, $.jsx)(pd, { value: c.library })
 						}),
-						/* @__PURE__ */ (0, $.jsx)(Sd, {
+						/* @__PURE__ */ (0, $.jsx)(Cd, {
 							title: J("settings:seedSharing.title"),
-							children: /* @__PURE__ */ (0, $.jsx)(hd, { value: c.metadata })
+							children: /* @__PURE__ */ (0, $.jsx)(gd, { value: c.metadata })
 						})
 					]
 				})
@@ -6197,7 +6222,7 @@ function Cd({ active: e, receipt: t }) {
 		/* @__PURE__ */ (0, $.jsx)(I, {
 			status: c && !i && !v ? /* @__PURE__ */ (0, $.jsx)("span", {
 				id: "seedSharing",
-				children: /* @__PURE__ */ (0, $.jsx)(Gn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
 					"aria-label": J("settings:communitySharing.deliveryStatus"),
 					children: J("settings:librarySharing.notSent")
 				})
@@ -6210,7 +6235,7 @@ function Cd({ active: e, receipt: t }) {
 				}),
 				/* @__PURE__ */ (0, $.jsx)(N, {
 					variant: "secondary",
-					onClick: () => xd(i),
+					onClick: () => Sd(i),
 					children: J("settings:librarySharing.downloadPreview")
 				}),
 				p ? null : /* @__PURE__ */ (0, $.jsx)(N, {
@@ -6236,8 +6261,8 @@ function Cd({ active: e, receipt: t }) {
 	] });
 }
 // src/react/settings/remote-reporting-settings.tsx
-function wd({ value: e, onChange: t, busy: n = !1 }) {
-	return /* @__PURE__ */ (0, $.jsx)(_d, {
+function Td({ value: e, onChange: t, busy: n = !1 }) {
+	return /* @__PURE__ */ (0, $.jsx)(vd, {
 		label: J("settings:dataSharing.reportErrors"),
 		description: J("settings:dataSharing.reportErrorsHelp"),
 		selected: e.usage && e.errors,
@@ -6250,10 +6275,10 @@ function wd({ value: e, onChange: t, busy: n = !1 }) {
 		})
 	});
 }
-function Td({ initial: e, receipt: t }) {
+function Ed({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e), i = Y(), a = Object.values(n.delivery ?? {}).flatMap((e) => e.last_sent_at ? [Date.parse(e.last_sent_at)] : []).filter(Number.isFinite), o = a.length ? Math.max(...a) : null;
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-		/* @__PURE__ */ (0, $.jsx)(wd, {
+		/* @__PURE__ */ (0, $.jsx)(Td, {
 			value: n,
 			busy: i.busy === "save",
 			onChange: (e) => {
@@ -6272,9 +6297,9 @@ function Td({ initial: e, receipt: t }) {
 				children: [
 					/* @__PURE__ */ (0, $.jsx)(L, { children: q(n.field_codes?.usage ?? "", n.fields.usage) }),
 					/* @__PURE__ */ (0, $.jsx)(L, { children: q(n.field_codes?.errors ?? "", n.fields.errors) }),
-					/* @__PURE__ */ (0, $.jsx)(L, { children: vr(n, "notice") })
+					/* @__PURE__ */ (0, $.jsx)(L, { children: yr(n, "notice") })
 				]
-			}), o === null ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.lastSentAt", { date: new Date(o).toLocaleDateString(oi) }) })]
+			}), o === null ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:librarySharing.lastSentAt", { date: new Date(o).toLocaleDateString(si) }) })]
 		}),
 		i.error ? /* @__PURE__ */ (0, $.jsx)(H, {
 			divided: !0,
@@ -6283,13 +6308,13 @@ function Td({ initial: e, receipt: t }) {
 	] });
 }
 // src/react/evilcharts/registry/charts/recharts-pie-chart.tsx
-var Ed = 5, Dd = 2e3, Od = 0, kd = "80%", Ad = 0, jd = 0, Md = 0, Nd = 360, Pd = [], Fd = (0, Z.createContext)(null);
-function Id() {
-	let e = (0, Z.use)(Fd);
+var Dd = 5, Od = 2e3, kd = 0, Ad = "80%", jd = 0, Md = 0, Nd = 0, Pd = 360, Fd = [], Id = (0, Z.createContext)(null);
+function Ld() {
+	let e = (0, Z.use)(Id);
 	if (!e) throw Error("Pie chart parts (<Pie />, <Tooltip />, …) must be used within <EvilPieChart />");
 	return e;
 }
-function Ld({ config: e, data: t, dataKey: n, nameKey: r, children: i, className: a, chartProps: o, defaultSelectedSector: s = null, onSelectionChange: c, isLoading: l = !1 }) {
+function Rd({ config: e, data: t, dataKey: n, nameKey: r, children: i, className: a, chartProps: o, defaultSelectedSector: s = null, onSelectionChange: c, isLoading: l = !1 }) {
 	let [u, d] = (0, Z.useState)(s), f = (0, Z.useCallback)((e) => {
 		if (d(e), e === null) {
 			c?.(null);
@@ -6322,12 +6347,12 @@ function Ld({ config: e, data: t, dataKey: n, nameKey: r, children: i, className
 		u,
 		f
 	]);
-	return /* @__PURE__ */ (0, $.jsx)(Fd, {
+	return /* @__PURE__ */ (0, $.jsx)(Id, {
 		value: p,
 		children: /* @__PURE__ */ (0, $.jsxs)(rt, {
 			className: a,
 			config: e,
-			children: [/* @__PURE__ */ (0, $.jsx)(Yt, { isLoading: l }), /* @__PURE__ */ (0, $.jsx)(Cl, {
+			children: [/* @__PURE__ */ (0, $.jsx)(Yt, { isLoading: l }), /* @__PURE__ */ (0, $.jsx)(wl, {
 				id: "evil-charts-pie-chart",
 				accessibilityLayer: !0,
 				...o,
@@ -6336,10 +6361,10 @@ function Ld({ config: e, data: t, dataKey: n, nameKey: r, children: i, className
 		})
 	});
 }
-var Rd = () => null, zd = (e, t) => {
+var zd = () => null, Bd = (e, t) => {
 	let n = null;
 	return Z.Children.forEach(e, (e) => {
-		if (!(0, Z.isValidElement)(e) || e.type !== Rd) return;
+		if (!(0, Z.isValidElement)(e) || e.type !== zd) return;
 		let { dataKey: r, labelListProps: i } = e.props;
 		n = /* @__PURE__ */ (0, $.jsx)(Gt, {
 			dataKey: r ?? t,
@@ -6351,8 +6376,8 @@ var Rd = () => null, zd = (e, t) => {
 			...i
 		});
 	}), n;
-}, Bd = ({ id: e, config: t }) => /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: Object.entries(t).map(([t, n]) => {
-	let r = Kr(n);
+}, Vd = ({ id: e, config: t }) => /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: Object.entries(t).map(([t, n]) => {
+	let r = qr(n);
 	return /* @__PURE__ */ (0, $.jsx)("linearGradient", {
 		id: `${e}-colors-${t}`,
 		x1: "0",
@@ -6373,7 +6398,7 @@ var Rd = () => null, zd = (e, t) => {
 			}, i);
 		})
 	}, `${e}-colors-${t}`);
-}) }), Vd = ({ id: e, glowingSectors: t }) => /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: t.map((t) => /* @__PURE__ */ (0, $.jsxs)("filter", {
+}) }), Hd = ({ id: e, glowingSectors: t }) => /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: t.map((t) => /* @__PURE__ */ (0, $.jsxs)("filter", {
 	id: `${e}-glow-${t}`,
 	x: "-100%",
 	y: "-100%",
@@ -6393,12 +6418,12 @@ var Rd = () => null, zd = (e, t) => {
 		}),
 		/* @__PURE__ */ (0, $.jsxs)("feMerge", { children: [/* @__PURE__ */ (0, $.jsx)("feMergeNode", { in: "glow" }), /* @__PURE__ */ (0, $.jsx)("feMergeNode", { in: "SourceGraphic" })] })
 	]
-}, `${e}-glow-${t}`)) }), Hd = Array.from({ length: Ed }, (e, t) => ({
+}, `${e}-glow-${t}`)) }), Ud = Array.from({ length: Dd }, (e, t) => ({
 	name: `loading${t}`,
-	value: 100 / Ed
-})), Ud = (e) => {
-	let { index: t = 0, ...n } = e, r = t / Ed * (Dd / 1e3);
-	return /* @__PURE__ */ (0, $.jsx)(xi.g, {
+	value: 100 / Dd
+})), Wd = (e) => {
+	let { index: t = 0, ...n } = e, r = t / Dd * (Od / 1e3);
+	return /* @__PURE__ */ (0, $.jsx)(Si.g, {
 		initial: { opacity: .15 },
 		animate: { opacity: [
 			.15,
@@ -6406,21 +6431,21 @@ var Rd = () => null, zd = (e, t) => {
 			.15
 		] },
 		transition: {
-			duration: Dd / 1e3,
+			duration: Od / 1e3,
 			delay: r,
 			repeat: 1e400,
 			ease: "easeInOut"
 		},
-		children: /* @__PURE__ */ (0, $.jsx)(On, {
+		children: /* @__PURE__ */ (0, $.jsx)(kn, {
 			...n,
 			fill: "currentColor"
 		})
 	});
 };
-Ld.Pie = function({ variant: e = "gradient", innerRadius: t = Od, outerRadius: n = kd, cornerRadius: r = Ad, paddingAngle: i = jd, startAngle: a = Md, endAngle: o = Nd, isClickable: s = !1, glowingSectors: c = Pd, children: l, pieProps: u }) {
-	let { config: d, data: f, dataKey: p, nameKey: m, isLoading: h, selectedSector: g, selectSector: _ } = Id(), v = (0, Z.useId)().replace(/:/g, "");
-	if (h) return /* @__PURE__ */ (0, $.jsx)(hl, {
-		data: Hd,
+Rd.Pie = function({ variant: e = "gradient", innerRadius: t = kd, outerRadius: n = Ad, cornerRadius: r = jd, paddingAngle: i = Md, startAngle: a = Nd, endAngle: o = Pd, isClickable: s = !1, glowingSectors: c = Fd, children: l, pieProps: u }) {
+	let { config: d, data: f, dataKey: p, nameKey: m, isLoading: h, selectedSector: g, selectSector: _ } = Ld(), v = (0, Z.useId)().replace(/:/g, "");
+	if (h) return /* @__PURE__ */ (0, $.jsx)(gl, {
+		data: Ud,
 		dataKey: "value",
 		nameKey: "name",
 		innerRadius: t,
@@ -6431,13 +6456,13 @@ Ld.Pie = function({ variant: e = "gradient", innerRadius: t = Od, outerRadius: n
 		endAngle: o,
 		strokeWidth: 0,
 		isAnimationActive: !1,
-		shape: (e) => /* @__PURE__ */ (0, $.jsx)(Ud, { ...e })
+		shape: (e) => /* @__PURE__ */ (0, $.jsx)(Wd, { ...e })
 	});
-	let y = zd(l, p), b = f.map((e) => ({
+	let y = Bd(l, p), b = f.map((e) => ({
 		...e,
 		fill: `url(#${v}-colors-${e[m]})`
 	}));
-	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(hl, {
+	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(gl, {
 		data: b,
 		dataKey: p,
 		nameKey: m,
@@ -6457,7 +6482,7 @@ Ld.Pie = function({ variant: e = "gradient", innerRadius: t = Od, outerRadius: n
 		},
 		shape: (e) => {
 			let t = f[e.index ?? 0]?.[m], n = c.includes(t), r = s && g !== null && g !== t;
-			return /* @__PURE__ */ (0, $.jsx)(On, {
+			return /* @__PURE__ */ (0, $.jsx)(kn, {
 				...e,
 				fill: `url(#${v}-colors-${t})`,
 				filter: n ? `url(#${v}-glow-${t})` : void 0,
@@ -6469,16 +6494,16 @@ Ld.Pie = function({ variant: e = "gradient", innerRadius: t = Od, outerRadius: n
 		},
 		...u,
 		children: y
-	}), /* @__PURE__ */ (0, $.jsxs)("defs", { children: [/* @__PURE__ */ (0, $.jsx)(Bd, {
+	}), /* @__PURE__ */ (0, $.jsxs)("defs", { children: [/* @__PURE__ */ (0, $.jsx)(Vd, {
 		id: v,
 		config: d,
 		variant: e
-	}), c.length > 0 && /* @__PURE__ */ (0, $.jsx)(Vd, {
+	}), c.length > 0 && /* @__PURE__ */ (0, $.jsx)(Hd, {
 		id: v,
 		glowingSectors: c
 	})] })] });
-}, Ld.Label = Rd, Ld.Tooltip = function({ variant: e, roundness: t, defaultIndex: n }) {
-	let { isLoading: r, nameKey: i } = Id();
+}, Rd.Label = zd, Rd.Tooltip = function({ variant: e, roundness: t, defaultIndex: n }) {
+	let { isLoading: r, nameKey: i } = Ld();
 	return r ? null : /* @__PURE__ */ (0, $.jsx)(st, {
 		defaultIndex: n,
 		content: /* @__PURE__ */ (0, $.jsx)(ct, {
@@ -6488,8 +6513,8 @@ Ld.Pie = function({ variant: e = "gradient", innerRadius: t = Od, outerRadius: n
 			variant: e
 		})
 	});
-}, Ld.Legend = function({ variant: e, align: t = "center", verticalAlign: n = "bottom", isClickable: r = !1 }) {
-	let { nameKey: i, selectedSector: a, selectSector: o } = Id();
+}, Rd.Legend = function({ variant: e, align: t = "center", verticalAlign: n = "bottom", isClickable: r = !1 }) {
+	let { nameKey: i, selectedSector: a, selectSector: o } = Ld();
 	return /* @__PURE__ */ (0, $.jsx)(it, {
 		verticalAlign: n,
 		align: t,
@@ -6501,11 +6526,11 @@ Ld.Pie = function({ variant: e = "gradient", innerRadius: t = Od, outerRadius: n
 			variant: e
 		})
 	});
-}, Ld.Background = function({ variant: e = "dots" }) {
+}, Rd.Background = function({ variant: e = "dots" }) {
 	return /* @__PURE__ */ (0, $.jsx)(nt, { variant: e });
 };
 // src/react/settings/storage-charts.tsx
-var Wd = {
+var Gd = {
 	database: "var(--color-chart-1)",
 	backups: "var(--color-chart-2)",
 	playback: "var(--color-chart-3)",
@@ -6515,7 +6540,7 @@ var Wd = {
 	follow_snapshots: "var(--color-chart-7)",
 	records: "var(--color-chart-8)",
 	project_archives: "var(--color-chart-9)"
-}, Gd = "var(--color-text-tertiary)", Kd = {
+}, Kd = "var(--color-text-tertiary)", qd = {
 	database: "bg-chart-1",
 	backups: "bg-chart-2",
 	playback: "bg-chart-3",
@@ -6525,27 +6550,27 @@ var Wd = {
 	follow_snapshots: "bg-chart-7",
 	records: "bg-chart-8",
 	project_archives: "bg-chart-9"
-}, qd = (e) => Br(e);
-function Jd(e) {
-	let t = e.filter((e) => Wd[e.key] && e.bytes > 0).map((e) => ({
+}, Jd = (e) => Vr(e);
+function Yd(e) {
+	let t = e.filter((e) => Gd[e.key] && e.bytes > 0).map((e) => ({
 		key: e.key,
 		target: e.key,
 		label: e.label,
 		bytes: e.bytes,
-		color: Wd[e.key]
-	})), n = e.filter((e) => !Wd[e.key]), r = n.reduce((e, t) => e + t.bytes, 0), i = n.find((e) => e.bytes > 0)?.key ?? "";
+		color: Gd[e.key]
+	})), n = e.filter((e) => !Gd[e.key]), r = n.reduce((e, t) => e + t.bytes, 0), i = n.find((e) => e.bytes > 0)?.key ?? "";
 	return r > 0 ? [...t, {
 		key: "rest",
 		target: i,
 		label: J("settings:storageCharts.rest"),
 		bytes: r,
-		color: Gd
+		color: Kd
 	}] : t;
 }
-function Yd({ storage: e, onPick: t }) {
-	let n = e.usage, r = Jd(n.categories), i = Object.fromEntries(r.map((e) => [e.key, {
+function Xd({ storage: e, onPick: t }) {
+	let n = e.usage, r = Yd(n.categories), i = Object.fromEntries(r.map((e) => [e.key, {
 		label: e.label,
-		colors: sa(e.color)
+		colors: ca(e.color)
 	}])), a = r.map((e) => ({
 		slice: e.key,
 		value: e.bytes
@@ -6555,14 +6580,14 @@ function Yd({ storage: e, onPick: t }) {
 		children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 			className: "relative mx-auto size-48 flex-none",
 			role: "img",
-			"aria-label": J("settings:storageCharts.categoryShare", { size: qd(n.total_bytes) }),
-			children: [/* @__PURE__ */ (0, $.jsxs)(Ld, {
+			"aria-label": J("settings:storageCharts.categoryShare", { size: Jd(n.total_bytes) }),
+			children: [/* @__PURE__ */ (0, $.jsxs)(Rd, {
 				data: a,
 				dataKey: "value",
 				nameKey: "slice",
 				config: i,
 				className: "aspect-square size-48 flex-none",
-				children: [/* @__PURE__ */ (0, $.jsx)(Ld.Pie, {
+				children: [/* @__PURE__ */ (0, $.jsx)(Rd.Pie, {
 					innerRadius: "68%",
 					outerRadius: "100%",
 					paddingAngle: 1,
@@ -6570,13 +6595,13 @@ function Yd({ storage: e, onPick: t }) {
 				}), /* @__PURE__ */ (0, $.jsx)(ot, {
 					nameKey: "slice",
 					hideLabel: !0,
-					format: qd
+					format: Jd
 				})]
 			}), /* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "pointer-events-none absolute inset-0 flex flex-col items-center justify-center",
 				children: [/* @__PURE__ */ (0, $.jsx)("b", {
 					className: "text-title-2-medium tabular-nums text-text-primary",
-					children: qd(n.total_bytes)
+					children: Jd(n.total_bytes)
 				}), /* @__PURE__ */ (0, $.jsx)("small", {
 					className: "text-caption-1-regular tabular-nums text-text-secondary",
 					children: J("settings:storageCharts.fileCount", { count: n.total_files })
@@ -6591,13 +6616,13 @@ function Yd({ storage: e, onPick: t }) {
 					className: "flex items-center gap-1.5",
 					children: [/* @__PURE__ */ (0, $.jsx)("i", {
 						"aria-hidden": !0,
-						className: wr(Jn, Kd[e.key] || "bg-text-tertiary")
+						className: Tr(Yn, qd[e.key] || "bg-text-tertiary")
 					}), /* @__PURE__ */ (0, $.jsxs)(Jt, {
 						variant: "secondary",
 						size: "xs",
 						"aria-label": J("settings:storageCharts.showCategory", {
 							category: e.label,
-							size: qd(e.bytes)
+							size: Jd(e.bytes)
 						}),
 						onClick: () => t(e.target),
 						children: [
@@ -6605,29 +6630,29 @@ function Yd({ storage: e, onPick: t }) {
 							" ",
 							/* @__PURE__ */ (0, $.jsx)("span", {
 								className: "tabular-nums text-text-primary",
-								children: qd(e.bytes)
+								children: Jd(e.bytes)
 							})
 						]
 					})]
 				}, e.key))
-			}), /* @__PURE__ */ (0, $.jsx)(Xd, { storage: e })]
+			}), /* @__PURE__ */ (0, $.jsx)(Zd, { storage: e })]
 		})]
 	});
 }
-function Xd({ storage: e }) {
+function Zd({ storage: e }) {
 	if (e.total_bytes === null || e.free_bytes === null || !e.usage) return null;
 	let t = Math.min(e.usage.total_bytes, e.total_bytes), n = e.free_bytes, r = Math.max(0, e.total_bytes - n - t), i = {
 		peach: {
 			label: J("settings:storageCharts.peachData"),
-			colors: sa("var(--color-border-focus-ring)")
+			colors: ca("var(--color-border-focus-ring)")
 		},
 		others: {
 			label: J("settings:storageCharts.otherFiles"),
-			colors: sa(Gd)
+			colors: ca(Kd)
 		},
 		free: {
 			label: J("settings:storageCharts.free"),
-			colors: sa("var(--color-background-tertiary-default)")
+			colors: ca("var(--color-background-tertiary-default)")
 		}
 	};
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -6635,13 +6660,13 @@ function Xd({ storage: e }) {
 		children: [/* @__PURE__ */ (0, $.jsx)("p", {
 			className: "text-caption-1-regular text-text-secondary",
 			children: J("settings:storageCharts.diskSummary", {
-				total: qd(e.total_bytes),
+				total: Jd(e.total_bytes),
 				systemDrive: e.system_drive ? J("settings:storageCharts.systemDrive") : "",
 				share: ((t) => {
 					let n = t / e.total_bytes * 100;
 					return n < .1 ? J("settings:storageCharts.underTenthPercent") : `${n.toFixed(+(n < 10))}%`;
 				})(t),
-				free: qd(n)
+				free: Jd(n)
 			})
 		}), /* @__PURE__ */ (0, $.jsxs)(jt, {
 			data: [{
@@ -6672,14 +6697,14 @@ function Xd({ storage: e }) {
 				/* @__PURE__ */ (0, $.jsx)(jt.Bar, { dataKey: "free" }),
 				/* @__PURE__ */ (0, $.jsx)(ot, {
 					hideLabel: !0,
-					format: qd
+					format: Jd
 				})
 			]
 		})]
 	});
 }
 // src/react/settings/storage-budget-settings.tsx
-var Zd = [
+var Qd = [
 	[
 		"minimum_free_gib",
 		J("settings:storageLimits.reservedSpace"),
@@ -6695,13 +6720,13 @@ var Zd = [
 		J("settings:storageLimits.cacheLimit"),
 		J("settings:storageLimits.cacheLimitHelp")
 	]
-], Qd = (e) => !e.trim() || /^\d+$/.test(e.trim()) && Number(e) <= 1048576 ? "" : J("settings:storageLimits.invalidLimit"), $d = (e) => Zi(e.reasons, e.reason_codes?.map((e) => e?.code ?? null), e.reason_codes?.map((e) => e?.params ?? null));
-function ef({ initial: e, after: t, receipt: n }) {
-	let [r, i] = (0, Z.useState)(e.policy), a = Y(vr(e, "error")), [o, s] = (0, Z.useState)(""), [c, l] = (0, Z.useState)({}), u = Gl();
+], $d = (e) => !e.trim() || /^\d+$/.test(e.trim()) && Number(e) <= 1048576 ? "" : J("settings:storageLimits.invalidLimit"), ef = (e) => Qi(e.reasons, e.reason_codes?.map((e) => e?.code ?? null), e.reason_codes?.map((e) => e?.params ?? null));
+function tf({ initial: e, after: t, receipt: n }) {
+	let [r, i] = (0, Z.useState)(e.policy), a = Y(yr(e, "error")), [o, s] = (0, Z.useState)(""), [c, l] = (0, Z.useState)({}), u = Kl();
 	(0, Z.useEffect)(() => {
 		if (!r?.enabled || e.policy?.external_cache_path) return;
 		let t = new AbortController();
-		return s(J("settings:storageLimits.readingCloudDrive")), ar("/api/configuration/storage/external-cache", t.signal).then((e) => {
+		return s(J("settings:storageLimits.readingCloudDrive")), or("/api/configuration/storage/external-cache", t.signal).then((e) => {
 			if (t.signal.aborted) return;
 			let n = e.path;
 			n ? (i((e) => e && !e.external_cache_path ? {
@@ -6728,7 +6753,7 @@ function ef({ initial: e, after: t, receipt: n }) {
 			validationBehavior: "aria",
 			isInvalid: !!u.errors[e],
 			hint: u.errors[e],
-			onBlur: () => u.update(e, Qd(t)),
+			onBlur: () => u.update(e, $d(t)),
 			onChange: (t) => {
 				l((n) => ({
 					...n,
@@ -6742,9 +6767,9 @@ function ef({ initial: e, after: t, receipt: n }) {
 		title: J("settings:storageLimits.title"),
 		onSubmit: (e) => {
 			e.preventDefault();
-			let o = r.enabled ? Zd.map(([e]) => e) : [];
+			let o = r.enabled ? Qd.map(([e]) => e) : [];
 			r.enabled && r.external_cache_path && o.push("external_cache_max_gib");
-			let c = Object.fromEntries(o.map((e) => [e, Qd(p(e).value)]));
+			let c = Object.fromEntries(o.map((e) => [e, $d(p(e).value)]));
 			if (!u.check(e.currentTarget, c)) return;
 			let d = {
 				...r,
@@ -6755,16 +6780,16 @@ function ef({ initial: e, after: t, receipt: n }) {
 			});
 		},
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:storageLimits.enable"),
 				description: J("settings:storageLimits.enableHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+				children: /* @__PURE__ */ (0, $.jsx)(qn, {
 					"aria-label": J("settings:storageLimits.enable"),
 					isSelected: r.enabled,
 					isDisabled: !!a.busy,
 					onChange: (e) => d("enabled", e)
 				})
-			}), r.enabled ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [Zd.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(V, {
+			}), r.enabled ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [Qd.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(V, {
 				label: t,
 				description: n,
 				children: /* @__PURE__ */ (0, $.jsx)(_t, {
@@ -6781,7 +6806,7 @@ function ef({ initial: e, after: t, receipt: n }) {
 			}, e)), /* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:storageLimits.autoClean"),
 				description: J("settings:storageLimits.autoCleanHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+				children: /* @__PURE__ */ (0, $.jsx)(qn, {
 					"aria-label": J("settings:storageLimits.autoClean"),
 					isSelected: r.auto_clean,
 					isDisabled: !!a.busy,
@@ -6791,7 +6816,7 @@ function ef({ initial: e, after: t, receipt: n }) {
 			r.enabled ? /* @__PURE__ */ (0, $.jsxs)(H, {
 				divided: !0,
 				children: [
-					/* @__PURE__ */ (0, $.jsx)(Ba, {
+					/* @__PURE__ */ (0, $.jsx)(Va, {
 						label: J("settings:storageLimits.externalCache"),
 						hint: o || J("settings:storageLimits.externalCacheHelp"),
 						value: r.external_cache_path,
@@ -6800,7 +6825,7 @@ function ef({ initial: e, after: t, receipt: n }) {
 						onChange: (e) => d("external_cache_path", e),
 						isDisabled: !!a.busy
 					}),
-					r.external_cache_path ? /* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+					r.external_cache_path ? /* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 						label: J("settings:storageLimits.externalCacheLimit"),
 						description: J("settings:storageLimits.externalCacheLimitHelp"),
 						children: /* @__PURE__ */ (0, $.jsx)(_t, {
@@ -6816,7 +6841,7 @@ function ef({ initial: e, after: t, receipt: n }) {
 						})
 					}) }) : null,
 					/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:storageLimits.limitsHelp") }),
-					f?.paused ? /* @__PURE__ */ (0, $.jsx)(P, { children: J("settings:storageLimits.pausedWithReasons", { reasons: $d(f).join(J("shell:format.semicolonSeparator")) }) }) : null,
+					f?.paused ? /* @__PURE__ */ (0, $.jsx)(P, { children: J("settings:storageLimits.pausedWithReasons", { reasons: ef(f).join(J("shell:format.semicolonSeparator")) }) }) : null,
 					a.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: a.error }) : null
 				]
 			}) : a.error ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(P, { children: a.error }) }) : null,
@@ -6829,30 +6854,30 @@ function ef({ initial: e, after: t, receipt: n }) {
 	});
 }
 // src/react/settings/storage-settings.tsx
-var tf = "/api/configuration/storage", nf = 1500, rf = 36e5, af = 864e5, of = (e) => e instanceof qe && ur(e.body)?.target || G(e);
-function sf(e) {
+var nf = "/api/configuration/storage", rf = 1500, af = 36e5, of = 864e5, sf = (e) => e instanceof qe && dr(e.body)?.target || G(e);
+function cf(e) {
 	if (e.free_bytes === null || e.total_bytes === null) return J("settings:shared.notFound");
 	let t = J("settings:storageSpace.diskFreeOfTotal", {
-		free: Br(e.free_bytes),
-		total: Br(e.total_bytes)
+		free: Vr(e.free_bytes),
+		total: Vr(e.total_bytes)
 	});
 	return e.system_drive ? J("settings:storageSpace.systemDriveSuffix", { summary: t }) : t;
 }
-var cf = (e) => e.cleanable && e.reclaimable > 0, lf = (e) => ({
+var lf = (e) => e.cleanable && e.reclaimable > 0, uf = (e) => ({
 	...e,
 	label: q(`storage.category.${e.key}.label`, e.label),
 	description: q(`storage.category.${e.key}.description`, e.description),
 	note: q(`storage.category.${e.key}.note`, e.note)
-}), uf = (e) => [vr(e, "message"), ...(e.notes ?? []).map((t, n) => q(e.note_codes?.[n]?.code ?? "", t, e.note_codes?.[n]?.params))], df = (e) => ({
-	text: vr(e, "text"),
-	command: vr(e, "command")
+}), df = (e) => [yr(e, "message"), ...(e.notes ?? []).map((t, n) => q(e.note_codes?.[n]?.code ?? "", t, e.note_codes?.[n]?.params))], ff = (e) => ({
+	text: yr(e, "text"),
+	command: yr(e, "command")
 });
-function ff({ job: e }) {
+function pf({ job: e }) {
 	let t = e.files || 0, n = e.expected_files || 0, r = {
 		files: /* @__PURE__ */ (0, $.jsx)(Ke, { value: t }),
 		size: /* @__PURE__ */ (0, $.jsx)(Ke, {
 			value: e.bytes || 0,
-			format: Br
+			format: Vr
 		})
 	};
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -6862,26 +6887,26 @@ function ff({ job: e }) {
 			label: J("settings:storageSpace.measureProgress"),
 			value: Math.min(t, n * .99),
 			max: n
-		}), /* @__PURE__ */ (0, $.jsx)(L, { children: ca("settings:storageSpace.measuringOfLast", {
+		}), /* @__PURE__ */ (0, $.jsx)(L, { children: la("settings:storageSpace.measuringOfLast", {
 			count: t,
 			expected: n
 		}, r) })] }) : /* @__PURE__ */ (0, $.jsx)(We, {
 			kind: "radar",
 			label: J("settings:storageSpace.measuringLabel")
-		}), n ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: ca("settings:storageSpace.measuring", { count: t }, r) })]
+		}), n ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: la("settings:storageSpace.measuring", { count: t }, r) })]
 	});
 }
-var pf = /* @__PURE__ */ new Set([
+var mf = /* @__PURE__ */ new Set([
 	"follow_snapshots",
 	"source_snapshots",
 	"project_archives"
 ]);
-function mf({ category: e, selected: t, disabled: n, onToggle: r }) {
-	let i = cf(e), a = e.key === "follow_snapshots", o = a || e.key === "project_archives", s = e.cleanable ? e.reclaimable > 0 ? J("settings:storageSpace.afterCleanup", { effect: e.note }) : J("settings:storageSpace.nothingToClean") : o ? e.note : J("settings:storageSpace.cannotClean", { reason: e.note });
+function hf({ category: e, selected: t, disabled: n, onToggle: r }) {
+	let i = lf(e), a = e.key === "follow_snapshots", o = a || e.key === "project_archives", s = e.cleanable ? e.reclaimable > 0 ? J("settings:storageSpace.afterCleanup", { effect: e.note }) : J("settings:storageSpace.nothingToClean") : o ? e.note : J("settings:storageSpace.cannotClean", { reason: e.note });
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		"data-category": e.key,
 		tabIndex: -1,
-		className: wr(Ha, "items-start justify-start gap-3 scroll-mt-20 outline-none"),
+		className: Tr(Ua, "items-start justify-start gap-3 scroll-mt-20 outline-none"),
 		children: [
 			e.cleanable ? /* @__PURE__ */ (0, $.jsx)(lt, {
 				"aria-label": J("settings:storageSpace.cleanCategory", { category: e.label }),
@@ -6900,7 +6925,7 @@ function mf({ category: e, selected: t, disabled: n, onToggle: r }) {
 						className: "flex items-center gap-2 text-body-regular text-text-primary",
 						children: [/* @__PURE__ */ (0, $.jsx)("i", {
 							"aria-hidden": !0,
-							className: wr("size-2.5 shrink-0 rounded-xs", Kd[e.key] || "bg-text-tertiary")
+							className: Tr("size-2.5 shrink-0 rounded-xs", qd[e.key] || "bg-text-tertiary")
 						}), /* @__PURE__ */ (0, $.jsx)("span", {
 							"data-copy-key": `storage.category.${e.key}.label`,
 							children: e.label
@@ -6917,9 +6942,9 @@ function mf({ category: e, selected: t, disabled: n, onToggle: r }) {
 						children: s
 					}),
 					a ? /* @__PURE__ */ (0, $.jsx)(Jt, {
-						href: `${gn}#repair-item-follow-evidence`,
+						href: `${_n}#repair-item-follow-evidence`,
 						size: "xs",
-						trailingIcon: ri,
+						trailingIcon: ii,
 						className: "mt-1 self-start whitespace-normal",
 						children: /* @__PURE__ */ (0, $.jsx)("span", {
 							"data-copy-key": "storageSpace.reviewFollowSnapshots",
@@ -6932,24 +6957,24 @@ function mf({ category: e, selected: t, disabled: n, onToggle: r }) {
 				className: "flex shrink-0 flex-col items-end gap-0.5 text-right",
 				children: [/* @__PURE__ */ (0, $.jsx)(Ke, {
 					value: e.bytes,
-					format: Br,
+					format: Vr,
 					className: "text-body-regular text-text-primary"
 				}), i ? /* @__PURE__ */ (0, $.jsxs)("span", {
 					className: "text-caption-1-regular text-text-secondary",
 					children: [
 						J("settings:storageSpace.canFree"),
 						" ",
-						Br(e.reclaimable)
+						Vr(e.reclaimable)
 					]
 				}) : null]
 			})
 		]
 	});
 }
-function hf({ initial: e, receipt: t, active: n = !0 }) {
+function gf({ initial: e, receipt: t, active: n = !0 }) {
 	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)(""), [s, c] = (0, Z.useState)(/* @__PURE__ */ new Set()), l = Y(), u = r.job.state !== "idle", d = (0, Z.useRef)(u), f = (0, Z.useRef)(!1), p = (0, Z.useRef)(null);
 	(0, Z.useEffect)(() => {
-		n && !f.current && (f.current = !0, e.usage || e.job.state !== "idle" || document.body.classList.contains("peach-guiding") || l.run("measure", (e) => U(`${tf}/measure`, {}, "POST", e), i));
+		n && !f.current && (f.current = !0, e.usage || e.job.state !== "idle" || document.body.classList.contains("peach-guiding") || l.run("measure", (e) => U(`${nf}/measure`, {}, "POST", e), i));
 	}, [
 		n,
 		e,
@@ -6957,43 +6982,43 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 	]), (0, Z.useEffect)(() => {
 		if (!u) return;
 		let e = new AbortController();
-		return Di({
+		return Oi({
 			signal: e.signal,
-			everyMs: nf,
-			limitMs: rf,
-			read: (e) => ar(tf, e),
+			everyMs: rf,
+			limitMs: af,
+			read: (e) => or(nf, e),
 			apply: i,
 			done: (e) => e.job.state === "idle"
 		}), () => e.abort();
 	}, [u]), (0, Z.useEffect)(() => {
-		u ? d.current = !0 : d.current && (d.current = !1, c(/* @__PURE__ */ new Set()), r.job.error || t(vr(r.job, "message") || J("settings:storageSpace.measured")));
+		u ? d.current = !0 : d.current && (d.current = !1, c(/* @__PURE__ */ new Set()), r.job.error || t(yr(r.job, "message") || J("settings:storageSpace.measured")));
 	}, [u]);
-	let m = () => void l.run("measure", (e) => U(`${tf}/measure`, {}, "POST", e), i), h = r.usage && {
+	let m = () => void l.run("measure", (e) => U(`${nf}/measure`, {}, "POST", e), i), h = r.usage && {
 		...r.usage,
-		categories: r.usage.categories.map(lf)
-	}, g = h?.categories.filter(cf) ?? [], _ = g.filter((e) => s.has(e.key)), v = (e, t) => {
+		categories: r.usage.categories.map(uf)
+	}, g = h?.categories.filter(lf) ?? [], _ = g.filter((e) => s.has(e.key)), v = (e, t) => {
 		if (!e.length) return;
 		let n = e.reduce((e, t) => e + t.reclaimable, 0);
-		br({
+		xr({
 			title: t,
 			body: J("settings:storageSpace.cleanBody", {
-				size: Br(n),
-				items: pi(e.map((e) => J("settings:storageSpace.cleanItem", {
+				size: Vr(n),
+				items: mi(e.map((e) => J("settings:storageSpace.cleanItem", {
 					label: e.label,
-					size: Br(e.reclaimable),
+					size: Vr(e.reclaimable),
 					effect: e.note
 				})))
 			}),
-			confirmLabel: J("settings:storageSpace.cleanSize", { size: Br(n) }),
+			confirmLabel: J("settings:storageSpace.cleanSize", { size: Vr(n) }),
 			holdToConfirm: !0,
 			danger: e.some((e) => e.key === "backups"),
-			onConfirm: async () => i(await U(`${tf}/clean`, { categories: e.map((e) => e.key) }))
+			onConfirm: async () => i(await U(`${nf}/clean`, { categories: e.map((e) => e.key) }))
 		});
 	}, y = () => void l.run("relocate", async (e) => {
-		let t = await Ti(r.data_root, (t) => U(nn, t, "POST", e), "data");
+		let t = await Ei(r.data_root, (t) => U(nn, t, "POST", e), "data");
 		if (!t) return;
-		let n = r.usage ? Br(r.usage.total_bytes) : "";
-		await br({
+		let n = r.usage ? Vr(r.usage.total_bytes) : "";
+		await xr({
 			title: J("settings:storageSpace.moveDataDirectory"),
 			body: J("settings:storageSpace.moveConfirm", {
 				size: n,
@@ -7003,16 +7028,16 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 			confirmLabel: J("settings:storageSpace.moveDataDirectory"),
 			onConfirm: async () => {
 				try {
-					o(Qi(await U(`${tf}/relocate`, { target: t })));
+					o($i(await U(`${nf}/relocate`, { target: t })));
 				} catch (e) {
-					throw Error(of(e));
+					throw Error(sf(e));
 				}
 			}
 		});
-	}, () => void 0), b = r.relocation.last, x = b && (b.state === "error" || (b.notes?.length ?? 0) > 0 || Date.now() - b.finished_at * 1e3 < af), S = h?.categories.find((e) => e.key === r.job.category)?.label, C = a || (r.job.state === "cleaning" ? J("settings:storageSpace.cleaningCategory", { category: S || "" }) : r.job.state === "measuring" ? J("settings:storageSpace.measuringStatus") : _.length ? J("settings:storageSpace.selectedSummary", {
+	}, () => void 0), b = r.relocation.last, x = b && (b.state === "error" || (b.notes?.length ?? 0) > 0 || Date.now() - b.finished_at * 1e3 < of), S = h?.categories.find((e) => e.key === r.job.category)?.label, C = a || (r.job.state === "cleaning" ? J("settings:storageSpace.cleaningCategory", { category: S || "" }) : r.job.state === "measuring" ? J("settings:storageSpace.measuringStatus") : _.length ? J("settings:storageSpace.selectedSummary", {
 		count: _.length,
-		size: Br(_.reduce((e, t) => e + t.reclaimable, 0))
-	}) : h ? J("settings:storageSpace.measuredAt", { time: (/* @__PURE__ */ new Date(h.measured_at * 1e3)).toLocaleString(oi) }) : ""), w = u || !!a, T = (e) => {
+		size: Vr(_.reduce((e, t) => e + t.reclaimable, 0))
+	}) : h ? J("settings:storageSpace.measuredAt", { time: (/* @__PURE__ */ new Date(h.measured_at * 1e3)).toLocaleString(si) }) : ""), w = u || !!a, T = (e) => {
 		let t = p.current?.querySelector(`[data-category="${e}"]`);
 		if (!t) return;
 		let n = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -7038,28 +7063,28 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 				})
 			}), /* @__PURE__ */ (0, $.jsx)(F, {
 				term: J("settings:diskUsage.disk"),
-				children: sf(r)
+				children: cf(r)
 			})] }),
 			/* @__PURE__ */ (0, $.jsxs)(H, {
 				divided: !0,
 				children: [
-					r.job.state === "measuring" ? /* @__PURE__ */ (0, $.jsx)(ff, { job: r.job }) : null,
+					r.job.state === "measuring" ? /* @__PURE__ */ (0, $.jsx)(pf, { job: r.job }) : null,
 					h?.capacity_error ? /* @__PURE__ */ (0, $.jsxs)(P, { children: [J("settings:storageSpace.capacityIncomplete"), h.capacity_error] }) : null,
 					h?.allocated_bytes == null ? null : /* @__PURE__ */ (0, $.jsxs)(L, { children: [
 						J("settings:storageSpace.allocatedOnDisk"),
 						" ",
-						Br(h.allocated_bytes)
+						Vr(h.allocated_bytes)
 					] }),
 					h ? /* @__PURE__ */ (0, $.jsxs)("div", {
 						"data-storage-result": "",
-						className: fr({
+						className: pr({
 							variant: "outlined",
 							padding: "none",
 							className: "flex flex-col"
 						}),
 						children: [/* @__PURE__ */ (0, $.jsx)("div", {
 							className: "border-b border-separator-border p-4",
-							children: /* @__PURE__ */ (0, $.jsx)(Yd, {
+							children: /* @__PURE__ */ (0, $.jsx)(Xd, {
 								storage: h ? {
 									...r,
 									usage: h
@@ -7069,7 +7094,7 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 						}), /* @__PURE__ */ (0, $.jsx)("div", {
 							ref: p,
 							className: "flex flex-col pl-4",
-							children: h.categories.filter((e) => e.files > 0 || !pf.has(e.key)).map((e) => /* @__PURE__ */ (0, $.jsx)(mf, {
+							children: h.categories.filter((e) => e.files > 0 || !mf.has(e.key)).map((e) => /* @__PURE__ */ (0, $.jsx)(hf, {
 								category: e,
 								selected: s.has(e.key),
 								disabled: w,
@@ -7077,7 +7102,7 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 							}, e.key))
 						})]
 					}) : r.job.state === "measuring" ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:diskUsage.emptyHelp") }),
-					r.relocation.available ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: vr(r.relocation, "message") }),
+					r.relocation.available ? null : /* @__PURE__ */ (0, $.jsx)(L, { children: yr(r.relocation, "message") }),
 					!r.relocation.available && r.relocation.steps?.length ? /* @__PURE__ */ (0, $.jsxs)(Tt, {
 						summary: /* @__PURE__ */ (0, $.jsx)("span", {
 							"data-copy-key": "settings.storageSpace.moveOnHost",
@@ -7085,12 +7110,12 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 						}),
 						children: [/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:storageSpace.containerPanel") }), /* @__PURE__ */ (0, $.jsx)(mt, {
 							label: J("settings:storageSpace.moveOnHost"),
-							steps: r.relocation.steps.map(df)
+							steps: r.relocation.steps.map(ff)
 						})]
 					}) : null,
-					r.job.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: vr(r.job, "message") }) : null,
+					r.job.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: yr(r.job, "message") }) : null,
 					l.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: l.error }) : null,
-					x && b ? b.state === "error" ? /* @__PURE__ */ (0, $.jsx)(P, { children: uf(b).join(J("shell:format.semicolonSeparator")) }) : /* @__PURE__ */ (0, $.jsx)(L, { children: uf(b).join(J("shell:format.semicolonSeparator")) }) : null
+					x && b ? b.state === "error" ? /* @__PURE__ */ (0, $.jsx)(P, { children: df(b).join(J("shell:format.semicolonSeparator")) }) : /* @__PURE__ */ (0, $.jsx)(L, { children: df(b).join(J("shell:format.semicolonSeparator")) }) : null
 				]
 			}),
 			/* @__PURE__ */ (0, $.jsxs)(I, {
@@ -7127,14 +7152,14 @@ function hf({ initial: e, receipt: t, active: n = !0 }) {
 				]
 			})
 		]
-	}), r.budget ? /* @__PURE__ */ (0, $.jsx)(ef, {
+	}), r.budget ? /* @__PURE__ */ (0, $.jsx)(tf, {
 		initial: r.budget,
 		after: i,
 		receipt: t
 	}) : null] });
 }
 // src/react/settings/upgrade-repairs.tsx
-var gf = {
+var _f = {
 	pending: J("settings:upgradeRepairs.pending"),
 	running: J("settings:upgradeRepairs.repairing"),
 	failed: J("settings:repairCenter.needsRetry"),
@@ -7142,42 +7167,42 @@ var gf = {
 	review: J("settings:upgradeRepairs.needsReview"),
 	complete: J("settings:shared.completed"),
 	unavailable: J("settings:upgradeRepairs.unavailable")
-}, _f = (e) => ca("settings:upgradeRepairs.itemCount", { count: e }, { value: /* @__PURE__ */ (0, $.jsx)(Ke, { value: e }) });
-function vf({ lastCapacityCheckPassed: e = !1 } = {}) {
-	let { snapshot: t } = pa(), [n, r] = (0, Z.useState)(null), i = Y();
+}, vf = (e) => la("settings:upgradeRepairs.itemCount", { count: e }, { value: /* @__PURE__ */ (0, $.jsx)(Ke, { value: e }) });
+function yf({ lastCapacityCheckPassed: e = !1 } = {}) {
+	let { snapshot: t } = ma(), [n, r] = (0, Z.useState)(null), i = Y();
 	(0, Z.useEffect)(() => r(null), [t]);
 	let a = n ?? t?.repairs, o = a?.state || "pending", s = a?.message_code === "labels.upgradeRepairs.mediaPaused" && e, c = a?.items.reduce((e, t) => e + (t.pending || 0), 0) || 0, l = a?.items.reduce((e, t) => e + (t.failed || 0), 0) || 0, u = a?.items.reduce((e, t) => e + (t.deferred || 0), 0) || 0, d = a?.items.reduce((e, t) => e + (t.review_count || 0), 0) || 0;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		id: "upgradeRepairs",
 		title: J("settings:upgradeRepairs.title"),
-		aside: /* @__PURE__ */ (0, $.jsx)(Gn, {
+		aside: /* @__PURE__ */ (0, $.jsx)(Kn, {
 			tone: o === "failed" ? "error" : o === "running" ? "progress" : o === "review" ? "warning" : o === "complete" ? "success" : "neutral",
 			children: /* @__PURE__ */ (0, $.jsx)("span", {
 				"data-copy-key": `upgradeRepairs.${o}.status`,
-				children: gf[o] || J("settings:shared.notFound")
+				children: _f[o] || J("settings:shared.notFound")
 			}, o)
 		}),
 		children: [
 			/* @__PURE__ */ (0, $.jsxs)(It, { children: [
 				/* @__PURE__ */ (0, $.jsx)(F, {
 					term: J("settings:upgradeRepairs.toDo"),
-					children: /* @__PURE__ */ (0, $.jsx)("span", { children: _f(c) })
+					children: /* @__PURE__ */ (0, $.jsx)("span", { children: vf(c) })
 				}),
 				/* @__PURE__ */ (0, $.jsx)(F, {
 					term: J("settings:shared.failed"),
-					children: /* @__PURE__ */ (0, $.jsx)("span", { children: _f(l) })
+					children: /* @__PURE__ */ (0, $.jsx)("span", { children: vf(l) })
 				}),
 				u ? /* @__PURE__ */ (0, $.jsx)(F, {
 					term: J("settings:upgradeRepairs.deferred"),
-					children: /* @__PURE__ */ (0, $.jsx)("span", { children: _f(u) })
+					children: /* @__PURE__ */ (0, $.jsx)("span", { children: vf(u) })
 				}) : null,
 				/* @__PURE__ */ (0, $.jsx)(F, {
 					term: J("settings:upgradeRepairs.toReview"),
-					children: /* @__PURE__ */ (0, $.jsx)("span", { children: _f(d) })
+					children: /* @__PURE__ */ (0, $.jsx)("span", { children: vf(d) })
 				})
 			] }),
-			s && !i.error ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:upgradeRepairs.capacityReady") }) }) : a?.message || i.error ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(P, { children: i.error || vr(a, "message") }) }) : null,
-			o === "running" ? /* @__PURE__ */ (0, $.jsxs)(H, { children: [/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:upgradeRepairs.runningHelp") }), /* @__PURE__ */ (0, $.jsx)(Yn, {})] }) : null,
+			s && !i.error ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:upgradeRepairs.capacityReady") }) }) : a?.message || i.error ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(P, { children: i.error || yr(a, "message") }) }) : null,
+			o === "running" ? /* @__PURE__ */ (0, $.jsxs)(H, { children: [/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:upgradeRepairs.runningHelp") }), /* @__PURE__ */ (0, $.jsx)(Xn, {})] }) : null,
 			o === "deferred" ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:upgradeRepairs.deferredHelp") }) }) : null,
 			/* @__PURE__ */ (0, $.jsxs)(I, {
 				status: d ? /* @__PURE__ */ (0, $.jsx)(Mt, {
@@ -7185,16 +7210,16 @@ function vf({ lastCapacityCheckPassed: e = !1 } = {}) {
 					children: J("settings:upgradeRepairs.downloadReviewLog")
 				}) : null,
 				children: [/* @__PURE__ */ (0, $.jsx)(Jt, {
-					href: gn,
+					href: _n,
 					size: "small",
-					trailingIcon: ri,
+					trailingIcon: ii,
 					children: J("settings:upgradeRepairs.repairCenterLink")
 				}), /* @__PURE__ */ (0, $.jsx)(N, {
 					size: "small",
 					variant: "secondary",
 					disabled: !a?.available || o === "running" || !!i.busy || !l && o !== "failed",
 					onClick: () => void i.run("retry", (e) => U("/api/configuration/upgrade-repairs/retry", {}, "POST", e), (e) => {
-						r(e), pr();
+						r(e), mr();
 					}),
 					children: J("settings:upgradeRepairs.retryFailed")
 				})]
@@ -7203,12 +7228,12 @@ function vf({ lastCapacityCheckPassed: e = !1 } = {}) {
 	});
 }
 // src/react/settings/maintenance-settings.tsx
-var yf = [
+var bf = [
 	["6", J("settings:automaticUpdates.every6Hours")],
 	["24", J("settings:automaticUpdates.daily")],
 	["168", J("settings:automaticUpdates.weekly")]
 ];
-function bf({ entry: e, children: t }) {
+function xf({ entry: e, children: t }) {
 	return /* @__PURE__ */ (0, $.jsxs)("section", {
 		id: e.id,
 		"aria-labelledby": `${e.id}-title`,
@@ -7223,7 +7248,7 @@ function bf({ entry: e, children: t }) {
 		})]
 	});
 }
-function xf({ data: e, receipt: t, reopenTutorial: n, active: r }) {
+function Sf({ data: e, receipt: t, reopenTutorial: n, active: r }) {
 	let i = {
 		id: "maintenance-updates",
 		label: J("settings:maintenanceGroups.updates")
@@ -7246,59 +7271,59 @@ function xf({ data: e, receipt: t, reopenTutorial: n, active: r }) {
 			label: J("settings:uninstall.title")
 		}] : []
 	];
-	return /* @__PURE__ */ (0, $.jsxs)(Dn, {
+	return /* @__PURE__ */ (0, $.jsxs)(On, {
 		inline: !0,
 		label: J("settings:configurationPage.contents"),
 		entries: c,
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(bf, {
+			/* @__PURE__ */ (0, $.jsxs)(xf, {
 				entry: i,
 				children: [
-					e.updates ? /* @__PURE__ */ (0, $.jsx)(id, {
+					e.updates ? /* @__PURE__ */ (0, $.jsx)(ad, {
 						initial: e.updates,
 						initialJob: e.update_job
 					}) : null,
-					e.automatic_updates?.available ? /* @__PURE__ */ (0, $.jsx)(Cf, {
+					e.automatic_updates?.available ? /* @__PURE__ */ (0, $.jsx)(wf, {
 						initial: e.automatic_updates,
 						receipt: t
 					}) : null,
-					/* @__PURE__ */ (0, $.jsx)(vf, { lastCapacityCheckPassed: e.storage?.budget?.last_check?.paused === !1 })
+					/* @__PURE__ */ (0, $.jsx)(yf, { lastCapacityCheckPassed: e.storage?.budget?.last_check?.paused === !1 })
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)(bf, {
+			/* @__PURE__ */ (0, $.jsxs)(xf, {
 				entry: a,
 				children: [
-					e.startup_supported ?? e.startup?.available ? /* @__PURE__ */ (0, $.jsx)(Du, {
+					e.startup_supported ?? e.startup?.available ? /* @__PURE__ */ (0, $.jsx)(Ou, {
 						active: r,
 						initial: e.startup,
 						receipt: t
 					}) : null,
-					e.storage ? /* @__PURE__ */ (0, $.jsx)(Wu, { receipt: t }) : null,
-					e.storage ? /* @__PURE__ */ (0, $.jsx)(hf, {
+					e.storage ? /* @__PURE__ */ (0, $.jsx)(Gu, { receipt: t }) : null,
+					e.storage ? /* @__PURE__ */ (0, $.jsx)(gf, {
 						initial: e.storage,
 						receipt: t,
 						active: r
 					}) : null,
-					/* @__PURE__ */ (0, $.jsx)(wf, {
+					/* @__PURE__ */ (0, $.jsx)(Tf, {
 						facts: e.facts,
 						receipt: t
 					}),
-					/* @__PURE__ */ (0, $.jsx)(Sf, {
+					/* @__PURE__ */ (0, $.jsx)(Cf, {
 						receipt: t,
 						reopenTutorial: n
 					})
 				]
 			}),
-			e.storage ? /* @__PURE__ */ (0, $.jsxs)(bf, {
+			e.storage ? /* @__PURE__ */ (0, $.jsxs)(xf, {
 				entry: o,
-				children: [/* @__PURE__ */ (0, $.jsx)(Fu, { receipt: t }), /* @__PURE__ */ (0, $.jsx)(ud, { receipt: t })]
+				children: [/* @__PURE__ */ (0, $.jsx)(Iu, { receipt: t }), /* @__PURE__ */ (0, $.jsx)(dd, { receipt: t })]
 			}) : null,
-			/* @__PURE__ */ (0, $.jsxs)(bf, {
+			/* @__PURE__ */ (0, $.jsxs)(xf, {
 				entry: s,
 				children: [e.remote_reporting ? /* @__PURE__ */ (0, $.jsx)(B, {
 					guide: "diagnostics-reporting",
 					title: J("settings:dataSharing.diagnosticsTitle"),
-					children: /* @__PURE__ */ (0, $.jsx)(Td, {
+					children: /* @__PURE__ */ (0, $.jsx)(Ed, {
 						initial: e.remote_reporting,
 						receipt: t
 					})
@@ -7306,24 +7331,24 @@ function xf({ data: e, receipt: t, reopenTutorial: n, active: r }) {
 					id: "librarySharing",
 					guide: "reporting",
 					title: J("settings:dataSharing.communityTitle"),
-					children: /* @__PURE__ */ (0, $.jsx)(Cd, {
+					children: /* @__PURE__ */ (0, $.jsx)(wd, {
 						active: r,
 						receipt: t
 					})
 				})]
 			}),
-			e.uninstall ? /* @__PURE__ */ (0, $.jsx)(Tf, {
+			e.uninstall ? /* @__PURE__ */ (0, $.jsx)(Ef, {
 				uninstall: e.uninstall,
 				receipt: t
 			}) : null
 		]
 	});
 }
-function Sf({ reopenTutorial: e }) {
+function Cf({ reopenTutorial: e }) {
 	return /* @__PURE__ */ (0, $.jsx)("section", {
 		"aria-label": J("settings:tour.guidedTour"),
 		className: "w-full",
-		children: /* @__PURE__ */ (0, $.jsx)(zn, { children: /* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+		children: /* @__PURE__ */ (0, $.jsx)(Bn, { children: /* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 			label: J("settings:tour.guidedTour"),
 			description: J("settings:tour.reopenDescription"),
 			children: /* @__PURE__ */ (0, $.jsx)(N, {
@@ -7334,8 +7359,8 @@ function Sf({ reopenTutorial: e }) {
 		}) }) })
 	});
 }
-function Cf({ initial: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e.mode), [i, a] = (0, Z.useState)(e.interval_hours), o = Y(e.error ? vr(e, "error") : e.error), s = (r) => {
+function wf({ initial: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e.mode), [i, a] = (0, Z.useState)(e.interval_hours), o = Y(e.error ? yr(e, "error") : e.error), s = (r) => {
 		r.preventDefault(), e.available && o.run("save", (e) => U("/api/configuration/automatic-updates", {
 			mode: n,
 			interval_hours: i
@@ -7347,11 +7372,11 @@ function Cf({ initial: e, receipt: t }) {
 		title: J("settings:autoUpdate.title"),
 		onSubmit: s,
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [
 				/* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:autoUpdate.autoCheck"),
 					description: c,
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:autoUpdate.autoCheck"),
 						isSelected: n !== "off",
 						isDisabled: !e.available,
@@ -7360,14 +7385,14 @@ function Cf({ initial: e, receipt: t }) {
 				}),
 				/* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:autoUpdate.frequency"),
-					children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+					children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 						"aria-label": J("settings:autoUpdate.frequency"),
 						selectedKey: String(i),
 						isDisabled: !e.available || n === "off",
 						onSelectionChange: (e) => {
 							e !== null && a(Number(e));
 						},
-						children: yf.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+						children: bf.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(In, {
 							id: e,
 							children: t
 						}, e))
@@ -7376,7 +7401,7 @@ function Cf({ initial: e, receipt: t }) {
 				e.download_available ? /* @__PURE__ */ (0, $.jsx)(V, {
 					label: J("settings:autoUpdate.autoDownload"),
 					description: J("settings:autoUpdate.autoDownloadHelp"),
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:autoUpdate.autoDownload"),
 						isSelected: n === "download",
 						isDisabled: !e.available || !e.download_available || n === "off",
@@ -7397,9 +7422,9 @@ function Cf({ initial: e, receipt: t }) {
 		]
 	});
 }
-function wf({ facts: e, receipt: t }) {
+function Tf({ facts: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(null), i = n ?? e, a = Y(), o = (e) => void a.run(e, (t) => U("/api/configuration/media-tools", { tool: e }, "POST", t), (e) => {
-		r(e.facts.map(_i)), t(Qi(e) || e.message);
+		r(e.facts.map(vi)), t($i(e) || e.message);
 	});
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "facts",
@@ -7425,14 +7450,14 @@ function wf({ facts: e, receipt: t }) {
 		}, e)) }), a.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: a.error }) : null]
 	});
 }
-function Tf({ uninstall: e, receipt: t }) {
+function Ef({ uninstall: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(""), i = async (e) => {
 		let t = await U("/api/configuration/uninstall", {
 			delete_data: e,
 			confirmation: "uninstall-peach"
 		});
-		r(Qi(t) || t.message);
-	}, a = () => void br({
+		r($i(t) || t.message);
+	}, a = () => void xr({
 		title: J("settings:uninstall.title"),
 		confirmLabel: J("settings:uninstall.title"),
 		danger: !0,
@@ -7453,7 +7478,7 @@ function Tf({ uninstall: e, receipt: t }) {
 			onConfirm: () => i(!0)
 		}] : void 0,
 		onConfirm: () => i(!1)
-	}), o = n || vr(e, "message");
+	}), o = n || yr(e, "message");
 	if (!e.available) return /* @__PURE__ */ (0, $.jsx)(B, {
 		id: "uninstallPeach",
 		guide: "uninstall",
@@ -7494,7 +7519,7 @@ function Tf({ uninstall: e, receipt: t }) {
 	});
 }
 // src/react/restart-redirect.ts
-var Ef = 8e3, Df = [
+var Df = 8e3, Of = [
 	{
 		name: J("settings:cloudDriveGuide.tierHdd"),
 		cache: "10–20 GiB",
@@ -7513,12 +7538,12 @@ var Ef = 8e3, Df = [
 		read: "256 / 128 KB",
 		task: J("settings:cloudDriveGuide.tasksTwoPlus")
 	}
-], Of = [
+], kf = [
 	["cache", J("settings:cloudDriveGuide.cacheLimit")],
 	["read", J("settings:cloudDriveGuide.readLength")],
 	["task", J("settings:cloudDriveGuide.concurrentVideos")]
 ];
-function kf() {
+function Af() {
 	return /* @__PURE__ */ (0, $.jsx)("div", {
 		className: "@container flex flex-col gap-3",
 		children: /* @__PURE__ */ (0, $.jsxs)(Tt, {
@@ -7533,14 +7558,14 @@ function kf() {
 				/* @__PURE__ */ (0, $.jsx)("ul", {
 					"aria-label": J("settings:cloudDriveGuide.tiersLabel"),
 					className: "flex flex-col gap-2",
-					children: Df.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
+					children: Of.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
 						className: "flex flex-col gap-2 rounded-2lg border border-separator-border bg-background-primary-default p-3",
 						children: [/* @__PURE__ */ (0, $.jsx)("p", {
 							className: "text-body-medium text-text-primary",
 							children: e.name
 						}), /* @__PURE__ */ (0, $.jsx)("dl", {
 							className: "inline-grid grid-cols-1 gap-2 @md:grid-cols-3",
-							children: Of.map(([t, n]) => /* @__PURE__ */ (0, $.jsxs)("div", {
+							children: kf.map(([t, n]) => /* @__PURE__ */ (0, $.jsxs)("div", {
 								className: "flex flex-col",
 								children: [/* @__PURE__ */ (0, $.jsx)("dt", {
 									className: "text-caption-1-regular text-text-secondary",
@@ -7562,7 +7587,7 @@ function kf() {
 					]
 				}),
 				/* @__PURE__ */ (0, $.jsx)(L, { children: /* @__PURE__ */ (0, $.jsx)(Mt, {
-					href: Ii("guide/CLOUDDRIVE.md"),
+					href: Li("guide/CLOUDDRIVE.md"),
 					children: J("settings:cloudDriveGuide.fullGuide")
 				}) })
 			]
@@ -7570,20 +7595,20 @@ function kf() {
 	});
 }
 // src/react/settings/use-mount-dependencies.ts
-function Af(e, t, n) {
+function jf(e, t, n) {
 	let r = X({
 		queryKey: ["mount-dependencies", n],
-		queryFn: ({ signal: e }) => ar(n, e),
+		queryFn: ({ signal: e }) => or(n, e),
 		enabled: t && e.length > 0,
 		refetchOnMount: "always",
 		refetchOnWindowFocus: !0,
 		gcTime: 0,
 		refetchInterval: (t) => e.some((e) => !t.state.data?.some((t) => t.name === e.name && t.available)) ? 3e4 : !1
-	}, ji);
+	}, Mi);
 	return e.filter((e) => !r.data?.some((t) => t.name === e.name && t.available));
 }
 // src/react/settings/cloud-proxy-settings.tsx
-var jf = "/api/configuration/cloud-proxies", Mf = (e) => e.mode === "http" || e.mode === "socks5", Nf = (e) => !e.trim() || e.trim().length > 253 || /[/@?#\s]/.test(e.trim()) ? q("errors.clouddriveProxy.hostOnly", "") : "", Pf = (e) => !/^\d+$/.test(e.trim()) || Number(e) < 1 || Number(e) > 65535 ? q("errors.clouddriveProxy.portRange", "") : "", Ff = [
+var Mf = "/api/configuration/cloud-proxies", Nf = (e) => e.mode === "http" || e.mode === "socks5", Pf = (e) => !e.trim() || e.trim().length > 253 || /[/@?#\s]/.test(e.trim()) ? q("errors.clouddriveProxy.hostOnly", "") : "", Ff = (e) => !/^\d+$/.test(e.trim()) || Number(e) < 1 || Number(e) > 65535 ? q("errors.clouddriveProxy.portRange", "") : "", If = [
 	[
 		"direct",
 		J("settings:cloudProxy.direct"),
@@ -7605,9 +7630,9 @@ var jf = "/api/configuration/cloud-proxies", Mf = (e) => e.mode === "http" || e.
 		"network"
 	]
 ];
-function If({ receipt: e }) {
-	let [t, n] = (0, Z.useState)(null), [r, i] = (0, Z.useState)(!0), a = (0, Z.useRef)(/* @__PURE__ */ new Set()), o = (0, Z.useRef)(/* @__PURE__ */ new Set()), [s, c] = (0, Z.useState)(!1), l = (0, Z.useRef)(() => void 0), u = Y(), { checked: d, checkFailed: f } = La(), p = (e) => {
-		o.current.size || u.run("refresh", (e) => ar(jf, e), (t) => {
+function Lf({ receipt: e }) {
+	let [t, n] = (0, Z.useState)(null), [r, i] = (0, Z.useState)(!0), a = (0, Z.useRef)(/* @__PURE__ */ new Set()), o = (0, Z.useRef)(/* @__PURE__ */ new Set()), [s, c] = (0, Z.useState)(!1), l = (0, Z.useRef)(() => void 0), u = Y(), { checked: d, checkFailed: f } = Ra(), p = (e) => {
+		o.current.size || u.run("refresh", (e) => or(Mf, e), (t) => {
 			a.current.clear(), n(t), i(!1), e && d(J("settings:cloudProxy.refreshed"));
 		}, (t) => {
 			let n = t instanceof Error ? t.message : J("settings:cloudProxy.loadFailed");
@@ -7623,14 +7648,14 @@ function If({ receipt: e }) {
 	}, []), (0, Z.useEffect)(() => {
 		if (!t) return;
 		let e = (e) => e.mode === "http" || e.mode === "socks5";
-		Pi("cloudProxy", {
+		Fi("cloudProxy", {
 			configured: t.configured !== !1,
 			unlinked: t.unlinked?.length ?? 0,
 			accounts: t.accounts.map((t) => [e(t.data), e(t.api)])
 		});
-	}, [t]), r ? /* @__PURE__ */ (0, $.jsx)(En, {
+	}, [t]), r ? /* @__PURE__ */ (0, $.jsx)(Dn, {
 		label: J("settings:cloudProxy.loading"),
-		html: hr
+		html: gr
 	}) : /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "cloud-proxy",
 		title: J("settings:cloudProxy.title"),
@@ -7660,10 +7685,10 @@ function If({ receipt: e }) {
 					className: "flex min-w-0 flex-col gap-1",
 					children: [/* @__PURE__ */ (0, $.jsx)(Rt, { children: /* @__PURE__ */ (0, $.jsxs)("span", {
 						className: "inline-flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: to(e.location) }), e.name]
+						children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: no(e.location) }), e.name]
 					}) }), /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:cloudProxy.unmatched") })]
 				}, e.root)),
-				t?.accounts.map((t) => /* @__PURE__ */ (0, $.jsx)(Lf, {
+				t?.accounts.map((t) => /* @__PURE__ */ (0, $.jsx)(Rf, {
 					initial: t,
 					receipt: e,
 					onDirty: () => a.current.add(t.id),
@@ -7687,13 +7712,13 @@ function If({ receipt: e }) {
 		}) })]
 	});
 }
-function Lf({ initial: e, receipt: t, onDirty: n, onSaved: r, onSaving: i }) {
-	let [a, o] = (0, Z.useState)(e), s = (0, Z.useRef)(e), [c, l] = (0, Z.useState)([]), [u, d] = (0, Z.useState)({}), f = Gl(), p = pi(a.libraries?.map((e) => e.name) ?? []) || a.name, m = Y(), h = (e, t) => {
+function Rf({ initial: e, receipt: t, onDirty: n, onSaved: r, onSaving: i }) {
+	let [a, o] = (0, Z.useState)(e), s = (0, Z.useRef)(e), [c, l] = (0, Z.useState)([]), [u, d] = (0, Z.useState)({}), f = Kl(), p = mi(a.libraries?.map((e) => e.name) ?? []) || a.name, m = Y(), h = (e, t) => {
 		o((n) => ({
 			...n,
 			[e]: t
 		})), l((t) => t.includes(e) ? t : [...t, e]), n();
-	}, g = (e) => u[e] ?? String(a[e].port || ""), _ = (e, n) => void br({
+	}, g = (e) => u[e] ?? String(a[e].port || ""), _ = (e, n) => void xr({
 		title: J("settings:cloudProxy.clearPassword"),
 		confirmLabel: J("settings:cloudProxy.clearPassword"),
 		body: [
@@ -7705,7 +7730,7 @@ function Lf({ initial: e, receipt: t, onDirty: n, onSaved: r, onSaving: i }) {
 		onConfirm: async () => {
 			i(!0);
 			try {
-				let n = await U(jf, {
+				let n = await U(Mf, {
 					id: a.id,
 					revision: s.current.revision,
 					remove_password: e
@@ -7730,12 +7755,12 @@ function Lf({ initial: e, receipt: t, onDirty: n, onSaved: r, onSaving: i }) {
 			let n = {}, s = {};
 			for (let e of c) {
 				let t = a[e];
-				Mf(t) && (n[`${e}-host`] = Nf(t.host), n[`${e}-port`] = Pf(g(e))), s[e] = {
+				Nf(t) && (n[`${e}-host`] = Pf(t.host), n[`${e}-port`] = Ff(g(e))), s[e] = {
 					...t,
-					port: Mf(t) ? Number(g(e)) : t.port
+					port: Nf(t) ? Number(g(e)) : t.port
 				};
 			}
-			f.check(e.currentTarget, n) && (i(!0), m.run("save", (e) => U(jf, {
+			f.check(e.currentTarget, n) && (i(!0), m.run("save", (e) => U(Mf, {
 				id: a.id,
 				revision: a.revision,
 				...s
@@ -7747,14 +7772,14 @@ function Lf({ initial: e, receipt: t, onDirty: n, onSaved: r, onSaving: i }) {
 		children: [
 			/* @__PURE__ */ (0, $.jsx)(Rt, { children: /* @__PURE__ */ (0, $.jsxs)("span", {
 				className: "inline-flex items-center gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: to(a.libraries?.[0]?.location || (a.cloud === "115open" ? "115" : a.cloud.toLowerCase())) }), p]
+				children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: no(a.libraries?.[0]?.location || (a.cloud === "115open" ? "115" : a.cloud.toLowerCase())) }), p]
 			}) }),
 			/* @__PURE__ */ (0, $.jsxs)(L, { children: [
 				a.name,
 				" · ",
 				a.path
 			] }),
-			["data", "api"].map((e) => /* @__PURE__ */ (0, $.jsx)(Rf, {
+			["data", "api"].map((e) => /* @__PURE__ */ (0, $.jsx)(zf, {
 				kind: e,
 				label: J(e === "data" ? "settings:cloudProxy.dataProxy" : "settings:cloudProxy.apiProxy"),
 				value: a[e],
@@ -7788,13 +7813,13 @@ function Lf({ initial: e, receipt: t, onDirty: n, onSaved: r, onSaving: i }) {
 		]
 	});
 }
-function Rf({ kind: e, label: t, value: n, port: r, disabled: i, validation: a, onChange: o, onPortChange: s, onRemovePassword: c }) {
-	let l = Mf(n), u = `${e}-host`, d = `${e}-port`;
+function zf({ kind: e, label: t, value: n, port: r, disabled: i, validation: a, onChange: o, onPortChange: s, onRemovePassword: c }) {
+	let l = Nf(n), u = `${e}-host`, d = `${e}-port`;
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex min-w-0 flex-col gap-3",
 		children: [
 			/* @__PURE__ */ (0, $.jsx)(Rt, { children: t }),
-			/* @__PURE__ */ (0, $.jsxs)(Mn, {
+			/* @__PURE__ */ (0, $.jsxs)(Nn, {
 				"aria-label": t,
 				selectedKey: n.mode,
 				isDisabled: i,
@@ -7804,11 +7829,11 @@ function Rf({ kind: e, label: t, value: n, port: r, disabled: i, validation: a, 
 						mode: String(e)
 					}));
 				},
-				children: [n.mode === "unknown" ? /* @__PURE__ */ (0, $.jsx)(Pn, {
+				children: [n.mode === "unknown" ? /* @__PURE__ */ (0, $.jsx)(Fn, {
 					id: "unknown",
 					glyph: "info",
 					children: J("settings:cloudProxy.unknownType")
-				}) : null, Ff.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+				}) : null, If.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 					id: e,
 					glyph: n,
 					children: t
@@ -7826,7 +7851,7 @@ function Rf({ kind: e, label: t, value: n, port: r, disabled: i, validation: a, 
 					validationBehavior: "aria",
 					isInvalid: !!a.errors[u],
 					hint: a.errors[u],
-					onBlur: () => a.update(u, Nf(n.host)),
+					onBlur: () => a.update(u, Pf(n.host)),
 					onChange: (e) => {
 						o({
 							...n,
@@ -7843,7 +7868,7 @@ function Rf({ kind: e, label: t, value: n, port: r, disabled: i, validation: a, 
 					validationBehavior: "aria",
 					isInvalid: !!a.errors[d],
 					hint: a.errors[d],
-					onBlur: () => a.update(d, Pf(r)),
+					onBlur: () => a.update(d, Ff(r)),
 					onChange: (e) => {
 						s(e), a.update(d);
 					}
@@ -7886,11 +7911,11 @@ function Rf({ kind: e, label: t, value: n, port: r, disabled: i, validation: a, 
 	});
 }
 // src/react/settings/code-pattern-settings.tsx
-var zf = "^\\+{3}\\s*(?<code>FC2-PPV-\\d+)\n\\[(?<code>[A-Z]+-\\d+)\\]";
-function Bf({ receipt: e }) {
+var Bf = "^\\+{3}\\s*(?<code>FC2-PPV-\\d+)\n\\[(?<code>[A-Z]+-\\d+)\\]";
+function Vf({ receipt: e }) {
 	let t = X({
-		queryKey: wn,
-		queryFn: ({ signal: e }) => Pr(e)
+		queryKey: Tn,
+		queryFn: ({ signal: e }) => Fr(e)
 	}), [n, r] = (0, Z.useState)(null), i = Y(), a = n ?? (t.data?.codePatterns ?? []).join("\n"), o = i.error || (t.error ? G(t.error) : "");
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "codes",
@@ -7898,11 +7923,11 @@ function Bf({ receipt: e }) {
 		onSubmit: (t) => {
 			t.preventDefault();
 			let n = a.split("\n").map((e) => e.trim()).filter(Boolean);
-			i.run("save", (e) => U(Tn, { codePatterns: n }, "POST", e), (t) => {
-				ji.setQueryData(wn, t), r(null), e(J("settings:shared.settingsSaved"));
+			i.run("save", (e) => U(En, { codePatterns: n }, "POST", e), (t) => {
+				Mi.setQueryData(Tn, t), r(null), e(J("settings:shared.settingsSaved"));
 			});
 		},
-		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:codePatterns.help") }), /* @__PURE__ */ (0, $.jsx)(Qn, {
+		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:codePatterns.help") }), /* @__PURE__ */ (0, $.jsx)($n, {
 			id: "codePatternSetting",
 			"aria-label": J("settings:codePatterns.title"),
 			rows: 3,
@@ -7910,7 +7935,7 @@ function Bf({ receipt: e }) {
 			maxRows: 12,
 			spellCheck: "false",
 			autoComplete: "off",
-			placeholder: zf,
+			placeholder: Bf,
 			value: a,
 			isDisabled: !t.data,
 			isInvalid: !!o,
@@ -7924,11 +7949,11 @@ function Bf({ receipt: e }) {
 	});
 }
 // src/react/settings/service-preferences.tsx
-var Vf = [
+var Hf = [
 	["off", J("settings:timelineThumbnails.off")],
 	["precise", J("settings:timelineThumbnails.precise")],
 	["coarse", J("settings:timelineThumbnails.coarse")]
-], Hf = [
+], Uf = [
 	{
 		key: "sourceBudgetRequests",
 		fallback: 6e3,
@@ -7974,14 +7999,14 @@ var Vf = [
 		option: (e) => J("settings:sourceBudget.gigabyteCount", { count: e })
 	}
 ];
-function Uf({ receipt: e }) {
+function Wf({ receipt: e }) {
 	let t = X({
-		queryKey: wn,
-		queryFn: ({ signal: e }) => Pr(e)
-	}), n = Oa(), r = n.error || t.error, i = !t.data || n.isPending;
+		queryKey: Tn,
+		queryFn: ({ signal: e }) => Fr(e)
+	}), n = ka(), r = n.error || t.error, i = !t.data || n.isPending;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:taskSpeed.title"),
-		children: [/* @__PURE__ */ (0, $.jsxs)(vn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
+		children: [/* @__PURE__ */ (0, $.jsxs)(yn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
 			label: J("settings:taskSpeed.defaultSpeed"),
 			description: J("settings:taskSpeed.defaultSpeedHelp"),
 			children: /* @__PURE__ */ (0, $.jsx)(fn, {
@@ -7989,20 +8014,20 @@ function Uf({ receipt: e }) {
 				busy: i,
 				onChange: (t) => n.mutate({ taskSpeedMode: t }, { onSuccess: () => e(J("settings:taskSpeed.saved")) })
 			})
-		}), Hf.map((r) => /* @__PURE__ */ (0, $.jsx)(V, {
+		}), Uf.map((r) => /* @__PURE__ */ (0, $.jsx)(V, {
 			label: r.label(),
 			description: r.help(),
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				id: `${r.key}Setting`,
 				className: "shrink-0",
-				children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 					"aria-label": r.label(),
 					selectedKey: String(t.data?.[r.key] ?? r.fallback),
 					isDisabled: i,
 					onSelectionChange: (t) => {
 						t !== null && n.mutate({ [r.key]: Number(t) }, { onSuccess: () => e(J("settings:sourceBudget.saved")) });
 					},
-					children: r.choices.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+					children: r.choices.map((e) => /* @__PURE__ */ (0, $.jsx)(In, {
 						id: String(e),
 						children: r.option(e)
 					}, e))
@@ -8014,30 +8039,30 @@ function Uf({ receipt: e }) {
 		}) : null]
 	});
 }
-function Wf({ epoch: e = 0, disabled: t = !1 }) {
+function Gf({ epoch: e = 0, disabled: t = !1 }) {
 	let n = X({
-		queryKey: qn,
-		queryFn: ({ signal: e }) => Ir(e),
+		queryKey: Jn,
+		queryFn: ({ signal: e }) => Lr(e),
 		refetchOnMount: "always"
-	}), r = ka(), i = r.reset;
+	}), r = Aa(), i = r.reset;
 	(0, Z.useEffect)(() => {
 		i();
 	}, [e, i]);
 	let a = n.data, o = r.error || n.error;
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-		/* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+		/* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 			label: J("settings:videoPreviews.timeline"),
 			description: J("settings:videoPreviews.timelineHelp"),
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				id: "videoThumbnailSetting",
-				children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 					"aria-label": J("settings:timelineThumbnails.interval"),
 					selectedKey: a?.mode || "off",
 					isDisabled: t || !a || n.isFetching || r.isPending,
 					onSelectionChange: (e) => {
 						e !== null && r.mutate(String(e));
 					},
-					children: Vf.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+					children: Hf.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(In, {
 						id: e,
 						children: t
 					}, e))
@@ -8046,15 +8071,15 @@ function Wf({ epoch: e = 0, disabled: t = !1 }) {
 		}) }),
 		r.isPending || a?.status === "running" ? /* @__PURE__ */ (0, $.jsxs)(H, {
 			divided: !0,
-			children: [r.isPending ? /* @__PURE__ */ (0, $.jsx)(Xn, {
+			children: [r.isPending ? /* @__PURE__ */ (0, $.jsx)(Zn, {
 				embedded: !0,
 				kind: "gather",
 				label: J("settings:shared.saving")
-			}) : /* @__PURE__ */ (0, $.jsx)(Xn, {
+			}) : /* @__PURE__ */ (0, $.jsx)(Zn, {
 				embedded: !0,
-				kind: rr("timeline-thumbnails"),
+				kind: ir("timeline-thumbnails"),
 				label: J("settings:timelineThumbnails.generating")
-			}), r.isPending ? null : /* @__PURE__ */ (0, $.jsx)(Yn, {})]
+			}), r.isPending ? null : /* @__PURE__ */ (0, $.jsx)(Xn, {})]
 		}) : null,
 		o ? /* @__PURE__ */ (0, $.jsx)(H, {
 			divided: !0,
@@ -8062,27 +8087,27 @@ function Wf({ epoch: e = 0, disabled: t = !1 }) {
 		}) : null
 	] });
 }
-function Gf({ receipt: e }) {
-	let t = or();
+function Kf({ receipt: e }) {
+	let t = sr();
 	(0, Z.useSyncExternalStore)(t.subscribe, t.version);
 	let n = X({
-		queryKey: wn,
-		queryFn: ({ signal: e }) => Pr(e),
+		queryKey: Tn,
+		queryFn: ({ signal: e }) => Fr(e),
 		refetchOnMount: "always"
-	}), r = Oa(), i = n.data?.followInitialDays ?? t.value.followInitialDays, a = r.error || n.error;
+	}), r = ka(), i = n.data?.followInitialDays ?? t.value.followInitialDays, a = r.error || n.error;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "follow-options",
 		title: J("settings:followFetch.title"),
-		children: [/* @__PURE__ */ (0, $.jsxs)(vn, { children: [
-			/* @__PURE__ */ (0, $.jsx)(qf, { kind: "follow" }),
-			/* @__PURE__ */ (0, $.jsx)(qf, { kind: "feed" }),
+		children: [/* @__PURE__ */ (0, $.jsxs)(yn, { children: [
+			/* @__PURE__ */ (0, $.jsx)(Jf, { kind: "follow" }),
+			/* @__PURE__ */ (0, $.jsx)(Jf, { kind: "feed" }),
 			/* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:followFetch.initialRange"),
 				description: J("settings:followFetch.initialRangeHelp"),
 				children: /* @__PURE__ */ (0, $.jsx)("div", {
 					id: "followInitialDaysSetting",
 					className: "shrink-0",
-					children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+					children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 						"aria-label": J("settings:followFetch.initialRange"),
 						selectedKey: String(i),
 						isDisabled: n.isFetching || r.isPending,
@@ -8091,7 +8116,7 @@ function Gf({ receipt: e }) {
 								typeof n.followInitialDays == "number" && (t.value.followInitialDays = n.followInitialDays), t.save(), e(J("settings:followSchedule.initialRangeSaved"));
 							} });
 						},
-						children: Ft.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+						children: Ft.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(In, {
 							id: e,
 							children: t
 						}, e))
@@ -8120,7 +8145,7 @@ function Gf({ receipt: e }) {
 		}) : null]
 	});
 }
-var Kf = {
+var qf = {
 	follow: {
 		id: "followScheduleSetting",
 		label: () => J("settings:followFetch.autoCheck"),
@@ -8140,13 +8165,13 @@ var Kf = {
 		failure: () => J("settings:followSchedule.lastFetchFailed")
 	}
 };
-function qf({ kind: e }) {
-	let t = Kf[e], { key: n, fetch: r } = yn[e], i = X({
+function Jf({ kind: e }) {
+	let t = qf[e], { key: n, fetch: r } = bn[e], i = X({
 		queryKey: n,
 		queryFn: ({ signal: e }) => r(e),
 		refetchOnMount: "always",
-		refetchInterval: Wi
-	}), a = Da(e), o = i.data, [s, c] = (0, Z.useState)("toggle"), [l, u] = (0, Z.useState)(0), d = a.error || i.error, f = o && !o.available ? J("settings:followSchedule.primaryOnly") : t.help();
+		refetchInterval: Gi
+	}), a = Oa(e), o = i.data, [s, c] = (0, Z.useState)("toggle"), [l, u] = (0, Z.useState)(0), d = a.error || i.error, f = o && !o.available ? J("settings:followSchedule.primaryOnly") : t.help();
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 		/* @__PURE__ */ (0, $.jsx)(V, {
 			label: t.label(),
@@ -8168,12 +8193,12 @@ function qf({ kind: e }) {
 				}, l)
 			})
 		}),
-		o?.running ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(Xn, {
+		o?.running ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(Zn, {
 			embedded: !0,
-			kind: rr(t.activity),
+			kind: ir(t.activity),
 			label: t.running()
 		}) }) : null,
-		/* @__PURE__ */ (0, $.jsx)(Jf, {
+		/* @__PURE__ */ (0, $.jsx)(Yf, {
 			kind: e,
 			status: o,
 			title: t.failure()
@@ -8181,10 +8206,10 @@ function qf({ kind: e }) {
 		d ? /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(P, { children: G(d) }) }) : null
 	] });
 }
-function Jf({ kind: e, status: t, title: n }) {
-	let r = Ea(e);
+function Yf({ kind: e, status: t, title: n }) {
+	let r = Da(e);
 	if (!t?.enabled || t.running || !t.last_error) return null;
-	let i = t.consecutive_failures ?? 0, a = bi(t.next_run_at), o = [i > 1 ? J("settings:followSchedule.consecutiveFailures", { count: i }) : "", a ? J("settings:followSchedule.nextRun", { time: a }) : ""].filter(Boolean).join(J("shell:format.clauseSeparator")), s = [
+	let i = t.consecutive_failures ?? 0, a = xi(t.next_run_at), o = [i > 1 ? J("settings:followSchedule.consecutiveFailures", { count: i }) : "", a ? J("settings:followSchedule.nextRun", { time: a }) : ""].filter(Boolean).join(J("shell:format.clauseSeparator")), s = [
 		t.last_error,
 		o,
 		r.error ? J("settings:followSchedule.retryFailed", { error: G(r.error) }) : ""
@@ -8204,49 +8229,49 @@ function Jf({ kind: e, status: t, title: n }) {
 	}) });
 }
 // src/react/settings/media-processing-settings.tsx
-function Yf({ receipt: e }) {
+function Xf({ receipt: e }) {
 	let t = X({
 		queryKey: Xt,
-		queryFn: ({ signal: e }) => Nr(e)
+		queryFn: ({ signal: e }) => Pr(e)
 	}), n = Y(), r = n.error || (t.error ? G(t.error) : ""), i = !t.data || t.isFetching || !!n.busy;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "preview",
 		title: J("settings:videoPreviews.title"),
 		children: [
-			/* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:videoPreviews.generate"),
 				description: J("settings:videoPreviews.generateHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+				children: /* @__PURE__ */ (0, $.jsx)(qn, {
 					"aria-label": J("settings:videoPreviews.generate"),
 					isSelected: !!t.data && !t.data.metadata_only,
 					isDisabled: i,
 					onChange: (t) => void n.run("save", (e) => U(Zt, { metadata_only: !t }, "POST", e), (t) => {
-						ji.setQueryData(Xt, t), ji.invalidateQueries({ queryKey: qn }), ji.invalidateQueries({ queryKey: Ut }), e(t.metadata_only ? J("settings:videoPreview.turnedOff") : J("settings:videoPreview.turnedOn"));
+						Mi.setQueryData(Xt, t), Mi.invalidateQueries({ queryKey: Jn }), Mi.invalidateQueries({ queryKey: Ut }), e(t.metadata_only ? J("settings:videoPreview.turnedOff") : J("settings:videoPreview.turnedOn"));
 					})
 				})
 			}) }),
-			/* @__PURE__ */ (0, $.jsx)(Wf, { disabled: !t.data || t.data.metadata_only || !!n.busy }),
-			/* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsx)(Gf, { disabled: !t.data || t.data.metadata_only || !!n.busy }),
+			/* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:videoPreviews.decoder"),
 				description: J("settings:videoPreviews.decoderHelp"),
 				children: /* @__PURE__ */ (0, $.jsx)("div", {
 					id: "previewAccelerationSetting",
-					children: /* @__PURE__ */ (0, $.jsxs)(Mn, {
+					children: /* @__PURE__ */ (0, $.jsxs)(Nn, {
 						"aria-label": J("settings:videoPreviews.decoder"),
 						selectedKey: t.data?.preview_acceleration || "auto",
 						isDisabled: i || !!t.data?.metadata_only,
 						onSelectionChange: (t) => {
 							t !== null && n.run("preview_acceleration", (e) => U(Zt, { preview_acceleration: String(t) }, "POST", e), (t) => {
-								ji.setQueryData(Xt, t), e(J("settings:videoPreview.decodingSaved"));
+								Mi.setQueryData(Xt, t), e(J("settings:videoPreview.decodingSaved"));
 							});
 						},
-						children: [/* @__PURE__ */ (0, $.jsx)(Pn, {
+						children: [/* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: "auto",
-							glyph: ti,
+							glyph: ni,
 							children: J("settings:videoProcessing.autoHardwareFirst")
-						}), /* @__PURE__ */ (0, $.jsx)(Pn, {
+						}), /* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: "software",
-							glyph: oa,
+							glyph: sa,
 							children: J("settings:videoPreview.softwareDecoding")
 						})]
 					})
@@ -8254,7 +8279,7 @@ function Yf({ receipt: e }) {
 			}) }),
 			n.busy ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
-				children: /* @__PURE__ */ (0, $.jsx)(Xn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Zn, {
 					embedded: !0,
 					kind: "gather",
 					label: J("settings:shared.saving")
@@ -8267,41 +8292,41 @@ function Yf({ receipt: e }) {
 		]
 	});
 }
-var Xf = [
+var Zf = [
 	0,
 	1080,
 	720,
 	480
 ];
-function Zf({ receipt: e }) {
+function Qf({ receipt: e }) {
 	let t = X({
 		queryKey: Xt,
-		queryFn: ({ signal: e }) => Nr(e)
+		queryFn: ({ signal: e }) => Pr(e)
 	}), n = Y(), r = n.error || (t.error ? G(t.error) : ""), i = !t.data || t.isFetching || !!n.busy;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "transcode",
 		title: J("settings:transcoding.title"),
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:transcoding.mode"),
 				children: /* @__PURE__ */ (0, $.jsx)("div", {
 					id: "playbackAccelerationSetting",
-					children: /* @__PURE__ */ (0, $.jsxs)(Mn, {
+					children: /* @__PURE__ */ (0, $.jsxs)(Nn, {
 						"aria-label": J("settings:transcoding.mode"),
 						selectedKey: t.data?.playback_acceleration || "auto",
 						isDisabled: i,
 						onSelectionChange: (t) => {
 							t !== null && n.run("playback_acceleration", (e) => U(Zt, { playback_acceleration: String(t) }, "POST", e), (t) => {
-								ji.setQueryData(Xt, t), e(J("settings:playbackTranscode.saved"));
+								Mi.setQueryData(Xt, t), e(J("settings:playbackTranscode.saved"));
 							});
 						},
-						children: [/* @__PURE__ */ (0, $.jsx)(Pn, {
+						children: [/* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: "auto",
-							glyph: ti,
+							glyph: ni,
 							children: J("settings:videoProcessing.autoHardwareFirst")
-						}), /* @__PURE__ */ (0, $.jsx)(Pn, {
+						}), /* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: "software",
-							glyph: oa,
+							glyph: sa,
 							children: J("settings:playbackTranscode.software")
 						})]
 					})
@@ -8311,16 +8336,16 @@ function Zf({ receipt: e }) {
 				description: J("settings:transcoding.qualityHelp"),
 				children: /* @__PURE__ */ (0, $.jsx)("div", {
 					id: "playbackQualitySetting",
-					children: /* @__PURE__ */ (0, $.jsx)(Mn, {
+					children: /* @__PURE__ */ (0, $.jsx)(Nn, {
 						"aria-label": J("settings:transcoding.quality"),
 						selectedKey: String(t.data?.playback_max_height ?? 0),
 						isDisabled: i,
 						onSelectionChange: (t) => {
 							t !== null && n.run("playback_max_height", (e) => U(Zt, { playback_max_height: Number(t) }, "POST", e), (t) => {
-								ji.setQueryData(Xt, t), e(J("settings:playbackTranscode.qualitySaved"));
+								Mi.setQueryData(Xt, t), e(J("settings:playbackTranscode.qualitySaved"));
 							});
 						},
-						children: Xf.map((e) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+						children: Zf.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 							id: String(e),
 							children: e ? J("settings:transcoding.qualityHeight", { height: e }) : J("settings:transcoding.original")
 						}, e))
@@ -8329,7 +8354,7 @@ function Zf({ receipt: e }) {
 			})] }),
 			n.busy ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
-				children: /* @__PURE__ */ (0, $.jsx)(Xn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Zn, {
 					embedded: !0,
 					kind: "gather",
 					label: J("settings:shared.saving")
@@ -8343,7 +8368,7 @@ function Zf({ receipt: e }) {
 	});
 }
 // src/react/settings/library-icon-picker.tsx
-var Qf = [
+var $f = [
 	["", J("settings:libraryIcons.auto")],
 	["hard-drive", J("settings:libraryIcons.hardDrive")],
 	["database", J("settings:libraryIcons.database")],
@@ -8387,13 +8412,13 @@ var Qf = [
 	["star", J("settings:libraryIcons.favorites")],
 	["tags", J("settings:libraryIcons.topics")]
 ];
-function $f(e) {
+function ep(e) {
 	let t = e === "local" ? "" : Qt[e];
 	return t ? [t, J("settings:libraryIcons.auto")] : ["hard-drive", J("settings:libraryIcons.default")];
 }
-var ep = "auto";
-function tp({ value: e, label: t, kind: n = "local", onChange: r }) {
-	let i = (0, Z.useRef)(null), [a, o] = (0, Z.useState)(!1), [s, c] = (0, Z.useState)(e), [l, u] = $f(n);
+var tp = "auto";
+function np({ value: e, label: t, kind: n = "local", onChange: r }) {
+	let i = (0, Z.useRef)(null), [a, o] = (0, Z.useState)(!1), [s, c] = (0, Z.useState)(e), [l, u] = ep(n);
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(N, {
 		ref: i,
 		variant: "secondary",
@@ -8407,7 +8432,7 @@ function tp({ value: e, label: t, kind: n = "local", onChange: r }) {
 		children: /* @__PURE__ */ (0, $.jsxs)("span", {
 			"data-icon-choice": !0,
 			className: "flex items-center gap-2",
-			children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: e || l }), ((e) => e && Qf.find(([t]) => t === e)?.[1] || u)(e)]
+			children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: e || l }), ((e) => e && $f.find(([t]) => t === e)?.[1] || u)(e)]
 		})
 	}), /* @__PURE__ */ (0, $.jsx)(O, {
 		triggerRef: i,
@@ -8427,15 +8452,15 @@ function tp({ value: e, label: t, kind: n = "local", onChange: r }) {
 				}),
 				/* @__PURE__ */ (0, $.jsx)(Re, {
 					"aria-label": J("settings:libraryIcons.choices"),
-					value: s || ep,
-					onChange: (e) => c(e === ep ? "" : e),
+					value: s || tp,
+					onChange: (e) => c(e === tp ? "" : e),
 					className: "inline-grid grid-cols-7 gap-1",
-					children: Qf.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(ze, {
-						value: e || ep,
+					children: $f.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(ze, {
+						value: e || tp,
 						"aria-label": e ? t : u,
 						className: "flex h-10 cursor-pointer items-center justify-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-dropdown-item-hover-background focus-visible:ring-2 focus-visible:ring-border-focus-ring data-selected:bg-dropdown-item-hover-background data-selected:text-text-primary",
-						children: /* @__PURE__ */ (0, $.jsx)(Wn, { mark: e || l })
-					}, e || ep))
+						children: /* @__PURE__ */ (0, $.jsx)(Gn, { mark: e || l })
+					}, e || tp))
 				}),
 				/* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex justify-end gap-2 border-t border-separator-border pt-2.5",
@@ -8456,19 +8481,19 @@ function tp({ value: e, label: t, kind: n = "local", onChange: r }) {
 	})] });
 }
 // src/react/settings/library-policy-settings.tsx
-var np = [
+var rp = [
 	["probe", J("settings:libraryPolicy.stepProbe")],
 	["metadata", J("settings:libraryPolicy.stepMetadata")],
 	["cover", J("settings:libraryPolicy.stepCovers")],
 	["people", J("settings:libraryPolicy.stepAvatars")],
 	["preview", J("settings:libraryPolicy.stepContactSheet")]
-], rp = [
+], ip = [
 	"probe",
 	"metadata",
 	"cover",
 	"people",
 	"preview"
-], ip = [
+], ap = [
 	[
 		"auto",
 		J("settings:libraryPolicy.auto"),
@@ -8485,7 +8510,7 @@ var np = [
 		J("settings:libraryPolicy.customHint")
 	]
 ];
-function ap() {
+function op() {
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		"data-policy-legend": "",
 		className: "flex flex-col gap-1",
@@ -8519,8 +8544,8 @@ function ap() {
 		})]
 	});
 }
-function op({ name: e, value: t, onChange: n }) {
-	return /* @__PURE__ */ (0, $.jsx)(Mn, {
+function sp({ name: e, value: t, onChange: n }) {
+	return /* @__PURE__ */ (0, $.jsx)(Nn, {
 		"data-guide-target": "library-policy",
 		className: "w-full",
 		"aria-label": J("settings:libraryPolicy.modeLabel", { name: e }),
@@ -8528,10 +8553,10 @@ function op({ name: e, value: t, onChange: n }) {
 		prefix: J("settings:libraryPolicy.mode"),
 		renderValue: /* @__PURE__ */ (0, $.jsx)("span", {
 			className: "truncate",
-			children: ip.find(([e]) => e === t)?.[1]
+			children: ap.find(([e]) => e === t)?.[1]
 		}),
 		onSelectionChange: (e) => n(String(e)),
-		children: ip.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+		children: ap.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 			id: e,
 			textValue: t,
 			children: /* @__PURE__ */ (0, $.jsxs)("span", {
@@ -8544,19 +8569,19 @@ function op({ name: e, value: t, onChange: n }) {
 		}, e))
 	});
 }
-function sp({ name: e, value: t, onChange: n, previewsOff: r = !1 }) {
+function cp({ name: e, value: t, onChange: n, previewsOff: r = !1 }) {
 	return /* @__PURE__ */ (0, $.jsxs)(Tt, {
 		defaultOpen: !0,
 		summary: J("settings:libraryPolicy.stepsSummary", {
 			name: e,
 			selected: t.length,
-			total: np.length
+			total: rp.length
 		}),
 		children: [/* @__PURE__ */ (0, $.jsx)("div", {
 			className: "flex flex-wrap gap-x-6 gap-y-2",
 			role: "group",
 			"aria-label": J("settings:libraryPolicy.stepsLabel", { name: e }),
-			children: np.map(([e, i]) => /* @__PURE__ */ (0, $.jsx)(lt, {
+			children: rp.map(([e, i]) => /* @__PURE__ */ (0, $.jsx)(lt, {
 				isSelected: t.includes(e),
 				isDisabled: r && e === "preview",
 				onChange: (r) => n(r ? [...t, e] : t.filter((t) => t !== e)),
@@ -8565,9 +8590,9 @@ function sp({ name: e, value: t, onChange: n, previewsOff: r = !1 }) {
 		}), r ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:libraryPolicy.previewsOff") }) : null]
 	});
 }
-function cp({ id: e, name: t, value: n, onChange: r }) {
+function lp({ id: e, name: t, value: n, onChange: r }) {
 	let i = (0, Z.useRef)(null), [a, o] = (0, Z.useState)(!1), s = Be.find(([e]) => e === n)?.[1] || J("settings:libraryColor.none"), c = (t) => {
-		r(t), Oi(e, t), o(!1);
+		r(t), ki(e, t), o(!1);
 	};
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("button", {
 		ref: i,
@@ -8601,7 +8626,7 @@ function cp({ id: e, name: t, value: n, onChange: r }) {
 			/* @__PURE__ */ (0, $.jsx)("span", { children: s })
 		]
 	}), /* @__PURE__ */ (0, $.jsx)(se, {
-		getContainer: () => Ci(i.current),
+		getContainer: () => wi(i.current),
 		children: /* @__PURE__ */ (0, $.jsx)(O, {
 			triggerRef: i,
 			isOpen: a,
@@ -8654,9 +8679,9 @@ function cp({ id: e, name: t, value: n, onChange: r }) {
 	})] });
 }
 // src/react/settings/push-discovery-settings.tsx
-var lp = "/api/configuration/push-discovery", up = "/api/configuration/push-discovery/secret";
-function dp({ label: e, help: t, status: n, children: r }) {
-	return /* @__PURE__ */ (0, $.jsx)(Ua, {
+var up = "/api/configuration/push-discovery", dp = "/api/configuration/push-discovery/secret";
+function fp({ label: e, help: t, status: n, children: r }) {
+	return /* @__PURE__ */ (0, $.jsx)(Wa, {
 		label: e,
 		description: /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("span", { children: t }), n ? /* @__PURE__ */ (0, $.jsx)("span", {
 			className: "block",
@@ -8665,8 +8690,8 @@ function dp({ label: e, help: t, status: n, children: r }) {
 		children: r
 	});
 }
-function fp({ initial: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.prefixes), [o, s] = (0, Z.useState)(""), c = Y(), l = n.media_roots, u = Gl(), d = (0, Z.useId)(), [f, p] = (0, Z.useState)(e), m = (e, n) => {
+function pp({ initial: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.prefixes), [o, s] = (0, Z.useState)(""), c = Y(), l = n.media_roots, u = Kl(), d = (0, Z.useId)(), [f, p] = (0, Z.useState)(e), m = (e, n) => {
 		r(e), p(e), a(e.prefixes), s(""), t(n);
 	}, h = (e, t) => a((n) => n.map((n, r) => r === e ? {
 		...n,
@@ -8675,7 +8700,7 @@ function fp({ initial: e, receipt: t }) {
 		e.preventDefault();
 		let t = {}, r = /* @__PURE__ */ new Set();
 		for (let [e, n] of i.entries()) {
-			let i = Yl(n.prefix), a = n.root.trim();
+			let i = Xl(n.prefix), a = n.root.trim();
 			a ? l.some((e) => e.toLowerCase() === a.toLowerCase()) || (t[`root-${e}`] = q(l.length ? "errors.pushDiscovery.undeclaredRoot" : "errors.pushDiscovery.noDeclaredRoots", "", {
 				root: a,
 				known: l
@@ -8688,14 +8713,14 @@ function fp({ initial: e, receipt: t }) {
 			cloud: n.cloud,
 			prefixes: i
 		};
-		c.run("save", (e) => U(lp, a, "POST", e), (e) => m(e, J("settings:shared.settingsSaved")), (e) => s(G(e)));
+		c.run("save", (e) => U(up, a, "POST", e), (e) => m(e, J("settings:shared.settingsSaved")), (e) => s(G(e)));
 	}, _ = () => {
-		c.run("secret", (e) => U(up, {}, "POST", e), (e) => m(e, J("settings:pushDiscovery.secretRotated")), (e) => s(G(e)));
+		c.run("secret", (e) => U(dp, {}, "POST", e), (e) => m(e, J("settings:pushDiscovery.secretRotated")), (e) => s(G(e)));
 	}, v = [
 		J("settings:pushDiscovery.ingestedCount", { count: f.queue.ingested }),
 		f.queue.failed ? J("settings:pushDiscovery.failedCount", { count: f.queue.failed }) : "",
 		f.queue.pending ? J("settings:pushDiscovery.pendingCount", { count: f.queue.pending }) : ""
-	].filter(Boolean).join(J("shell:format.clauseSeparator")), y = f.local_running ? J("settings:pushDiscovery.monitoring", { paths: pi(f.local_roots) }) : (f.local_message ? vr(f, "local_message") : "") || J("settings:pushDiscovery.notRunningDetail");
+	].filter(Boolean).join(J("shell:format.clauseSeparator")), y = f.local_running ? J("settings:pushDiscovery.monitoring", { paths: mi(f.local_roots) }) : (f.local_message ? yr(f, "local_message") : "") || J("settings:pushDiscovery.notRunningDetail");
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		id: "pushDiscovery",
 		guide: "discovery",
@@ -8707,17 +8732,17 @@ function fp({ initial: e, receipt: t }) {
 				children: [/* @__PURE__ */ (0, $.jsx)("span", {
 					className: "text-body-regular text-text-secondary",
 					children: J("settings:pushDiscovery.localMonitoring")
-				}), /* @__PURE__ */ (0, $.jsx)(Gn, {
+				}), /* @__PURE__ */ (0, $.jsx)(Kn, {
 					tone: !f.enabled || !f.watch_local ? "neutral" : f.local_running ? "progress" : "warning",
 					children: !f.enabled || !f.watch_local ? J("settings:shared.notEnabled") : f.local_running ? J("settings:shared.running") : J("settings:pushDiscovery.notRunning")
 				})]
 			}) }),
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [
-				/* @__PURE__ */ (0, $.jsx)(dp, {
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [
+				/* @__PURE__ */ (0, $.jsx)(fp, {
 					label: J("settings:fileDiscovery.autoImport"),
 					help: J("settings:fileDiscovery.autoImportHelp"),
 					status: f.enabled ? v : void 0,
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:fileDiscovery.autoImport"),
 						isSelected: n.enabled,
 						isDisabled: !n.available,
@@ -8727,11 +8752,11 @@ function fp({ initial: e, receipt: t }) {
 						})
 					})
 				}),
-				/* @__PURE__ */ (0, $.jsx)(dp, {
+				/* @__PURE__ */ (0, $.jsx)(fp, {
 					label: J("settings:fileDiscovery.monitorLocal"),
 					help: J("settings:fileDiscovery.monitorLocalHelp"),
 					status: f.enabled && f.watch_local ? y : void 0,
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:fileDiscovery.monitorLocal"),
 						isSelected: n.watch_local,
 						isDisabled: !n.available || !n.enabled,
@@ -8741,10 +8766,10 @@ function fp({ initial: e, receipt: t }) {
 						})
 					})
 				}),
-				/* @__PURE__ */ (0, $.jsx)(Ua, {
+				/* @__PURE__ */ (0, $.jsx)(Wa, {
 					label: J("settings:fileDiscovery.cloudNotify"),
 					description: J("settings:fileDiscovery.cloudNotifyHelp"),
-					children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+					children: /* @__PURE__ */ (0, $.jsx)(qn, {
 						"aria-label": J("settings:fileDiscovery.cloudNotify"),
 						isSelected: n.cloud,
 						isDisabled: !n.available || !n.enabled,
@@ -8816,7 +8841,7 @@ function fp({ initial: e, receipt: t }) {
 										}),
 										/* @__PURE__ */ (0, $.jsxs)("div", {
 											className: "flex min-w-0 flex-col gap-1",
-											children: [/* @__PURE__ */ (0, $.jsx)(Mn, {
+											children: [/* @__PURE__ */ (0, $.jsx)(Nn, {
 												"aria-label": J("settings:pushDiscovery.prefixRootLabel", { index: t + 1 }),
 												prefix: J("settings:pushDiscovery.mapsTo"),
 												selectedKey: e.root || null,
@@ -8828,7 +8853,7 @@ function fp({ initial: e, receipt: t }) {
 												onSelectionChange: (e) => {
 													e !== null && (h(t, { root: String(e) }), u.clear());
 												},
-												children: l.map((e) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+												children: l.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 													id: e,
 													glyph: "folder-open",
 													children: e
@@ -8883,34 +8908,34 @@ function fp({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/media-settings.tsx
-async function pp(e) {
+async function mp(e) {
 	let t;
 	try {
-		t = await Mr();
+		t = await Nr();
 	} catch {
 		return !0;
 	}
-	if (!ki(t)) return !0;
-	let { confirmed: n } = await br({
+	if (!Ai(t)) return !0;
+	let { confirmed: n } = await xr({
 		title: J("settings:mediaLibraries.processingRunning"),
-		body: Vi(t, e),
+		body: Hi(t, e),
 		confirmLabel: J("settings:mediaLibraries.saveAnyway")
 	});
 	return n;
 }
-var mp = (e) => Xa.find(([t]) => t === e)?.[1] ?? e, hp = [...Xa, ["smb", J("settings:mediaLibraries.smbShare")]], gp = (e) => e.library_icon || $f(e.transport === "smb" ? "smb" : e.location)[0], _p = async (e) => Ti(e, (e) => U(nn, e)), vp = (e) => ({
+var hp = (e) => Za.find(([t]) => t === e)?.[1] ?? e, gp = [...Za, ["smb", J("settings:mediaLibraries.smbShare")]], _p = (e) => e.library_icon || ep(e.transport === "smb" ? "smb" : e.location)[0], vp = async (e) => Ei(e, (e) => U(nn, e)), yp = (e) => ({
 	library_id: e.library_id,
 	library: e.library,
 	library_icon: e.library_icon,
 	library_color: e.library_color,
 	library_policy: e.library_policy,
 	library_stages: e.library_stages
-}), yp = (e) => e.library_stages ? rp.filter((t) => e.library_stages.split(",").includes(t)) : [], bp = (e = "") => ({
+}), bp = (e) => e.library_stages ? ip.filter((t) => e.library_stages.split(",").includes(t)) : [], xp = (e = "") => ({
 	path: e,
 	transport: e.startsWith("smb://") ? "smb" : "filesystem",
 	location: "local",
 	root: "",
-	library_id: Mi(),
+	library_id: Ni(),
 	library: "",
 	library_icon: "",
 	library_color: "",
@@ -8918,8 +8943,8 @@ var mp = (e) => Xa.find(([t]) => t === e)?.[1] ?? e, hp = [...Xa, ["smb", J("set
 	library_stages: "",
 	cost: "free"
 });
-function xp(e) {
-	let t = e.media_sources?.filter((e) => Xa.some(([t]) => t === e.location));
+function Sp(e) {
+	let t = e.media_sources?.filter((e) => Za.some(([t]) => t === e.location));
 	return t?.length ? t.map((e) => ({
 		transport: e.transport === "smb" || e.path.startsWith("smb://") ? "smb" : "filesystem",
 		smb_username: e.smb_username,
@@ -8934,24 +8959,24 @@ function xp(e) {
 		library_policy: e.library_policy || "auto",
 		library_stages: e.library_stages || "",
 		root_id: e.root_id,
-		library_id: e.library_id || Mi(),
-		cost: e.cost ?? ta(e.location)
-	})) : (e.media_dirs.length ? e.media_dirs : [""]).map((e) => bp(e));
+		library_id: e.library_id || Ni(),
+		cost: e.cost ?? na(e.location)
+	})) : (e.media_dirs.length ? e.media_dirs : [""]).map((e) => xp(e));
 }
-var Sp = (e) => !(e instanceof qe) || e.status !== 400 ? null : ur(e.body) ?? null;
-function Cp({ data: e, receipt: t, active: n = !0 }) {
-	let r = !e.section_errors?.media_sources && !e.section_errors?.library_count, i = !!e.media_sources?.some((e) => eo(e.location));
+var Cp = (e) => !(e instanceof qe) || e.status !== 400 ? null : dr(e.body) ?? null;
+function wp({ data: e, receipt: t, active: n = !0 }) {
+	let r = !e.section_errors?.media_sources && !e.section_errors?.library_count, i = !!e.media_sources?.some((e) => to(e.location));
 	return (0, Z.useEffect)(() => {
 		if (r && e.editable) {
 			let t = /* @__PURE__ */ new Map();
-			for (let n of xp(e)) t.set(n.library_id, (t.get(n.library_id) ?? 0) + 1);
-			Pi("media", {
+			for (let n of Sp(e)) t.set(n.library_id, (t.get(n.library_id) ?? 0) + 1);
+			Fi("media", {
 				folders: [...t.values()],
 				cloud: i
 			});
 		}
 		let t = e.push_discovery;
-		r && t && Pi("discovery", {
+		r && t && Fi("discovery", {
 			enabled: t.enabled,
 			watchLocal: t.watch_local,
 			cloud: t.cloud,
@@ -8962,11 +8987,11 @@ function Cp({ data: e, receipt: t, active: n = !0 }) {
 		e,
 		i,
 		r
-	]), /* @__PURE__ */ (0, $.jsx)(Pl, { entries: [
+	]), /* @__PURE__ */ (0, $.jsx)(Fl, { entries: [
 		r && {
 			id: "library-folders",
 			label: J("settings:libraryFolders.title"),
-			content: e.editable ? /* @__PURE__ */ (0, $.jsx)(wp, {
+			content: e.editable ? /* @__PURE__ */ (0, $.jsx)(Tp, {
 				data: e,
 				receipt: t,
 				active: n
@@ -8979,17 +9004,17 @@ function Cp({ data: e, receipt: t, active: n = !0 }) {
 		r && !e.editable && !!e.media_sources && {
 			id: "library-mounts",
 			label: J("settings:mountStatus.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Ep, { data: e })
+			content: /* @__PURE__ */ (0, $.jsx)(Dp, { data: e })
 		},
 		r && i && {
 			id: "library-cloud-proxy",
 			label: J("settings:cloudProxy.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(If, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Lf, { receipt: t })
 		},
 		r && e.push_discovery && {
 			id: "library-discovery",
 			label: J("settings:fileDiscovery.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(fp, {
+			content: /* @__PURE__ */ (0, $.jsx)(pp, {
 				initial: e.push_discovery,
 				receipt: t
 			})
@@ -8997,53 +9022,53 @@ function Cp({ data: e, receipt: t, active: n = !0 }) {
 		{
 			id: "library-code-patterns",
 			label: J("settings:codePatterns.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Bf, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Vf, { receipt: t })
 		},
 		{
 			id: "library-video-previews",
 			label: J("settings:videoPreviews.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Yf, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Xf, { receipt: t })
 		},
 		{
 			id: "library-transcoding",
 			label: J("settings:transcoding.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Zf, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Qf, { receipt: t })
 		},
 		{
 			id: "library-task-speed",
 			label: J("settings:taskSpeed.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Uf, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Wf, { receipt: t })
 		}
 	] });
 }
-function wp({ data: e, receipt: t, active: n }) {
-	let { checked: r, checkFailed: i } = La(), { rows: a, edit: o, add: s, remove: c, errors: l, setErrors: u, picking: d, pick: f, inputRef: p } = no({
-		initial: () => xp(e),
-		blank: () => bp(),
-		pickFolder: _p,
+function Tp({ data: e, receipt: t, active: n }) {
+	let { checked: r, checkFailed: i } = Ra(), { rows: a, edit: o, add: s, remove: c, errors: l, setErrors: u, picking: d, pick: f, inputRef: p } = ro({
+		initial: () => Sp(e),
+		blank: () => xp(),
+		pickFolder: vp,
 		describe: G
 	}), [m, h] = (0, Z.useState)(/* @__PURE__ */ new Set()), g = X({
 		queryKey: Xt,
-		queryFn: ({ signal: e }) => Nr(e)
-	}, ji).data?.metadata_only === !0, [_, v] = (0, Z.useState)(!1), [y, b] = (0, Z.useState)(""), [x, S] = (0, Z.useState)({}), [C, w] = (0, Z.useState)(null), T = (0, Z.useRef)(e.revision), E = (0, Z.useRef)(!1), D = Y();
-	ga();
+		queryFn: ({ signal: e }) => Pr(e)
+	}, Mi).data?.metadata_only === !0, [_, v] = (0, Z.useState)(!1), [y, b] = (0, Z.useState)(""), [x, S] = (0, Z.useState)({}), [C, w] = (0, Z.useState)(null), T = (0, Z.useRef)(e.revision), E = (0, Z.useRef)(!1), D = Y();
+	_a();
 	let O = (e, t) => {
 		a.forEach((n, r) => {
 			n.library_id === a[e].library_id && o(r, t);
 		});
-	}, k = Sa([...a.reduce((e, t) => e.has(t.library_id) ? e : e.set(t.library_id, t), /* @__PURE__ */ new Map()).values()], (e) => e.library_id), [ee, te] = (0, Z.useState)(null);
+	}, k = Ca([...a.reduce((e, t) => e.has(t.library_id) ? e : e.set(t.library_id, t), /* @__PURE__ */ new Map()).values()], (e) => e.library_id), [A, ee] = (0, Z.useState)(null);
 	(0, Z.useEffect)(() => {
-		if (!ee) return;
-		let e = document.querySelector(`[data-library-key="${CSS.escape(ee)}"] [data-library-head] input`);
-		e?.scrollIntoView({ block: "center" }), e?.focus(), te(null);
-	}, [ee]);
-	let ne = (e, t) => {
+		if (!A) return;
+		let e = document.querySelector(`[data-library-key="${CSS.escape(A)}"] [data-library-head] input`);
+		e?.scrollIntoView({ block: "center" }), e?.focus(), ee(null);
+	}, [A]);
+	let te = (e, t) => {
 		let n = a.find((e) => e.library_id === t);
 		if (n) {
-			o(e, vp(n));
+			o(e, yp(n));
 			return;
 		}
-		let r = Mi();
+		let r = Ni();
 		o(e, {
 			library_id: r,
 			library: "",
@@ -9051,14 +9076,14 @@ function wp({ data: e, receipt: t, active: n }) {
 			library_color: "",
 			library_policy: "auto",
 			library_stages: ""
-		}), te(r);
+		}), ee(r);
 	};
 	(0, Z.useEffect)(() => {
 		if (!C) return;
-		let e = setTimeout(() => location.assign(C.url), Ef);
+		let e = setTimeout(() => location.assign(C.url), Df);
 		return () => clearTimeout(e);
 	}, [C]);
-	let re = (e) => {
+	let ne = (e) => {
 		e.preventDefault();
 		let t = a.findIndex((e) => !e.cost);
 		if (t >= 0) {
@@ -9070,13 +9095,13 @@ function wp({ data: e, receipt: t, active: n }) {
 		if (D.busy || E.current) return;
 		b(""), E.current = !0;
 		let n = e.nativeEvent.submitter?.value === "scan";
-		pp(n).then((e) => {
-			E.current = !1, e && j(n);
+		mp(n).then((e) => {
+			E.current = !1, e && ie(n);
 		});
-	}, A = (t) => e.media_sources?.find((e) => e.root_id === t.root_id && e.path === t.path), ie = (e) => {
-		let t = e.transport === "smb" ? A(e) : void 0;
+	}, j = (t) => e.media_sources?.find((e) => e.root_id === t.root_id && e.path === t.path), re = (e) => {
+		let t = e.transport === "smb" ? j(e) : void 0;
 		if (!(t?.root_id && m.has(t.root_id))) return t?.smb_username || t?.smb_password_saved ? t : void 0;
-	}, j = (n) => {
+	}, ie = (n) => {
 		D.run("save", (t) => U($e, {
 			revision: T.current,
 			media_dirs: a.map((e) => e.path),
@@ -9086,10 +9111,10 @@ function wp({ data: e, receipt: t, active: n }) {
 		}, "POST", t), (e) => {
 			T.current = e.revision, u([]), t(J("settings:shared.settingsSaved")), w(e);
 		}, (e) => {
-			let t = Sp(e);
+			let t = Cp(e);
 			u(t?.media_dirs ?? []), (!t || t.port) && b(t?.port || G(e));
 		});
-	}, ae = a.some((e) => eo(e.location)), oe = Af(ae ? (e.mount_dependencies ?? []).filter((e) => !e.available) : [], n && ae && !C, "/api/configuration/mount-dependencies");
+	}, ae = a.some((e) => to(e.location)), oe = jf(ae ? (e.mount_dependencies ?? []).filter((e) => !e.available) : [], n && ae && !C, "/api/configuration/mount-dependencies");
 	return C ? /* @__PURE__ */ (0, $.jsx)(B, {
 		guide: "media",
 		title: J("settings:libraryFolders.title"),
@@ -9109,9 +9134,9 @@ function wp({ data: e, receipt: t, active: n }) {
 	}) : /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "media",
 		title: J("settings:libraryFolders.title"),
-		onSubmit: re,
+		onSubmit: ne,
 		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [
-			/* @__PURE__ */ (0, $.jsx)(ap, {}),
+			/* @__PURE__ */ (0, $.jsx)(op, {}),
 			/* @__PURE__ */ (0, $.jsx)("div", {
 				role: "group",
 				"aria-label": J("settings:libraryFolders.title"),
@@ -9124,7 +9149,7 @@ function wp({ data: e, receipt: t, active: n }) {
 					return /* @__PURE__ */ (0, $.jsxs)("div", {
 						"data-library-block": "",
 						"data-library-key": e.library_id,
-						className: fr({
+						className: pr({
 							variant: "raised",
 							padding: "none",
 							className: "flex flex-col p-2"
@@ -9134,7 +9159,7 @@ function wp({ data: e, receipt: t, active: n }) {
 							/* @__PURE__ */ (0, $.jsxs)("div", {
 								"data-library-head": "",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)(tp, {
+									/* @__PURE__ */ (0, $.jsx)(np, {
 										label: J("settings:mediaLibraries.iconLabel", { name: v }),
 										value: e.library_icon,
 										kind: e.transport === "smb" ? "smb" : e.location,
@@ -9148,35 +9173,35 @@ function wp({ data: e, receipt: t, active: n }) {
 										value: e.library,
 										onChange: (e) => O(n, { library: e })
 									}),
-									/* @__PURE__ */ (0, $.jsx)(cp, {
+									/* @__PURE__ */ (0, $.jsx)(lp, {
 										id: e.library_id,
 										name: e.library,
 										value: e.library_color,
 										onChange: (e) => O(n, { library_color: e })
 									}),
-									/* @__PURE__ */ (0, $.jsx)(op, {
+									/* @__PURE__ */ (0, $.jsx)(sp, {
 										name: v,
 										value: m,
 										onChange: (t) => O(n, {
 											library_policy: t,
-											library_stages: t === "custom" ? e.library_stages || rp.join(",") : ""
+											library_stages: t === "custom" ? e.library_stages || ip.join(",") : ""
 										})
 									})
 								]
 							}),
-							m === "custom" ? /* @__PURE__ */ (0, $.jsx)(sp, {
+							m === "custom" ? /* @__PURE__ */ (0, $.jsx)(cp, {
 								name: v,
-								value: yp(e),
+								value: bp(e),
 								previewsOff: g,
-								onChange: (e) => O(n, { library_stages: rp.filter((t) => e.includes(t)).join(",") })
+								onChange: (e) => O(n, { library_stages: ip.filter((t) => e.includes(t)).join(",") })
 							}) : null,
 							/* @__PURE__ */ (0, $.jsxs)("div", {
 								"data-library-folders": "",
 								role: "group",
 								"aria-label": J("settings:mediaLibraries.directoriesLabel", { name: v }),
 								children: [u.map(({ row: n, index: s }) => {
-									let m = ie(n);
-									return /* @__PURE__ */ (0, $.jsxs)(Ya, {
+									let m = re(n);
+									return /* @__PURE__ */ (0, $.jsxs)(Xa, {
 										label: J("settings:mediaLibraries.directoryLabel", { index: s + 1 }),
 										path: n.path,
 										onPath: (e) => o(s, {
@@ -9188,12 +9213,12 @@ function wp({ data: e, receipt: t, active: n }) {
 										picking: d === s,
 										onPick: () => void f(s),
 										onRemove: a.length > 1 ? () => c(s) : void 0,
-										status: A(n) ? /* @__PURE__ */ (0, $.jsx)(Tp, { online: A(n)?.online }) : null,
-										children: [/* @__PURE__ */ (0, $.jsxs)(Ja, { children: [
-											/* @__PURE__ */ (0, $.jsx)($a, {
+										status: j(n) ? /* @__PURE__ */ (0, $.jsx)(Ep, { online: j(n)?.online }) : null,
+										children: [/* @__PURE__ */ (0, $.jsxs)(Ya, { children: [
+											/* @__PURE__ */ (0, $.jsx)(eo, {
 												index: s,
 												value: n.transport === "smb" ? "smb" : n.location,
-												options: hp,
+												options: gp,
 												onChange: (e) => {
 													let t = e === "smb";
 													o(s, {
@@ -9207,16 +9232,16 @@ function wp({ data: e, receipt: t, active: n }) {
 													});
 												}
 											}),
-											/* @__PURE__ */ (0, $.jsx)(Za, {
+											/* @__PURE__ */ (0, $.jsx)(Qa, {
 												index: s,
 												cost: n.cost,
 												onChange: (e) => o(s, { cost: e }),
 												error: _ && !n.cost ? J("settings:mediaLibraries.readPolicyRequired") : void 0
 											}),
-											n.root_id && !A(n) ? /* @__PURE__ */ (0, $.jsx)(qa, {
+											n.root_id && !j(n) ? /* @__PURE__ */ (0, $.jsx)(Ja, {
 												label: J("settings:mediaLibraries.changeType"),
 												className: "w-full @lg:w-auto @lg:flex-1",
-												children: /* @__PURE__ */ (0, $.jsxs)(Mn, {
+												children: /* @__PURE__ */ (0, $.jsxs)(Nn, {
 													className: "w-full",
 													"aria-label": J("settings:mediaLibraries.changeTypeLabel", { index: s + 1 }),
 													placeholder: J("settings:mediaLibraries.changeTypePlaceholder"),
@@ -9228,50 +9253,50 @@ function wp({ data: e, receipt: t, active: n }) {
 															change_mode: ""
 														}) : o(s, { change_mode: "relocate" });
 													},
-													children: [/* @__PURE__ */ (0, $.jsx)(Pn, {
+													children: [/* @__PURE__ */ (0, $.jsx)(Fn, {
 														id: "relocate",
 														glyph: "folder-sync",
 														children: J("settings:mediaLibraries.relocate")
-													}), /* @__PURE__ */ (0, $.jsx)(Pn, {
+													}), /* @__PURE__ */ (0, $.jsx)(Fn, {
 														id: "add",
 														glyph: "plus",
 														children: J("settings:mediaLibraries.addAnother")
 													})]
 												})
 											}) : null,
-											k.length > 1 ? /* @__PURE__ */ (0, $.jsx)(qa, {
+											k.length > 1 ? /* @__PURE__ */ (0, $.jsx)(Ja, {
 												label: J("settings:mediaLibraries.moveTo"),
 												className: "w-full @lg:w-48",
-												children: /* @__PURE__ */ (0, $.jsxs)(Mn, {
+												children: /* @__PURE__ */ (0, $.jsxs)(Nn, {
 													className: "w-full",
 													"aria-label": J("settings:mediaLibraries.moveToLabel", { index: s + 1 }),
 													selectedKey: n.library_id,
 													renderValue: /* @__PURE__ */ (0, $.jsxs)("span", {
 														className: "flex min-w-0 items-center gap-2",
-														children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: gp(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
+														children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: _p(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
 															className: "truncate",
 															children: v
 														})]
 													}),
 													onSelectionChange: (e) => {
-														e && ne(s, String(e));
+														e && te(s, String(e));
 													},
-													children: [k.map((e) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+													children: [k.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 														id: e.library_id,
 														textValue: e.library || J("settings:mediaLibraries.untitled"),
 														children: /* @__PURE__ */ (0, $.jsxs)("span", {
 															className: "flex min-w-0 items-center gap-2",
-															children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: gp(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
+															children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: _p(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
 																className: "truncate",
 																children: e.library || J("settings:mediaLibraries.untitled")
 															})]
 														})
-													}, e.library_id)), u.length > 1 ? /* @__PURE__ */ (0, $.jsx)(Pn, {
+													}, e.library_id)), u.length > 1 ? /* @__PURE__ */ (0, $.jsx)(Fn, {
 														id: "new",
 														textValue: J("settings:mediaLibraries.newLibrary"),
 														children: /* @__PURE__ */ (0, $.jsxs)("span", {
 															className: "flex min-w-0 items-center gap-2",
-															children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: "plus" }), /* @__PURE__ */ (0, $.jsx)("span", { children: J("settings:mediaLibraries.newLibrary") })]
+															children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: "plus" }), /* @__PURE__ */ (0, $.jsx)("span", { children: J("settings:mediaLibraries.newLibrary") })]
 														})
 													}) : null]
 												})
@@ -9279,7 +9304,7 @@ function wp({ data: e, receipt: t, active: n }) {
 										] }), n.transport === "smb" ? /* @__PURE__ */ (0, $.jsxs)("div", {
 											className: "flex w-full flex-col gap-2",
 											children: [
-												/* @__PURE__ */ (0, $.jsxs)(Ja, { children: [/* @__PURE__ */ (0, $.jsx)(qa, {
+												/* @__PURE__ */ (0, $.jsxs)(Ya, { children: [/* @__PURE__ */ (0, $.jsx)(Ja, {
 													label: J("settings:smbShare.account"),
 													className: "w-full @lg:flex-1",
 													children: /* @__PURE__ */ (0, $.jsx)(R, {
@@ -9288,7 +9313,7 @@ function wp({ data: e, receipt: t, active: n }) {
 														autoComplete: "off",
 														onChange: (e) => o(s, { smb_username: e })
 													})
-												}), /* @__PURE__ */ (0, $.jsx)(qa, {
+												}), /* @__PURE__ */ (0, $.jsx)(Ja, {
 													label: J("settings:smbShare.password"),
 													className: "w-full @lg:flex-1",
 													children: /* @__PURE__ */ (0, $.jsx)(R, {
@@ -9304,7 +9329,7 @@ function wp({ data: e, receipt: t, active: n }) {
 													className: "self-start",
 													variant: "secondary",
 													size: "small",
-													onClick: () => void br({
+													onClick: () => void xr({
 														title: J("settings:smbShare.removeAccount"),
 														body: m.path,
 														confirmLabel: J("settings:smbShare.removeAccount"),
@@ -9314,14 +9339,14 @@ function wp({ data: e, receipt: t, active: n }) {
 																root_id: m.root_id,
 																path: m.path,
 																revision: T.current
-															}), h((e) => new Set(e).add(m.root_id)), n.smb_username === m.smb_username && o(s, { smb_username: "" }), ji.invalidateQueries({ queryKey: Ze }), t(J("settings:smbShare.loginRemoved"));
+															}), h((e) => new Set(e).add(m.root_id)), n.smb_username === m.smb_username && o(s, { smb_username: "" }), Mi.invalidateQueries({ queryKey: Ze }), t(J("settings:smbShare.loginRemoved"));
 														}
 													}),
 													children: J("settings:smbShare.removeAccount")
 												}) : null,
 												/* @__PURE__ */ (0, $.jsxs)("div", {
 													className: "flex flex-wrap items-center justify-between gap-3",
-													children: [/* @__PURE__ */ (0, $.jsx)(Kn, {
+													children: [/* @__PURE__ */ (0, $.jsx)(qn, {
 														"data-smb-encryption": "",
 														isSelected: n.smb_encrypt || !1,
 														onChange: (e) => o(s, { smb_encrypt: e }),
@@ -9353,7 +9378,7 @@ function wp({ data: e, receipt: t, active: n }) {
 													})]
 												}),
 												x[s] ? /* @__PURE__ */ (0, $.jsx)(L, { children: x[s].message }) : null,
-												x[s]?.directories.length ? /* @__PURE__ */ (0, $.jsx)(Mn, {
+												x[s]?.directories.length ? /* @__PURE__ */ (0, $.jsx)(Nn, {
 													"aria-label": J("settings:smbShare.subdirectoryLabel", { index: s + 1 }),
 													placeholder: J("settings:smbShare.openSubdirectory"),
 													selectedKey: null,
@@ -9366,7 +9391,7 @@ function wp({ data: e, receipt: t, active: n }) {
 															}
 														})));
 													},
-													children: x[s].directories.map((e) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+													children: x[s].directories.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 														id: e,
 														glyph: "folder-open",
 														children: e
@@ -9383,7 +9408,7 @@ function wp({ data: e, receipt: t, active: n }) {
 										"aria-label": J("settings:mediaLibraries.addDirectoryLabel", { name: v }),
 										onClick: () => {
 											s(), o(a.length, {
-												...vp(e),
+												...yp(e),
 												location: e.location,
 												cost: e.cost
 											});
@@ -9403,7 +9428,7 @@ function wp({ data: e, receipt: t, active: n }) {
 				children: J("settings:mediaLibraries.addLibrary")
 			}),
 			/* @__PURE__ */ (0, $.jsx)(L, { children: Ht }),
-			ae ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Qa, {}), /* @__PURE__ */ (0, $.jsx)(kf, {})] }) : null,
+			ae ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)($a, {}), /* @__PURE__ */ (0, $.jsx)(Af, {})] }) : null,
 			oe.map((e) => /* @__PURE__ */ (0, $.jsxs)(L, { children: [
 				J("settings:mediaLibraries.dependencyMissingName", { name: e.name }),
 				J("shell:format.sentenceGap"),
@@ -9437,18 +9462,18 @@ function wp({ data: e, receipt: t, active: n }) {
 		})]
 	});
 }
-function Tp({ online: e }) {
-	return /* @__PURE__ */ (0, $.jsx)(Ra, { online: e });
+function Ep({ online: e }) {
+	return /* @__PURE__ */ (0, $.jsx)(za, { online: e });
 }
-function Ep({ data: e }) {
-	let t = e.media_sources, n = Y(), { checked: r, checkFailed: i } = La();
+function Dp({ data: e }) {
+	let t = e.media_sources, n = Y(), { checked: r, checkFailed: i } = Ra();
 	return t ? /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "mounts",
 		title: J("settings:mountStatus.title"),
 		children: [
 			/* @__PURE__ */ (0, $.jsx)(It, { children: t.map((e, t) => /* @__PURE__ */ (0, $.jsxs)(F, {
-				term: /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Wn, { mark: to(e.location) }), mp(e.location)] }),
-				children: [e.path || J("settings:mountStatus.notConfigured"), /* @__PURE__ */ (0, $.jsx)(Tp, { online: e.online })]
+				term: /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Gn, { mark: no(e.location) }), hp(e.location)] }),
+				children: [e.path || J("settings:mountStatus.notConfigured"), /* @__PURE__ */ (0, $.jsx)(Ep, { online: e.online })]
 			}, t)) }),
 			n.error ? /* @__PURE__ */ (0, $.jsx)(H, {
 				divided: !0,
@@ -9456,8 +9481,8 @@ function Ep({ data: e }) {
 			}) : null,
 			/* @__PURE__ */ (0, $.jsx)(I, { children: /* @__PURE__ */ (0, $.jsx)(N, {
 				variant: "secondary",
-				onClick: () => void n.run("refresh", (e) => Ar(e), (e) => {
-					ji.setQueryData(Ze, e), !e.section_errors?.media_sources && e.media_sources ? r(J("settings:mountStatus.refreshed")) : i(J("settings:mountStatus.refresh"), e.section_errors?.media_sources?.message || J("settings:shared.notFound"));
+				onClick: () => void n.run("refresh", (e) => jr(e), (e) => {
+					Mi.setQueryData(Ze, e), !e.section_errors?.media_sources && e.media_sources ? r(J("settings:mountStatus.refreshed")) : i(J("settings:mountStatus.refresh"), e.section_errors?.media_sources?.message || J("settings:shared.notFound"));
 				}, (e) => {
 					let t = G(e);
 					n.setError(t), i(J("settings:mountStatus.refresh"), t);
@@ -9469,7 +9494,7 @@ function Ep({ data: e }) {
 	}) : null;
 }
 // src/react/settings/password-pair.tsx
-function Dp({ label: e, password: t, confirmation: n, onPassword: r, onConfirmation: i, disabled: a = !1, passwordError: o, passwordHint: s, confirmationError: c, confirmationInvalid: l = !1 }) {
+function Op({ label: e, password: t, confirmation: n, onPassword: r, onConfirmation: i, disabled: a = !1, passwordError: o, passwordHint: s, confirmationError: c, confirmationInvalid: l = !1 }) {
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(R, {
 		id: "access-password",
 		type: "password",
@@ -9499,12 +9524,12 @@ function Dp({ label: e, password: t, confirmation: n, onPassword: r, onConfirmat
 	})] });
 }
 // src/react/settings/access-settings.tsx
-var Op = {
+var kp = {
 	legacy: J("settings:accessPassword.legacyHelp"),
 	locked: J("settings:accessPassword.lockedHelp"),
 	password: J("settings:accessPassword.passwordHelp")
 };
-function kp({ initial: e, receipt: t, onSaved: n }) {
+function Ap({ initial: e, receipt: t, onSaved: n }) {
 	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)(""), [s, c] = (0, Z.useState)(""), [l, u] = (0, Z.useState)(""), [d, f] = (0, Z.useState)(!1), [p, m] = (0, Z.useState)({}), h = (0, Z.useRef)(null), g = Y(), _ = (e) => {
 		e.preventDefault();
 		let p = {};
@@ -9518,10 +9543,10 @@ function kp({ initial: e, receipt: t, onSaved: n }) {
 		}, "POST", e), (e) => {
 			i(e), o(""), c(""), u(""), f(!1), m({}), n?.(e), t(e.mode === "open" ? J("settings:accessPassword.turnedOff") : J("settings:shared.settingsSaved"));
 		}, (e) => {
-			let t = e instanceof qe ? e.body : null, n = ur(t) || ur(t?.detail);
+			let t = e instanceof qe ? e.body : null, n = dr(t) || dr(t?.detail);
 			n ? m(n) : g.setError(G(e));
 		});
-	}, v = Op[r.mode], y = r.mode !== "locked";
+	}, v = kp[r.mode], y = r.mode !== "locked";
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "access",
 		title: J("settings:accessPassword.title"),
@@ -9553,7 +9578,7 @@ function kp({ initial: e, receipt: t, onSaved: n }) {
 					isInvalid: !!p.current_password,
 					hint: p.current_password || J("settings:accessPassword.currentHelp")
 				}) : null,
-				y && !d ? /* @__PURE__ */ (0, $.jsx)(Dp, {
+				y && !d ? /* @__PURE__ */ (0, $.jsx)(Op, {
 					label: r.mode === "password" ? J("settings:accessPassword.new") : J("settings:accessPassword.set"),
 					password: s,
 					confirmation: l,
@@ -9578,13 +9603,13 @@ function kp({ initial: e, receipt: t, onSaved: n }) {
 	});
 }
 // src/react/settings/api-token-settings.tsx
-var Ap = "/api/configuration/access/token/rotate";
-function jp(e, t) {
+var jp = "/api/configuration/access/token/rotate";
+function Mp(e, t) {
 	let n = J("settings:accessToken.scriptsInvalidated"), r = J(e === "legacy" ? "settings:accessToken.rotateEffectLegacy" : e === "open" ? "settings:accessToken.rotateEffectOpen" : "settings:accessToken.rotateEffectPassword", { scripts: n });
 	return t ? J("settings:accessToken.rotateEffectPaired", { sentence: r }) : r;
 }
-function Mp({ initial: e, mode: t, receipt: n }) {
-	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)(null), s = Y(), c = wa();
+function Np({ initial: e, mode: t, receipt: n }) {
+	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)(null), s = Y(), c = Ta();
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:accessToken.title"),
 		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [
@@ -9603,7 +9628,7 @@ function Mp({ initial: e, mode: t, receipt: n }) {
 						}), /* @__PURE__ */ (0, $.jsx)(N, {
 							variant: "secondary",
 							"aria-label": J("settings:accessToken.copyNew"),
-							onClick: () => void s.run("copy", () => Fa(a.token), () => n(J("settings:accessToken.copied"))),
+							onClick: () => void s.run("copy", () => Ia(a.token), () => n(J("settings:accessToken.copied"))),
 							children: J("settings:accessToken.copy")
 						})]
 					}),
@@ -9628,12 +9653,12 @@ function Mp({ initial: e, mode: t, receipt: n }) {
 			status: J("settings:accessToken.immediate"),
 			children: /* @__PURE__ */ (0, $.jsx)(N, {
 				variant: "secondary",
-				onClick: () => void br({
+				onClick: () => void xr({
 					title: J("settings:accessToken.rotateTitle"),
-					body: jp(t, r.paired),
+					body: Mp(t, r.paired),
 					confirmLabel: J("settings:accessToken.rotate"),
 					onConfirm: async () => {
-						let e = await U(Ap, {});
+						let e = await U(jp, {});
 						i(e), o(e), e.mode === "legacy" && c.invalidateQueries({ queryKey: ["access-sessions"] }), n(e.signed_out ? J("settings:accessToken.rotatedSignedOut", { count: e.signed_out }) : J("settings:accessToken.rotated"));
 					}
 				}),
@@ -9643,7 +9668,7 @@ function Mp({ initial: e, mode: t, receipt: n }) {
 	});
 }
 // src/react/settings/certificate-trust.tsx
-function Np({ rows: e, label: t }) {
+function Pp({ rows: e, label: t }) {
 	let n = e.length + 8, r = e.flatMap((e, t) => [...e].flatMap((e, n) => e === "1" ? [`M${n + 4} ${t + 4}h1v1h-1z`] : [])).join("");
 	return /* @__PURE__ */ (0, $.jsx)("svg", {
 		role: "img",
@@ -9657,16 +9682,16 @@ function Np({ rows: e, label: t }) {
 		})
 	});
 }
-var Pp = [
+var Fp = [
 	[J("settings:certificateTrust.iosDevices"), J("settings:certificateTrust.iosSteps")],
 	["Android", J("settings:certificateTrust.androidSteps")],
 	[J("settings:certificateTrust.computer"), J("settings:certificateTrust.computerSteps")]
 ];
-function Fp({ initial: e }) {
+function Ip({ initial: e }) {
 	let t = Math.max(60, e.expires_in - 60) * 1e3, n = X({
 		queryKey: ["ca-certificate"],
 		initialData: e,
-		queryFn: ({ signal: e }) => ar("/api/configuration/certificate", e),
+		queryFn: ({ signal: e }) => or("/api/configuration/certificate", e),
 		staleTime: t,
 		refetchInterval: t,
 		refetchOnMount: !0,
@@ -9702,7 +9727,7 @@ function Fp({ initial: e }) {
 				}) : n.isStale ? /* @__PURE__ */ (0, $.jsx)(L, {
 					role: "status",
 					children: J("settings:certificateTrust.qrRefreshing")
-				}) : /* @__PURE__ */ (0, $.jsx)(Np, {
+				}) : /* @__PURE__ */ (0, $.jsx)(Pp, {
 					rows: r.qr,
 					label: J("settings:certificateTrust.qrLabel")
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -9722,7 +9747,7 @@ function Fp({ initial: e }) {
 					})] }), !i && !n.isStale ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:certificateTrust.qrHelp") }) : null]
 				})]
 			})] }),
-			/* @__PURE__ */ (0, $.jsx)(vn, { children: Pp.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsx)(yn, { children: Fp.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(V, {
 				label: e,
 				description: t
 			}, e)) }),
@@ -9733,140 +9758,140 @@ function Fp({ initial: e }) {
 			/* @__PURE__ */ (0, $.jsx)(I, { children: /* @__PURE__ */ (0, $.jsx)(Je, {
 				href: r.download,
 				download: "peach-local-ca.crt",
-				leadingIcon: Ma,
+				leadingIcon: Na,
 				children: J("settings:certificateTrust.download")
 			}) })
 		]
 	});
 }
 // src/react/settings/device-sessions.tsx
-var Ip = "/api/configuration/access/sessions", Lp = (e) => e.device || J("settings:deviceSessions.unknownBrowser"), Rp = {
+var Lp = "/api/configuration/access/sessions", Rp = (e) => e.device || J("settings:deviceSessions.unknownBrowser"), zp = {
 	glyph: Vt,
 	brand: "apple"
-}, zp = {
-	glyph: mi,
-	brand: "android"
 }, Bp = {
+	glyph: hi,
+	brand: "android"
+}, Vp = {
 	iPhone: {
-		platform: Rp,
-		terminal: nr
+		platform: zp,
+		terminal: rr
 	},
 	iPad: {
-		platform: Rp,
+		platform: zp,
 		terminal: At
 	},
 	Android: {
-		platform: zp,
-		terminal: nr
+		platform: Bp,
+		terminal: rr
 	},
 	"Android tablet": {
-		platform: zp,
+		platform: Bp,
 		terminal: At,
 		label: () => J("settings:deviceSessions.androidTablet")
 	},
 	ChromeOS: {
 		platform: { browser: "chrome" },
-		terminal: Ia
+		terminal: La
 	},
 	Windows: {
 		platform: {
-			glyph: $n,
+			glyph: er,
 			brand: "windows"
 		},
-		terminal: Ia
+		terminal: La
 	},
 	macOS: {
-		platform: Rp,
-		terminal: Ia
+		platform: zp,
+		terminal: La
 	},
-	Linux: { terminal: Ia }
-}, Vp = "inline size-4 -mt-0.5 mr-1 align-middle";
-function Hp({ platform: e }) {
-	if ("browser" in e) return /* @__PURE__ */ (0, $.jsx)(za, {
+	Linux: { terminal: La }
+}, Hp = "inline size-4 -mt-0.5 mr-1 align-middle";
+function Up({ platform: e }) {
+	if ("browser" in e) return /* @__PURE__ */ (0, $.jsx)(Ba, {
 		name: e.browser,
-		className: Vp
+		className: Hp
 	});
 	let { glyph: t, brand: n } = e;
 	return /* @__PURE__ */ (0, $.jsx)(t, {
 		"aria-hidden": !0,
 		"data-platform-mark": n,
-		className: Vp
+		className: Hp
 	});
 }
-function Up({ row: e }) {
-	if (!e.device) return Lp(e);
-	let t = e.device.split(" · "), n = Bp[t.at(-1) ?? ""] ? t.pop() : "", r = t.join(" · "), i = n ? Bp[n].platform : void 0;
+function Wp({ row: e }) {
+	if (!e.device) return Rp(e);
+	let t = e.device.split(" · "), n = Vp[t.at(-1) ?? ""] ? t.pop() : "", r = t.join(" · "), i = n ? Vp[n].platform : void 0;
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-		r ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [Va(r) ? /* @__PURE__ */ (0, $.jsx)(za, {
+		r ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [Ha(r) ? /* @__PURE__ */ (0, $.jsx)(Ba, {
 			name: r,
-			className: Vp
+			className: Hp
 		}) : null, r] }) : null,
 		r && n ? " · " : null,
-		n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [i ? /* @__PURE__ */ (0, $.jsx)(Hp, { platform: i }) : null, Bp[n].label?.() ?? n] }) : null
+		n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [i ? /* @__PURE__ */ (0, $.jsx)(Up, { platform: i }) : null, Vp[n].label?.() ?? n] }) : null
 	] });
 }
-function Wp({ row: e }) {
-	let t = Bp[e.device.split(" · ").at(-1) ?? ""]?.terminal ?? Tr;
+function Gp({ row: e }) {
+	let t = Vp[e.device.split(" · ").at(-1) ?? ""]?.terminal ?? Er;
 	return /* @__PURE__ */ (0, $.jsx)(t, {
 		"aria-hidden": !0,
 		className: "size-5 shrink-0 text-foreground-icon-secondary"
 	});
 }
-function Gp({ row: e, children: t }) {
-	return /* @__PURE__ */ (0, $.jsx)(Ua, {
-		icon: /* @__PURE__ */ (0, $.jsx)(Wp, { row: e }),
-		label: /* @__PURE__ */ (0, $.jsx)(Up, { row: e }),
-		description: Jp(e),
+function Kp({ row: e, children: t }) {
+	return /* @__PURE__ */ (0, $.jsx)(Wa, {
+		icon: /* @__PURE__ */ (0, $.jsx)(Gp, { row: e }),
+		label: /* @__PURE__ */ (0, $.jsx)(Wp, { row: e }),
+		description: Yp(e),
 		children: t
 	});
 }
-function Kp(e, t = Date.now() / 1e3) {
+function qp(e, t = Date.now() / 1e3) {
 	let n = Math.max(0, t - e);
-	return n < 60 ? J("settings:deviceSessions.justNow") : n < 3600 ? J("settings:deviceSessions.minutesAgo", { count: Math.floor(n / 60) }) : n < 86400 ? J("settings:deviceSessions.hoursAgo", { count: Math.floor(n / 3600) }) : n < 2592e3 ? J("settings:deviceSessions.daysAgo", { count: Math.floor(n / 86400) }) : (/* @__PURE__ */ new Date(e * 1e3)).toLocaleDateString(oi);
+	return n < 60 ? J("settings:deviceSessions.justNow") : n < 3600 ? J("settings:deviceSessions.minutesAgo", { count: Math.floor(n / 60) }) : n < 86400 ? J("settings:deviceSessions.hoursAgo", { count: Math.floor(n / 3600) }) : n < 2592e3 ? J("settings:deviceSessions.daysAgo", { count: Math.floor(n / 86400) }) : (/* @__PURE__ */ new Date(e * 1e3)).toLocaleDateString(si);
 }
-function qp(e) {
+function Jp(e) {
 	return e.network === "loopback" ? J("settings:deviceSessions.loopback") : e.network ? e.remote ? J("settings:deviceSessions.viaRemoteAccess", { network: e.network }) : e.network : "";
 }
-var Jp = (e) => [J("settings:deviceSessions.lastActive", { time: Kp(e.last_seen) }), qp(e)].filter(Boolean).join(" · ");
-function Yp({ revision: e, receipt: t }) {
+var Yp = (e) => [J("settings:deviceSessions.lastActive", { time: qp(e.last_seen) }), Jp(e)].filter(Boolean).join(" · ");
+function Xp({ revision: e, receipt: t }) {
 	let n = X({
 		queryKey: ["access-sessions", e],
 		refetchOnMount: "always",
-		queryFn: ({ signal: e }) => ar(Ip, e)
+		queryFn: ({ signal: e }) => or(Lp, e)
 	});
 	return n.error ? /* @__PURE__ */ (0, $.jsx)(B, {
 		title: J("settings:signedInDevices.title"),
-		children: /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(mn, {
+		children: /* @__PURE__ */ (0, $.jsx)(H, { children: /* @__PURE__ */ (0, $.jsx)(hn, {
 			titleKey: "settings:deviceSessions.loadFailed",
 			query: n
 		}) })
-	}) : n.isFetching || !n.data ? /* @__PURE__ */ (0, $.jsx)(En, {
+	}) : n.isFetching || !n.data ? /* @__PURE__ */ (0, $.jsx)(Dn, {
 		label: J("settings:deviceSessions.loading"),
-		html: Dr
-	}) : /* @__PURE__ */ (0, $.jsx)(Xp, {
+		html: Or
+	}) : /* @__PURE__ */ (0, $.jsx)(Zp, {
 		initial: n.data,
 		receipt: t
 	});
 }
-function Xp({ initial: e, receipt: t }) {
+function Zp({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e);
 	(0, Z.useEffect)(() => r(e), [e]);
 	let i = n.sessions.filter((e) => !e.current);
 	(0, Z.useEffect)(() => {
-		Pi("devices", {
+		Fi("devices", {
 			rows: Math.min(n.sessions.length, 8),
 			manageable: n.manageable && i.length > 0
 		});
 	}, [n, i.length]);
-	let a = (e) => void br({
+	let a = (e) => void xr({
 		title: J("settings:deviceSessions.revokeTitle"),
 		body: J("settings:deviceSessions.revokeBody", {
-			device: Lp(e),
-			details: Jp(e)
+			device: Rp(e),
+			details: Yp(e)
 		}),
 		confirmLabel: J("settings:deviceSessions.revokeConfirm"),
 		onConfirm: async () => {
-			r(await U(`${Ip}/revoke`, {
+			r(await U(`${Lp}/revoke`, {
 				revision: n.revision,
 				id: e.id
 			})), t(J("settings:deviceSessions.revoked"));
@@ -9875,7 +9900,7 @@ function Xp({ initial: e, receipt: t }) {
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:signedInDevices.title"),
 		children: [
-			n.sessions.length ? /* @__PURE__ */ (0, $.jsx)(vn, { children: n.sessions.map((e) => /* @__PURE__ */ (0, $.jsx)(Gp, {
+			n.sessions.length ? /* @__PURE__ */ (0, $.jsx)(yn, { children: n.sessions.map((e) => /* @__PURE__ */ (0, $.jsx)(Kp, {
 				row: e,
 				children: e.current ? /* @__PURE__ */ (0, $.jsx)(ut, {
 					color: "blue",
@@ -9884,7 +9909,7 @@ function Xp({ initial: e, receipt: t }) {
 				}) : n.manageable ? /* @__PURE__ */ (0, $.jsx)(N, {
 					size: "small",
 					variant: "secondary",
-					"aria-label": J("settings:deviceSessions.revokeDevice", { device: Lp(e) }),
+					"aria-label": J("settings:deviceSessions.revokeDevice", { device: Rp(e) }),
 					onClick: () => a(e),
 					children: J("settings:deviceSessions.revoke")
 				}) : null
@@ -9897,12 +9922,12 @@ function Xp({ initial: e, receipt: t }) {
 				status: J("settings:signedInDevices.passwordChangeNotice"),
 				children: /* @__PURE__ */ (0, $.jsx)(N, {
 					variant: "secondary",
-					onClick: () => void br({
+					onClick: () => void xr({
 						title: J("settings:deviceSessions.revokeOthersTitle"),
 						body: J("settings:deviceSessions.revokeOthersBody", { count: i.length }),
 						confirmLabel: J("settings:deviceSessions.revokeConfirm"),
 						onConfirm: async () => {
-							let e = await U(`${Ip}/revoke`, {
+							let e = await U(`${Lp}/revoke`, {
 								revision: n.revision,
 								scope: "others"
 							});
@@ -9916,18 +9941,18 @@ function Xp({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/port-settings.tsx
-var Zp = [{
+var Qp = [{
 	value: "0.0.0.0",
 	label: J("settings:accessAddress.lanDevices")
 }, {
 	value: "127.0.0.1",
 	label: J("settings:accessAddress.thisComputerOnly")
-}], Qp = (e) => /^\d+$/.test(e.trim()) && Number(e) >= 1 && Number(e) <= 65535 ? "" : q("errors.onboarding.portInvalid", ""), $p = (e) => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(e.trim()) ? "" : q("errors.onboarding.mdnsNameInvalid", "");
-function em({ data: e, receipt: t }) {
-	let n = e.network, r = n ? n.editable : e.editable && e.port_editable !== !1, [i, a] = (0, Z.useState)(n?.host ?? "127.0.0.1"), [o, s] = (0, Z.useState)(n?.mdns_name ?? "peach"), [c, l] = (0, Z.useState)(String(e.port)), u = Gl(), d = u.errors, [f, p] = (0, Z.useState)(null), m = Y();
+}], $p = (e) => /^\d+$/.test(e.trim()) && Number(e) >= 1 && Number(e) <= 65535 ? "" : q("errors.onboarding.portInvalid", ""), em = (e) => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(e.trim()) ? "" : q("errors.onboarding.mdnsNameInvalid", "");
+function tm({ data: e, receipt: t }) {
+	let n = e.network, r = n ? n.editable : e.editable && e.port_editable !== !1, [i, a] = (0, Z.useState)(n?.host ?? "127.0.0.1"), [o, s] = (0, Z.useState)(n?.mdns_name ?? "peach"), [c, l] = (0, Z.useState)(String(e.port)), u = Kl(), d = u.errors, [f, p] = (0, Z.useState)(null), m = Y();
 	return (0, Z.useEffect)(() => {
 		if (!f) return;
-		let e = setTimeout(() => location.assign(f.url), Ef);
+		let e = setTimeout(() => location.assign(f.url), Df);
 		return () => clearTimeout(e);
 	}, [f]), f ? /* @__PURE__ */ (0, $.jsx)(B, {
 		guide: "port",
@@ -9948,8 +9973,8 @@ function em({ data: e, receipt: t }) {
 			r.preventDefault();
 			let a = r.currentTarget;
 			u.check(a, {
-				port: Qp(c),
-				mdns_name: n?.editable && i === "0.0.0.0" ? $p(o) : ""
+				port: $p(c),
+				mdns_name: n?.editable && i === "0.0.0.0" ? em(o) : ""
 			}) && m.run("save", (t) => U($e, {
 				revision: e.revision,
 				media_dirs: e.media_dirs,
@@ -9963,22 +9988,22 @@ function em({ data: e, receipt: t }) {
 			}, "POST", t), (e) => {
 				p({ url: new URL("/settings/network", e.url).href }), t(J("settings:shared.settingsSaved"));
 			}, (e) => {
-				let t = e instanceof qe && e.status === 400 ? ur(e.body) : null;
+				let t = e instanceof qe && e.status === 400 ? dr(e.body) : null;
 				t && (t.port || t.host || t.mdns_name) ? u.check(a, t) : m.setError(G(e));
 			});
 		} : void 0,
 		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [
-			n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(tm, {
+			n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(nm, {
 				label: J("settings:accessAddress.localUrl"),
 				value: n.local_url,
 				receipt: t
 			}), n.lan_url || n.ip_url ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-				/* @__PURE__ */ (0, $.jsx)(tm, {
+				/* @__PURE__ */ (0, $.jsx)(nm, {
 					label: J("settings:accessAddress.phoneUrl"),
 					value: n.lan_url || n.ip_url,
 					receipt: t
 				}),
-				n.lan_url && n.ip_url ? /* @__PURE__ */ (0, $.jsx)(tm, {
+				n.lan_url && n.ip_url ? /* @__PURE__ */ (0, $.jsx)(nm, {
 					label: J("settings:accessAddress.alternateIp"),
 					value: n.ip_url,
 					receipt: t
@@ -9990,7 +10015,7 @@ function em({ data: e, receipt: t }) {
 				label: J("settings:accessAddress.whoCanConnect"),
 				value: i,
 				onChange: a,
-				options: Zp,
+				options: Qp,
 				isDisabled: !!m.busy,
 				isInvalid: !!d.host,
 				errorMessage: d.host
@@ -10002,7 +10027,7 @@ function em({ data: e, receipt: t }) {
 				onChange: (e) => {
 					s(e), u.update("mdns_name");
 				},
-				onBlur: () => u.update("mdns_name", $p(o)),
+				onBlur: () => u.update("mdns_name", em(o)),
 				prefix: n.local_url.startsWith("https:") ? "https://" : "http://",
 				suffix: ".local",
 				autoComplete: "off",
@@ -10022,7 +10047,7 @@ function em({ data: e, receipt: t }) {
 				onChange: (e) => {
 					l(e), u.update("port");
 				},
-				onBlur: () => u.update("port", Qp(c)),
+				onBlur: () => u.update("port", $p(c)),
 				isDisabled: !!m.busy,
 				validationBehavior: "aria",
 				isInvalid: !!d.port,
@@ -10044,7 +10069,7 @@ function em({ data: e, receipt: t }) {
 		}) : null]
 	});
 }
-function tm({ label: e, value: t, receipt: n }) {
+function nm({ label: e, value: t, receipt: n }) {
 	let r = Y();
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex min-w-0 flex-col gap-2",
@@ -10059,7 +10084,7 @@ function tm({ label: e, value: t, receipt: n }) {
 			}), /* @__PURE__ */ (0, $.jsx)(N, {
 				variant: "secondary",
 				"aria-label": J("settings:accessAddress.copyLabel", { label: e }),
-				onClick: () => void r.run("copy", () => Fa(t), () => n(J("settings:accessAddress.copied"))),
+				onClick: () => void r.run("copy", () => Ia(t), () => n(J("settings:accessAddress.copied"))),
 				children: J("settings:accessAddress.copyUrl")
 			})]
 		}), r.error ? /* @__PURE__ */ (0, $.jsx)(L, {
@@ -10069,7 +10094,7 @@ function tm({ label: e, value: t, receipt: n }) {
 	});
 }
 // src/react/settings/peach-proxy-fields.tsx
-var nm = [
+var rm = [
 	[
 		"environment",
 		J("settings:peachProxy.environment"),
@@ -10085,31 +10110,31 @@ var nm = [
 		J("settings:shared.custom"),
 		"settings"
 	]
-], rm = [
-	nm[0],
-	nm[1],
+], im = [
+	rm[0],
+	rm[1],
 	[
 		"peach",
 		J("settings:peachProxy.usePeachProxy"),
 		"settings"
 	]
 ];
-function im({ mode: e, onChange: t, labelledBy: n, website: r = !1 }) {
-	return /* @__PURE__ */ (0, $.jsx)(Mn, {
+function am({ mode: e, onChange: t, labelledBy: n, website: r = !1 }) {
+	return /* @__PURE__ */ (0, $.jsx)(Nn, {
 		"aria-label": n ? void 0 : J(r ? "settings:peachProxy.website" : "settings:peachProxy.mode"),
 		"aria-labelledby": n,
 		selectedKey: e,
 		onSelectionChange: (e) => {
 			e !== null && t(String(e));
 		},
-		children: (r ? rm : nm).map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(Pn, {
+		children: (r ? im : rm).map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(Fn, {
 			id: e,
 			glyph: n,
 			children: t
 		}, e))
 	});
 }
-function am({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a, onBlur: o }) {
+function om({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a, onBlur: o }) {
 	return /* @__PURE__ */ (0, $.jsx)(R, {
 		id: e,
 		type: "password",
@@ -10128,16 +10153,16 @@ function am({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a
 	});
 }
 // src/react/settings/tunnel-settings.tsx
-var om = 2e3, sm = 3e5, cm = [["quick", J("settings:cloudflareTunnel.quick")], ["named", J("settings:cloudflareTunnel.named")]], lm = {
+var sm = 2e3, cm = 3e5, lm = [["quick", J("settings:cloudflareTunnel.quick")], ["named", J("settings:cloudflareTunnel.named")]], um = {
 	quick: J("settings:remoteAccess.quickHelp"),
 	named: J("settings:remoteAccess.namedHelp")
 };
-function um(e, t = !1) {
+function dm(e, t = !1) {
 	if (!e.trim() && !t) return "";
 	let n = e.trim().replace(/\.+$/, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").replace(/\.+$/, "");
 	return n ? n.length > 253 || !/^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)+$/i.test(n) ? q("errors.tunnel.invalidHostname", "", { value: e }) : "" : q("errors.tunnel.hostnameRequired", "");
 }
-function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
+function fm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	let [i, a] = (0, Z.useState)(t);
 	(0, Z.useEffect)(() => {
 		r && a((e) => e.state === "stopped" ? e : {
@@ -10147,24 +10172,24 @@ function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 			url: ""
 		});
 	}, [r]);
-	let [o, s] = (0, Z.useState)(e), [c, l] = (0, Z.useState)(t.mode), [u, d] = (0, Z.useState)(t.hostname), [f, p] = (0, Z.useState)(""), m = Gl(), h = m.errors, g = Y(), _ = i.state === "starting" || i.state === "running", v = i.named_available && c === "named";
+	let [o, s] = (0, Z.useState)(e), [c, l] = (0, Z.useState)(t.mode), [u, d] = (0, Z.useState)(t.hostname), [f, p] = (0, Z.useState)(""), m = Kl(), h = m.errors, g = Y(), _ = i.state === "starting" || i.state === "running", v = i.named_available && c === "named";
 	(0, Z.useEffect)(() => {
 		if (i.state !== "starting") return;
 		let e = new AbortController();
-		return Di({
+		return Oi({
 			signal: e.signal,
-			everyMs: om,
-			limitMs: sm,
-			read: (e) => Ar(e),
+			everyMs: sm,
+			limitMs: cm,
+			read: (e) => jr(e),
 			apply: (e) => {
-				e.tunnel && (ji.setQueryData(Ze, e), a(e.tunnel), s(e.revision));
+				e.tunnel && (Mi.setQueryData(Ze, e), a(e.tunnel), s(e.revision));
 			},
 			done: (e) => !!e.tunnel && e.tunnel.state !== "starting"
 		}), () => e.abort();
 	}, [i.state]);
 	let y = (e, t, n, r) => {
 		m.check(e, {
-			hostname: v && !_ ? um(u, n && !i.hostname) : "",
+			hostname: v && !_ ? dm(u, n && !i.hostname) : "",
 			token: v && n && !_ && !i.token_set && !f.trim() ? q("errors.tunnel.tokenRequired", "") : ""
 		}) && g.run(t, (e) => U("/api/configuration/tunnel", {
 			revision: o,
@@ -10175,7 +10200,7 @@ function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 		}, "POST", e), (e) => {
 			a(e), s(e.revision), l(e.mode), d(e.hostname), p(""), r(e);
 		}, (t) => {
-			let n = t instanceof qe ? t.body : null, r = ur(n) || ur(n?.detail);
+			let n = t instanceof qe ? t.body : null, r = dr(n) || dr(n?.detail);
 			r ? m.check(e, r) : g.setError(G(t));
 		});
 	};
@@ -10186,26 +10211,26 @@ function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 		onSubmit: (e) => {
 			e.preventDefault(), y(e.currentTarget, "save", _, () => n(J("settings:shared.settingsSaved")));
 		},
-		aside: /* @__PURE__ */ (0, $.jsx)(Gn, {
+		aside: /* @__PURE__ */ (0, $.jsx)(Kn, {
 			tone: i.error ? "error" : _ ? "progress" : "neutral",
 			children: i.error ? J("settings:cloudflareTunnel.connectionFailed") : i.state === "running" ? J("settings:shared.running") : i.state === "starting" ? J("settings:cloudflareTunnel.connectingStatus") : J("settings:shared.stopped")
 		}),
 		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [
-			i.named_available ? /* @__PURE__ */ (0, $.jsx)(jn, {
+			i.named_available ? /* @__PURE__ */ (0, $.jsx)(Mn, {
 				"aria-label": J("settings:cloudflareTunnel.modeLabel"),
 				value: c,
 				isDisabled: _ || r,
 				onChange: (e) => {
 					l(e), m.clear();
 				},
-				className: Cn,
-				children: cm.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(ze, {
+				className: wn,
+				children: lm.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(ze, {
 					value: e,
-					className: Sn,
+					className: Cn,
 					children: t
 				}, e))
 			}) : null,
-			/* @__PURE__ */ (0, $.jsx)(L, { children: lm[v ? "named" : "quick"] }),
+			/* @__PURE__ */ (0, $.jsx)(L, { children: um[v ? "named" : "quick"] }),
 			v ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(R, {
 				id: "tunnel-hostname",
 				"data-settings-field": "hostname",
@@ -10219,7 +10244,7 @@ function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 				isDisabled: _ || r,
 				validationBehavior: "aria",
 				onBlur: () => {
-					u.trim() && m.update("hostname", um(u));
+					u.trim() && m.update("hostname", dm(u));
 				},
 				isInvalid: !!h.hostname,
 				hint: h.hostname || J("settings:remoteAccess.hostnameHelp")
@@ -10257,7 +10282,7 @@ function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 				title: J("settings:cloudflareTunnel.connectingTitle"),
 				children: J("settings:cloudflareTunnel.connectingHelp")
 			}) : null,
-			i.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: vr(i, "error") }) : null,
+			i.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: yr(i, "error") }) : null,
 			g.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: g.error }) : null
 		] }), /* @__PURE__ */ (0, $.jsxs)(I, { children: [/* @__PURE__ */ (0, $.jsx)(N, {
 			variant: i.named_available ? "secondary" : "primary",
@@ -10273,13 +10298,13 @@ function dm({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	});
 }
 // src/react/settings/network-settings.tsx
-function fm({ data: e, receipt: t, issues: n }) {
+function pm({ data: e, receipt: t, issues: n }) {
 	let [r, i] = (0, Z.useState)(e.access), a = r?.mode === "open" || r?.mode === "locked";
-	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [n, /* @__PURE__ */ (0, $.jsx)(Pl, { entries: [
+	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [n, /* @__PURE__ */ (0, $.jsx)(Fl, { entries: [
 		(!!e.network || e.editable && e.port_editable !== !1 && !e.section_errors?.media_sources) && {
 			id: "network-addresses",
 			label: J("settings:accessUrls.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(em, {
+			content: /* @__PURE__ */ (0, $.jsx)(tm, {
 				data: e,
 				receipt: t
 			})
@@ -10287,7 +10312,7 @@ function fm({ data: e, receipt: t, issues: n }) {
 		e.access && {
 			id: "network-access",
 			label: J("settings:accessPassword.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(kp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Ap, {
 				initial: e.access,
 				receipt: t,
 				onSaved: i
@@ -10296,7 +10321,7 @@ function fm({ data: e, receipt: t, issues: n }) {
 		r && (r.mode === "password" || r.mode === "legacy") && {
 			id: "network-devices",
 			label: J("settings:signedInDevices.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Yp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Xp, {
 				revision: r.revision,
 				receipt: t
 			})
@@ -10304,7 +10329,7 @@ function fm({ data: e, receipt: t, issues: n }) {
 		r && e.api_token && {
 			id: "network-api-token",
 			label: J("settings:accessToken.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Mp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Np, {
 				initial: e.api_token,
 				mode: r.mode,
 				receipt: t
@@ -10313,12 +10338,12 @@ function fm({ data: e, receipt: t, issues: n }) {
 		e.certificate && {
 			id: "network-certificate",
 			label: J("settings:certificateTrust.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Fp, { initial: e.certificate })
+			content: /* @__PURE__ */ (0, $.jsx)(Ip, { initial: e.certificate })
 		},
 		e.tunnel && {
 			id: "network-tunnel",
 			label: J("settings:remoteAccess.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(dm, {
+			content: /* @__PURE__ */ (0, $.jsx)(fm, {
 				revision: e.revision,
 				initial: e.tunnel,
 				receipt: t,
@@ -10328,15 +10353,15 @@ function fm({ data: e, receipt: t, issues: n }) {
 		e.peach_proxy && {
 			id: "peachProxy",
 			label: J("settings:peachProxy.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(pm, {
+			content: /* @__PURE__ */ (0, $.jsx)(mm, {
 				initial: e.peach_proxy,
 				receipt: t
 			})
 		}
 	] })] });
 }
-function pm({ initial: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.mode), [o, s] = (0, Z.useState)(e.website_mode ?? "environment"), [c, l] = (0, Z.useState)(""), u = Y(), d = Gl(), f = () => {
+function mm({ initial: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.mode), [o, s] = (0, Z.useState)(e.website_mode ?? "environment"), [c, l] = (0, Z.useState)(""), u = Y(), d = Kl(), f = () => {
 		if (i !== "proxy" || !c && n.proxy_saved) return "";
 		let e = c.trim(), t = /^(?:https?|socks5h?):\/\/([^/?#\s]+)\/?$/i.exec(e)?.[1];
 		if (t && /:\d+$/.test(t)) try {
@@ -10357,10 +10382,10 @@ function pm({ initial: e, receipt: t }) {
 			});
 		},
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(vn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
+			/* @__PURE__ */ (0, $.jsxs)(yn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:peachProxy.mode"),
 				description: J("settings:peachProxy.modeHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(im, {
+				children: /* @__PURE__ */ (0, $.jsx)(am, {
 					mode: i,
 					onChange: (e) => {
 						a(e), d.clear();
@@ -10369,7 +10394,7 @@ function pm({ initial: e, receipt: t }) {
 			}), /* @__PURE__ */ (0, $.jsx)(V, {
 				label: J("settings:peachProxy.website"),
 				description: J("settings:peachProxy.websiteHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(im, {
+				children: /* @__PURE__ */ (0, $.jsx)(am, {
 					website: !0,
 					mode: o,
 					onChange: s
@@ -10378,7 +10403,7 @@ function pm({ initial: e, receipt: t }) {
 			i === "proxy" || n.needs_selection || u.error ? /* @__PURE__ */ (0, $.jsxs)(H, {
 				divided: !0,
 				children: [
-					i === "proxy" ? /* @__PURE__ */ (0, $.jsx)(am, {
+					i === "proxy" ? /* @__PURE__ */ (0, $.jsx)(om, {
 						id: "peachProxyAddress",
 						value: c,
 						saved: n.proxy_saved,
@@ -10407,12 +10432,12 @@ function pm({ initial: e, receipt: t }) {
 	});
 }
 // src/react/follow-manage/credentials.tsx
-var mm = J("follow:sourceCredentials.clearBody"), hm = J("follow:sourceCredentials.worldReadable"), gm = [Pt, Nt];
-function _m(e, t) {
+var hm = J("follow:sourceCredentials.clearBody"), gm = J("follow:sourceCredentials.worldReadable"), _m = [Pt, Nt];
+function vm(e, t) {
 	return (e.shared_fields || []).includes(t) ? J("follow:sourceCredentials.fromSharedHint") : e.fields.includes(t) ? J("follow:sourceCredentials.savedHint") : J("follow:sourceCredentials.notSet");
 }
-function vm({ row: e }) {
-	if (Sr(e)) return /* @__PURE__ */ (0, $.jsx)(ut, {
+function ym({ row: e }) {
+	if (Cr(e)) return /* @__PURE__ */ (0, $.jsx)(ut, {
 		variant: "caption",
 		color: "lime",
 		children: J("follow:sourceCredentials.configured")
@@ -10424,12 +10449,12 @@ function vm({ row: e }) {
 		children: et[e.requirement] || ""
 	});
 }
-function ym({ row: e, readOnly: t, open: n, toast: r }) {
-	let [i, a] = (0, Z.useState)({}), [o, s] = (0, Z.useState)(""), c = Sr(e), l = e.browser_login === !0 && !t, u = co(so(e.provider), l && n, gm), d = l ? u.data?.available : !1;
+function bm({ row: e, readOnly: t, open: n, toast: r }) {
+	let [i, a] = (0, Z.useState)({}), [o, s] = (0, Z.useState)(""), c = Cr(e), l = e.browser_login === !0 && !t, u = lo(co(e.provider), l && n, _m), d = l ? u.data?.available : !1;
 	(0, Z.useEffect)(() => {
 		if (!n || d === void 0 || !e.browser_login) return;
-		let t = Fi("credentials"), r = new Set(Array.isArray(t?.browserLogin) ? t.browserLogin : []);
-		r.has(e.provider) !== d && (d ? r.add(e.provider) : r.delete(e.provider), Pi("credentials", {
+		let t = Ii("credentials"), r = new Set(Array.isArray(t?.browserLogin) ? t.browserLogin : []);
+		r.has(e.provider) !== d && (d ? r.add(e.provider) : r.delete(e.provider), Fi("credentials", {
 			done: t?.done ?? [],
 			browserLogin: [...r]
 		}));
@@ -10439,13 +10464,13 @@ function ym({ row: e, readOnly: t, open: n, toast: r }) {
 		e.browser_login,
 		e.provider
 	]);
-	let f = ba({
-		mutationFn: (t) => Ui(e.provider, t),
+	let f = xa({
+		mutationFn: (t) => Wi(e.provider, t),
 		onSuccess: (e, t) => {
 			if (e.note) s(q(e.note_code ?? "", e.note));
 			else {
 				s(""), a({});
-				for (let e of gm) ji.invalidateQueries({
+				for (let e of _m) Mi.invalidateQueries({
 					queryKey: e,
 					exact: !0
 				});
@@ -10461,31 +10486,31 @@ function ym({ row: e, readOnly: t, open: n, toast: r }) {
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex flex-col gap-3",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(L, { children: [vr(e, "why"), e.where ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [" ", /* @__PURE__ */ (0, $.jsx)(Mt, {
+			/* @__PURE__ */ (0, $.jsxs)(L, { children: [yr(e, "why"), e.where ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [" ", /* @__PURE__ */ (0, $.jsx)(Mt, {
 				href: e.where,
 				children: J("follow:sourceCredentials.getCredentials")
 			})] }) : null] }),
 			d ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
 				className: "self-start",
-				children: /* @__PURE__ */ (0, $.jsx)(ao, {
+				children: /* @__PURE__ */ (0, $.jsx)(oo, {
 					login: u,
 					disabled: f.isPending,
 					onStart: () => s("")
 				})
-			}), /* @__PURE__ */ (0, $.jsx)(oo, {
+			}), /* @__PURE__ */ (0, $.jsx)(so, {
 				login: u,
 				saved: c
 			})] }) : null,
-			/* @__PURE__ */ (0, $.jsxs)(io, {
+			/* @__PURE__ */ (0, $.jsxs)(ao, {
 				available: d,
 				children: [
-					e.howto ? /* @__PURE__ */ (0, $.jsx)(L, { children: vr(e, "howto") }) : null,
+					e.howto ? /* @__PURE__ */ (0, $.jsx)(L, { children: yr(e, "howto") }) : null,
 					/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "flex w-full flex-col gap-3",
 						children: (e.needs || []).map((n) => /* @__PURE__ */ (0, $.jsx)(R, {
 							type: "password",
 							label: n,
-							placeholder: _m(e, n),
+							placeholder: vm(e, n),
 							autoComplete: "off",
 							spellCheck: "false",
 							isDisabled: t || u.busy,
@@ -10503,9 +10528,9 @@ function ym({ row: e, readOnly: t, open: n, toast: r }) {
 							variant: "secondary",
 							disabled: t,
 							...W(f.isPending || u.busy),
-							onClick: () => void br({
+							onClick: () => void xr({
 								title: J("follow:sourceCredentials.clearTitle"),
-								body: mm,
+								body: hm,
 								confirmLabel: J("follow:sourceCredentials.clearTitle"),
 								danger: !0,
 								holdToConfirm: !0,
@@ -10525,7 +10550,7 @@ function ym({ row: e, readOnly: t, open: n, toast: r }) {
 			o || u.error ? /* @__PURE__ */ (0, $.jsx)(P, { children: o || u.error }) : null,
 			(e.shared_fields || []).length ? /* @__PURE__ */ (0, $.jsx)(L, { children: J("follow:sourceCredentials.sharedFieldsHint", {
 				count: e.shared_fields.length,
-				fields: pi(e.shared_fields)
+				fields: mi(e.shared_fields)
 			}) }) : null,
 			e.path ? /* @__PURE__ */ (0, $.jsx)(Tt, {
 				summary: J("follow:sourceCredentials.credentialsFile"),
@@ -10538,20 +10563,20 @@ function ym({ row: e, readOnly: t, open: n, toast: r }) {
 		]
 	});
 }
-var bm = (e) => e.requirement === "required" && !Sr(e), xm = (e) => `credential-${e}`;
-function Sm({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
+var xm = (e) => e.requirement === "required" && !Cr(e), Sm = (e) => `credential-${e}`;
+function Cm({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 	let a = /* @__PURE__ */ (0, $.jsxs)("span", {
 		className: "flex min-w-0 flex-wrap items-center gap-2",
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("span", {
 				className: "inline-flex size-3.5 shrink-0 items-center justify-center",
-				children: /* @__PURE__ */ (0, $.jsx)(lo, { provider: e.provider })
+				children: /* @__PURE__ */ (0, $.jsx)(uo, { provider: e.provider })
 			}),
 			/* @__PURE__ */ (0, $.jsx)("b", {
 				className: "min-w-0 text-body-medium wrap-anywhere text-text-primary",
 				children: e.provider_label
 			}),
-			/* @__PURE__ */ (0, $.jsx)(vm, { row: e }),
+			/* @__PURE__ */ (0, $.jsx)(ym, { row: e }),
 			e.missing.map((e) => /* @__PURE__ */ (0, $.jsx)(ut, {
 				variant: "caption",
 				color: "rose",
@@ -10561,19 +10586,19 @@ function Sm({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 	});
 	return e.requirement === "none" || e.requirement === "blocked" ? /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex flex-wrap items-center gap-3 border-b border-separator-border px-6 py-5 last:border-b-0 max-sm:px-4",
-		children: [a, e.requirement === "blocked" ? /* @__PURE__ */ (0, $.jsx)(L, { children: vr(e, "why") }) : null]
+		children: [a, e.requirement === "blocked" ? /* @__PURE__ */ (0, $.jsx)(L, { children: yr(e, "why") }) : null]
 	}) : /* @__PURE__ */ (0, $.jsxs)("div", {
-		id: xm(e.provider),
+		id: Sm(e.provider),
 		tabIndex: -1,
 		"data-credential-provider": e.provider,
 		className: "flex scroll-mt-20 flex-col gap-2 border-b border-separator-border px-6 py-5 outline-none last:border-b-0 max-sm:px-4",
 		children: [
 			a,
 			/* @__PURE__ */ (0, $.jsx)(Tt, {
-				summary: Sr(e) ? J("follow:sourceCredentials.editCredentials") : J("follow:sourceCredentials.enterCredentials"),
+				summary: Cr(e) ? J("follow:sourceCredentials.editCredentials") : J("follow:sourceCredentials.enterCredentials"),
 				isOpen: n,
 				onOpenChange: r,
-				children: /* @__PURE__ */ (0, $.jsx)(ym, {
+				children: /* @__PURE__ */ (0, $.jsx)(bm, {
 					row: e,
 					readOnly: t,
 					open: n,
@@ -10583,24 +10608,24 @@ function Sm({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 			e.world_readable ? /* @__PURE__ */ (0, $.jsx)(z, {
 				tone: "error",
 				title: J("follow:sourceCredentials.permissionsTooOpen"),
-				children: hm
+				children: gm
 			}) : null
 		]
 	});
 }
-function Cm({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
-	let i = e.providers || [], a = i.filter(bm), [o, s] = (0, Z.useState)({}), c = i.filter((e) => !(e.provider in o));
+function wm({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
+	let i = e.providers || [], a = i.filter(xm), [o, s] = (0, Z.useState)({}), c = i.filter((e) => !(e.provider in o));
 	c.length && s({
 		...o,
-		...Object.fromEntries(c.map((e) => [e.provider, bm(e)]))
+		...Object.fromEntries(c.map((e) => [e.provider, xm(e)]))
 	});
-	let l = (e) => o[e.provider] ?? bm(e), u = (e, t) => s((n) => ({
+	let l = (e) => o[e.provider] ?? xm(e), u = (e, t) => s((n) => ({
 		...n,
 		[e]: t
 	})), d = () => {
 		let e = a[0];
 		e && (u(e.provider, !0), requestAnimationFrame(() => {
-			let t = document.getElementById(xm(e.provider));
+			let t = document.getElementById(Sm(e.provider));
 			if (!t) return;
 			let n = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 			t.scrollIntoView({
@@ -10610,16 +10635,16 @@ function Cm({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 		}));
 	};
 	if ((0, Z.useEffect)(() => {
-		Pi("credentials", {
-			...Fi("credentials"),
-			done: i.filter(Sr).map((e) => e.provider)
+		Fi("credentials", {
+			...Ii("credentials"),
+			done: i.filter(Cr).map((e) => e.provider)
 		});
 	}, [e]), !i.length) return /* @__PURE__ */ (0, $.jsx)(kt, {
 		size: "compact",
-		icon: _r,
+		icon: vr,
 		title: J("follow:sourceCredentials.emptyTitle")
 	});
-	let f = a.length ? /* @__PURE__ */ (0, $.jsx)(ro, {
+	let f = a.length ? /* @__PURE__ */ (0, $.jsx)(io, {
 		color: "yellow",
 		onPress: d,
 		label: J("follow:sourceCredentials.goToPending", { count: a.length }),
@@ -10644,12 +10669,12 @@ function Cm({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 			className: "text-body-medium text-text-secondary",
 			children: e.title
 		}), /* @__PURE__ */ (0, $.jsx)("div", {
-			className: fr({
+			className: pr({
 				variant: "outlined",
 				padding: "none",
 				className: "flex flex-col overflow-hidden"
 			}),
-			children: e.rows.map((e) => /* @__PURE__ */ (0, $.jsx)(Sm, {
+			children: e.rows.map((e) => /* @__PURE__ */ (0, $.jsx)(Cm, {
 				row: e,
 				readOnly: t,
 				toast: n,
@@ -10667,7 +10692,7 @@ function Cm({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 			children: p
 		}) })
 	}) : /* @__PURE__ */ (0, $.jsxs)("div", {
-		className: fr({
+		className: pr({
 			padding: "none",
 			className: "flex flex-col gap-4 px-6 py-5 max-sm:px-4"
 		}),
@@ -10681,7 +10706,7 @@ function Cm({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 	});
 }
 // src/react/settings/entry-links-settings.tsx
-function wm(e) {
+function Tm(e) {
 	let t = e.host.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 	if (!t) return "";
 	let n = t.length > 100 ? "errors.entryLinks.hostTooLong" : /^[a-z\d](?:[a-z\d-]*[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]*[a-z\d])?)+$/i.test(t) ? "" : "errors.entryLinks.hostShape";
@@ -10691,8 +10716,8 @@ function wm(e) {
 		example: e.default_host
 	}) : "";
 }
-function Tm({ initial: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e.sites), i = Y(), a = Gl(), o = (e, t) => r((n) => n.map((n) => n.key === e ? {
+function Em({ initial: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e.sites), i = Y(), a = Kl(), o = (e, t) => r((n) => n.map((n) => n.key === e ? {
 		...n,
 		host: t
 	} : n));
@@ -10700,7 +10725,7 @@ function Tm({ initial: e, receipt: t }) {
 		guide: "entry-links",
 		title: J("settings:entryLinks.title"),
 		onSubmit: (e) => {
-			if (e.preventDefault(), !a.check(e.currentTarget, Object.fromEntries(n.map((e) => [e.key, wm(e)])))) return;
+			if (e.preventDefault(), !a.check(e.currentTarget, Object.fromEntries(n.map((e) => [e.key, Tm(e)])))) return;
 			let o = { sites: Object.fromEntries(n.map((e) => [e.key, { host: e.host }])) };
 			i.run("save", (e) => U("/api/configuration/entry-links", o, "POST", e), (e) => {
 				r(e.sites), t(J("settings:shared.settingsSaved"));
@@ -10710,7 +10735,7 @@ function Tm({ initial: e, receipt: t }) {
 			/* @__PURE__ */ (0, $.jsx)(L, { children: Dt }),
 			n.map((e) => /* @__PURE__ */ (0, $.jsx)(R, {
 				id: `entry-link-${e.key}`,
-				label: /* @__PURE__ */ (0, $.jsx)(Vn, {
+				label: /* @__PURE__ */ (0, $.jsx)(Hn, {
 					site: e.key,
 					label: J("settings:entryLinks.siteAddress", { site: e.label })
 				}),
@@ -10723,7 +10748,7 @@ function Tm({ initial: e, receipt: t }) {
 				onChange: (t) => {
 					o(e.key, t), a.update(e.key);
 				},
-				onBlur: () => a.update(e.key, wm(e)),
+				onBlur: () => a.update(e.key, Tm(e)),
 				validationBehavior: "aria",
 				hint: a.errors[e.key] || Ot
 			}, e.key)),
@@ -10736,12 +10761,12 @@ function Tm({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/indexer-settings.tsx
-var Em = "/api/configuration/indexers", Dm = [
+var Dm = "/api/configuration/indexers", Om = [
 	"name",
 	"url",
 	"api_key"
-], Om = (e, t) => `${e.key}-${t}`;
-function km(e, t) {
+], km = (e, t) => `${e.key}-${t}`;
+function Am(e, t) {
 	let n = t.trim();
 	if (e === "name") return n.length > 80 ? q("errors.resourceSearch.invalidIndexerName", "") : "";
 	if (e === "api_key") return n.length > 512 || /\s/.test(n) ? q("errors.resourceSearch.invalidApiKey", "") : "";
@@ -10751,33 +10776,33 @@ function km(e, t) {
 	} catch {}
 	return q("errors.resourceSearch.endpointFormat", "");
 }
-function Am({ receipt: e }) {
+function jm({ receipt: e }) {
 	let t = X({
 		queryKey: ["indexers"],
-		queryFn: ({ signal: e }) => ar(Em, e),
+		queryFn: ({ signal: e }) => or(Dm, e),
 		refetchOnMount: "always"
 	});
-	return t.error ? /* @__PURE__ */ (0, $.jsx)(mn, {
+	return t.error ? /* @__PURE__ */ (0, $.jsx)(hn, {
 		titleKey: "settings:indexers.loadFailed",
 		query: t
-	}) : t.isFetching ? /* @__PURE__ */ (0, $.jsx)(En, {
+	}) : t.isFetching ? /* @__PURE__ */ (0, $.jsx)(Dn, {
 		label: J("settings:indexers.loading"),
-		html: ii
-	}) : t.data ? /* @__PURE__ */ (0, $.jsx)(Nm, {
+		html: ai
+	}) : t.data ? /* @__PURE__ */ (0, $.jsx)(Pm, {
 		initial: t.data,
 		receipt: e
 	}) : null;
 }
-function jm(e) {
+function Mm(e) {
 	try {
 		return new globalThis.URL(e).host;
 	} catch {
 		return e;
 	}
 }
-function Mm({ row: e, index: t }) {
+function Nm({ row: e, index: t }) {
 	let n = [
-		e.url ? jm(e.url) : J("settings:indexers.noUrl"),
+		e.url ? Mm(e.url) : J("settings:indexers.noUrl"),
 		e.enabled ? J("settings:shared.enabled") : J("settings:shared.disabled"),
 		e.api_key_set ? J("settings:indexers.apiKeySaved") : e.api_key ? J("settings:indexers.apiKeyUnsaved") : J("settings:indexers.noApiKey")
 	];
@@ -10785,23 +10810,23 @@ function Mm({ row: e, index: t }) {
 		className: "flex min-w-0 items-baseline gap-3",
 		children: [/* @__PURE__ */ (0, $.jsx)("span", {
 			className: "shrink-0 text-text-primary",
-			children: e.name || jm(e.url) || J("settings:indexers.defaultName", { index: t + 1 })
+			children: e.name || Mm(e.url) || J("settings:indexers.defaultName", { index: t + 1 })
 		}), /* @__PURE__ */ (0, $.jsx)("span", {
 			className: "truncate text-body-2-regular text-text-secondary",
 			children: n.join(" · ")
 		})]
 	});
 }
-function Nm({ initial: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e.indexers), [i, a] = (0, Z.useState)({}), o = Gl(), s = Y();
+function Pm({ initial: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e.indexers), [i, a] = (0, Z.useState)({}), o = Kl(), s = Y();
 	(0, Z.useEffect)(() => {
-		Pi("indexers", { open: e.indexers.map((e) => !e.url) });
+		Fi("indexers", { open: e.indexers.map((e) => !e.url) });
 	}, [e]);
 	let c = (e, t) => r((n) => n.map((n) => n.key === e ? {
 		...n,
 		...t
 	} : n)), l = (e, t) => {
-		let n = Om(e, t), r = e[t] ?? "";
+		let n = km(e, t), r = e[t] ?? "";
 		return {
 			"data-settings-field": n,
 			value: r,
@@ -10812,7 +10837,7 @@ function Nm({ initial: e, receipt: t }) {
 				c(e.key, { [t]: r }), o.update(n);
 			},
 			onBlur: () => {
-				r && o.update(n, km(t, r));
+				r && o.update(n, Am(t, r));
 			}
 		};
 	};
@@ -10822,11 +10847,11 @@ function Nm({ initial: e, receipt: t }) {
 		onSubmit: (e) => {
 			e.preventDefault();
 			let i = {}, c = {};
-			for (let e of n) for (let t of Dm) {
-				let n = km(t, e[t] ?? "");
-				n && (i[Om(e, t)] = n, c[e.key] = !0);
+			for (let e of n) for (let t of Om) {
+				let n = Am(t, e[t] ?? "");
+				n && (i[km(e, t)] = n, c[e.key] = !0);
 			}
-			o.check(e.currentTarget, i) ? s.run("save", (e) => U(Em, { indexers: n }, "POST", e), (e) => {
+			o.check(e.currentTarget, i) ? s.run("save", (e) => U(Dm, { indexers: n }, "POST", e), (e) => {
 				r(e.indexers), t(J("settings:indexers.saved"));
 			}) : a((e) => ({
 				...e,
@@ -10841,7 +10866,7 @@ function Nm({ initial: e, receipt: t }) {
 					J("settings:indexers.helpText"),
 					" ",
 					/* @__PURE__ */ (0, $.jsx)(Mt, {
-						href: Ii("guide/RESOURCE_SEARCH.md"),
+						href: Li("guide/RESOURCE_SEARCH.md"),
 						children: J("settings:indexers.setupGuide")
 					})
 				] })
@@ -10853,7 +10878,7 @@ function Nm({ initial: e, receipt: t }) {
 						...t,
 						[n.key]: e
 					})),
-					summary: /* @__PURE__ */ (0, $.jsx)(Mm, {
+					summary: /* @__PURE__ */ (0, $.jsx)(Nm, {
 						row: n,
 						index: o
 					}),
@@ -10864,7 +10889,7 @@ function Nm({ initial: e, receipt: t }) {
 								label: J("settings:shared.name"),
 								"aria-label": J("settings:indexers.nameLabel", { index: o + 1 }),
 								maxLength: 80,
-								placeholder: n.url ? jm(n.url) : J("settings:shared.endpointNameHint"),
+								placeholder: n.url ? Mm(n.url) : J("settings:shared.endpointNameHint"),
 								isDisabled: !!s.busy,
 								...l(n, "name")
 							}),
@@ -10893,7 +10918,7 @@ function Nm({ initial: e, receipt: t }) {
 									variant: "secondary",
 									size: "small",
 									disabled: !!s.busy,
-									onClick: () => void s.run("removeKey", (e) => U(Em, {
+									onClick: () => void s.run("removeKey", (e) => U(Dm, {
 										action: "remove_api_key",
 										key: n.key
 									}, "POST", e), () => {
@@ -10904,7 +10929,7 @@ function Nm({ initial: e, receipt: t }) {
 							}),
 							/* @__PURE__ */ (0, $.jsxs)("div", {
 								className: "flex min-h-10 items-center justify-between gap-3",
-								children: [/* @__PURE__ */ (0, $.jsx)(Kn, {
+								children: [/* @__PURE__ */ (0, $.jsx)(qn, {
 									isSelected: n.enabled,
 									isDisabled: !!s.busy,
 									onChange: (e) => c(n.key, { enabled: e }),
@@ -10929,7 +10954,7 @@ function Nm({ initial: e, receipt: t }) {
 			type: "button",
 			disabled: !!s.busy || n.length >= e.max_indexers,
 			onClick: () => r([...n, {
-				key: Mi(),
+				key: Ni(),
 				name: "",
 				url: "",
 				enabled: !0,
@@ -10944,46 +10969,46 @@ function Nm({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/scraping-browser-settings.tsx
-var Pm = ["window", "headless"], Fm = (e) => J(e === "headless" ? "settings:scrapingBrowser.headless" : "settings:scrapingBrowser.window");
-function Im(e) {
+var Fm = ["window", "headless"], Im = (e) => J(e === "headless" ? "settings:scrapingBrowser.headless" : "settings:scrapingBrowser.window");
+function Lm(e) {
 	let t = X({
-		queryKey: bn,
-		queryFn: ({ signal: e }) => Fr(e),
+		queryKey: xn,
+		queryFn: ({ signal: e }) => Ir(e),
 		enabled: e,
 		refetchOnMount: "always"
 	}), n = t.data?.browser_available;
 	return (0, Z.useEffect)(() => {
-		n !== void 0 && Pi("scrapingBrowser", { available: n });
+		n !== void 0 && Fi("scrapingBrowser", { available: n });
 	}, [n]), t;
 }
-function Lm({ sources: e, receipt: t }) {
-	let n = ba({
-		mutationFn: (e) => U(xn, { browser_mode: e }),
+function Rm({ sources: e, receipt: t }) {
+	let n = xa({
+		mutationFn: (e) => U(Sn, { browser_mode: e }),
 		onSuccess: (e) => {
-			ji.setQueryData(bn, (t) => t && {
+			Mi.setQueryData(xn, (t) => t && {
 				...t,
 				browser_mode: e.browser_mode
 			}), t(J("settings:shared.settingsSaved"));
 		}
-	}, ji), r = n.error || e.error;
+	}, Mi), r = n.error || e.error;
 	return !e.data?.browser_available && !r ? null : /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:scrapingBrowser.title"),
-		children: [e.data?.browser_available ? /* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+		children: [e.data?.browser_available ? /* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 			label: J("settings:scrapingBrowser.mode"),
 			description: J("settings:scrapingBrowser.modeHelp"),
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				id: "scrapingBrowserModeSetting",
 				className: "shrink-0",
-				children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 					"aria-label": J("settings:scrapingBrowser.mode"),
 					selectedKey: e.data?.browser_mode ?? "window",
 					isDisabled: n.isPending,
 					onSelectionChange: (e) => {
 						e !== null && n.mutate(String(e));
 					},
-					children: Pm.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+					children: Fm.map((e) => /* @__PURE__ */ (0, $.jsx)(In, {
 						id: e,
-						children: Fm(e)
+						children: Im(e)
 					}, e))
 				})
 			})
@@ -10994,43 +11019,43 @@ function Lm({ sources: e, receipt: t }) {
 	});
 }
 // src/react/settings/want-search-settings.tsx
-var Rm = [
+var zm = [
 	1,
 	3,
 	7,
 	14,
 	30
-], zm = [
+], Bm = [
 	1,
 	3,
 	5,
 	10,
 	0
-], Bm = (e) => e === 1 ? J("settings:wantSearch.daily") : J("settings:wantSearch.everyDays", { count: e }), Vm = (e) => e === 0 ? J("settings:wantSearch.never") : J("settings:wantSearch.attempts", { count: e });
-function Hm({ receipt: e }) {
+], Vm = (e) => e === 1 ? J("settings:wantSearch.daily") : J("settings:wantSearch.everyDays", { count: e }), Hm = (e) => e === 0 ? J("settings:wantSearch.never") : J("settings:wantSearch.attempts", { count: e });
+function Um({ receipt: e }) {
 	let t = X({
-		queryKey: wn,
-		queryFn: ({ signal: e }) => Pr(e),
+		queryKey: Tn,
+		queryFn: ({ signal: e }) => Fr(e),
 		refetchOnMount: "always"
-	}), n = Oa("want-search"), r = !t.data || n.isPending, i = (t) => n.mutate(t, { onSuccess: () => e(J("settings:shared.settingsSaved")) }), a = n.error || t.error;
+	}), n = ka("want-search"), r = !t.data || n.isPending, i = (t) => n.mutate(t, { onSuccess: () => e(J("settings:shared.settingsSaved")) }), a = n.error || t.error;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:wantSearch.title"),
-		children: [/* @__PURE__ */ (0, $.jsxs)(vn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
+		children: [/* @__PURE__ */ (0, $.jsxs)(yn, { children: [/* @__PURE__ */ (0, $.jsx)(V, {
 			label: J("settings:wantSearch.interval"),
 			description: J("settings:wantSearch.intervalHelp"),
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				id: "wantStaleSearchDaysSetting",
 				className: "shrink-0",
-				children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 					"aria-label": J("settings:wantSearch.interval"),
 					selectedKey: String(t.data?.wantStaleSearchDays ?? 7),
 					isDisabled: r,
 					onSelectionChange: (e) => {
 						e !== null && i({ wantStaleSearchDays: Number(e) });
 					},
-					children: Rm.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+					children: zm.map((e) => /* @__PURE__ */ (0, $.jsx)(In, {
 						id: String(e),
-						children: Bm(e)
+						children: Vm(e)
 					}, e))
 				})
 			})
@@ -11040,16 +11065,16 @@ function Hm({ receipt: e }) {
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				id: "wantStaleAttemptLimitSetting",
 				className: "shrink-0",
-				children: /* @__PURE__ */ (0, $.jsx)(Nn, {
+				children: /* @__PURE__ */ (0, $.jsx)(Pn, {
 					"aria-label": J("settings:wantSearch.giveUp"),
 					selectedKey: String(t.data?.wantStaleAttemptLimit ?? 3),
 					isDisabled: r,
 					onSelectionChange: (e) => {
 						e !== null && i({ wantStaleAttemptLimit: Number(e) });
 					},
-					children: zm.map((e) => /* @__PURE__ */ (0, $.jsx)(Fn, {
+					children: Bm.map((e) => /* @__PURE__ */ (0, $.jsx)(In, {
 						id: String(e),
-						children: Vm(e)
+						children: Hm(e)
 					}, e))
 				})
 			})
@@ -11060,18 +11085,18 @@ function Hm({ receipt: e }) {
 	});
 }
 // src/react/settings/cover-fallback-settings.tsx
-function Um({ receipt: e }) {
+function Wm({ receipt: e }) {
 	let t = X({
-		queryKey: wn,
-		queryFn: ({ signal: e }) => Pr(e),
+		queryKey: Tn,
+		queryFn: ({ signal: e }) => Fr(e),
 		refetchOnMount: "always"
-	}), n = Oa("cover-fallback"), r = n.error || t.error;
+	}), n = ka("cover-fallback"), r = n.error || t.error;
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		title: J("settings:coverFallback.title"),
-		children: [/* @__PURE__ */ (0, $.jsx)(vn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
+		children: [/* @__PURE__ */ (0, $.jsx)(yn, { children: /* @__PURE__ */ (0, $.jsx)(V, {
 			label: J("settings:coverFallback.javdb"),
 			description: J("settings:coverFallback.javdbHelp"),
-			children: /* @__PURE__ */ (0, $.jsx)(Kn, {
+			children: /* @__PURE__ */ (0, $.jsx)(qn, {
 				"aria-label": J("settings:coverFallback.javdb"),
 				isSelected: t.data?.javdbCoverFallback === !0,
 				isDisabled: !t.data || n.isPending,
@@ -11084,18 +11109,23 @@ function Um({ receipt: e }) {
 	});
 }
 // src/react/settings/source-settings.tsx
-function Wm({ data: e, receipt: t, active: n, issues: r }) {
-	let i = Im(n), a = X({
+function Gm({ data: e, receipt: t, active: n, issues: r }) {
+	let i = Lm(n), a = X({
 		queryKey: Pt,
-		queryFn: ({ signal: e }) => jr(e),
+		queryFn: ({ signal: e }) => Mr(e),
 		enabled: n,
 		refetchOnMount: "always"
 	});
-	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [r, /* @__PURE__ */ (0, $.jsx)(Pl, { entries: [
+	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [r, /* @__PURE__ */ (0, $.jsx)(Fl, { entries: [
 		{
 			id: "pt-connections",
 			label: J("manage:pt.connections"),
-			content: /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: n && /* @__PURE__ */ (0, $.jsx)(Ml, {}) })
+			content: /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: n && /* @__PURE__ */ (0, $.jsx)(Nl, {}) })
+		},
+		{
+			id: "pt-subscriptions",
+			label: J("manage:pt.subscriptions"),
+			content: /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: n && /* @__PURE__ */ (0, $.jsx)(mn, {}) })
 		},
 		{
 			id: "sources-credentials",
@@ -11107,28 +11137,28 @@ function Wm({ data: e, receipt: t, active: n, issues: r }) {
 					variant: "secondary",
 					children: J("settings:sourceSettings.sourcesLink")
 				})
-			}), a.data ? /* @__PURE__ */ (0, $.jsx)(Cm, {
+			}), a.data ? /* @__PURE__ */ (0, $.jsx)(wm, {
 				data: a.data,
 				readOnly: !!e.ledger_read_only,
 				toast: t,
 				embedded: !0
-			}) : a.error ? /* @__PURE__ */ (0, $.jsx)(mn, {
+			}) : a.error ? /* @__PURE__ */ (0, $.jsx)(hn, {
 				titleKey: "settings:sourceSettings.credentialsFailed",
 				query: a
-			}) : n ? /* @__PURE__ */ (0, $.jsx)(En, {
+			}) : n ? /* @__PURE__ */ (0, $.jsx)(Dn, {
 				label: J("settings:sourceSettings.loadingCredentials"),
-				html: Cr
+				html: wr
 			}) : null] })
 		},
 		{
 			id: "sources-follow-fetch",
 			label: J("settings:followFetch.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Gf, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Kf, { receipt: t })
 		},
 		(i.data?.browser_available || i.isError) && {
 			id: "sources-scraping-browser",
 			label: J("settings:scrapingBrowser.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Lm, {
+			content: /* @__PURE__ */ (0, $.jsx)(Rm, {
 				sources: i,
 				receipt: t
 			})
@@ -11136,12 +11166,12 @@ function Wm({ data: e, receipt: t, active: n, issues: r }) {
 		{
 			id: "sources-covers",
 			label: J("settings:coverFallback.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Um, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Wm, { receipt: t })
 		},
 		e.entry_links && {
 			id: "sources-entry-links",
 			label: J("settings:entryLinks.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Tm, {
+			content: /* @__PURE__ */ (0, $.jsx)(Em, {
 				initial: e.entry_links,
 				receipt: t
 			})
@@ -11149,20 +11179,20 @@ function Wm({ data: e, receipt: t, active: n, issues: r }) {
 		{
 			id: "sources-indexers",
 			label: J("settings:indexers.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Am, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(jm, { receipt: t })
 		},
 		{
 			id: "sources-want-search",
 			label: J("settings:wantSearch.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Hm, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(Um, { receipt: t })
 		}
 	] })] });
 }
 // src/react/settings/configuration-panel.ts
-var Gm = "flex flex-col gap-6";
-function Km(e) {
+var Km = "flex flex-col gap-6";
+function qm(e) {
 	return {
-		className: e.active ? `${Gm} ui-board-group-active` : Gm,
+		className: e.active ? `${Km} ui-board-group-active` : Km,
 		"data-board-group": String(e.index),
 		id: e.id,
 		role: "tabpanel",
@@ -11170,7 +11200,7 @@ function Km(e) {
 	};
 }
 // src/react/settings/configuration-shape.ts
-function qm(e) {
+function Jm(e) {
 	let t = e.downloads;
 	if (!t) return null;
 	let n = t.media_sources ?? [];
@@ -11182,10 +11212,10 @@ function qm(e) {
 		pikpakLoggedIn: t.pikpak.logged_in,
 		browserLogin: t.pikpak_browser.available,
 		localDownload: !0,
-		localFolderPicker: Jl(t.qbittorrent?.address ?? "")
+		localFolderPicker: Yl(t.qbittorrent?.address ?? "")
 	};
 }
-function Jm(e) {
+function Ym(e) {
 	let t = e.tunnel;
 	return {
 		port: !!(e.editable && e.port_editable !== !1),
@@ -11200,7 +11230,7 @@ function Jm(e) {
 		tunnelNote: !!(t && (!t.available || t.state === "starting" || t.state === "running" && t.url))
 	};
 }
-function Ym(e) {
+function Xm(e) {
 	let t = e.updates, n = e.update_job?.state ?? "idle", r = !t || t.state === "unchecked" && !t.checked_at && n === "idle", i = +!!t?.package_kind + (r ? 0 : +!!t?.checked_at + (t?.state === "unchecked" ? 0 : 1) + (n === "idle" ? 0 : 1)), a = e.storage, o = e.automatic_updates;
 	return {
 		automatic: !!o?.available,
@@ -11224,12 +11254,12 @@ function Ym(e) {
 	};
 }
 // src/react/settings/configuration-page.tsx
-function Xm({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) {
+function Zm({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) {
 	let i = X({
 		queryKey: Ze,
-		queryFn: ({ signal: e }) => Ar(e)
+		queryFn: ({ signal: e }) => jr(e)
 	}), a = i.data;
-	return a ? /* @__PURE__ */ (0, $.jsx)(eh, {
+	return a ? /* @__PURE__ */ (0, $.jsx)(th, {
 		data: a,
 		receipt: e,
 		reopenTutorial: t,
@@ -11248,7 +11278,7 @@ function Xm({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) 
 		})
 	});
 }
-function Zm({ data: e, sections: t, reload: n, refreshing: r }) {
+function Qm({ data: e, sections: t, reload: n, refreshing: r }) {
 	return /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: t.map((t) => {
 		let i = e.section_errors?.[t];
 		return i ? /* @__PURE__ */ (0, $.jsx)(z, {
@@ -11265,14 +11295,14 @@ function Zm({ data: e, sections: t, reload: n, refreshing: r }) {
 		}, t) : null;
 	}) });
 }
-var Qm = "(max-width:1100px)", $m = 0;
-function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i, reload: a, refreshing: o }) {
-	let [s] = (0, Z.useState)(() => `board-tabs-${++$m}`), [c, l] = (0, Z.useState)(r), u = (0, Z.useRef)(null), d = (0, Z.useRef)(null), f = (0, Z.useRef)(c);
+var $m = "(max-width:1100px)", eh = 0;
+function th({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i, reload: a, refreshing: o }) {
+	let [s] = (0, Z.useState)(() => `board-tabs-${++eh}`), [c, l] = (0, Z.useState)(r), u = (0, Z.useRef)(null), d = (0, Z.useRef)(null), f = (0, Z.useRef)(c);
 	(0, Z.useEffect)(() => {
 		l(r);
 	}, [r]), (0, Z.useEffect)(() => {
-		let t = qm(e);
-		t && Pi("downloads", t), Pi("network", Jm(e)), Pi("maintenance", Ym(e));
+		let t = Jm(e);
+		t && Fi("downloads", t), Fi("network", Ym(e)), Fi("maintenance", Xm(e));
 	}, [e]), (0, Z.useLayoutEffect)(() => {
 		let e = d.current, t = u.current, n = () => t.style.setProperty("--settings-nav-height", `${e.offsetHeight}px`);
 		n();
@@ -11285,23 +11315,23 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		if (!e || !t) return;
 		let n = parseFloat(getComputedStyle(e).top);
 		if (!Number.isFinite(n) || e.getBoundingClientRect().top > n + 1) return;
-		let r = matchMedia(Qm).matches ? e.getBoundingClientRect().bottom + 8 : n;
+		let r = matchMedia($m).matches ? e.getBoundingClientRect().bottom + 8 : n;
 		window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - r));
 	}, [c]);
 	let p = (e) => {
-		l(e), ea($i(e), {
+		l(e), ta(ea(e), {
 			replace: !0,
-			state: wi.navigation.location.state
+			state: Ti.navigation.location.state
 		});
-	}, [m, h] = (0, Z.useState)(() => matchMedia(Qm).matches);
+	}, [m, h] = (0, Z.useState)(() => matchMedia($m).matches);
 	(0, Z.useEffect)(() => {
-		let e = matchMedia(Qm), t = () => h(e.matches);
+		let e = matchMedia($m), t = () => h(e.matches);
 		return e.addEventListener("change", t), () => e.removeEventListener("change", t);
 	}, []);
 	let g = {
 		data: e,
 		receipt: t
-	}, _ = (t) => /* @__PURE__ */ (0, $.jsx)(Zm, {
+	}, _ = (t) => /* @__PURE__ */ (0, $.jsx)(Qm, {
 		data: e,
 		sections: t,
 		reload: a,
@@ -11320,7 +11350,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 				"media_sources",
 				"library_count",
 				"mount_dependencies"
-			]), /* @__PURE__ */ (0, $.jsx)(Cp, {
+			]), /* @__PURE__ */ (0, $.jsx)(wp, {
 				...g,
 				active: e
 			})] })
@@ -11328,7 +11358,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		{
 			id: "sources",
 			title: Qe.subscriptions,
-			body: (e) => /* @__PURE__ */ (0, $.jsx)(Wm, {
+			body: (e) => /* @__PURE__ */ (0, $.jsx)(Gm, {
 				...g,
 				active: e,
 				issues: _(["entry_links"])
@@ -11345,7 +11375,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		...b || e.section_errors?.downloads ? [{
 			id: "downloads",
 			title: Qe.downloads,
-			body: (e) => /* @__PURE__ */ (0, $.jsx)(vu, {
+			body: (e) => /* @__PURE__ */ (0, $.jsx)(yu, {
 				initial: b,
 				receipt: t,
 				active: e,
@@ -11355,7 +11385,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		...y ? [{
 			id: "network",
 			title: Qe.network,
-			body: () => /* @__PURE__ */ (0, $.jsx)(fm, {
+			body: () => /* @__PURE__ */ (0, $.jsx)(pm, {
 				...g,
 				issues: _(v)
 			})
@@ -11373,7 +11403,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 				"update_job",
 				"automatic_updates",
 				"facts"
-			]), /* @__PURE__ */ (0, $.jsx)(xf, {
+			]), /* @__PURE__ */ (0, $.jsx)(Sf, {
 				...g,
 				active: e,
 				reopenTutorial: n
@@ -11384,7 +11414,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 			title: Qe.diagnostics,
 			body: (e) => e ? i : void 0
 		}
-	], S = Math.max(0, x.findIndex((e) => e.title === Gi(c)));
+	], S = Math.max(0, x.findIndex((e) => e.title === Ki(c)));
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		ref: u,
 		className: "ui-configpage",
@@ -11392,7 +11422,7 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 			ref: d,
 			className: "ui-board-local-nav",
 			"data-section-nav": "",
-			children: /* @__PURE__ */ (0, $.jsx)(Hn, {
+			children: /* @__PURE__ */ (0, $.jsx)(Un, {
 				group: "configuration",
 				label: J("settings:configurationPage.sectionsLabel"),
 				value: x[S].id,
@@ -11412,9 +11442,9 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 				id: `${s}-panel-${e}`,
 				labelledBy: `${s}-tab-${e}`,
 				active: r === S
-			}, a = yr(e);
+			}, a = br(e);
 			return /* @__PURE__ */ (0, $.jsxs)("div", {
-				...Km(i),
+				...qm(i),
 				children: [/* @__PURE__ */ (0, $.jsxs)("header", {
 					className: "flex min-w-0 flex-col gap-1",
 					children: [/* @__PURE__ */ (0, $.jsx)("h2", {
@@ -11431,6 +11461,6 @@ function eh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		})]
 	});
 }
-export { Xm as ConfigurationPage };
+export { Zm as ConfigurationPage };
 
-//# debugId=664235ff-b4d6-451b-9c64-385ab9d227ea
+//# debugId=03023bc3-8d17-461b-9df7-d8055ef098ab
