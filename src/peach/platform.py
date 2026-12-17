@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from functools import lru_cache
@@ -144,14 +145,20 @@ _UNREACHABLE_WINERRORS = frozenset({
 
 
 def root_status(root: Path) -> str:
-    """以目录首条读取判断挂载状态；空目录可读也算在线。"""
+    """以目录首条读取判断挂载状态；空目录可读但不算在线（T003 V12）。
+
+    存储池掉盘后挂载点常剩一个可读的空目录：把它当在线会让扫描与资源同步把
+    整库误标 `vanished`。这里多区分一个 ``empty``——可读但一个条目都没有。
+    挂载周期快照把它并入可达（能不能读），空挂载的冻结由
+    `mount_reachability.MountSentinel` 的三指标哨兵裁决。
+    """
     try:
         from .smb_media import SmbResource
         if isinstance(root, SmbResource):
-            root.scandir()
-            return 'ok'
+            populated = next(iter(root.scandir()), None) is not None
+            return "ok" if populated else "empty"
         with os.scandir(root) as entries:
-            next(iter(entries), None)
+            populated = next(iter(entries), None) is not None
     except OSError as error:
         if getattr(error, "winerror", None) in _UNREACHABLE_WINERRORS:
             return "unavailable"
@@ -162,12 +169,63 @@ def root_status(root: Path) -> str:
         if isinstance(error, NotADirectoryError):
             return "not_directory"
         return "unavailable"
-    return "ok"
+    return "ok" if populated else "empty"
 
 
 def root_online(root: Path) -> bool:
-    """即时确认挂载目录可读；用于文件访问与扫描的安全判断。"""
+    """即时确认挂载目录可读且非空；用于文件访问与扫描的安全判断。"""
     return root_status(root) == "ok"
+
+
+#: Linux 挂载表路径；空挂载三指标的第一指标从这里读（第 11 章）。
+MOUNTINFO_PATH = Path("/proc/self/mountinfo")
+
+
+def read_mountinfo(path: Path = MOUNTINFO_PATH) -> str | None:
+    """读取挂载表原文；不可用（非 Linux、权限）时返回 `None`，该指标跳过。"""
+    try:
+        return path.read_text(encoding="utf-8", errors="surrogateescape")
+    except OSError:
+        return None
+
+
+def mount_entry_for(target: Path, mountinfo_text: str) -> tuple[Path, str] | None:
+    """挂载表中覆盖 `target` 的最深挂载点及其挂载源设备；没有匹配行时返回 `None`。
+
+    只比较路径文字，不访问文件系统。八进制转义（空白与反斜杠）按 mountinfo 约定解码。
+    """
+    best: tuple[int, Path, str] | None = None
+    for line in mountinfo_text.splitlines():
+        before, separator, after = line.partition(" - ")
+        if not separator:
+            continue
+        fields = before.split()
+        if len(fields) < 5:
+            continue
+        mountpoint = Path(_mountinfo_decode(fields[4]))
+        if target != mountpoint and mountpoint not in target.parents:
+            continue
+        source_fields = after.split()
+        if len(source_fields) < 2:
+            continue
+        depth = len(mountpoint.parts)
+        source = _mountinfo_decode(source_fields[1])
+        if best is None or depth > best[0]:
+            best = (depth, mountpoint, source)
+    return (best[1], best[2]) if best is not None else None
+
+
+def _mountinfo_decode(value: str) -> str:
+    """解码 mountinfo 中空白字符和反斜杠的八进制转义。"""
+    return re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), value)
+
+
+def volume_identity(path: Path) -> int | None:
+    """路径所在卷的 `stat.st_dev` 标识；读不到（不存在、无权限）时返回 `None`。"""
+    try:
+        return os.stat(path).st_dev
+    except OSError:
+        return None
 
 
 

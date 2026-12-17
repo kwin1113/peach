@@ -263,7 +263,10 @@ class RootBoundaryTests(unittest.TestCase):
 
     def test_root_online_needs_a_readable_mount_not_just_a_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertTrue(root_online(Path(tmp)))
+            root = Path(tmp)
+            self.assertFalse(root_online(root), "空目录可读也不算在线（T003 V12 空挂载冻结）")
+            (root / "media").mkdir()
+            self.assertTrue(root_online(root))
         self.assertFalse(root_online(Path(tmp)))
         self.assertFalse(root_online(UNMAPPED_ROOT))
 
@@ -298,6 +301,8 @@ class OfflineModeTests(unittest.TestCase):
         """单个文件丢失和整个来源不在必须分开报，否则前端会误显示脱盘模式。"""
         with tempfile.TemporaryDirectory() as tmp:
             live = Path(tmp).resolve()
+            # 空根自 V12 起不算在线：活来源要放一个真实文件，才谈得上“单文件丢失”。
+            (live / "sibling.mp4").touch()
             backend = FilesystemBackend([live], live / "snapshots")
             with with_media({"local": str(live)}):
                 with self.assertRaises(MediaUnavailable) as caught:
@@ -347,10 +352,11 @@ class MountReachabilityTests(unittest.TestCase):
         self.fail(f"没有取得状态 {expected}")
 
     def test_directory_probe_distinguishes_empty_missing_file_and_permission(self):
-        self.assertEqual(root_status(self.root), "ok")
+        self.assertEqual(root_status(self.root), "empty", "新目录是空：可读但不算在线")
         self.assertEqual(root_status(self.root / "missing"), "missing")
         file = self.root / "file"
         file.touch()
+        self.assertEqual(root_status(self.root), "ok")
         self.assertEqual(root_status(file), "not_directory")
         for error, expected in ((PermissionError(), "permission_denied"), (OSError(), "unavailable")):
             with patch("peach.platform.os.scandir", side_effect=error):
