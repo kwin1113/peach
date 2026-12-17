@@ -234,7 +234,11 @@ def ownership(intent, data, snapshot):
     added = parse_utc_text(snapshot.added_at or "")
     submitted = parse_utc_text(data["submit_time"])
     valid_time = added and submitted - timedelta(seconds=5) <= added <= submitted + timedelta(minutes=2)
-    marked = valid_time and intent["submit_attempt_id"] in snapshot.tags
+    # Transmission 的 torrent-added 回执与 qB 的独有标签都只对原任务有效。
+    # 添加后失联期间，同哈希可能被删除并重新添加；新增时间不符或缺失则只读。
+    if not valid_time:
+        return "adopted_observe"
+    marked = intent["submit_attempt_id"] in snapshot.tags
     unique = data.get("outcome") == AddOutcome.ACCEPTED and data.get("added_hash") == intent["info_hash"]
     return "peach_managed" if marked or unique else "adopted_observe"
 
