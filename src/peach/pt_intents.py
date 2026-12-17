@@ -14,7 +14,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import pt_receipts, pt_submission as tx
+from . import pt_receipts, pt_subscription_budget, pt_submission as tx
 from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
@@ -151,7 +151,7 @@ class IntentEngine:
         if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h for h in hosts):
             tx.conflict("CONFIG_SOURCE_UNVERIFIED")
         data = {k: candidate[k] for k in ("connection_id", "connection_revision", "remote_id",
-                "library_id", "rule", "rule_id", "rule_revision", "code", "candidate_hash") if k in candidate}
+                "library_id", "rule", "rule_id", "rule_revision", "code", "candidate_hash", "decision_id") if k in candidate}
         data.update(release=asdict(release), size_bytes=release.size_bytes, tracker_hosts=hosts,
                     mapping_version=mapping["version"], mapping_revision=mapping["revision"],
                     source_root_id=mapping["source_root_id"], remote_root=mapping["remote_root"],
@@ -199,6 +199,7 @@ class IntentEngine:
                     (target_id, candidate["observation_id"], downloader_id, draft["downloader_generation"],
                      draft["mapping_id"], state, strategy, start_mode, json.dumps(data), now, now)).lastrowid
                 row = tx.load(con, intent_id)
+                pt_subscription_budget.accept(con, data, row)
                 response = _accept(con, _CREATE, key, digest, row)
             if not pending_confirm:
                 self._occupy(row, data)
@@ -413,6 +414,8 @@ class IntentEngine:
                 if [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")] != pool:
                     tx.conflict("CONFIG_SOURCE_UNVERIFIED")
                 tx.hash_available(con, meta.info_hash, intent["id"])
+                # 原始元数据可能大于预估。增补必须发生在登记提交尝试前。
+                pt_subscription_budget.check(con, data, intent["created_at"], exclude=intent["id"])
                 submitting = tx.change(con, intent, "submitting", info_hash=meta.info_hash,
                                        submit_attempt_id=attempt_id, manifest_json=json.dumps(manifest),
                                        budget_json=json.dumps(data))

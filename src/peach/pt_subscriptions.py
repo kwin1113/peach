@@ -8,7 +8,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
 from .catalog_rules import normalise_code_key
-from .pt_decision import decide, identity
+from .pt_decision import decide, identity, rank_key
 from .pt_search import clean_release, save_observation
 from .pt_site_requests import connection, reserve_read, site_slot
 from .pt_sites.base import SiteError, SiteProtocolDrift, SiteRelease, utc_now_text
@@ -70,10 +70,11 @@ def enqueue(con, row, src, item, known, now):
 class Subscriptions:
     """单实例调度服务，重建后先从已有规则和待处理日志恢复。"""
 
-    def __init__(self, db, *, site, clock=lambda: datetime.now(UTC)):
+    def __init__(self, db, *, site, intents=None, clock=lambda: datetime.now(UTC)):
         """注入已注册的站点工厂和 UTC 时钟，测试与运行时使用同一条处理路径。"""
         self.db = db
         self.site = site
+        self.intents = intents
         self.clock = clock
 
     def _collect(self, row, cid, cache):
@@ -134,20 +135,85 @@ class Subscriptions:
             if complete:
                 return
 
-    def _dispatch(self):
-        """先按到期时间和 ID 取至多二十个目标，超额留在原队列。"""
+    def _settle(self, entry, outcome, reason, intent=None):
+        """消费条件只匹配待处理行，不覆盖用户已暂停的决定。"""
         with self.db.write_transaction(notify=False) as con:
-            con.execute("BEGIN IMMEDIATE")
-            pending = con.execute("SELECT d.*,r.rule_json FROM pt_subscription_decision d "
+            con.execute("UPDATE pt_subscription_decision SET outcome=?,reason_code=?,decided_at=?,intent_id=? "
+                        "WHERE id=? AND outcome='pending'", (outcome, reason, utc_now_text(self.clock()),
+                                                            intent, entry["id"]))
+
+    def _submit(self, entry, rule, ev):
+        """用持久业务身份调用 P05。来源链接不进入证据、参数或幂等键。"""
+        key = digest(["subscription",entry["rule_id"],entry["rule_revision"],entry["source_key"]])
+        candidate = dict(observation_id=entry["observation_id"], target_id=entry["target_id"],
+                         library_id=rule["library_id"], connection_id=int(ev["connection_id"]),
+                         connection_revision=ev["connection_revision"], remote_id=ev["release"]["remote_id"],
+                         rule=rule, rule_id=entry["rule_id"], rule_revision=entry["rule_revision"],
+                         code=ev["code"], decision_id=entry["id"])
+        try:
+            self.intents.create_intent(candidate_id=key, candidate_lookup=lambda *a, **k: candidate,
+                                       idempotency_key=key, target_id=entry["target_id"],
+                                       downloader_id=rule["downloader_id"], mapping_id=rule["mapping_id"],
+                                       strategy=rule["strategy"])
+        except V1Error as err:
+            if err.reason == "TARGET_BUSY":
+                with self.db.read_connection() as con:
+                    shared = con.execute("SELECT id FROM pt_download_intent WHERE target_id=? AND observation_id=? "
+                                         "AND submission_state NOT IN ('rejected','cancelled','pending_confirm') "
+                                         "ORDER BY id DESC LIMIT 1",
+                                         (entry["target_id"],entry["observation_id"])).fetchone()
+                if shared:
+                    self._settle(entry, "shared", "SHARED", shared["id"])
+                    return
+            self._settle(entry, "wait", err.reason)
+
+    def _dispatch(self):
+        """先按到期时间和 ID 取至多二十个目标，再对每个目标的候选排序。"""
+        with self.db.read_connection() as con:
+            pending = con.execute("SELECT d.*,r.rule_json,r.mode FROM pt_subscription_decision d "
                                   "JOIN pt_subscription_rule r ON r.id=d.rule_id AND r.revision=d.rule_revision "
-                                  "WHERE r.enabled=1 AND d.outcome='pending' ORDER BY d.decided_at,d.id LIMIT 20")
-            for entry in pending.fetchall():
-                data = json.loads(entry["evidence_json"])
-                verdict = decide(SiteRelease(**data["release"]), json.loads(entry["rule_json"]),
-                                 code=data["code"], now=self.clock())
-                con.execute("UPDATE pt_subscription_decision SET outcome=?,reason_code=?,decided_at=? WHERE id=?",
-                            ("notify" if verdict.outcome == "eligible" else verdict.outcome,
-                             next(iter(verdict.reasons), "MATCHED"), utc_now_text(self.clock()), entry["id"]))
+                                  "WHERE r.enabled=1 AND d.outcome='pending' AND d.target_id IN ("
+                                  "SELECT target_id FROM pt_subscription_decision WHERE outcome='pending' "
+                                  "GROUP BY target_id ORDER BY min(decided_at),min(id) LIMIT 20) "
+                                  "ORDER BY d.decided_at,d.id").fetchall()
+        groups = {}
+        common = {}
+        for entry in pending:
+            data = json.loads(entry["evidence_json"])
+            release = SiteRelease(**data["release"])
+            rule = json.loads(entry["rule_json"])
+            if entry["mode"] == "auto":
+                common.setdefault(entry["target_id"], {}).setdefault(entry["rule_id"], set())
+            verdict = decide(release, rule, code=data["code"], now=self.clock(),
+                             transport="magnet" if release.magnet_only else "torrent")
+            if verdict.outcome != "eligible":
+                self._settle(entry, verdict.outcome, verdict.reasons[0])
+                continue
+            if entry["mode"] == "auto":
+                common[entry["target_id"]][entry["rule_id"]].add(entry["observation_id"])
+            group = groups.setdefault((entry["target_id"],entry["rule_id"]), [])
+            group.append((rank_key(release, rule, site_id=data["connection_id"]), entry, rule, data))
+        choices = {}
+        for (tid, rid), group in groups.items():
+            allowed = None
+            if rid in common.get(tid, {}):
+                # 所有自动规则必须对同一获准发布达成一致，各自保存引用，只有发起方付费。
+                allowed = set.intersection(*common[tid].values())
+                if not allowed:
+                    for _, entry, *_rest in group:
+                        self._settle(entry, "review", "RULE_CONFLICT")
+                    continue
+            group.sort(key=lambda r: ((r[1]["observation_id"] != choices[tid] if tid in choices
+                                       else r[1]["observation_id"] not in allowed) if allowed else False, r[0]))
+            if allowed:
+                choices[tid] = group[0][1]["observation_id"]
+            _, entry, rule, data = group[0]
+            if entry["mode"] == "notify":
+                self._settle(entry, "notify", "MATCHED")
+            elif self.intents:
+                self._submit(entry, rule, data)
+            for _, lower, *_rest in group[1:]:
+                self._settle(lower, "skipped", "LOWER_RANK")
 
     def tick(self):
         """站点分页采集独立于处理上限，不因后继限量放弃本轮剩余页。"""

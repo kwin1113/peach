@@ -378,3 +378,10 @@ class IntentTests(unittest.TestCase):
         self.engine.tick()
         self.assertEqual(len(self.starts), 1)
         self.assertEqual(len(self.adds), 1)
+
+    def test_managed_acquisition_verifies_only_the_matching_connection_revision(self):
+        """P09 只有归属确认的手动投递可为当前连接提供自动授权前提。"""
+        self.submit()
+        self.engine.tick()
+        self.assertEqual(json.loads(self.rows("pt_site_connection")[0]["capabilities_json"] or "{}")
+                         .get("verified_submission"), 1)

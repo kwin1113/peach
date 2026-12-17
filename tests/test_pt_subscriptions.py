@@ -45,7 +45,7 @@ class SubscriptionsTest(unittest.TestCase):
             con.execute("BEGIN IMMEDIATE")
         self.requests.append(page)
         batch = tuple(self.items[(page-1)*40:page*40])
-        return SearchPage(batch, "demo", page, page, 2, len(self.items), len(batch), complete=page == 2)
+        return SearchPage(batch, "demo", page, page, 2, len(self.items), len(batch), complete=page*40 >= len(self.items))
 
     def restart(self, **options):
         """每次均重建调度服务，不保留内存去重集合。"""
@@ -115,6 +115,58 @@ class SubscriptionsTest(unittest.TestCase):
                 self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision "
                                              "WHERE outcome='notify'").fetchone()[0], expected)
         self.assertEqual(self.requests, ['/feed']*3)
+
+
+    def configure_auto(self, **changes):
+        """模拟用户已完成手动探测、取种和归属确认，使用真实意图事务和离线预检。"""
+        from peach.pt_capacity import CapacityBudgeter
+        from peach.pt_intents import IntentEngine
+        self.rule.update(transports=["torrent"], downloader_id="1", mapping_id="1", strategy="index_in_place", timezone="Asia/Shanghai",
+                         daily_bytes=30*1024**3, daily_count=10,
+                         binding=dict(sources={"1":1}, route=[1,1,1], auto_allowed=True))
+        self.rule.update(changes)
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_downloader(name,label,driver,endpoint,created_at,updated_at) "
+                        "VALUES('qb','qb','qbittorrent','https://client.invalid','t','t')")
+            con.execute("INSERT INTO pt_path_mapping(downloader_id,version,remote_root,source_root_id,"
+                        "library_root_id,mode,created_at,updated_at) VALUES(1,1,'/test','src','lib','local','t','t')")
+            con.execute("UPDATE pt_site_connection SET capabilities_json=?,profile_json=?",
+                        (json.dumps(dict(probe=dict(ok=True), verified_submission=1)),
+                         json.dumps(dict(uses=['search','latest','auto'], tracker_hosts=['tracker.example']))))
+            con.execute("UPDATE pt_subscription_rule SET mode='auto',rule_json=?,preview_digest='confirmed'",
+                        (json.dumps(self.rule),))
+        return IntentEngine(self.db.db_path, site=lambda *a,**k:self, client=None,
+                            source_root=lambda _:self.root, capacity=CapacityBudgeter())
+
+    def test_only_one_intent_for_two_18_gib_hits(self):
+        """预算 30 GiB，不能在重启后对同一轮事件重复扣费或接受第二个 18 GiB。"""
+        engine = self.configure_auto()
+        self.items = [replace(r,size_bytes=18*1024**3) for r in self.items[:2]]
+        for _ in range(2):
+            self.restart(intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_download_intent").fetchone()[0], 1)
+            decisions = list(map(tuple, con.execute("SELECT intent_id,reason_code FROM pt_subscription_decision "
+                                                    "ORDER BY id")))
+            self.assertEqual(decisions, [(1,"ACCEPTED"),(None,"BUDGET_EXHAUSTED")])
+
+
+    def test_two_rules_share_single_intent_and_pause_stops_acquisition(self):
+        """两个订阅命中同一目标，暂停发起方后已排队记录不得开始取种。"""
+        engine = self.configure_auto()
+        self.items = self.items[:1]
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_subscription_rule(connection_id,entity_id,kind,rule_json,mode,"
+                        "preview_digest,created_at,updated_at) VALUES(1,1,'performer',?,'auto','ok','t','t')",
+                        (json.dumps(self.rule),))
+        self.restart(intents=engine).tick()
+        with self.db.write_transaction() as con:
+            self.assertEqual(list(map(tuple, con.execute("SELECT intent_id,reason_code FROM pt_subscription_decision "
+                                                         "ORDER BY id"))), [(1,"ACCEPTED"),(1,"SHARED")])
+            con.execute("UPDATE pt_subscription_rule SET enabled=0,revision=2 WHERE id=1")
+        engine.tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT attempt_count FROM pt_download_intent").fetchone()[0], 0)
 
 
 class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
