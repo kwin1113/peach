@@ -151,6 +151,11 @@ def _open_ledger(db_path):
     `-journal`，大批扫描更容易撞上 `unable to open database file`，所以记一条告警（#138）。
     外键在首个事务前开启并回读，与统一写入口同一份契约。
     """
+    # 扫描使用独立长连接，必须和统一写入口遵守相同的恢复开关。
+    from .migrations import readonly_recovery_active
+    if readonly_recovery_active():
+        from .user_messages import UserRuntimeError
+        raise UserRuntimeError("errors.pt.ops.readonlyRecovery")
     connection = sqlite3.connect(db_path, timeout=30)
     mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
     if str(mode).lower() != "wal":
@@ -821,6 +826,34 @@ def _commit_reopening(connection, db_path, batch, registered, conflicts, identit
             return connection, inserted
 
 
+class _ScanMountGuard:
+    """扫描期间按批复核挂载。只有完整、无读取错误的增量扫描能结束冻结。"""
+
+    def __init__(self, sentinel, root, incremental, previous, onerror):
+        """断点续扫无法证明整个根目录已经重新核对。"""
+        self.sentinel = sentinel if isinstance(root, Path) else None
+        self.root = root
+        self.reconcile = incremental and not previous
+        self.failed = False
+        self.onerror = onerror
+
+    def error(self, exc):
+        """保留原有错误报告，同时阻止不完整扫描解冻。"""
+        self.failed = True
+        self.onerror(exc)
+
+    def check(self):
+        """在打开账本和每批写入前核对真实挂载。"""
+        if self.sentinel is not None:
+            self.sentinel.require_writable(self.root, reconcile=self.reconcile)
+
+    def finish(self):
+        """完成核对后再检查一次，避免对账途中再次掉线。"""
+        if self.sentinel is not None and self.reconcile and not self.failed:
+            self.check()
+            self.sentinel.note_reconciled(self.root)
+
+
 def _scan_location(
     db_path: str | os.PathLike[str], location: str, root: str, *,
     declared_roots: Mapping[str, str], mounts: Mapping[str, str | Path] | None = None,
@@ -828,7 +861,7 @@ def _scan_location(
     progress: Callable[[int, int], None] = lambda files, total_bytes: None,
     resume_state: dict | None = None,
     save_checkpoint: Callable[[dict], None] = lambda state: None,
-    read_directory=None, onerror=lambda error: None, new_only=False, timings,
+    read_directory=None, onerror=lambda error: None, new_only=False, timings, sentinel=None,
 ) -> ScanResult:
     """遍历 `root`（数据库中的路径格式）对应的本机目录，把文件元数据 upsert 进 `asset`。
 
@@ -841,6 +874,9 @@ def _scan_location(
     from .smb_media import SmbResource
     remote = isinstance(walk_root, SmbResource)
     path_module = ntpath if remote else os.path
+    mount = _ScanMountGuard(sentinel, walk_root, new_only, resume_state, onerror)
+    mount.check()
+    onerror = mount.error
     mapping, previous, completed = _scan_resume_state(walk_root, resume_state)
     if completed is not None:
         return completed
@@ -926,6 +962,7 @@ def _scan_location(
                 total += stat.st_size
                 timings.call('progress_update', progress, files, total)
                 if len(batch) >= BATCH_SIZE:
+                    mount.check()
                     connection, inserted_ids = timings.call(
                         'ledger_write', _commit_reopening, connection, db_path, batch, registered, conflicts,
                         identities, observations, relocator)
@@ -934,6 +971,7 @@ def _scan_location(
                     report(interface_text.text("server:labels.scan.progress", {
                         "seconds": f"{time.time() - started:5.0f}", "files": f"{files:,}",
                         "size": f"{total / 1024 ** 4:.2f}"}, interface_text.local_language()))
+            mount.check()
             writing = time.monotonic()
             connection, inserted_ids = _commit_reopening(connection, db_path, batch, registered, conflicts,
                                                          identities, observations, relocator)
@@ -945,6 +983,7 @@ def _scan_location(
             tracks += directory_tracks
             orphans += directory_orphans
             save_directory()
+        mount.check()
         connection, inserted_ids = timings.call(
             'ledger_write', _commit_reopening, connection, db_path, batch, registered, conflicts,
             identities, observations, relocator)
@@ -963,6 +1002,7 @@ def _scan_location(
             (*parameters, now)).fetchone()[0]
     finally:
         connection.close()
+    mount.check()
     checked = timings.call('junk_check', junk.isolate, db_path, roots=[(location, root)],
                            asset_ids=list(new_ids) if new_only else None,
                            content_path=lambda path: walk_root.joinpath(*PureWindowsPath(path).relative_to(ledger_root).parts))
@@ -970,6 +1010,7 @@ def _scan_location(
                         tracks, orphans, skipped, new_ids, reattached, acquired,
                         checked['isolated'], checked['review'], len(conflicts), tuple(sorted(relocator.moved)),
                         timings=timings.snapshot())
+    mount.finish()
     save_checkpoint({'mapping': mapping, 'result': asdict(result)})
     progress(files, total, force=True)
     report(result.summary())

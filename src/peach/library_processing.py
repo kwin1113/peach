@@ -2803,7 +2803,7 @@ class _SourceScan:
 
 def _scan_sources(config, db_path, *, locations, asset_ids, stage, guard, update, issue,
                   scan_checkpoints=None, save_checkpoint=lambda: None, initial_probed=0, incremental=False,
-                  allow_metered=False):
+                  allow_metered=False, sentinel=None):
     """发现本趟可访问的来源根，按阶段登记文件并探测新视频。"""
     result = _SourceScan([], probed=initial_probed)
     def count_junk(checked):
@@ -2841,7 +2841,7 @@ def _scan_sources(config, db_path, *, locations, asset_ids, stage, guard, update
                                                    timings=timings),
                             onerror=lambda error: issue(None, said_of(error), action='scanning_files'),
                             resume_state=scan_checkpoints.get(key), save_checkpoint=remember,
-                            new_only=incremental, timings=timings,
+                            new_only=incremental, timings=timings, sentinel=sentinel,
                             progress=lambda files, size: update(
                                 **stage_fields('library.scanFiles'), scanned=result.scanned + files,
                                 scanned_bytes=result.scanned_bytes + size,
@@ -4085,6 +4085,8 @@ def process_library(config, db_path, candidate_root, cover_root, *, location='co
             locations = config.locations if location == 'configured' else {location: config.locations[location]}
             sources = _scan_sources(config, db_path, locations=locations, asset_ids=scope_ids,
                                     stage=stage, guard=guard, update=update, issue=issue,
+                                    sentinel=getattr(getattr(judgement_database, "mount_reachability", None),
+                                                     "sentinel", None),
                                     scan_checkpoints=state['scan_checkpoints'],
                                     save_checkpoint=lambda: flush_state(force=True), initial_probed=state['probed'],
                                     incremental=incremental, allow_metered=allow_metered)

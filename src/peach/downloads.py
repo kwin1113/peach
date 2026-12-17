@@ -1214,6 +1214,12 @@ class DownloadService:
 
     # -- 提交
 
+    def _check_submission_root(self, channel: dict) -> None:
+        """在创建任务或重新派发前核对下载渠道对应的本机媒体根。"""
+        monitor = getattr(self.store.database, "mount_reachability", None)
+        if monitor is not None and channel.get("root"):
+            monitor.require_source_writable(channel.get("source", "local"), channel["root"])
+
     def submit(self, *, source: str, provider: str, target: str | None = None,
                code: str | None = None, title: str | None = None,
                origin: str | None = None, dedupe_code: bool = False) -> SubmitResult:
@@ -1249,6 +1255,7 @@ class DownloadService:
             if task is not None and task.state not in RESUBMITTABLE_STATES:
                 self.store.record_submission(task=task, outcome="adopted", now=now)
                 return SubmitResult("adopted", task)
+            self._check_submission_root(channel)
             task = self._fresh(task, magnet, provider, folder, code, title, origin, now)
             try:
                 status = self.providers(provider).submit(magnet, folder)
@@ -1308,11 +1315,20 @@ class DownloadService:
     def _retry_submit(self, task: DownloadTask, now: float) -> None:
         """再交一次提交时网盘没应答的磁力。远端收下后从这一刻起按新提交对账。"""
         try:
+            if getattr(self.store.database, "mount_reachability", None) is not None:
+                channel = _channel_by_key(self.channel_snapshot()["providers"], task.provider)
+                if not channel:
+                    raise DownloadError("config", "errors.downloads.channelUnavailable")
+                self._check_submission_root(channel)
             provider = self.providers(task.provider)
             magnet = parse_magnet(task.source_uri)
-            from .downloads_clouddrive import CloudDriveProvider
-            status = (provider.retry_submit(task, magnet) if isinstance(provider, CloudDriveProvider)
-                      else provider.submit(magnet, task.target))
+            # 本地渠道恢复时也保持零云依赖；仅云端实现需要专用的对账重试。
+            if is_cloud_provider(task.provider):
+                from .downloads_clouddrive import CloudDriveProvider
+                cloud_retry = isinstance(provider, CloudDriveProvider)
+            else:
+                cloud_retry = False
+            status = provider.retry_submit(task, magnet) if cloud_retry else provider.submit(magnet, task.target)
         except DownloadError as error:
             self.note_channel(task.provider, error, now)
             started = parse_iso(task.submitted_at) or now

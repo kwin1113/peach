@@ -144,6 +144,11 @@ def w_organize_apply(contract, body) -> dict:
         saved_plan = snapshot.get('plan')
 
         def run(connection):
+            """整理任务真正获得写权限后，重新确认来源仍可写。"""
+            monitor = getattr(contract, "mount_reachability", None)
+            if monitor is not None:
+                monitor.require_source_writable(location)
+
             def build():
                 return organize.build_plan(connection, location=location, file_template=file_template,
                                            dir_template=dir_template, path=path_scope)

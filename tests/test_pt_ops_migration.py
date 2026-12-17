@@ -102,7 +102,9 @@ class MigrationCircuitTests(unittest.TestCase):
             with TestClient(app) as client:
                 self.assertFalse(app.state.ledger_background_ready)
                 self.assertFalse(app.state.downloads.available)
-                self.assertEqual(client.get("/healthz").status_code, 200)
+                health = client.get("/healthz").json()
+                self.assertTrue(health["ledger_read_only"])
+                self.assertEqual(health["ledger_read_only_message_code"], "errors.pt.ops.readonlyRecovery")
                 self.assertEqual(client.post("/api/configuration/downloads").status_code, 503)
                 self.assertEqual(client.post("/api/v1/intents").status_code, 503)
                 self.assertNotEqual(client.post("/api/configuration/ledger-backups/restore").status_code, 503)

@@ -777,7 +777,7 @@ def _health_payload(request, settings, resolver, browser_transport, *, details: 
     mdns = app.state.mdns
     # 不探测共享目录或迁移数据库；健康检查必须无副作用。启动迁移期间不碰账本。
     ffmpeg = resolver.ffmpeg()
-    read_only = bool(sync is not None and sync.read_only)
+    read_only = not _writer(sync)
     tunnel_state = app.state.tunnel.snapshot()
     from .diagnostics import health_components
     migration = app.state.ledger_migration
@@ -853,8 +853,13 @@ def _read_only_fields(sync, read_only: bool, *, details: bool) -> dict:
     if not read_only:
         return {"ledger_read_only_message": None, "ledger_read_only_message_code": None,
                 "ledger_read_only_message_params": None}
-    phrase = sync.read_only_phrase if details else {"code": "labels.sync.readOnlyOtherMachine"}
-    message = sync.read_only_message if details else interface_text.text(f"server:{phrase['code']}")
+    if readonly_recovery_active():
+        # 维护开关独立于多机同步，单机部署可能没有 sync 对象。
+        phrase = {"code": "errors.pt.ops.readonlyRecovery"}
+        message = interface_text.text(f"server:{phrase['code']}")
+    else:
+        phrase = sync.read_only_phrase if details else {"code": "labels.sync.readOnlyOtherMachine"}
+        message = sync.read_only_message if details else interface_text.text(f"server:{phrase['code']}")
     return {"ledger_read_only_message": message, "ledger_read_only_message_code": phrase["code"],
             "ledger_read_only_message_params": phrase.get("params", {})}
 
@@ -894,6 +899,8 @@ def create_app(
     from .mount_reachability import source_roots
     mount_reachability = MountReachability(source_roots())
     contract.mount_reachability = mount_reachability
+    # 下载、扫描和资源同步复用同一挂载基线，后台任务也不能绕过冻结。
+    database.mount_reachability = mount_reachability
     from .network_reachability import NetworkReachability
     from .web_library_processing import retry_after_network_recovery
     network_reachability = NetworkReachability(

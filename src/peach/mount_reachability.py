@@ -18,7 +18,7 @@ from collections import Counter
 from concurrent.futures import Future
 from dataclasses import dataclass
 from itertools import islice
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from . import interface_text
 from .platform import mount_entry_for, root_status
@@ -113,31 +113,18 @@ class _RootWatch:
 
 
 def _find_sample(root: Path) -> Path | None:
-    """在根下浅层找一个可读的常规文件作为已知样本；两层内有界遍历。"""
-    try:
-        entries = list(islice(os.scandir(root), _SAMPLE_ENTRY_LIMIT))
-    except OSError:
-        return None
-    directories = []
-    for entry in entries:
+    """有界广度优先搜索，支持多层媒体目录，不跟随符号链接。"""
+    directories = [root]
+    for folder in directories:
         try:
-            if entry.is_file(follow_symlinks=False):
-                return Path(entry.path)
-            if entry.is_dir(follow_symlinks=False):
-                directories.append(entry)
+            with os.scandir(folder) as entries:
+                for item in islice(entries, _SAMPLE_ENTRY_LIMIT):
+                    if item.is_file(follow_symlinks=False) and os.access(item.path, os.R_OK):
+                        return Path(item.path)
+                    if len(directories) < _SAMPLE_DIR_LIMIT and item.is_dir(follow_symlinks=False):
+                        directories.append(Path(item.path))
         except OSError:
             continue
-    for entry in directories[:_SAMPLE_DIR_LIMIT]:
-        try:
-            children = list(islice(os.scandir(entry.path), _SAMPLE_ENTRY_LIMIT))
-        except OSError:
-            continue
-        for child in children:
-            try:
-                if child.is_file(follow_symlinks=False):
-                    return Path(child.path)
-            except OSError:
-                continue
     return None
 
 
@@ -154,8 +141,7 @@ class MountSentinel:
     """空挂载三指标哨兵（第 11 章）：启动、每 60 秒、写前核验，异常即离线冻结。
 
     三项指标：`/proc/self/mountinfo` 覆盖挂载点的挂载源设备是否与基线一致、
-    `stat.st_dev` 卷标识有无漂移、已知样本文件是否存在且可读（基线时根为空的，
-    以「根里出现任何常规文件或条目」代替样本判据，拒绝把空根视为正常）。
+    `stat.st_dev` 卷标识有无漂移、已知样本文件是否存在且可读。首次没有样本即冻结。
     挂载表不可用的平台跳过第一项，其余两项照常。恢复需连续
     `FREEZE_RECOVERY_PASSES` 次探测通过，再由消费方完成增量对账后
     `note_reconciled` 才回到在线。
@@ -170,6 +156,8 @@ class MountSentinel:
         self.clock, self.wall_clock = clock, wall_clock
         self._watch: dict[Path, _RootWatch] = {root: _RootWatch() for root in self.roots}
         self._lock = threading.RLock()
+        # 同根巡检与写前探测串行，避免慢探测覆盖更新的冻结状态；不同卷互不等待。
+        self._probe_locks = {root: threading.Lock() for root in self.roots}
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._thread: threading.Thread | None = None
@@ -187,21 +175,21 @@ class MountSentinel:
         mountinfo_text = self._read_mountinfo()
         entry = mount_entry_for(root, mountinfo_text) if mountinfo_text else None
         if watch.baseline is None:
+            sample = _find_sample(root)
+            if not _sample_readable(sample):
+                return "sample_missing", "no readable sample at startup", None
             return "ok", "baseline established", RootBaseline(
-                st_dev, entry[0] if entry else None, entry[1] if entry else None, _find_sample(root))
+                st_dev, entry[0] if entry else None, entry[1] if entry else None, sample)
         baseline = watch.baseline
         if st_dev != baseline.st_dev:
             return "st_dev_drift", f"st_dev {baseline.st_dev} -> {st_dev}", None
-        if mountinfo_text is not None and baseline.mount_source is not None:
-            if entry is None or entry[1] != baseline.mount_source:
+        if baseline.mount_source is not None:
+            # 启动后丢失原有挂载表证据也要冻结；不具备挂载表的平台不建立该指标。
+            if entry is None or entry != (baseline.mount_point, baseline.mount_source):
                 current = entry[1] if entry else None
                 return "mountinfo_mismatch", f"mount source {baseline.mount_source} -> {current}", None
-        if baseline.sample is not None:
-            if not _sample_readable(baseline.sample):
-                return "sample_missing", f"sample {baseline.sample} is gone or unreadable", None
-        elif _find_sample(root) is None:
-            # 基线时根里就没有文件：空根在此视为异常，不许把零文件当成正常在线。
-            return "sample_missing", "root is empty at runtime", None
+        if not _sample_readable(baseline.sample):
+            return "sample_missing", "known sample is gone or unreadable", None
         return "ok", "", None
 
     def _apply(self, root: Path, verdict: str, detail: str, baseline: RootBaseline | None) -> None:
@@ -211,10 +199,8 @@ class MountSentinel:
             watch.verdict, watch.consecutive_ok = verdict, 0
             return
         if watch.baseline is None and baseline is not None:
-            # 首次成功探测即建立基线并直接在线；恢复计数只对冻结过的根生效。
+            # 若初次探测已经失败，样本出现后仍须通过恢复计数和增量对账。
             watch.baseline = baseline
-            watch.verdict, watch.consecutive_ok = "online", FREEZE_RECOVERY_PASSES
-            return
         if watch.verdict in ("online", "baselining"):
             watch.verdict = "online"
             watch.consecutive_ok = min(watch.consecutive_ok + 1, FREEZE_RECOVERY_PASSES)
@@ -225,18 +211,19 @@ class MountSentinel:
         else:
             watch.verdict = "recovering"
 
-    def probe(self) -> dict[str, str]:
-        """同步执行一轮三指标校验并更新状态；返回每个根的当前判定。"""
-        with self._lock:
-            snapshots = {root: (watch.verdict, watch.baseline) for root, watch in self._watch.items()}
-        for root, (verdict, baseline) in snapshots.items():
-            watch = _RootWatch(verdict, "", None, 0, baseline)
-            fresh, detail, new_baseline = self._probe_root(root, watch)
+    def _refresh(self, root: Path) -> tuple[str, str]:
+        """在状态锁外访问文件系统；巡检和写前检查共用同一份基线。"""
+        with self._probe_locks[root]:
             with self._lock:
-                if root in self._watch:
-                    self._apply(root, fresh, detail, new_baseline)
-        with self._lock:
-            return {str(root): self._watch[root].verdict for root in self._watch}
+                snapshot = _RootWatch(baseline=self._watch[root].baseline)
+            verdict, detail, baseline = self._probe_root(root, snapshot)
+            with self._lock:
+                self._apply(root, verdict, detail, baseline)
+                return self._watch[root].verdict, detail
+
+    def probe(self) -> dict[str, str]:
+        """同步探测每个注册根。"""
+        return {str(root): self._refresh(root)[0] for root in self.roots}
 
     def note_reconciled(self, root: Path | None = None) -> None:
         """增量对账完成：`pending_reconciliation` 的根回到在线，其余状态不动。"""
@@ -269,7 +256,7 @@ class MountSentinel:
             overall = "baselining"
         else:
             overall = "online"
-        return {"state": overall, "frozen": overall == "frozen", "roots": rows}
+        return {"state": overall, "frozen": overall != "online", "roots": rows}
 
     def _covering(self, path: Path) -> Path | None:
         """覆盖 `path` 的已注册根（最长前缀）；未注册返回 `None`（本哨兵不设意见）。"""
@@ -280,23 +267,15 @@ class MountSentinel:
                     best = root
         return best
 
-    def require_writable(self, path) -> None:
-        """写前三指标校验：现场探测覆盖根，冻结或恢复未完成时抛 `MountFrozenError`。"""
+    def require_writable(self, path, *, reconcile: bool = False) -> None:
+        """普通写入只允许在线根。待对账时仅允许对整个注册根做增量核对。"""
         target = self._covering(Path(path))
         if target is None:
             return
-        with self._lock:
-            watch = self._watch.get(target)
-            if watch is None:
-                return
-            snapshot = _RootWatch(watch.verdict, watch.detail, watch.checked_at,
-                                  watch.consecutive_ok, watch.baseline)
-        verdict, detail, _baseline = self._probe_root(target, snapshot)
-        with self._lock:
-            if target in self._watch:
-                self._apply(target, verdict, detail, None)
-                state = self._watch[target].verdict
-        if verdict != "ok" or state != "online":
+        state, detail = self._refresh(target)
+        if reconcile and Path(path) == target and state == "pending_reconciliation":
+            return
+        if state != "online":
             raise MountFrozenError(target, state, detail)
 
     # —— 周期巡检 ——————————————————————————————————————————
@@ -351,7 +330,8 @@ class MountReachability:
         self._thread: threading.Thread | None = None
         #: 空挂载三指标哨兵（第 11 章）；可达性快照照旧，冻结判定以它为准。
         self.sentinel = sentinel if sentinel is not None else MountSentinel(
-            root.path for root in self.roots if root.path is not None)
+            # 原生 SMB 资源无本机 st_dev，沿用其专用可达性处理。
+            root.path for root in self.roots if isinstance(root.path, Path))
 
     def start(self) -> None:
         with self._lock:
@@ -372,6 +352,18 @@ class MountReachability:
     def freeze_state(self, root: Path | None = None) -> dict:
         """空挂载离线冻结的查询接口；扫描、整理与资源同步在动作前调用。"""
         return self.sentinel.freeze_state(root)
+
+    def require_source_writable(self, location: str, declared: str = "") -> None:
+        """按来源和可选账本根匹配真实挂载，下载器端路径不能当成本机路径。"""
+        for root in self.roots:
+            if root.location != location:
+                continue
+            if declared and PureWindowsPath(root.declared) != PureWindowsPath(declared):
+                continue
+            if root.path is None:
+                raise MountFrozenError(Path(root.declared), "unmapped")
+            if isinstance(root.path, Path):
+                self.require_mount_writable(root.path)
 
     def require_mount_writable(self, path) -> None:
         """写前三指标校验；冻结或恢复未完成时抛 `MountFrozenError`（503，可重试）。"""

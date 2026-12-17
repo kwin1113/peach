@@ -82,6 +82,20 @@ def source_is_online(location: str) -> bool:
     return True
 
 
+def _source_available(contract, location: str) -> bool:
+    """普通可达性通过后再核验卷与样本；异常或未完成对账时不产生删除候选。"""
+    from .mount_reachability import MountFrozenError
+    if not source_is_online(location):
+        return False
+    monitor = getattr(contract, "mount_reachability", None)
+    try:
+        if monitor is not None:
+            monitor.require_source_writable(location)
+    except MountFrozenError:
+        return False
+    return True
+
+
 RESOURCE_SCAN_WORKERS = 8
 #: 复核候选时一个读取子进程问的条数；每批之间过一次停点。
 CONFIRM_BATCH = 200
@@ -346,9 +360,9 @@ def _scan_sources(
     sources = [part['source'] for part in parts.values()]
     completed = {row['location'] for row in sources if row['online'] and not row['unreadable']}
     for location in configured_resource_locations():
-        if location in completed:
+        online = _source_available(contract, location)
+        if online and location in completed:
             continue
-        online = source_is_online(location)
         source = {"location": location, "online": online, "total": totals.get(location, 0),
                   "missing": 0, "vanish": 0, "empty": 0, "unreadable": 0}
         part = dict(source=source, vanished_ids=[], keep_ids=[], empty_dirs=[])
@@ -764,10 +778,10 @@ def _recheck_vanished(contract: ResourceSyncContract, asset_ids: Sequence[int]) 
     if not asset_ids:
         return []
     locations = configured_resource_locations()
-    online = {location for location in locations if source_is_online(location)}
+    online = {location for location in locations if _source_available(contract, location)}
     rows = [row for row in _rows_by_id(contract, asset_ids) if row["location"] in online]
     confirmed = _confirm_vanished(rows)
-    still_online = {location for location in online if source_is_online(location)}
+    still_online = {location for location in online if _source_available(contract, location)}
     return [row for row in confirmed if row["location"] in still_online]
 
 
@@ -881,7 +895,7 @@ def w_resource_sync_apply(contract: ResourceSyncContract, body, *, progress=None
             reported = time.monotonic()
             report(checked=done, total=total, **message_fields("jobMessage.webResourceSync.removingEmptyFolders"))
     for location, paths in state["empty_dirs"].items():
-        if location not in configured_resource_locations() or not source_is_online(location):
+        if location not in configured_resource_locations() or not _source_available(contract, location):
             continue
         removed, errors = _remove_empty_directories([Path(path) for path in paths],
                                                     _source_roots(location), removing)
@@ -938,7 +952,7 @@ def w_purge_missing(contract: ResourceSyncContract, body):
         location, path, name = anchor["location"], anchor["path"], anchor["name"]
         if not path or not name:
             return {"error": "asset has no path"}
-        if not source_is_online(location):
+        if not _source_available(contract, location):
             # 不是失败，是拒绝：盘不在时无法区分「文件删了」和「盘没挂上」。
             return {"ok": False, "error": "source offline", "location": location}
         directory = path[: len(path) - len(name) - 1]
@@ -951,7 +965,7 @@ def w_purge_missing(contract: ResourceSyncContract, body):
     missing_ids, unreadable = _missing_resource_ids(rows)
     gone = set(missing_ids)
     confirmed = _confirm_vanished([row for row in rows if int(row["id"]) in gone])
-    if confirmed and not source_is_online(location):
+    if confirmed and not _source_available(contract, location):
         return {"ok": False, "error": "source offline", "location": location}
     missing = [
         {"id": row["id"], "name": row["name"]}

@@ -219,6 +219,22 @@ class LocalClientConfigTests(CloudOffApp):
         self.assertEqual(checked.status_code, 200, checked.text)
         self.assertEqual((checked.json()["ok"], checked.json()["version"]), (True, "4.0.0"))
 
+    def test_frozen_local_download_is_never_submitted(self):
+        """可读的空目录不能接收新任务，验证配置、服务和挂载哨兵的实际连接。"""
+        from peach.mount_reachability import MountRoot, MountSentinel, MountFrozenError
+        empty = self.root / "offline"
+        empty.mkdir()
+        monitor = self.app.state.mount_reachability
+        monitor.roots = (MountRoot("local", "Local", "/media", empty),)
+        monitor.sentinel = MountSentinel([empty])
+        channel = dict(key="transmission", target="/downloads", root="/media",
+                       source="local", kind="local", configured=True)
+        with mock.patch.object(self.service, "channel_snapshot", return_value={"providers": [channel]}), \
+                mock.patch.object(self.service, "providers") as provider:
+            with self.assertRaises(MountFrozenError):
+                self.service.submit(source=MAGNET, provider="transmission")
+            provider.assert_not_called()
+
     def test_magnet_submit_and_listing_via_local_client(self):
         from peach.downloads_rpc import RPC_PROVIDERS
         with mock.patch.dict(RPC_PROVIDERS, {"transmission": FakeLocalClient}):

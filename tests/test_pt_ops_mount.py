@@ -136,11 +136,75 @@ class MountSentinelTests(unittest.TestCase):
         empty_root.mkdir()
         mountinfo = _mountinfo_for(empty_root, "/dev/sdc1")
         sentinel = MountSentinel([empty_root], read_mountinfo=lambda: mountinfo)
-        sentinel.probe()
-        self.assertEqual(sentinel.freeze_state()["state"], "online")
-        # 空根运行期仍是空：不许把零文件当作正常（第 11 章）。
+        # 首次巡检就冻结；从未建立基线的根恢复后也不能跳过对账。
         self.assertEqual(sentinel.probe(), {str(empty_root): "sample_missing"})
         self.assertTrue(sentinel.freeze_state()["frozen"])
+        with self.assertRaises(MountFrozenError):
+            MountSentinel([empty_root]).require_writable(empty_root / "new")
+        (empty_root / "sample").write_bytes(b"restored")
+        self.assertEqual(sentinel.probe()[str(empty_root)], "recovering")
+        self.assertEqual(sentinel.probe()[str(empty_root)], "pending_reconciliation")
+        with self.assertRaises(MountFrozenError):
+            sentinel.require_writable(empty_root)
+        sentinel.note_reconciled(empty_root)
+        sentinel.require_writable(empty_root)
+
+    def test_nested_media_and_lost_mount_table(self):
+        """多层媒体目录可建立基线，后续挂载表消失必须冻结。"""
+        deep = self.root / "library" / "series" / "season"
+        deep.mkdir(parents=True)
+        self.sample.rename(deep / "movie.mkv")
+        sentinel = self.sentinel()
+        self.assertEqual(sentinel.probe()[str(self.root)], "online")
+        self.mountinfo = None
+        with self.assertRaises(MountFrozenError):
+            sentinel.require_writable(deep)
+
+    def test_first_write_keeps_a_baseline(self):
+        """首次写前建立的样本，不能在下一次写前被新文件替代。"""
+        sentinel = self.sentinel()
+        sentinel.require_writable(self.root / "new")
+        self.sample.unlink()
+        (self.root / "unrelated").write_bytes(b"another file")
+        with self.assertRaises(MountFrozenError):
+            sentinel.require_writable(self.root / "new")
+
+    def test_sync_skips_frozen_source_even_when_directory_is_listable(self):
+        """可列出其他文件时，禁止把受保护的已知样本当成已删除记录。"""
+        from peach import web_resource_sync as sync
+        monitor = MountReachability([MountRoot("local", "Local", "R:/media", self.root)])
+        contract = SimpleNamespace(mount_reachability=monitor)
+        monitor.sentinel.probe()
+        self.sample.unlink()
+        (self.root / "unrelated").write_bytes(b"another file")
+        with patch.object(sync, "configured_resource_locations", return_value=["local"]), \
+                patch.object(sync, "source_is_online", return_value=True), \
+                patch.object(sync, "_rows_by_id", return_value=[{"location": "local"}]), \
+                patch.object(sync, "_confirm_vanished", side_effect=lambda rows: rows):
+            self.assertEqual(sync._recheck_vanished(contract, [1]), [])
+        self.assertTrue(monitor.freeze_state()["frozen"])
+
+    def test_scan_refuses_drift_until_complete_incremental_pass(self):
+        """用临时账本验证挂载切换、阻止登记、恢复后增量对账再放行。"""
+        from peach.scan import scan_location
+        from support.ledger import fresh_ledger
+        db = fresh_ledger(self.root.parent)
+        guard = self.sentinel()
+        guard.probe()
+        self.stat.overrides[str(self.root)] = 987654
+        declared = "R:/media"
+        options = dict(declared_roots={"local": (declared,)}, mounts={"local": (self.root,)},
+                       windows=False, report=lambda _: None, sentinel=guard, resume_state=None)
+        with self.assertRaises(MountFrozenError):
+            scan_location(db, "local", declared, **options)
+        self.stat.overrides.clear()
+        guard.probe()
+        guard.probe()
+        with self.assertRaises(MountFrozenError):
+            scan_location(db, "local", declared, **options)
+        result = scan_location(db, "local", declared, new_only=True, **options)
+        self.assertEqual(result.files, 1)
+        self.assertEqual(guard.freeze_state()["state"], "online")
 
     def test_pre_write_check_on_unregistered_path_has_no_opinion(self):
         sentinel = self.sentinel()
