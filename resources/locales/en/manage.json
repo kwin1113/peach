@@ -1625,6 +1625,7 @@
     "importMismatch": "The snapshot or requested access changed. Preview again.",
     "importScopeCount": "Observe {{observe}} · Index {{index}} · Manage {{manage}}",
     "importStabilizing": "Indexing waits for two consistent checks of the client and files.",
+    "magnetStart": "Public magnets start after verification. Missing metadata requires a client check first.",
     "tasks": "Downloads and seeding",
     "task": "Task",
     "noTasks": "No PT downloads yet",

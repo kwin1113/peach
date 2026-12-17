@@ -357,3 +357,27 @@ it('站点用途独立配置，自动投递必须主动授权并保留已有搜�
   await press('保存配置');
   expect(writes[0].body).toMatchObject({ expected_revision: 8, secret_action: 'keep', uses: ['search', 'latest', 'auto'] });
 });
+
+it('公开磁力保留复制且仅允许复核后启动，私有站点磁力不能直接转投', async () => {
+  const item = { candidate_id: 'M', target_id: 'T', site_id: 'magnet', connection_id: 'magnet', transport: 'magnet',
+    release_id: 'a'.repeat(40), name: 'ABC-123', allowed_actions: ['magnet', 'select'], reasons: [] };
+  const { host, press, writes } = await render(<PtSearch initial="ABC-123" />, {
+    status: { ...status, configurable: false, connections: [] },
+    search: { search_id: 'A', expires_at: new Date(Date.now() + 600000).toISOString() },
+    'search/A': { state: 'complete', revision: 1, sources: [], items: [item,
+      { ...item, candidate_id: 'P', site_id: 'MT', connection_id: 'S1' },
+      { ...item, candidate_id: 'N', allowed_actions: ['magnet'] }] },
+    intents: { intent_id: 'I', submission_state: 'queued' },
+    'intents/I': { intent_id: 'I', submission_state: 'queued' },
+  });
+  await press('搜索资源');
+  const options = [...host.querySelectorAll('button')];
+  expect(options.filter(node => node.textContent?.trim() === '选择下载')).toHaveLength(1);
+  expect(options.some(node => node.textContent?.trim() === '复制磁力链接')).toBe(true);
+  await press('选择下载');
+  expect(host.querySelector('[aria-label*=启动方式]')).toBeNull();
+  expect(host.textContent).toContain('复核后启动');
+  await press('确认下载');
+  expect(writes[1]).toEqual({ path: 'intents', body: { candidate_id: 'M', target_id: 'T', downloader_id: 'D1',
+    mapping_id: 'M1', strategy: 'index_in_place', start_mode: 'after_verify', idempotency_key: expect.any(String) } });
+});

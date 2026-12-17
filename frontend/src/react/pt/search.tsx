@@ -104,21 +104,23 @@ function Destination({ item, status, library, submit, cancel }: {
     <div className={fields}>
       <Choice name="client" value={client?.id || ''} options={clients} select={value => { select(value); setMapping('') }} />
       <Choice name="mapping" value={selected?.id || ''} options={mappings} select={setMapping} />
-      <Choice name="startMode" value={start} options={choices('after_verify', 'hold')} select={setStart} />
+      {item.transport === 'magnet'
+        ? <span className={note}>{pt('magnetStart')}</span>
+        : <Choice name="startMode" value={start} options={choices('after_verify', 'hold')} select={setStart} />}
     </div>
     {!clients.length && <span>{pt('noClient')}</span>}
     <p>{item.site_id} → {client?.label} · {directory || selected?.label} · {pt('inPlace')} · {pt('space')} {size(item.size_bytes)}</p>
     <div className={row}>
       <Button size="small" disabled={!client || !selected} onClick={() => client && selected && submit({
         candidate_id: item.candidate_id, target_id: item.target_id, downloader_id: client.id, mapping_id: selected.id,
-        strategy: 'index_in_place', start_mode: start, idempotency_key: requestKey(),
+        strategy: 'index_in_place', start_mode: item.transport === 'magnet' ? 'after_verify' : start, idempotency_key: requestKey(),
       })}>{pt('submit')}</Button>
       <Button size="small" variant="secondary" onClick={cancel}>{pt('back')}</Button>
     </div>
   </div>;
 }
 
-/** 磁力项仅从纯哈希恢复无跟踪参数的链接，不提交至 PT 接口。 */
+/** 复制磁力只使用纯哈希，避免把跟踪参数带入剪贴板。 */
 function Magnet({ hash }: { hash: string }) {
   const [copied, setCopied] = useState(false);
   const action = useAction();
@@ -173,15 +175,18 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
     <Problem error={action.error} />
     {!items.length && first.state === 'complete' && <p>{pt('empty')}</p>}
     {items.map(item => {
-      const available = item.allowed_actions.includes('select') && item.transport === 'torrent' &&
-        status.connections.some(value => value.id === item.connection_id && value.enabled);
+      // 私有站点可能只返回磁力，不能将其当作已授权的公开来源。提交只引用候选和目标。
+      const copy = item.transport === 'magnet' && item.allowed_actions.includes('magnet') && /^[0-9a-f]{40}$/i.test(item.release_id);
+      const available = item.allowed_actions.includes('select') && (item.transport === 'torrent'
+        ? status.connections.some(value => value.id === item.connection_id && value.enabled)
+        : copy && item.connection_id === 'magnet');
       return <article className={block} key={item.candidate_id}>
         <strong>{item.site_id} · {item.name}</strong>
         <span>{label(item.transport)} · {size(item.size_bytes)} · {pt('seeders')} {item.seeders ?? pt('unknown')}
           {' · '}{pt('factor')} {item.download_factor == null ? pt('unknown') : item.download_factor + '×'}
           {' · '}{item.promo_end_kind === 'fixed' ? date(item.promo_until) : label(item.promo_end_kind)}</span>
         <span className={note}>{[label(item.match), ...item.reasons.map(label)].join(' · ')}</span>
-        {item.transport === 'magnet' && item.allowed_actions.includes('magnet') && /^[0-9a-f]{40}$/i.test(item.release_id) && <Magnet hash={item.release_id} />}
+        {copy && <Magnet hash={item.release_id} />}
         {available && (item.candidate_id === selected
           ? <Destination status={status} item={item} library={search.library} submit={submit} cancel={() => select('')} />
           : <div><Button size="small" variant="secondary" onClick={() => select(item.candidate_id)}>{pt('select')}</Button></div>)}

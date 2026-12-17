@@ -1502,6 +1502,7 @@
     "importMismatch": "预览或授权范围已变更，请重新预览。",
     "importScopeCount": "仅观察 {{observe}} 项 · 原地登记 {{index}} 项 · 授权管理 {{manage}} 项",
     "importStabilizing": "登记需等待客户端与文件两次核对一致。",
+    "magnetStart": "公开磁力仅支持复核后启动。元数据尚未齐全时先等待客户端核对。",
     "tasks": "下载与做种",
     "task": "任务",
     "noTasks": "还没有 PT 下载任务",
