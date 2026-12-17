@@ -293,3 +293,88 @@ class ImportsTests(unittest.TestCase):
         self.assertEqual(result['state'], 'partial')
         self.assertEqual(result['results'][1]['reason'], 'DEPENDENCY_OFFLINE')
         self.assertNotIn('private-tracker-token', str(result))
+
+    def test_expired_preview_and_confirmation_are_independent(self):
+        """60 秒后允许原预览重签，十分钟预览过期与重启均不再能签票。"""
+        import time
+        preview = self.preview()
+        url = 'imports/'+preview['preview_id']
+        body = self.sign(preview)
+        now = time.monotonic()
+        with patch('time.monotonic', return_value=now+61):
+            self.post('imports/confirm', body, 410)
+            body = self.sign(preview)
+        with patch('time.monotonic', return_value=now+601):
+            self.assertEqual(self.client.get(url).status_code, 410)
+            self.post(url+'/confirmation', dict(choices=body['choices'], expected_revision=1), 410)
+        pending = self.sign(self.preview())
+        self.restart()
+        self.post('imports/confirm', pending, 410)
+        self.assertFalse(self.client.get('tasks').json()['items'])
+
+    def test_reimport_reuses_task_and_does_not_promote_stale_preview(self):
+        """观察升级保留原任务，不同预览的并发操作者不能拿旧版本扩权。"""
+        observe = self.run_import(self.sign(self.preview()))
+        existing = observe['results'][0]['task_id']
+        stale = self.sign(self.preview(), 'adopted_manage', ['stop'])
+        fresh = self.preview()
+        self.assertEqual(fresh['items'][0]['existing_task_id'], existing)
+        current = self.run_import(self.sign(fresh, 'adopted_index'))
+        self.assertEqual(current['results'][0]['task_id'], existing)
+        self.assertEqual(self.run_import(stale)['state'], 'failed')
+        self.assertEqual(len(self.client.get('tasks').json()['items']), 1)
+        self.assertEqual(self.client.get('tasks/'+existing).json()['ownership'], 'adopted_index')
+        self.assertFalse(self.calls)
+
+    def test_same_hash_does_not_transfer_or_revoke_unselected_grants(self):
+        """同一原件在两个实例上做种，不继承或静默撤销另一实例的权限。"""
+        first = self.run_import(self.sign(self.preview(), 'adopted_manage', ['verify']))
+        task_id = first['results'][0]['task_id']
+        with self.db.write_transaction() as conn:
+            conn.execute("INSERT INTO pt_downloader(id,name,label,driver,endpoint,created_at,updated_at)"
+                         " VALUES(2,'second','other','transmission','unused2',?,?)",
+                         (test_pt_reconciler.STAMP, test_pt_reconciler.STAMP))
+            conn.execute("INSERT INTO pt_path_mapping(id,downloader_id,version,remote_root,source_root_id,"
+                         "library_root_id,mode,created_at,updated_at) SELECT 2,2,1,remote_root,source_root_id,"
+                         "library_root_id,mode,created_at,updated_at FROM pt_path_mapping WHERE id=1")
+        second = self.post('imports/preview', dict(downloader_id='2', mapping_ids=['2']))
+        candidate = second['items'][0]
+        self.assertIn('hash_conflict', candidate['conflicts'])
+        self.assertIn(task_id, candidate['affected_tasks'])
+        self.assertEqual(candidate['allowed_ownership'], ['adopted_observe'])
+        adopted = self.run_import(self.sign(second))
+        self.assertEqual(adopted['state'], 'succeeded')
+        tasks = self.client.get('tasks').json()['items']
+        self.assertEqual({r['downloader_id'] for r in tasks}, {'1', '2'})
+        self.assertEqual({r['ownership'] for r in tasks}, {'adopted_observe', 'adopted_manage'})
+        managed = self.client.get('tasks/'+task_id).json()
+        self.post('tasks/'+task_id+'/actions', dict(action='verify', expected_revision=managed['revision'],
+                                                     idempotency_key='shared-control-key'), 403)
+        self.assertFalse(self.calls)
+
+    def test_replacement_requires_new_observation_and_preserves_history(self):
+        """新实例的同一哈希必须另建代次，不能继承管理、旧血缘或旧预览。"""
+        original = self.run_import(self.sign(self.preview(), 'adopted_manage', ['verify']))
+        previous = original['results'][0]['task_id']
+        self.clock = 5
+        self.state.pt.reconciler.tick()
+        aid = self.client.get('tasks/'+previous).json()['asset_ids'][0]
+        with self.db.write_transaction() as conn:
+            conn.execute("UPDATE pt_downloader SET generation=2")
+            conn.execute("INSERT INTO pt_path_mapping(downloader_id,version,remote_root,source_root_id,"
+                         "library_root_id,mode,probe_result_json,created_at,updated_at) "
+                         "SELECT 1,2,remote_root,source_root_id,library_root_id,mode,json_object('generation',2),"
+                         "created_at,updated_at FROM pt_path_mapping WHERE id=1")
+        self.restart()
+        self.state.pt.reconciler.tick()
+        preview = self.post('imports/preview', dict(downloader_id='1', mapping_ids=['2']))
+        self.assertEqual(preview['items'][0]['allowed_ownership'], ['adopted_observe'])
+        reply = self.run_import(self.sign(preview))
+        self.assertEqual(reply['state'], 'succeeded')
+        current = reply['results'][0]['task_id']
+        self.assertNotEqual(current, previous)
+        self.assertEqual(self.client.get('tasks/'+previous).json()['asset_ids'], [aid])
+        current_task = self.client.get('tasks/'+current).json()
+        self.assertFalse(current_task['asset_ids'])
+        self.assertFalse(current_task['allowed_actions'])
+        self.assertFalse(self.calls)

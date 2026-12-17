@@ -23,7 +23,7 @@ _WORKER = threading.Lock()
 def task_row(conn, task_id):
     """读取实际下载实例及其授权状态，禁止把旧代次映射到新实例。"""
     row = conn.execute(
-        "SELECT t.*,b.binding_json,d.generation,d.label,d.enabled,d.capabilities_json FROM pt_client_task t "
+        f"SELECT t.*,b.binding_json,{pt_import_bindings.SHARED},d.generation,d.label,d.enabled,d.capabilities_json FROM pt_client_task t "
         "JOIN pt_downloader d ON d.id=t.downloader_id LEFT JOIN pt_import_binding b ON b.client_task_id=t.id "
         "WHERE t.id=?", (task_id,)).fetchone()
     if not row:
@@ -73,7 +73,8 @@ def _granted(row, action):
         return True
     grant = pt_import_bindings.grant(row)
     return bool(grant and (action == 'release_control'
-                           or row['ownership'] == 'adopted_manage' and action in grant['actions']))
+                           or row['ownership'] == 'adopted_manage' and not row['import_conflict']
+                           and action in grant['actions']))
 
 
 def _target(row, ref, *, removing=False):

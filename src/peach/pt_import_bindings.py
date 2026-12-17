@@ -8,6 +8,13 @@ from .pt_staging import REGISTRY
 from .pt_types import ACTION_DENIED, REVISION_CONFLICT, TARGET_BUSY, V1Error
 
 
+# 别的实例只读登记时不改写未勾选任务的授权。冲突存在期间临时关闭已授权的远端动作。
+# 非相关子查询每条 SQL 只需计算一次，同一表达式用于界面、受理与 RPC 发送前复查。
+SHARED = """t.id IN (SELECT j.value FROM pt_import_binding peers
+    JOIN pt_client_task p ON p.id=peers.client_task_id AND p.active_flag=1,
+    json_each(peers.binding_json,'$.shared_with') j) AS import_conflict"""
+
+
 def _insert(conn, stamp, item, snap, root, now):
     """按下载端和哈希单调分配任务代次，同事务建立每个文件的原件保护。"""
     downloader = stamp['downloader_id']
@@ -57,6 +64,20 @@ def occupied_hashes(conn, key=None):
         (*states, key, key, key, key))}
 
 
+def _retire(conn, existing, item, now):
+    """只有明确勾选的旧代导入任务才可保留为历史，绝不撤销其他任务的授权。"""
+    from . import pt_task_actions
+
+    key = existing['id']
+    if (existing['downloader_generation'] != item['proof']['previous_generation']
+            or existing['ownership'] != 'adopted_observe' or item['ownership'] != 'adopted_observe'
+            or existing['legacy_download_task_id'] or key in pt_task_actions.busy_ids(conn)
+            or conn.execute("SELECT 1 FROM pt_download_intent WHERE client_task_id=?", (key,)).fetchone()
+            or not conn.execute("SELECT 1 FROM pt_import_binding WHERE client_task_id=?", (key,)).fetchone()):
+        raise V1Error(ACTION_DENIED, status_code=403)
+    conn.execute("UPDATE pt_client_task SET active_flag=0,revision=revision+1,updated_at=? WHERE id=?", (now, key))
+
+
 def apply(conn, stamp, mapping, item, snap):
     """核对 T2 提交占用和当前任务修订，只有同一快照才能在写锁内授予权限。"""
     now = utc_now_text()
@@ -69,6 +90,9 @@ def apply(conn, stamp, mapping, item, snap):
         raise V1Error(REVISION_CONFLICT, status_code=409)
     if occupied_hashes(conn, snap.info_hash):
         raise V1Error(TARGET_BUSY, status_code=409)
+    if existing and existing['downloader_generation'] != stamp['generation']:
+        _retire(conn, existing, item, now)
+        existing = None
     if existing:
         task_id, generation = _renew(conn, existing, stamp, item, snap, root, now)
     else:
@@ -78,6 +102,7 @@ def apply(conn, stamp, mapping, item, snap):
     entries = {str(r[0]): by_name[r[1]] for r in conn.execute(
         'SELECT file_index,source_rel_path FROM pt_task_file WHERE client_task_id=? AND is_padding=0', (task_id,))}
     grant = dict(ownership=item['ownership'], actions=item['actions'], granted_at=now,
+                 shared_with=proof['shared_with'],
                  downloader_id=stamp['downloader_id'], downloader_generation=stamp['generation'],
                  task_generation=generation, info_hash=snap.info_hash, hash_version=snap.hash_version,
                  infohash_v2=snap.infohash_v2, task_added_at=snap.added_at,

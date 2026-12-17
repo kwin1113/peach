@@ -8,15 +8,15 @@ import re
 
 from starlette.exceptions import HTTPException
 
-from . import pt_staging, pt_task_actions as actions, web_v1_common as common
+from . import pt_import_bindings, pt_staging, pt_task_actions as actions, web_v1_common as common
 from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, TrackerState, V1Error
 
 # 所有视图共用同一份血缘。观察任务可能没有意图，清理发布观测也不能丢失资产。
-_TASKS = """
+_TASKS = f"""
 SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
        COALESCE(g.library_id,json_extract(b.binding_json,'$.library_id')) library_id,
        COALESCE(g.code_key,json_extract(b.binding_json,'$.code_key')) code_key,
-       g.target_state,b.binding_json,m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
+       g.target_state,b.binding_json,{pt_import_bindings.SHARED},m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
        selected.id mapping_id,selected.mode mapping_mode,json_extract(COALESCE(i.budget_json,b.binding_json),'$.remote_indices') indices,
        (SELECT organization_state FROM pt_organization_plan
          WHERE client_task_id=t.id ORDER BY id DESC LIMIT 1) plan_state
