@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field
 
-from . import pt_submission as tx
+from . import media_identity, pt_submission as tx, settings_file
 from .catalog_rules import normalise_code_key, release_code_from_filename
 from .catalog_vocabulary import EDITION_ORDER
 from .pt_decision import decide, rank_key
@@ -92,7 +92,7 @@ def authorized(src):
     """自动投递须有显式许可和已验证的手动链路，单次搜索成功不授予取种权。"""
     profile = json.loads(src["profile_json"])
     caps = json.loads(src["capabilities_json"] or "{}")
-    return bool(src["enabled"] and "auto" in profile.get("uses", []) and profile.get("tracker_hosts")
+    return bool(src["enabled"] and (src["cooldown_until"] or "") <= utc_now_text() and "auto" in profile.get("uses", []) and profile.get("tracker_hosts")
                 and not caps.get("auth_failed") and caps.get("probe", {}).get("ok")
                 and caps.get("verified_submission") == src["revision"])
 
@@ -117,6 +117,12 @@ def binding(con, rule):
     if rule.get("downloader_id"):
         client = tx.destination(con, int(rule["downloader_id"]))
         mapping = tx.mapping_for(con, client["id"], int(rule["mapping_id"]))
+        # 配置端先拒绝跨库绑定，实际投递端仍会验证挂载可达性和来源根。
+        root = media_identity.catalog(settings_file.active())[1].get(mapping["library_root_id"])
+        if not root or root["library_id"] != rule["library_id"]:
+            tx.conflict("MAPPING_STALE")
+        if json.loads(client["capabilities_json"] or "{}").get("auth_failed"):
+            permitted = False
         route = [client["generation"], client["revision"], mapping["revision"]]
     return dict(sources=sources, route=route, auto_allowed=bool(route and permitted and "torrent" in rule["transports"]))
 
@@ -138,7 +144,7 @@ def preview(db, library_id, rule, window):
     rows = []
     unavailable = []
     with db.read_connection() as con:
-        snapshot = binding(con, rule)
+        snapshot = binding(con, dict(rule,library_id=library_id))
         keys = codes(con, dict(kind=rule["object"]["type"], entity_id=rule["object"].get("id"),
                                rule_json=json.dumps(rule)))
         existing = inventory(con, dict(rule,library_id=library_id),keys)
@@ -222,7 +228,7 @@ def view(con, row):
                           "AND outcome='pending'", (row["id"], row["revision"])).fetchone()[0]
     due = [v["due"] for v in cursor.values() if v.get("due")]
     try:
-        valid = bool(row["preview_digest"]) and saved == binding(con, rule)
+        valid = bool(row["preview_digest"]) and saved == binding(con, dict(rule,library_id=library))
     except V1Error:
         valid = False
     obj = rule["object"]

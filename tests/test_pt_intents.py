@@ -388,6 +388,12 @@ class IntentTests(unittest.TestCase):
 
     def automatic(self, size=12, **extra):
         """以真实意图引擎和离线 PT 协议模拟已经过用户确认的单作品规则。"""
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        config = SimpleNamespace(storage_roots={"lib":{"library_id":"lib"}})
+        settings = patch("peach.settings_file.active",return_value=config)
+        settings.start()
+        self.addCleanup(settings.stop)
         from peach.pt_sites.base import SearchPage
         from peach.pt_subscriptions import Subscriptions
         self.release = replace(self.release,size_bytes=size)

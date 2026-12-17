@@ -5,7 +5,8 @@ import hashlib
 import json
 import random
 from dataclasses import asdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from .catalog_rules import jav_edition_badges, normalise_code_key
 from .pt_decision import decide, identity, rank_key
@@ -78,8 +79,9 @@ def target(con, row, code, now):
     rule = json.loads(row["rule_json"])
     key = rule["library_id"], code, rule.get("edition_goal", "default")
     con.execute("INSERT INTO pt_target(library_id,code_key,edition_goal,target_state,entity_id,created_at,"
-                "updated_at) VALUES(?,?,?,'waiting_match',?,?,?) ON CONFLICT DO NOTHING",
-                (*key, row["entity_id"], now, now))
+                "updated_at,want_item_id) VALUES(?,?,?,'waiting_match',?,?,?,(SELECT id FROM want_item "
+                "WHERE code_key=?)) ON CONFLICT DO NOTHING",
+                (*key, row["entity_id"], now, now,code))
     return con.execute("SELECT * FROM pt_target WHERE library_id=? AND code_key=? AND edition_goal=?", key).fetchone()
 
 
@@ -322,6 +324,7 @@ class Subscriptions:
                 self._submit(entry, rule, data)
             for _, lower, *_rest in group[1:]:
                 self._settle(lower, "skipped", "LOWER_RANK")
+        return bool(pending)
 
     def _due(self, row):
         """只查本库待找作品，按持久游标和业务 ID 选最早到期的二十个。"""
@@ -339,11 +342,25 @@ class Subscriptions:
                 return []
             keys = codes(con,row)
             unavailable = inventory(con,rule,keys)
+            today = self.clock().astimezone(ZoneInfo(rule.get("timezone","Asia/Shanghai"))).date()
+            dates = dict(con.execute("SELECT normalise_code_key(code),release_date FROM feed_discovery "
+                                     "WHERE release_date IS NOT NULL UNION ALL "
+                                     "SELECT code_key,release_date FROM want_item WHERE release_date IS NOT NULL"))
             for code in sorted(keys):
                 if not code or code in unavailable:
                     continue
                 item = target(con,row,code,now)
                 if item["target_state"] not in ("searching","waiting_match","waiting_release"):
+                    continue
+                try:
+                    release = date.fromisoformat(dates.get(code,"")[:10])
+                except ValueError:
+                    release = None
+                if release and release > today:
+                    con.execute("UPDATE pt_target SET target_state='waiting_release',updated_at=? WHERE id=? "
+                                "AND target_state!='waiting_release'", (now,item["id"]))
+                    record(con,row,digest([code,"release",release.isoformat()]),None,item,{"code":code},
+                           "wait","WAITING_RELEASE",now)
                     continue
                 due = [(cursor.get(f"{cid}:{code}",{}).get("due",""),cid) for cid in sources]
                 available = [cid for when,cid in due if when <= now]
@@ -356,10 +373,17 @@ class Subscriptions:
 
     def tick(self):
         """站点分页采集独立于处理上限，不因后继限量放弃本轮剩余页。"""
+        if self.paused():
+            return
         with self.db.read_connection() as con:
             rows = [dict(r) for r in con.execute("SELECT * FROM pt_subscription_rule WHERE enabled=1")]
+        drained = self._dispatch()
         cache = {}
         for row in rows:
+            # 已消费一批时仅继续未完成的页面，新到期的轮次留给下一跳。
+            if drained and not any(v.get("complete") is False
+                                   for v in json.loads(row["cursor_json"] or "{}").values()):
+                continue
             if self.paused():
                 return
             rule = json.loads(row["rule_json"])
@@ -380,5 +404,5 @@ class Subscriptions:
                     with self.db.write_transaction(notify=False) as con:
                         con.execute("UPDATE pt_subscription_rule SET cursor_json=? WHERE id=? AND revision=?",
                                     (row["cursor_json"],row["id"],row["revision"]))
-        if not self.paused():
+        if not drained and not self.paused():
             self._dispatch()

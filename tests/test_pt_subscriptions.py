@@ -119,6 +119,12 @@ class SubscriptionsTest(unittest.TestCase):
 
     def configure_auto(self, **changes):
         """模拟用户已完成手动探测、取种和归属确认，使用真实意图事务和离线预检。"""
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        config = SimpleNamespace(storage_roots={"lib":{"library_id":"library"}})
+        settings = patch("peach.settings_file.active",return_value=config)
+        settings.start()
+        self.addCleanup(settings.stop)
         from peach.pt_capacity import CapacityBudgeter
         from peach.pt_intents import IntentEngine
         self.rule.update(transports=["torrent"], downloader_id="1", mapping_id="1", strategy="index_in_place", timezone="Asia/Shanghai",
@@ -290,6 +296,31 @@ class SubscriptionsTest(unittest.TestCase):
                              ["IN_PROGRESS","ALREADY_OWNED"])
 
 
+    def test_unreleased_want_joins_target_without_early_search(self):
+        """未发行作品保留已有关联，不能消耗站点搜索配额。"""
+        self.rule.update(object=dict(type="work",code="ABC-123"),search_connections=["1"],latest_connections=[])
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO want_item(code,code_key,origin,release_date,created_at,updated_at) "
+                        "VALUES('ABC-123','ABC-123','code','2099-01-01','t','t')")
+            con.execute("UPDATE pt_subscription_rule SET kind='work',rule_json=?",(json.dumps(self.rule),))
+        self.restart().tick()
+        self.assertEqual(self.requests,[])
+        with self.db.read_connection() as con:
+            self.assertEqual(tuple(con.execute("SELECT target_state,want_item_id FROM pt_target").fetchone()),
+                             ("waiting_release",1))
+
+
+    def test_restart_drains_pending_first_without_new_fetch(self):
+        """重启时若已有待派发记录，先消费本地批次，不因上游也到期而阻塞。"""
+        self.restart().tick()
+        from datetime import UTC, datetime, timedelta
+        self.restart(clock=lambda:datetime.now(UTC)+timedelta(hours=1)).tick()
+        self.assertEqual(self.requests,[1,2])
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision WHERE outcome='pending'")
+                             .fetchone()[0],37)
+
+
 class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
     """真实应用入口，空白临时库中预置一条用户搜索留下的样本。"""
 
@@ -388,3 +419,29 @@ class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
     def search(self, query, **kwargs):
         """模拟无匹配资源，不能用其他条件冒充成功。"""
         return SearchPage((), "demo", 1,1,1,0,0,complete=True)
+
+    async def test_automation_requires_current_same_library_mapping_and_available_source(self):
+        """探测与历史手动确认不允许跨库提交，冷却中必须关闭自动权限。"""
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        config = SimpleNamespace(storage_roots={"dst":{"library_id":"other"}})
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_downloader(name,label,driver,endpoint,created_at,updated_at) "
+                        "VALUES('qb','qb','qbittorrent','https://client.invalid','t','t')")
+            con.execute("INSERT INTO pt_path_mapping(downloader_id,version,remote_root,source_root_id,"
+                        "library_root_id,mode,created_at,updated_at) VALUES(1,1,'/test','src','dst','local','t','t')")
+            con.execute("UPDATE pt_site_connection SET capabilities_json=?,profile_json=?",
+                        (json.dumps(dict(probe=dict(ok=True),verified_submission=1)),
+                         json.dumps(dict(uses=['search','auto'],tracker_hosts=['tracker.example']))))
+        self.draft["rule"].update(downloader_id="1",mapping_id="1")
+        with patch("peach.settings_file.active",return_value=config):
+            self.assertEqual((await self.client.post("preview",json=self.draft)).status_code,409)
+            config.storage_roots["dst"]["library_id"] = "lib"
+            valid = (await self.client.post("preview",json=self.draft)).json()
+            self.assertTrue(valid["auto_allowed"])
+            with self.db.write_transaction() as con:
+                con.execute("UPDATE pt_site_connection SET cooldown_until='2099-01-01T00:00:00.000Z'")
+            self.assertFalse((await self.client.post("preview",json=self.draft)).json()["auto_allowed"])
+            save = dict(preview_id=valid["preview_id"],rule_digest=valid["rule_digest"],mode="auto",
+                        idempotency_key="auto-subscription-0001")
+            self.assertEqual((await self.client.post("http://127.0.0.1/api/v1/subscriptions",json=save)).status_code,409)
