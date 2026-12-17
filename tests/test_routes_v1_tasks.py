@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 import test_pt_reconciler
 from peach import pt_task_actions, routes_v1_tasks, web_v1_common
-from peach.pt_clients import ControlResult
+from peach.pt_clients import ControlResult, DownloaderError, REQUEST_REJECTED, UNREACHABLE
 from peach.task_runs import TaskRunStore
 from peach.pt_types import DownloadState, SeedingState, V1Error
 
@@ -222,8 +222,8 @@ class TaskRoutesTests(unittest.TestCase):
         self.assertEqual(self.get(url)['state'], 'succeeded')
         self.assertEqual(self.calls, ['stop'])
 
-    def test_transaction_rollback_and_expiry(self):
-        """未提交成功的票据可重用，过期和实例换代均阻止发送。"""
+    def test_transaction_rollback(self):
+        """未提交成功的票据可重用。"""
         token = self.preview('release_control')
         with patch.object(pt_task_actions.pt_receipts, 'accept', side_effect=RuntimeError):
             with self.assertRaises(RuntimeError):
@@ -239,4 +239,46 @@ class TaskRoutesTests(unittest.TestCase):
         with self.db.write_transaction(notify=False) as c:
             c.execute("UPDATE pt_downloader SET generation=generation+1")
         self.assertEqual(self.send('stop', 403), 'ACTION_DENIED')
+        self.assertFalse(self.calls)
+
+    def test_poll_failure_and_recovery(self):
+        """轮询失败立刻撤回控制，不必等做种快照到期；恢复后重新计算动作。"""
+        self.remote.error = DownloaderError(UNREACHABLE)
+        self.worker.tick(force=True)
+        self.assertTrue(self.get('tasks/5')['stale'])
+        self.assertEqual(self.send('stop', 403), 'ACTION_DENIED')
+        self.remote.error = None
+        self.worker.tick(force=True)
+        self.assertIn('stop', self.get('tasks/5')['allowed_actions'])
+
+    def test_definite_rejection_unlocks_task(self):
+        """协议明确拒绝可以结算，终态后允许用户主动发起另一条命令。"""
+        with patch.object(self.remote, 'control', side_effect=DownloaderError(REQUEST_REJECTED)):
+            result = self.get(self.send('stop'))
+        self.assertEqual(result['state'], 'failed')
+        self.assertIn('stop', self.get('tasks/5')['allowed_actions'])
+        self.assertEqual(self.get(self.send('stop', idempotency_key='c'*20))['state'], 'succeeded')
+
+    def test_cursor_and_actor_isolation(self):
+        """列表按更新时间倒序且绑定过滤条件，不能访问其他主体的操作。"""
+        with self.db.write_transaction(notify=False) as conn:
+            conn.execute("INSERT INTO pt_client_task(id,downloader_id,downloader_generation,info_hash,ownership,"
+                         "download_state,seeding_state,observed_at,created_at,updated_at)"
+                         " VALUES(1,1,1,?,'adopted_observe','completed','seeding','x','x','z')", ('e'*40,))
+        first = self.get('tasks?limit=1')
+        self.assertEqual(first['items'][0]['id'], '1')
+        cursor = first['next_cursor']
+        self.assertEqual(self.client.get('tasks?downloader_id=1&cursor='+cursor).status_code, 410)
+        self.assertEqual(self.get('tasks?cursor='+cursor)['items'][0]['id'], '5')
+        url = self.send('stop')
+        with self.db.write_transaction(notify=False) as conn:
+            conn.execute("UPDATE pt_request_receipt SET actor='other' WHERE operation_id=?", (url.split('/')[1],))
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_extra_rpc_fields_are_forbidden(self):
+        """即使拿到有效票据也不能附加任何可能改变磁盘语义的字段。"""
+        token = self.preview('remove_keep_files')
+        body = dict(action='remove_keep_files', expected_revision=self.revision, idempotency_key='a'*20,
+                    confirmation_id=token, delete_files=True)
+        self.assertEqual(self.client.post('tasks/5/actions', json=body).status_code, 422)
         self.assertFalse(self.calls)

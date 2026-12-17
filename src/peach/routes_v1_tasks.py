@@ -72,7 +72,8 @@ def _authorize(request, conn, task_id, body):
     common.expect_revision(body.expected_revision, row['revision'])
     if task_id in actions.busy_ids(conn):
         raise V1Error(TARGET_BUSY, status_code=409)
-    if not views._status(request.app.state, row)[2] or body.action not in actions.allowed(row):
+    _, _, writable = views.observed_status(request.app.state, row)
+    if not writable or body.action not in actions.allowed(row):
         raise V1Error(ACTION_DENIED, status_code=403)
     files = conn.execute("SELECT asset_id FROM pt_task_file WHERE client_task_id=?", (task_id,)).fetchall()
     impact = dict(task_id=str(task_id), action=body.action, downloader_label=row['label'],
