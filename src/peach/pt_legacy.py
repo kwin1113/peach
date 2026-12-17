@@ -217,13 +217,14 @@ def _state(row):
 def project(con, tasks):
     """按实际外键一次合并当前页，不改旧 ID、分页锚点、历史日志和原始状态。"""
     by_id = {t.id: t for t in tasks if t}
-    if not by_id:
+    if not by_id or not has_v1(con):
         return tasks
     marks = ",".join("?" for _ in by_id)
     rows = con.execute(
         "SELECT d.id,i.id AS intent_id,i.submission_state,t.id AS client_task_id,t.download_state,"
         "coalesce(t.updated_at,i.updated_at) AS updated_at,"
         "(SELECT f.asset_id FROM pt_task_file f WHERE f.client_task_id=t.id AND f.asset_id IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM pt_asset_visibility h WHERE h.asset_id=f.asset_id) "
         "ORDER BY f.is_main DESC,f.file_index LIMIT 1) AS asset_id "
         "FROM download_task d LEFT JOIN pt_download_intent i ON i.legacy_download_task_id=d.id "
         "LEFT JOIN pt_client_task t ON t.id=coalesce(i.client_task_id,"
@@ -237,3 +238,27 @@ def project(con, tasks):
         task.state = _state(row)
         task.updated_at = row["updated_at"]
     return tasks
+
+
+def has_v1(con):
+    """兼容仍在升级前版本上运行的只读账本。"""
+    return bool(con.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pt_download_intent'").fetchone())
+
+
+def issue_count(con):
+    """未决意图与已物化任务分开计数，多个异常原因或历史关联最多贡献一项。"""
+    if not has_v1(con):
+        return 0
+    return con.execute(
+        "SELECT (SELECT count(*) FROM pt_download_intent WHERE client_task_id IS NULL "
+        "AND submission_state IN ('acquisition_unknown','submit_unknown','blocked')) + "
+        "(SELECT count(*) FROM pt_client_task WHERE active_flag=1 AND (missing_flag=1 "
+        "OR download_state IN ('error','unknown') OR seeding_state='tracker_error'))").fetchone()[0]
+
+
+def in_progress(con, code):
+    """脚本只需作品级占用信息，不返回新意图、站点、实例、路径或用户的搜索历史。"""
+    return has_v1(con) and bool(con.execute(
+        "SELECT 1 FROM pt_target g JOIN pt_download_intent i ON i.target_id=g.id "
+        "WHERE g.code_key=? AND i.submission_state NOT IN ('cancelled','rejected') LIMIT 1",
+        (code,)).fetchone())

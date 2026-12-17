@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 from .catalog_rules import (
     is_jav_code, normalise_code_key, release_code_from_product, same_release_code, without_store_prefix,
 )
-from . import interface_text
+from . import interface_text, pt_legacy
 from .client_updates import userscript_release
 from .config import PROJECT_ROOT
 from .coded_text import Said
@@ -619,13 +619,17 @@ class JavBrowser:
             raise UserValueError("errors.javBrowser.channelNotConfigured")
 
     def _existing(self, code: str) -> dict | None:
+        """已有作品、旧任务和新在途按顺序去重。关联任务沿用旧 ID，脚本不获 PT 接口权限。"""
         with self.contract.database.read_connection() as connection:
             row = connection.execute(
                 "SELECT id FROM asset WHERE normalise_code_key(code)=? AND medium='video' "
-                "AND disposal IS NULL ORDER BY id LIMIT 1", (code,)).fetchone()
+                "AND disposal IS NULL " +
+                ("AND id NOT IN (SELECT asset_id FROM pt_asset_visibility) " if pt_legacy.has_v1(connection) else "") +
+                "ORDER BY id LIMIT 1", (code,)).fetchone()
             tasks = connection.execute(
                 "SELECT id,state,postprocess_state FROM download_task WHERE normalise_code_key(code)=? "
                 "ORDER BY id DESC", (code,)).fetchall()
+            reserved = pt_legacy.in_progress(connection, code)
         if tasks and tasks[0]['state'] == INGESTED and tasks[0]['postprocess_state'] in {
                 POSTPROCESS_PENDING, POSTPROCESS_QUEUED, POSTPROCESS_RUNNING, *POSTPROCESS_RETRYABLE}:
             return {'state': 'ingested', 'task_id': tasks[0]['id']}
@@ -634,7 +638,7 @@ class JavBrowser:
         for task in tasks:
             if task["state"] not in RESUBMITTABLE_STATES:
                 return {"state": "ingested" if task["state"] == INGESTED else "submitted", "task_id": task["id"]}
-        return None
+        return {"state": "submitted"} if reserved else None
 
     def status(self, value: object) -> dict:
         code = code_key(value)
@@ -928,7 +932,7 @@ class JavBrowser:
             if task is None or not (task.state in RESUBMITTABLE_STATES or task.blocked_at):
                 continue
             # 下载器提交失败或回执丢失只能等用户复核，不能自动换源或再次提交。
-            if not is_cloud_provider(task.provider):
+            if task.linked or not is_cloud_provider(task.provider):
                 continue
             if _failure_projection(task)["cause"] == "magnet":
                 switched = row.get("magnet_switches", 0)
@@ -1067,7 +1071,7 @@ class JavBrowser:
                 try:
                     submitted = submit_offline_download(
                         self.downloads, magnet=candidate["uri"], provider=provider, code=code,
-                        origin="browser:" + (row["source_url"] or "manual"), dedupe_code=True)
+                        origin="browser:" + (row["source_url"] or "manual"), dedupe_code=True, entry="browser")
                     with self._lock:
                         self._settle_submission(row, submitted)
                         self._save()

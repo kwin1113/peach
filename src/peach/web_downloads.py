@@ -145,10 +145,11 @@ def _attach_library_artwork(contract, tasks: list[dict]) -> None:
 
 
 def w_download_submit(contract, body) -> dict:
+    """旧 Web 固定为 web 派发批次。请求体中的 entry 或 origin 无权更换执行方。"""
     if not isinstance(body, dict):
         raise UserValueError("api.downloads.bodyNotObject")
     return submit_offline_download(
-        _service(contract), magnet=str(body.get("magnet") or ""),
+        _service(contract), magnet=str(body.get("magnet") or ""), entry="web",
         provider=str(body.get("provider") or ""), target=body.get("target") or None,
         code=body.get("code"), title=body.get("title"), origin=body.get("origin") or "paste")
 

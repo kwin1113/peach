@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .web_state import catalog_connection
-from . import entities, interface_text, media_libraries, sample_images, settings_file
+from . import entities, interface_text, media_libraries, pt_legacy, sample_images, settings_file
 
 from .catalog_vocabulary import (CENSORED, EDITION_ORDER, FC2_BONUS_PREFIX, FC2_MAIN_PART, PERFORMER_TAG_PREFIX,
                                  PORTRAIT, current_length_band, current_orientation, current_tag, is_performer_marker)
@@ -57,27 +57,39 @@ GROUP_TABLES = ('asset_catalog', 'asset_entity', 'entity', 'pt_asset_visibility'
 CATALOG_ANY_FIELDS = ("q", "performer", "studio", "state", "translation_missing")
 
 
-def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str, ...]], ...]:
-    """入库资产对应的云下载种子名与网盘任务名，给版次判据当来源证据。
+def _linked_sources(connection):
+    """从真实血缘读取文件名。只按外键带回历史来源名，不从哈希或番号推测关系。"""
+    if not pt_legacy.has_v1(connection):
+        return ()
+    rows = connection.execute(
+        "SELECT f.asset_id,d.display_name,d.remote_name,f.source_rel_path FROM pt_task_file f "
+        "JOIN pt_client_task t ON t.id=f.client_task_id "
+        "LEFT JOIN pt_download_intent i ON i.client_task_id=t.id "
+        "LEFT JOIN download_task d ON d.id=coalesce(t.legacy_download_task_id,i.legacy_download_task_id) "
+        "WHERE f.asset_id IS NOT NULL AND f.is_padding=0 ORDER BY t.id DESC,f.is_main DESC,f.file_index")
+    return tuple((r[0], r[1], r[2], Path(r[3]).name) for r in rows)
 
-    一个资产绑过几次下载时取最后一次，文件是那一次落地的。整表读一次只要几毫秒，
-    按 `download_task` 的代次缓存；下载在跑时每次轮询都会改这张表，所以结果做成可比较的
-    元组，由分组快照当输入核对内容——只有绑定或名字真的变了，2 秒多的全库快照才重算。
-    """
+
+def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str, ...]], ...]:
+    """同一资产取最近一次来源。血缘表没有修订触发器，需同时将实际名称作为缓存输入。"""
+    with contract.read_connection() as connection:
+        linked = _linked_sources(connection)
+
     def read():
+        """有明确关联的任务只在新血缘出现一次；未迁移的历史仍保留原始名称。"""
         names: dict[int, tuple[str, ...]] = {}
         with contract.read_connection() as connection:
-            for row in connection.execute(
-                    "SELECT asset_id,display_name,remote_name FROM download_task "
-                    "WHERE asset_id IS NOT NULL ORDER BY id DESC"):
-                values = tuple(dict.fromkeys(
-                    str(value).strip() for value in (row['display_name'], row['remote_name'])
-                    if str(value or '').strip()))
-                if values:
-                    names.setdefault(int(row['asset_id']), values)
+            unlinked = f" AND {pt_legacy.UNLINKED}" if pt_legacy.has_v1(connection) else ""
+            old = connection.execute("SELECT asset_id,display_name,remote_name FROM download_task "
+                                     f"WHERE asset_id IS NOT NULL{unlinked} ORDER BY id DESC")
+            for rows in (linked, old):
+                for asset, *fields in rows:
+                    values = tuple(dict.fromkeys(str(v).strip() for v in fields if str(v or '').strip()))
+                    if values:
+                        names.setdefault(int(asset), values)
         return tuple(sorted(names.items()))
-    return contract.cached_until_changed('catalog-download-source-names', read,
-                                        tables=('download_task',))
+    return contract.cached_until_changed('catalog-download-source-names', read, linked,
+                                         tables=('download_task',))
 
 
 def group_inputs(contract: WebContract) -> tuple:
@@ -1309,9 +1321,14 @@ def processing_assets(contract: WebContract, connection) -> dict[int, str]:
             if isinstance(value, int):
                 found[value] = "library-processing"
     try:
+        merged = pt_legacy.has_v1(connection)
+        extra = (f" AND {pt_legacy.UNLINKED} UNION SELECT f.asset_id FROM pt_task_file f "
+                 "JOIN pt_organization_plan p ON p.client_task_id=f.client_task_id "
+                 "WHERE f.asset_id IS NOT NULL AND p.organization_state IN ('planned','writing','verified')"
+                 if merged else "")
         rows = connection.execute(
             "SELECT asset_id FROM download_task WHERE asset_id IS NOT NULL AND postprocess_state IN "
-            f"({','.join('?' for _ in DOWNLOAD_POSTPROCESS_ACTIVE)})", DOWNLOAD_POSTPROCESS_ACTIVE).fetchall()
+            f"({','.join('?' for _ in DOWNLOAD_POSTPROCESS_ACTIVE)}){extra}", DOWNLOAD_POSTPROCESS_ACTIVE).fetchall()
     except sqlite3.OperationalError:
         # 迁移前的只读副本还没有下载任务表。
         rows = []

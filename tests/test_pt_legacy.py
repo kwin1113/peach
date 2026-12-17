@@ -36,7 +36,8 @@ class DispatchTests(unittest.TestCase):
         """普通入口即便伪造浏览器来源也只能使用 Web 绑定。"""
         return dl.submit_offline_download(self.service, magnet="magnet:?xt=urn:btih:" +
             (digest or self.fx.digest) + "&tr=https://secret.invalid/passkey", provider="qbittorrent",
-            target=target, origin="browser:https://secret.invalid/", dedupe_code=browser, code="ABC-123")
+            target=target, origin="browser:https://secret.invalid/", dedupe_code=browser, code="ABC-123",
+            entry="browser" if browser else "web")
 
     def test_explicit_cutover(self):
         """冻结不自动放行。切换成功后旧 ID 和日志可读，旧调度器不执行。"""
@@ -133,3 +134,52 @@ class DispatchTests(unittest.TestCase):
             self.submit()
         self.assertFalse(self.provider.submitted)
         self.assertFalse(self.fx.rows("download_task"))
+
+    def test_linked_views_are_single_and_read_only(self):
+        """旧日志、脚本、资产来源和后台告警合并同一关联，只读历史不被新状态覆盖。"""
+        from types import SimpleNamespace
+
+        from peach import background_issues, jav_browser, web_catalog, web_downloads
+
+        fx = self.fx
+        contract = SimpleNamespace(database=fx.db, downloads=self.service, follow_state_root=fx.root,
+                                   read_connection=fx.db.read_connection,
+                                   cached_until_changed=lambda _key, load, *_a, **_kw: load())
+        browser = jav_browser.JavBrowser(contract, search=lambda *_a: self.fail("不应再搜索"))
+        self.switch("frozen", 0, "browser")
+        self.switch("v1", 1, "browser")
+        task = self.submit(browser=True)["task"]
+        fx.engine.tick()
+        with fx.db.write_transaction() as con:
+            con.execute("UPDATE pt_client_task SET missing_flag=1")
+            con.execute("UPDATE download_task SET failure_detail='old'")
+        issues = background_issues._downloads(None, contract, None)
+        self.assertEqual([(r.key, r.title_params) for r in issues], [("pt-downloads", {"count": 1})])
+        self.assertEqual(browser.status("ABC-123")["task_id"], task["id"])
+        self.assertEqual(web_downloads.q_downloads(contract, {})["total"], 1)
+        self.assertEqual(web_catalog.group_inputs(contract), ((),))
+        with fx.db.write_transaction() as con:
+            con.execute("UPDATE pt_client_task SET missing_flag=0,download_state='completed'")
+            con.execute("INSERT INTO asset(id,location,path,name,medium,code) "
+                        "VALUES(1,'local','abc.mkv','abc.mkv','video','ABC-123')")
+            con.execute("UPDATE pt_task_file SET asset_id=1,is_main=1")
+        self.assertEqual(browser.status("ABC-123")["asset_id"], 1)
+        self.assertFalse(background_issues._downloads(None, contract, None))
+        self.assertEqual(web_catalog.group_inputs(contract), (((1, ("ABC-123.mkv",)),),))
+        self.assertEqual(fx.rows("download_task")[0]["state"], "submitted")
+
+    def test_browser_recognises_unlinked_v1_without_exposing_identifiers(self):
+        """受限脚本只能获知作品已在途，不可通过旧编号读到 PT 站点、下载器、意图或任务。"""
+        from types import SimpleNamespace
+
+        from peach.jav_browser import JavBrowser
+
+        fx = self.fx
+        fx.submit()
+        contract = SimpleNamespace(database=fx.db, downloads=self.service, follow_state_root=fx.root)
+        browser = JavBrowser(contract, search=None)
+        status = browser.status("ABC-123")
+        self.assertEqual(status["state"], "submitted")
+        for key in ("intent_id", "client_task_id", "task_id", "connection_id", "downloader_id"):
+            self.assertNotIn(key, status)
+        self.assertFalse(fx.resolves)

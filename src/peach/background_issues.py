@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable
 
-from . import interface_text
+from . import interface_text, pt_legacy
 
 LOGGER = logging.getLogger(__name__)
 
@@ -73,11 +73,19 @@ def _downloads(_state, contract, _config) -> list[Issue]:
     service = getattr(contract, "downloads", None)
     if service is None or not service.available:
         return []
+    # 旧列表已排除明确交给 v1 的记录。新告警跳转实际承载对账动作的任务页。
     count = service.store.count(reconciliation=True)
-    if not count:
-        return []
-    return [Issue("downloads", "labels.backgroundIssues.downloads.title", "/tasks?downloads=reconciliation#cloudDownloads",
-                  "labels.backgroundIssues.downloads.link", title_params={"count": count}, severity="warning")]
+    with service.store.database.read_connection() as con:
+        pending = pt_legacy.issue_count(con)
+    issues = []
+    if count:
+        issues.append(Issue("downloads", "labels.backgroundIssues.downloads.title",
+                            "/tasks?downloads=reconciliation#cloudDownloads",
+                            "labels.backgroundIssues.downloads.link", title_params={"count": count}, severity="warning"))
+    if pending:
+        issues.append(Issue("pt-downloads", "labels.backgroundIssues.ptDownloads.title", "/tasks",
+                            "labels.backgroundIssues.ptDownloads.link", title_params={"count": pending}, severity="warning"))
+    return issues
 
 
 def _scheduler(attribute: str, key: str, title: str, href: str, link_label: str, retry: str):
