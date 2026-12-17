@@ -1392,8 +1392,10 @@ def q_item(contract: WebContract, aid):
             return {"error": "not found"}
         d = dict(r)
         # 整理后存储位置会转为普通媒体库，保留外键才能正确展示原件保护和血缘入口。
-        d["pt_managed"] = bool(c.execute("SELECT 1 FROM pt_task_file WHERE asset_id=? LIMIT 1",
-                                         (aid,)).fetchone())
+        # 只读旧账本仍可查看媒体，此时不能查询尚未迁移的 PT 表。
+        managed_table = c.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pt_task_file'")
+        d["pt_managed"] = bool(managed_table.fetchone() and c.execute(
+            "SELECT 1 FROM pt_task_file WHERE asset_id=? LIMIT 1", (aid,)).fetchone())
         d["sample_images"] = sample_images.detail_refs(c, d.get("code"))
         # 真相字段的字段级归属随详情一起下发：页面要显示某个值是谁写的、还能不能
         # 被自动写入者改，`mutation_revision` 则是编辑时回传的乐观并发凭据。
