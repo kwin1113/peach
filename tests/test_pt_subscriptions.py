@@ -115,3 +115,81 @@ class SubscriptionsTest(unittest.TestCase):
                 self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_decision "
                                              "WHERE outcome='notify'").fetchone()[0], expected)
         self.assertEqual(self.requests, ['/feed']*3)
+
+
+class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
+    """真实应用入口，空白临时库中预置一条用户搜索留下的样本。"""
+
+    async def asyncSetUp(self):
+        """只替换外部配置，应用内鉴权、回执、分页和事务均照常执行。"""
+        import httpx
+        from unittest.mock import patch
+        from peach.api import create_app
+        from peach.config import PeachSettings
+        from peach.pt_search import save_observation
+
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        app = create_app(PeachSettings(configured=True, db_path=fresh_ledger(root), follow_state_root=root/'state'))
+        self.addCleanup(app.state.http_transport.close)
+        self.addCleanup(app.state.web_contract.stop_background_jobs)
+        app.state.v1_authenticator = lambda request: None
+        app.state.ledger_background_ready = True
+        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                        base_url='http://127.0.0.1/api/v1/subscriptions')
+        self.addAsyncCleanup(self.client.aclose)
+        self.db = app.state.database
+        self.patch = patch("peach.media_libraries.libraries", return_value=[{"id":"lib", "name":"Demo"}])
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        with self.db.write_transaction() as con:
+            con.execute("INSERT INTO pt_site_connection(id,site_id,kind,name,label,profile_json,"
+                        "created_at,updated_at) VALUES(1,'fake','mteam','test','demo',?,'t','t')",
+                        (json.dumps(dict(uses=['latest', 'search'])),))
+            save_observation(con, 1, SiteRelease("123", utc_now_text(), title="ABC-123 1080p", size_bytes=12))
+        self.draft = dict(library_id='lib', sample_window='7d', rule=dict(object=dict(type='work', code='ABC-123'),
+                         history='missing', search_connections=['1'], require=dict(min_height=720)))
+
+    async def test_preview_is_read_only_and_bound_to_sample(self):
+        """试算只读样本，无站点或下载器实例也可使用，拒绝注入外部地址。"""
+        response = await self.client.post("preview", json=self.draft)
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual((data['matched'], data['unknown'], data['estimated_bytes'], data['auto_allowed']),
+                         (1, 0, 12, False))
+        self.assertEqual(data['examples'][0]['code'], "ABC-123")
+        self.assertIn("request_id", data)
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_target").fetchone()[0], 0)
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_subscription_rule").fetchone()[0], 0)
+        self.draft['rule']['url'] = 'https://unsafe.invalid'
+        self.assertEqual((await self.client.post("preview", json=self.draft)).status_code, 422)
+
+    async def test_save_replay_pause_and_resume(self):
+        """先确认摘要再建档，旧页面不能撤销暂停，重放同一命令返回第一次响应。"""
+        preview = (await self.client.post("preview", json=self.draft)).json()
+        save = dict(preview_id=preview["preview_id"], rule_digest=preview["rule_digest"],
+                    idempotency_key="create-subscription-001")
+        url = "/api/v1/subscriptions"
+        response = await self.client.post("http://127.0.0.1"+url, json=save)
+        self.assertEqual(response.status_code, 201, response.text)
+        first = response.json()
+        self.assertEqual((first['mode'], first['revision']), ('notify', 1))
+        self.assertEqual((await self.client.post("http://127.0.0.1"+url, json=save)).json(), first)
+        self.assertEqual((await self.client.post("http://127.0.0.1"+url, json={**save, "mode":"auto"})).status_code,409)
+        self.assertEqual((await self.client.get("http://127.0.0.1"+url+"?library_id=lib")).json()['items'][0]['id'],
+                         first['id'])
+        self.assertTrue((await self.client.get(first['id'])).json()['preview_valid'])
+        for rev, enabled, status in ((1,False,200), (1,True,409), (2,True,200)):
+            result = await self.client.patch(first["id"], json=dict(expected_revision=rev, enabled=enabled))
+            self.assertEqual(result.status_code, status)
+        self.assertEqual((await self.client.get(first["id"]+"/decisions")).json()["items"], [])
+        self.assertEqual((await self.client.patch(first["id"], json=dict(expected_revision=3, mode="auto"))).status_code,
+                         409)
+
+    async def test_status_distinguishes_search_and_latest_authorizations(self):
+        """追新与关键词搜索用途分别列出，不给只读账号暴露地址。"""
+        result = (await self.client.get("http://127.0.0.1/api/v1/status")).json()
+        self.assertEqual(result["subscription_connections"], [{"id":"1","kind":"mteam","label":"demo",
+                                                               "enabled":True,"uses":["latest","search"]}])

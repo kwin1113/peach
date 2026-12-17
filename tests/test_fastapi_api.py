@@ -5196,6 +5196,12 @@ class RouteAuthContractTests(unittest.TestCase):
             ("POST", "/api/jav-browser/dismiss"): routes_jav_browser.browser_client,
             ("POST", "/api/jav-browser/want"): routes_jav_browser.browser_client,
             # 按契约逐项核对。新端点、权限降级或漏挂依赖都应使测试失败。
+            ("GET", "/api/v1/subscriptions"): web_v1_common.require_v1_read,
+            ("GET", "/api/v1/subscriptions/{id}"): web_v1_common.require_v1_read,
+            ("GET", "/api/v1/subscriptions/{id}/decisions"): web_v1_common.require_v1_read,
+            ("POST", "/api/v1/subscriptions/preview"): web_v1_common.require_v1_write,
+            ("POST", "/api/v1/subscriptions"): web_v1_common.require_v1_write,
+            ("PATCH", "/api/v1/subscriptions/{id}"): web_v1_common.require_v1_write,
             ("GET", "/api/v1/status"): web_v1_common.require_v1_read,
             ("GET", "/api/v1/activity-downloads"): web_v1_common.require_v1_read,
             ("GET", "/api/v1/search/{search_id}"): web_v1_common.require_v1_read,
