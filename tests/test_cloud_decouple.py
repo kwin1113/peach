@@ -229,8 +229,12 @@ class LocalClientConfigTests(CloudOffApp):
         monitor.sentinel = MountSentinel([empty])
         channel = dict(key="transmission", target="/downloads", root="/media",
                        source="local", kind="local", configured=True)
-        with mock.patch.object(self.service, "channel_snapshot", return_value={"providers": [channel]}), \
-                mock.patch.object(self.service, "providers") as provider:
+        # 本地派发只读本地配置。让通用查询直接失败，确保触发的是挂载保护而非云端探测。
+        with (
+            mock.patch.object(self.service.channel_catalog, "local_snapshot", return_value={"providers": [channel]}),
+            mock.patch.object(self.service, "channel_snapshot", side_effect=AssertionError("本地 BT 不应探测云端")),
+            mock.patch.object(self.service, "providers") as provider,
+        ):
             with self.assertRaises(MountFrozenError):
                 self.service.submit(source=MAGNET, provider="transmission")
             provider.assert_not_called()
