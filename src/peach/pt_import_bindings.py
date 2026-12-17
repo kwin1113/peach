@@ -42,6 +42,21 @@ def _renew(conn, existing, stamp, item, snap, root, now):
     return task_id, existing['task_generation']
 
 
+def occupied_hashes(conn, key=None):
+    """在途提交两端互斥。旧链路只有已经显式绑定的同一任务可复用，不依赖标签猜测。"""
+    from .downloads import TRACKED_STATES
+
+    states = tuple(sorted(TRACKED_STATES))
+    slots = ','.join('?' for _ in states)
+    return {row[0] for row in conn.execute(
+        f"SELECT d.info_hash FROM download_task d WHERE d.state IN ({slots}) AND d.info_hash IS NOT NULL "
+        "AND (? IS NULL OR d.info_hash=?) AND NOT EXISTS(SELECT 1 FROM pt_client_task t "
+        "WHERE t.legacy_download_task_id=d.id AND t.info_hash=d.info_hash AND t.active_flag=1) "
+        "UNION SELECT info_hash FROM pt_download_intent WHERE (? IS NULL OR info_hash=?) "
+        "AND submit_attempt_id IS NOT NULL AND submission_state IN ('submitting','submit_unknown','blocked')",
+        (*states, key, key, key, key))}
+
+
 def apply(conn, stamp, mapping, item, snap):
     """核对 T2 提交占用和当前任务修订，只有同一快照才能在写锁内授予权限。"""
     now = utc_now_text()
@@ -52,8 +67,7 @@ def apply(conn, stamp, mapping, item, snap):
     if ((existing and existing['id']) != proof['task_id']
             or existing and existing['revision'] != proof['revision']):
         raise V1Error(REVISION_CONFLICT, status_code=409)
-    if conn.execute("SELECT 1 FROM pt_download_intent WHERE info_hash=? AND submit_attempt_id IS NOT NULL "
-                    "AND submission_state IN ('submitting','submit_unknown','blocked')", (snap.info_hash,)).fetchone():
+    if occupied_hashes(conn, snap.info_hash):
         raise V1Error(TARGET_BUSY, status_code=409)
     if existing:
         task_id, generation = _renew(conn, existing, stamp, item, snap, root, now)
