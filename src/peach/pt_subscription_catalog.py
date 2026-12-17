@@ -36,7 +36,11 @@ def _page(source, state, reader, cache):
         total = int(count.group(1)) if count else None
         cache[key] = parsed,total
     parsed,total = cache[key]
-    if total != state.get("total",total):
+    if page > 1 and total != state.get("total", total):
+        # 作品增删会移动页边界，保留已落账的发现；清空旧页码和覆盖计数后按原间隔重扫。
+        # 网络失败、重复页和登录页都没有总数变更证据，仍按原断点续查。
+        if total is not None:
+            state.clear()
         raise ValueError("changed total")
     ids = {hashlib.sha256(x.item_key.encode()).hexdigest() for x in parsed.entries}
     prior = set(state.get("seen", []))

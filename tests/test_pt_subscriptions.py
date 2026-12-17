@@ -254,6 +254,42 @@ class SubscriptionsTest(unittest.TestCase):
                                          "WHERE outcome='pending'").fetchone()[0],0)
 
 
+    def actor_page(self, page, total):
+        """生成与已登记资料源相同的列表结构，实际解析器负责提取条目与总数。"""
+        batch = self.items[40:] if page == 2 else self.items[:40]
+        html = f'<span class="section-meta">{total} 部影片</span>'
+        for item in batch:
+            html += (f'<a href="/v/{item.remote_id}" class="box"><div class="video-title">'
+                     f'<strong>ABC-{item.remote_id}</strong></div><div class="meta">2026-12-15</div></a>')
+        return html.encode()
+
+    def test_actor_count_changes_between_pages_then_stabilizes(self):
+        """跨页数量变化导致原断点失效，下一轮须能重建覆盖区间且不重复登记。"""
+        from datetime import UTC, datetime, timedelta
+        from peach import feeds
+        calls = []
+
+        def read(url):
+            """首页总数在翻页时已变化，第二轮稳定在 77 条。"""
+            page = 2 if 'page=2' in url else 1
+            calls.append(page)
+            total = 78 if len(calls) == 1 else 77
+            return self.actor_page(page, total)
+
+        with self.db.write_transaction() as con:
+            con.execute("DELETE FROM feed_discovery")
+            feeds.add_source(con, url="https://example.invalid/actors/A", entity_id=1)
+        now = datetime.now(UTC)
+        self.restart(actor_page=read, clock=lambda: now).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute('SELECT count(*) FROM feed_discovery').fetchone()[0], 40)
+        self.restart(actor_page=read, clock=lambda: now + timedelta(days=2)).tick()
+        self.assertEqual(calls, [1, 2, 1, 2])
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute('SELECT count(*) FROM feed_discovery').fetchone()[0], 77)
+            cursor = json.loads(con.execute('SELECT cursor_json FROM pt_subscription_rule').fetchone()[0])
+            self.assertTrue(cursor['actor:1']['complete'])
+
     def test_actor_missing_history_reads_all_pages_before_pt_matching(self):
         """演员历史通过已注册资料源的真实解析器，两页各 40 / 37 条后参与站点匹配。"""
         from peach import feeds
@@ -262,12 +298,7 @@ class SubscriptionsTest(unittest.TestCase):
         def read(url):
             """授权资料站的合成 HTML，不访问公网。"""
             calls.append(url)
-            batch = self.items[40:] if "page=2" in url else self.items[:40]
-            html = '<span class="section-meta">77 部影片</span>'
-            for item in batch:
-                html += (f'<a href="/v/{item.remote_id}" class="box"><div class="video-title">'
-                         f'<strong>ABC-{item.remote_id}</strong></div><div class="meta">2026-12-15</div></a>')
-            return html.encode()
+            return self.actor_page(2 if "page=2" in url else 1, 77)
 
         with self.db.write_transaction() as con:
             con.execute("DELETE FROM feed_discovery")
