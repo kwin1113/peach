@@ -65,12 +65,16 @@ it('预览不写下载器，确认携带原版本及一次性票据，观察任�
 it('隐藏和恢复只改可见性，同步作品与网格缓存', async () => {
   queryClient.setQueryData(['item', 3], { id: 3, disposal: 'keep' });
   queryClient.setQueryData(['catalog-grid'], { pages: [] });
+  queryClient.setQueryData(['catalog-summary', 'exclude_vertical=1', 0], { total: 2 });
+  queryClient.setQueryData(['catalog-short-layout', 'seed', 6], { cuts: [] });
   const line = { ...task, asset_id: 3, paths: [], source: { label: 'MT' }, hidden: false };
   const { press, writes } = await render(<PtLineage id={3} />, { 'assets/3/lineage': line, 'assets/3/visibility': {} });
   line.hidden = true;
   await press('从媒体库隐藏');
   expect(queryClient.getQueryData(['item', 3])).toEqual({ id: 3, disposal: 'keep', pt_hidden: true });
   expect(queryClient.getQueryState(['catalog-grid'])?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(['catalog-summary', 'exclude_vertical=1', 0])?.isInvalidated).toBe(true);
+  expect(queryClient.getQueryState(['catalog-short-layout', 'seed', 6])?.isInvalidated).toBe(true);
   line.hidden = false;
   await press('恢复显示');
   expect(writes.map(write => write.body)).toEqual([{ hidden: true }, { hidden: false }]);

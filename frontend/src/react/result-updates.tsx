@@ -10,15 +10,15 @@ import {
   type ResultUpdatesData,
 } from './activity/tasks';
 import { withBackoff } from '../polling';
+import { CATALOG_VISIBILITY_QUERIES } from './catalog-grid/catalog-queries';
 import { queryClient } from './query';
 import { showToast } from './toaster';
 import { t } from '../i18n';
 import { appSettingsStore } from '../appearance/settings';
 import { browserNoticePermission, deliverBrowserNotices, type BrowserNotice } from './browser-notifications';
 
-const CATALOG = ['catalog-grid', 'catalog-folders', 'item', 'item-related', 'item-queue',
-  'entity', 'entity-items', 'entity-photos', 'entity-route', 'index', 'stats',
-  'quality-goals', 'duplicates', 'orphan-records', 'trash-summary', 'junk-summary', 'immerse-list'];
+const CATALOG = [...CATALOG_VISIBILITY_QUERIES, 'item', 'entity', 'entity-photos', 'entity-route',
+  'quality-goals', 'duplicates', 'orphan-records', 'trash-summary', 'junk-summary'];
 const FOLLOW = ['follow-feed', 'follow-item', 'follow-manage', 'follow', 'entity', 'index'];
 const DISCOVERIES = ['feed-new', 'jav-discoveries', 'jav-releases', 'jav-detail', 'wants', 'index'];
 /* 每个版本键刷新的页面，要覆盖服务端按表缓存的那几页实际读到的表：统计页读关注条目与来源

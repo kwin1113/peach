@@ -16,6 +16,7 @@ import type { MediaCardActions, MediaCardHelpers, MediaCardLayout, MediaItem } f
 
 import { buttonNamed, click, fetchMock, mount, sentBody, settle } from './render';
 import { missingArtwork } from '../../src/react/components/artwork-gap';
+import { createResultRefresher } from '../../src/react/result-updates';
 import { queryClient } from '../../src/react/query';
 import { peachHistory } from '../../src/history';
 import { PLAYBACK_PROGRESS_EVENT } from '../../src/player/telemetry';
@@ -217,6 +218,50 @@ describe('续页', () => {
     await settle();
     expect(reads(), '期间没有失效就不重取').toBe(2);
     queryClient.removeQueries({ queryKey: ['catalog-grid'] });
+  });
+
+  it('跨页隐藏和恢复同时刷新首屏、独立总数与竖屏带，详情覆盖期间不拉取主网格', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    let hidden = false;
+    const reads = { list: 0, summary: 0, shorts: 0 };
+    const count = vi.fn();
+    const refresh = createResultRefresher();
+    vi.stubGlobal('fetch', (input: string) => {
+      const url = new URL(input, 'http://peach.test');
+      if (url.pathname !== '/api/items') return Promise.resolve(reply({ status: 'idle' }));
+      const params = url.searchParams;
+      const ids = hidden ? [2, 3] : [1, 2, 3];
+      if (params.has('summary_only')) {
+        reads.summary++;
+        return Promise.resolve(reply({ total: ids.length }));
+      }
+      if (params.get('orient') === 'portrait') {
+        reads.shorts++;
+        return Promise.resolve(reply({ items: hidden ? [] : [item(4)], total: hidden ? 0 : 1 }));
+      }
+      reads.list++;
+      return Promise.resolve(reply({ items: ids.map(id => item(id)), total: null, has_more: false }));
+    });
+    const host = await mount(<QueryClientProvider client={queryClient}>
+      <CatalogGridPage {...props({ sort: 'seed', q: '跨页可见性' })} shorts excludeVertical onCount={count} />
+    </QueryClientProvider>);
+    const strip = () => host.querySelector('[data-shorts-strip]');
+    await until(() => !!strip() && count.mock.calls.length > 0, '首屏与竖屏带');
+    expect(count).toHaveBeenLastCalledWith(3, 3);
+    await act(async () => { peachHistory.push('/assets/1') });
+    hidden = true;
+    await act(async () => { await refresh({ catalog: '1' }, { catalog: '2' }) });
+    expect(reads.list).toBe(1);
+    await act(async () => { peachHistory.push('/') });
+    await until(() => cards(host) === 2, '隐藏后主网格');
+    await settle();
+    expect(count).toHaveBeenLastCalledWith(2, 2);
+    expect(strip()).toBeNull();
+    hidden = false;
+    await act(async () => { await refresh({ catalog: '2' }, { catalog: '3' }) });
+    await until(() => !!strip() && cards(host) === 3, '恢复后主网格与竖屏带');
+    expect(count).toHaveBeenLastCalledWith(3, 3);
+    expect(reads).toEqual({ list: 3, summary: 3, shorts: 3 });
   });
 
   it('心跳回执广播的观看进度改写缓存里那张卡', async () => {

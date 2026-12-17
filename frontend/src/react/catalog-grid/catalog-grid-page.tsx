@@ -106,7 +106,7 @@ function useCoveredPause(queryKey: QueryKey): boolean {
     const uncovered = was.current && !covered;
     was.current = covered;
     if (uncovered && queryClient.getQueryState(queryKey)?.isInvalidated) {
-      void queryClient.refetchQueries({ queryKey, exact: true });
+      void queryClient.refetchQueries({ queryKey, exact: true }, { cancelRefetch: false });
     }
   }, [covered, queryKey]);
   return covered;
@@ -146,7 +146,8 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
     getNextPageParam: query.getNextPageParam,
     initialData,
     staleTime: entity || props.restoreNavigation ? Infinity : 0,
-    refetchOnMount: entity && retained ? 'always' : false,
+    // 返回已访问的筛选时，精确缓存也可能在离开期间被其他页面标记失效。
+    refetchOnMount: entity && retained ? 'always' : query => query.state.isInvalidated,
     subscribed: !covered,
   });
   usePlaybackProgress();
@@ -156,6 +157,7 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
     queryKey: ['catalog-summary', summaryParams, props.revision || 0],
     queryFn: ({ signal }) => catalogSummary(summaryParams, signal),
     enabled: progressive && !!result.data,
+    subscribed: !covered,
   });
 
   /* 一次取数落定就告诉壳一次，成功、为空、失败都算：壳里 `await` 这次重读的调用方据此放行。 */
@@ -176,7 +178,7 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
   const wallItems = tiles.flatMap(tile => tile.kind === 'card' && wallHasCover(tile.item) ? [tile.item] : []);
   const wallPool = wallItems;
   const body = useRef<HTMLDivElement | null>(null);
-  const cuts = useShortsStrips(props, result.isPlaceholderData ? undefined : result.data, tiles, pageStarts, body);
+  const cuts = useShortsStrips(props, result.isPlaceholderData ? undefined : result.data, tiles, pageStarts, body, covered);
   /* 状态条数的是这一页画出来的全部卡：主网格加上插在中间的竖屏带。竖屏格只用视频帧，
      按帧图判断有没有图；筛竖屏时主网格本身也是竖屏格。 */
   const shownItems = tiles.flatMap(tile => tile.kind === 'card' ? [tile.item] : []);
@@ -192,11 +194,12 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
      提交阶段里它画不出来。微任务在浏览器绘制前跑完；这一代已卸下就不报。 */
   useLayoutEffect(() => {
     if (!result.data || result.isPlaceholderData) return;
-    if (progressive && !summary.data) return;
+    // 两份请求完成顺序不固定，不能将新列表的显示数和上一版总数拼成一行。
+    if (progressive && (!summary.data || summary.isFetching || result.isRefetching)) return;
     let live = true;
     queueMicrotask(() => { if (live) props.onCount?.(total, shown) });
     return () => { live = false };
-  }, [result.data, result.isPlaceholderData, total, shown, progressive, summary.data]);
+  }, [result.data, result.isPlaceholderData, total, shown, progressive, summary.data, summary.isFetching, result.isRefetching]);
   useEffect(() => { if (progressive && summary.isError) props.onCountFailed?.() }, [progressive, summary.isError]);
   const failed = !result.isPending && !result.data;
   useLayoutEffect(() => {
@@ -347,14 +350,23 @@ export function LoadMore({ entity, load, enabled, children }: {
  *  分卷与版本按主网格同一个开关折叠（`collapseGroups`），一组跨几条带也只留第一次出现的那一张。 */
 function useShortsStrips(
   props: CatalogGridProps, data: InfiniteData<GridPage, number> | undefined,
-  tiles: readonly Tile[], pageStarts: readonly number[], body: RefObject<HTMLElement | null>,
+  tiles: readonly Tile[], pageStarts: readonly number[], body: RefObject<HTMLElement | null>, covered: boolean,
 ): ShortsCut[] {
-  type Saved = { cuts: ShortsCut[]; offset: number; handled: number };
+  type Saved = { cuts: ShortsCut[]; offset: number; handled: number; generation: number };
   const limit = props.shortsLimit || SHORTS_BATCH;
   const cacheKey = ['catalog-short-layout', catalogParams(props.filters || {}, !!props.excludeVertical), limit];
-  const stamp = `${cacheKey[1]}:${limit}:${props.revision}`;
+  // 旧布局只写缓存，挂载中的 cuts 不感知失效。重新读取时递增代次、废弃旧落点，
+  // 让下面的请求从头取新的竖屏数据。心跳等仅修补字段的写入不重排。
+  const layout = useQuery<Saved>({
+    queryKey: cacheKey, subscribed: !covered, enabled: !!props.shorts, staleTime: Infinity,
+    initialData: { cuts: [], offset: 0, handled: 0, generation: 0 },
+    queryFn: () => ({ cuts: [], offset: 0, handled: 0,
+      generation: (queryClient.getQueryData<Saved>(cacheKey)?.generation ?? 0) + 1 }),
+  });
+  const generation = layout.data.generation;
+  const stamp = `${cacheKey[1]}:${limit}:${props.revision}:${generation}`;
   const create = () => {
-    const saved = props.restoreNavigation ? queryClient.getQueryData<Saved>(cacheKey) : undefined;
+    const saved = props.restoreNavigation && !queryClient.getQueryState(cacheKey)?.isInvalidated ? layout.data : undefined;
     const groups = { parts: new Set<string>(), editions: new Set<string>() };
     if (saved) collapseGroups(saved.cuts.flatMap(cut => cut.items), groups, props.groupCollapse !== false);
     return { stamp, cuts: saved?.cuts || [], offset: saved?.offset || 0, handled: saved?.handled || 0,
@@ -374,7 +386,7 @@ function useShortsStrips(
   useEffect(() => () => own.controllers.forEach(controller => controller.abort()), [own]);
   useEffect(() => {
     const pages = data?.pages.length || 0;
-    if (!props.shorts || own.handled >= pages) return;
+    if (covered || !props.shorts || own.handled >= pages) return;
     own.handled = pages;
     const controller = new AbortController();
     own.controllers.push(controller);
@@ -388,7 +400,7 @@ function useShortsStrips(
       })
       /* 竖屏带是穿插进来的附加内容，取不到就不插，主列表照常。 */
       .catch(() => {});
-  }, [data, own]);
+  }, [data, own, covered]);
   useLayoutEffect(() => {
     if (!arrived || arrived.stamp !== stamp) return;
     setArrived(null);
@@ -406,7 +418,9 @@ function useShortsStrips(
     const at = start + (boundaries[Math.floor(Math.random() * boundaries.length)] ?? 0);
     const next = [...cuts, { at, total: arrived.total, items }];
     own.cuts = next;
-    queryClient.setQueryData<Saved>(cacheKey, { cuts: next, offset: own.offset, handled: own.handled });
+    // 覆盖期间若旧请求迟到，不能让它清掉已收到的失效标记。
+    if (queryClient.getQueryState(cacheKey)?.isInvalidated || queryClient.getQueryData<Saved>(cacheKey)?.generation !== generation) return;
+    queryClient.setQueryData<Saved>(cacheKey, { generation, cuts: next, offset: own.offset, handled: own.handled });
     setCutState({ stamp, cuts: next });
   }, [arrived]);
   return cuts;
