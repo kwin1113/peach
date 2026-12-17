@@ -169,6 +169,57 @@ class SubscriptionsTest(unittest.TestCase):
             self.assertEqual(con.execute("SELECT attempt_count FROM pt_download_intent").fetchone()[0], 0)
 
 
+    def test_missing_work_uses_persisted_backoff_and_retries_without_acquiring(self):
+        """站点暂时没有该作品，按 6 / 24 / 72 / 168 小时复查。"""
+        from datetime import UTC, datetime, timedelta
+        now = datetime.now(UTC)
+        self.rule.update(object=dict(type="work", code="ABC-123"), search_connections=["1"], latest_connections=[])
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_subscription_rule SET kind='work',entity_id=NULL,rule_json=?",
+                        (json.dumps(self.rule),))
+        self.items = []
+        for n,hours in enumerate((6,24,72,168),1):
+            self.restart(clock=lambda now=now: now).tick()
+            self.assertEqual(self.requests, ["ABC-123"]*n)
+            now += timedelta(hours=hours, seconds=-1)
+            self.restart(clock=lambda now=now: now).tick()
+            self.assertEqual(len(self.requests), n)
+            now += timedelta(seconds=1)
+        self.items = [SiteRelease("1", utc_now_text(now), title="ABC-123 1080p", size_bytes=5)]
+        self.restart(clock=lambda now=now: now).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT outcome FROM pt_subscription_decision ORDER BY id DESC LIMIT 1")
+                             .fetchone()[0], "notify")
+
+    def search(self, query, **kwargs):
+        """历史关键词查询只回当前一页，列表外不提供取种接口。"""
+        self.requests.append(query)
+        return SearchPage(tuple(self.items), "demo", 1,1,1,len(self.items),len(self.items),complete=True)
+
+
+    def test_new_only_baseline_and_verified_free_required(self):
+        """首轮建立基线，之后未验证折扣、即将过期和已付费都不能自动通过。"""
+        from datetime import UTC, datetime, timedelta
+        now = datetime.now(UTC)
+        engine = self.configure_auto(history="new_only", require={"free_only":True,"promo_margin_s":300})
+        self.items = [replace(self.items[0], download_factor="0",promo_end_kind="indefinite",
+                              promo_evidence={"reason":"indefinite_verified"})]
+        self.restart(clock=lambda now=now: now,intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT count(*) FROM pt_download_intent").fetchone()[0],0)
+        now += timedelta(hours=1)
+        update = replace(self.items[0], published_at=utc_now_text(now),observed_at=utc_now_text(now))
+        self.items += [replace(update, remote_id="101",title="ABC-101",promo_evidence={}),
+                       replace(update, remote_id="102",title="ABC-102",promo_end_kind="fixed",
+                               promo_until=utc_now_text(now+timedelta(seconds=2))),
+                       replace(update, remote_id="103",title="ABC-103",download_factor="1"),
+                       replace(update, remote_id="104",title="ABC-104")]
+        self.restart(clock=lambda now=now: now,intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual([r[0] for r in con.execute("SELECT code_key FROM pt_target WHERE target_state='reserved'")],
+                             ["ABC-104"])
+
+
 class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
     """真实应用入口，空白临时库中预置一条用户搜索留下的样本。"""
 

@@ -52,7 +52,7 @@ def record(con, row, key, observed, item, evidence, outcome, reason, now):
     return True
 
 
-def enqueue(con, row, src, item, known, now):
+def enqueue(con, row, src, item, known, now, baseline):
     """一条来源事件对应一个稳定身份，优惠、做种等有效信息变化后允许独立重算。"""
     item = clean_release(item)
     code = identity(item)
@@ -64,40 +64,66 @@ def enqueue(con, row, src, item, known, now):
     if not code or code not in known:
         return record(con, row, key, observed, None, evidence, "skipped", "NO_MATCH", now)
     work = target(con, row, code, now)
+    if json.loads(row["rule_json"])["history"] == "new_only":
+        if not baseline or (item.published_at and item.published_at <= baseline):
+            return record(con, row, key, observed, work, evidence, "skipped", "BASELINE", now)
+        if not item.published_at:
+            return record(con, row, key, observed, work, evidence, "notify", "UNKNOWN_DATE", now)
     return record(con, row, key, observed, work, evidence, "pending", "PENDING", now)
 
 
 class Subscriptions:
     """单实例调度服务，重建后先从已有规则和待处理日志恢复。"""
 
-    def __init__(self, db, *, site, intents=None, clock=lambda: datetime.now(UTC)):
+    def __init__(self, db, *, site, intents=None, paused=lambda:False, clock=lambda: datetime.now(UTC)):
         """注入已注册的站点工厂和 UTC 时钟，测试与运行时使用同一条处理路径。"""
         self.db = db
         self.site = site
+        self.paused = paused
         self.intents = intents
         self.clock = clock
 
-    def _collect(self, row, cid, cache):
+    def _collect(self, row, cid, cache, query=None):
         """每次读一页，事务中重新验证规则及来源版本，写完本页才推进游标。"""
         with self.db.read_connection() as con:
             src = connection(con, int(cid))
-            known = codes(con, row)
+            known = {query} if query else codes(con, row)
         cursor = json.loads(row["cursor_json"] or "{}")
-        state = cursor.setdefault(cid, {})
+        state = cursor.setdefault(f"{cid}:{query}" if query else cid, {})
+        rule = json.loads(row["rule_json"])
+        if rule.get("binding") and rule["binding"]["sources"].get(cid) != src["revision"]:
+            raise V1Error("CONFIG_SOURCE_UNVERIFIED", status_code=409)
+        profile = json.loads(src["profile_json"])
+        use = "search" if query else "latest"
         if state.get("due", "") > utc_now_text(self.clock()):
             return
         for _ in range(10):
+            if self.paused():
+                return
             number = state.get("page", 1)
-            if "latest" not in json.loads(src["profile_json"]).get("uses", []):
+            if use not in profile.get("uses", ["search"]) or (query and src["kind"] == "rss"):
                 raise V1Error("ACTION_DENIED", status_code=403)
-            key = (cid, src["revision"], number)
+            key = (cid, src["revision"], number, query, state.get("offset"))
             if key not in cache:
                 # 一次轮询按连接、账号授权修订取一次。分页快照分发给全部匹配规则。
                 with site_slot(self.db, src):
                     reserve_read(self.db, src, "search")
                     adapter = self.site(src["id"], revision=src["revision"])
-                    options = {"full_page": True} if src["kind"] == "rss" else {}
-                    cache[key] = adapter.latest(page=number, **options)
+                    options = {}
+                    categories = tuple(map(str,profile.get("categories", [])))
+                    if src["kind"] == "torznab":
+                        options.update(offset=state.get("offset", 0))
+                    if query or src["kind"] == "torznab":
+                        cache[key] = adapter.search(query or "", page=number, categories=categories, **options)
+                    elif categories and src["kind"] == "mteam":
+                        cache[key] = adapter.search("", page=number, categories=categories, page_size=50,
+                                                    sort={"sortField":"CREATED_DATE","sortDirection":"DESC"})
+                    else:
+                        if src["kind"] == "rss":
+                            options.update(full_page=True)
+                        cache[key] = adapter.latest(page=number, **options)
+            if self.paused():
+                return
             result = cache[key]
             if (result.raw_count != len(result.releases) or result.returned_page not in (number, None)
                     or result.requested_page != number or (not result.complete and not result.raw_count)):
@@ -116,20 +142,38 @@ class Subscriptions:
                 fresh = False
                 dates = []
                 for release in result.releases:
-                    added = enqueue(con, row, src, release, known, now)
+                    added = enqueue(con, row, src, release, known, now, state.get("baseline"))
                     if not release.topping_level:
                         dates.append(release.published_at or "")
                         fresh |= added
                 prior = state.get("watermark") or ""
                 state["high"] = max([state.get("high") or prior, *dates])
-                crossed = bool(number > 1 and prior and dates and min(dates) and max(dates) < prior and not fresh)
+                crossed = bool(not query and number > 1 and prior and dates and min(dates) and max(dates) < prior and not fresh)
                 complete = result.complete or crossed
                 state.update(page=1 if complete else number+1, complete=complete, fingerprint=fingerprint)
                 state.setdefault("pages", []).append(fingerprint)
+                if result.next_offset is not None:
+                    state["offset"] = 0 if complete else result.next_offset
+                if query and any(identity(r) == query for r in result.releases):
+                    state["hit"] = True
                 if complete:
                     state["watermark"] = state.pop("high")
+                    state.setdefault("baseline", now)
                     state.pop("pages")
-                    state["due"] = utc_now_text(self.clock()+timedelta(minutes=30, seconds=random.randint(0, 120)))
+                    delay = timedelta(minutes=30, seconds=random.randint(0, 120))
+                    if query:
+                        # 仅完成有效查询后才推进未命中计数，授权或限流失败停留原页。
+                        hit = state.pop("hit", False)
+                        misses = 0 if hit else state.get("misses", 0)
+                        delay = timedelta(hours=(6,24,72,168)[min(3,misses)])
+                        state["misses"] = 0 if hit else misses+1
+                        if not hit:
+                            work = target(con,row,query,now)
+                            record(con,row,digest([cid,query,now]),None,work,
+                                   {"connection_id":cid,"code":query},"wait","NO_RELEASE",now)
+                            con.execute("UPDATE pt_target SET target_state='waiting_match',updated_at=? "
+                                        "WHERE id=? AND target_state='searching'", (now,work["id"]))
+                    state["due"] = utc_now_text(self.clock()+delay)
                 row["cursor_json"] = json.dumps(cursor)
                 con.execute("UPDATE pt_subscription_rule SET cursor_json=? WHERE id=?", (row["cursor_json"], row["id"]))
             if complete:
@@ -215,16 +259,51 @@ class Subscriptions:
             for _, lower, *_rest in group[1:]:
                 self._settle(lower, "skipped", "LOWER_RANK")
 
+    def _due(self, row):
+        """只查本库待找作品，按持久游标和业务 ID 选最早到期的二十个。"""
+        rule = json.loads(row["rule_json"])
+        sources = rule["search_connections"]
+        if not sources:
+            return []
+        now = utc_now_text(self.clock())
+        cursor = json.loads(row["cursor_json"] or "{}")
+        jobs = []
+        with self.db.write_transaction(notify=False) as con:
+            con.execute("BEGIN IMMEDIATE")
+            if not con.execute("SELECT 1 FROM pt_subscription_rule WHERE id=? AND enabled=1 AND revision=?",
+                               (row["id"],row["revision"])).fetchone():
+                return []
+            for code in sorted(codes(con,row)):
+                if not code:
+                    continue
+                item = target(con,row,code,now)
+                if item["target_state"] not in ("searching","waiting_match","waiting_release"):
+                    continue
+                due = [(cursor.get(f"{cid}:{code}",{}).get("due",""),cid) for cid in sources]
+                available = [cid for when,cid in due if when <= now]
+                if available:
+                    jobs.append((min(due)[0],item["id"],code,available))
+            jobs = sorted(jobs)[:20]
+            con.executemany("UPDATE pt_target SET target_state='searching',updated_at=? WHERE id=?",
+                            [(now,item) for _,item,_,_ in jobs])
+        return jobs
+
     def tick(self):
         """站点分页采集独立于处理上限，不因后继限量放弃本轮剩余页。"""
         with self.db.read_connection() as con:
             rows = [dict(r) for r in con.execute("SELECT * FROM pt_subscription_rule WHERE enabled=1")]
         cache = {}
         for row in rows:
-            for cid in json.loads(row["rule_json"])["latest_connections"]:
+            if self.paused():
+                return
+            rule = json.loads(row["rule_json"])
+            jobs = [(cid,None) for cid in rule["latest_connections"]]
+            jobs.extend((cid,code) for _,_,code,cids in self._due(row) for cid in cids)
+            for cid,query in jobs:
                 try:
-                    self._collect(row, cid, cache)
+                    self._collect(row, cid, cache, query)
                 except (SiteError, V1Error):
                     # 不推进失败页，也不影响其他已登记目标的消费。
                     continue
-        self._dispatch()
+        if not self.paused():
+            self._dispatch()

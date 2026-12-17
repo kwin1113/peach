@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 import json
 import logging
 import threading
@@ -27,6 +28,7 @@ class Adapters:
         """仅保留本机密钥仓库的引用，不把 PT 连接授权同步到共享目录。"""
         self.database = state.database
         self.root = state.settings.secrets_root
+        self.magnet_root = getattr(getattr(state, "web_contract", None), "follow_secrets_root", self.root)
         self.credentials = credential_store_for(self.root)
         self._lock = threading.Lock()
         self._sites = {}
@@ -90,16 +92,17 @@ class Adapters:
 
     def magnets(self, query):
         """只查询既有磁力链，避免重复请求已迁入的索引器。私有地址不返回给搜索会话。"""
-        from .magnet_chain import search
+        from .wants_magnets import search_for
         with self.database.read_connection() as conn:
             blocked = {r[0] for r in conn.execute(
                 'SELECT info_hash FROM download_task WHERE blocked_at IS NOT NULL')}
-        result = search(self.root, query)
-        if not result['items'] and result.get('complete') is False:
+        result = search_for(self.magnet_root).query(query)
+        if result.get('state') != 'ready' or (not result['items'] and result.get('complete') is False):
             raise V1Error(DEPENDENCY_OFFLINE, status_code=503)
         return [SiteRelease(item['info_hash'], utc_now_text(), title=item['name'],
-                            size_bytes=item.get('size'), magnet_only=True)
-                for item in result['items'] if item['info_hash'] not in blocked]
+                            size_bytes=item.get('size_bytes'), magnet_only=True)
+                for item in result['items'] if item.get('protocol') == 'magnet' and item.get('info_hash')
+                and item['info_hash'] not in blocked]
 
     def close(self):
         """关闭本运行时用过的下载器，清除含临时地址的内存缓存。"""
@@ -140,6 +143,8 @@ class Workers:
 
     def __init__(self, state):
         """传递工厂而非固定连接，配置变更后下一次调用即可看见。"""
+        from apscheduler.schedulers.background import BackgroundScheduler
+        from .pt_subscriptions import Subscriptions
         from .pt_intents import IntentEngine
         from .pt_reconciler import Reconciler
         from .pt_metadata import MetadataQueue
@@ -163,6 +168,9 @@ class Workers:
         self.next_recovery = 0.0
         self.collect = threading.Event()
         self.threads = []
+        self.subscriptions = Subscriptions(state.database,site=self.adapters.site,intents=self.intents,
+                                           paused=self.paused)
+        self.scheduler = BackgroundScheduler(timezone=UTC)
 
     def recover_actions(self):
         """每十秒查一次未决回执，独立于下载轮询，重启后不会再次派发未知命令。"""
@@ -205,6 +213,21 @@ class Workers:
             self.threads.append(thread)
             thread.start()
 
+        # 配置巡检只有一个时钟。耗时站点请求不会阻塞对账线程，错过的轮次合并处理。
+        self.scheduler.add_job(self.subscription_tick, "interval", seconds=30, id="pt-subscriptions",
+                               max_instances=1, coalesce=True, next_run_time=datetime.now(UTC))
+        self.scheduler.start()
+
+    def subscription_tick(self):
+        """旧想要保留其可恢复任务和来源限速，仅从统一调度入口发起。"""
+        from . import web_wants
+        if self.paused():
+            return
+        if contract := getattr(self.state, "web_contract", None):
+            web_wants.start_search(contract)
+        if not self.paused():
+            self.subscriptions.tick()
+
     def _checked(self, operation):
         """恢复或同步切换为只读时挂起，恢复成功前保留启动屏障。"""
         def checked():
@@ -221,6 +244,8 @@ class Workers:
         self.poll.set()
         self.collect.set()
         self.actions.set()
+        if self.scheduler.running:
+            self.scheduler.shutdown(wait=True)
         self.search.close()
         for thread in self.threads:
             thread.join()
