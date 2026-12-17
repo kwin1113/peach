@@ -1,0 +1,57 @@
+{
+  "result": "success",
+  "arguments": {
+    "torrents": [
+      {
+        "hashString": "7777777777777777777777777777777777777777",
+        "name": "display-name-after-rename",
+        "downloadDir": "/downloads/tr/media",
+        "status": 6,
+        "error": 0,
+        "errorString": "",
+        "percentDone": 1,
+        "metadataPercentComplete": 1,
+        "leftUntilDone": 0,
+        "haveUnchecked": 0,
+        "isFinished": true,
+        "sizeWhenDone": 3000,
+        "totalSize": 3000,
+        "uploadedEver": 9000,
+        "uploadRatio": -1,
+        "secondsSeeding": 7200,
+        "addedDate": 1760000600,
+        "rateUpload": 4096,
+        "files": [
+          {"name": "renamed-root/main/movie.mkv", "length": 2000, "bytesCompleted": 2000},
+          {"name": "renamed-root/main/sub.srt", "length": 500, "bytesCompleted": 500},
+          {"name": "renamed-root/extra/sample.mkv", "length": 500, "bytesCompleted": 500}
+        ],
+        "fileStats": [
+          {"bytesCompleted": 2000, "wanted": true, "priority": 1},
+          {"bytesCompleted": 500, "wanted": true, "priority": 1},
+          {"bytesCompleted": 500, "wanted": false, "priority": 0}
+        ],
+        "trackerStats": [
+          {
+            "announce": "https://tracker.mteam.test/announce.php?passkey=SECRET-PASSKEY-VALUE",
+            "tier": 0,
+            "announceState": 2,
+            "hasAnnounced": true,
+            "lastAnnounceSucceeded": true,
+            "lastAnnounceTime": 1760000700,
+            "seederCount": 33
+          },
+          {
+            "announce": "https://backup.example.test/announce",
+            "tier": 1,
+            "announceState": 1,
+            "hasAnnounced": true,
+            "lastAnnounceSucceeded": false,
+            "lastAnnounceTime": 1760000800,
+            "seederCount": 0
+          }
+        ]
+      }
+    ]
+  }
+}

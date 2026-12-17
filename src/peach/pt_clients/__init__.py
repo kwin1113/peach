@@ -17,6 +17,7 @@ from .base import (
 )
 from .mapping import MappedPath, MappingSpec, PathTranslator
 from .qbittorrent import AuthBreaker, QBittorrentAdapter
+from .transmission import TransmissionAdapter
 
 __all__ = [
     "ACCEPTED", "ADD_OUTCOMES", "AUTH_FAILED", "BAD_REPLY", "CIRCUIT_OPEN", "CONTROL_ACTIONS",
@@ -27,6 +28,6 @@ __all__ = [
     "AddOutcome", "AddRequest", "AddResult", "AuthBreaker", "ControlResult",
     "DownloaderAdapter", "DownloaderConfig", "DownloaderError", "FileEntry", "MappedPath",
     "MappingSpec", "PathTranslator", "ProbeReport", "QBittorrentAdapter", "RiskFinding",
-    "TorrentSnapshot", "TrackerSummary",
+    "TorrentSnapshot", "TrackerSummary", "TransmissionAdapter",
     "adapter_for", "normalize_info_hash", "reset_adapters", "sanitize_announce_url",
 ]

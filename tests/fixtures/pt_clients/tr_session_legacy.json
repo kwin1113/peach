@@ -1,0 +1,16 @@
+{
+  "result": "success",
+  "arguments": {
+    "version": "4.0.6",
+    "rpc-version": 16,
+    "rpc-version-semver": "4.0.6",
+    "download-dir": "/downloads/tr",
+    "incomplete-dir-enabled": false,
+    "incomplete-dir": "/downloads/tr-part",
+    "rename-partial-files": false,
+    "seedRatioLimited": false,
+    "seedRatioLimit": 2,
+    "idle-seeding-limit-enabled": false,
+    "trash-original-torrent-files": false
+  }
+}

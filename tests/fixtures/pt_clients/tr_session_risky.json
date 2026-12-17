@@ -1,0 +1,15 @@
+{
+  "result": "success",
+  "arguments": {
+    "version": "3.00",
+    "rpc-version": 16,
+    "download-dir": "/downloads/tr",
+    "incomplete-dir-enabled": true,
+    "incomplete-dir": "/incomplete-staging",
+    "rename-partial-files": true,
+    "seedRatioLimited": true,
+    "seedRatioLimit": 1.5,
+    "idle-seeding-limit-enabled": false,
+    "trash-original-torrent-files": true
+  }
+}
