@@ -145,3 +145,32 @@ class MagnetTests(unittest.TestCase):
         self.assertFalse(fx.starts)
         self.assertEqual(fx.engine.get(1)["reason"], "CANCEL_REQUESTED")
         self.assertEqual(len(fx.adds), 1)
+
+    def test_transmission_receipt_cannot_authorize_replaced_task(self):
+        """Transmission 的新增回执只属于本次请求，后续同哈希异代任务不可启动。"""
+        fx = self.fx
+
+        def client(idx, **kw):
+            """模拟 Transmission 回执带哈希，重启后同哈希任务的新增时间发生变化。"""
+            adapter = fx.client(idx, **kw)
+            add = adapter.add
+
+            def receive(request):
+                """远端明确返回新增回执。"""
+                return replace(add(request), info_hash=fx.digest)
+
+            adapter.add = receive
+            return adapter
+
+        fx.engine.client = client
+        fx.lookup_down = True
+        self.submit()
+        fx.engine.tick()
+        fx.lookup_down = False
+        fx.mock[1, fx.digest] = replace(fx.mock[1, fx.digest], tags=(), added_at="2099-01-01T00:00:00Z")
+        fx.engine = fx.build()
+        fx.engine.recover()
+        fx.engine.tick()
+        self.assertFalse(fx.starts)
+        self.assertEqual(len(fx.adds), 1)
+        self.assertEqual(fx.rows("pt_client_task")[0]["ownership"], "adopted_observe")
