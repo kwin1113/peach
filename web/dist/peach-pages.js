@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7c3d707a-6614-441d-af8d-cda248ca49c1", e._sentryDebugIdIdentifier = "sentry-dbid-7c3d707a-6614-441d-af8d-cda248ca49c1");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "6d52a025-3ca3-4ef5-b527-9b341fe05125", e._sentryDebugIdIdentifier = "sentry-dbid-6d52a025-3ca3-4ef5-b527-9b341fe05125");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -10483,6 +10483,7 @@ var We = "peach.settings.v1", Ge = {
 		loadingMore: "Loading"
 	},
 	storageLabel: {
+		ptStaging: "PT downloads",
 		metered: "{{label}} · Metered",
 		online: "Online",
 		localLabel: "Local"
@@ -19147,6 +19148,7 @@ var We = "peach.settings.v1", Ge = {
 		loadingMore: "载入中"
 	},
 	storageLabel: {
+		ptStaging: "PT 下载目录",
 		metered: "{{label}} · 计费",
 		online: "在线",
 		localLabel: "本地"
@@ -42426,6 +42428,7 @@ var Gv = (e) => {
 typeof Intl < "u" && typeof Intl.Segmenter == "function" && new Intl.Segmenter(void 0, { granularity: "grapheme" });
 var Kv = {
 	...xv,
+	pt_staging: B("shell:storageLabel.ptStaging"),
 	local: B("shell:storageLabel.localLabel"),
 	online: B("shell:storageLabel.online")
 };
@@ -63842,4 +63845,4 @@ Rt(), bR();
 var SR = document.getElementById("peach-page"), CR = SR ? xR[SR.dataset.page ?? ""] : void 0;
 SR && CR && (0, qt.createRoot)(SR).render(/* @__PURE__ */ (0, G.jsx)(X8, { children: /* @__PURE__ */ (0, G.jsx)(CR, { data: { ...SR.dataset } }) }));
 
-//# debugId=7c3d707a-6614-441d-af8d-cda248ca49c1
+//# debugId=6d52a025-3ca3-4ef5-b527-9b341fe05125
