@@ -9,7 +9,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from support.ledger import fresh_ledger
 
-from peach import pt_settings, pt_staging, pt_submission, routes_v1_settings, web_v1_common
+from peach import pt_settings, pt_staging, pt_submission
 from peach.pt_types import V1Error
 from peach.api import create_app
 from peach.config import PeachSettings
@@ -34,8 +34,7 @@ class SettingsTests(unittest.TestCase):
                                  library_catalog={"lib": {"name": "Library"}})
         settings = PeachSettings(db_path=fresh_ledger(root), configured=True, secrets_root=root,
                                  follow_state_root=root / "state", token="local-test")
-        with patch.object(web_v1_common, "v1_router", routes_v1_settings.router):
-            app = create_app(settings)
+        app = create_app(settings)
         self.app = app
         self.db = app.state.database
         app.state.v1_authenticator = lambda req: None
@@ -44,9 +43,6 @@ class SettingsTests(unittest.TestCase):
         self.enterContext(patch("peach.settings_file.active", return_value=config))
         self.enterContext(patch("peach.pt_staging.source_roots", return_value={"downloads": self.source}))
         self.enterContext(patch.object(pt_staging, "REGISTRY", pt_staging.StagingRootsRegistry()))
-        if not hasattr(web_v1_common, "paginate"):
-            self.enterContext(patch.object(web_v1_common, "paginate",
-                lambda request, items, scope: dict(items=items, next_cursor=None, as_of="now"), create=True))
         self.client = TestClient(app, base_url="http://testserver/api/v1/")
         self.addCleanup(self.client.close)
         self.site = {"site_id": "mteam", "kind": "mteam", "label": "Site",

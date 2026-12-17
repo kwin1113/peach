@@ -5,6 +5,7 @@ from dataclasses import replace
 import json
 import logging
 import threading
+import time
 
 from . import pt_clients
 from .follow_secrets import credential_store_for
@@ -158,8 +159,17 @@ class Workers:
         self.reconciler = Reconciler(state.database, self.adapters.client, registry=REGISTRY,
                                      on_ingested=self.on_ingested)
         self.metadata = MetadataQueue(state, self.paused)
+        self.actions = threading.Event()
+        self.next_recovery = 0.0
         self.collect = threading.Event()
         self.threads = []
+
+    def recover_actions(self):
+        """每十秒查一次未决回执，独立于下载轮询，重启后不会再次派发未知命令。"""
+        from .pt_task_actions import recover
+        if time.monotonic() >= self.next_recovery:
+            self.next_recovery = time.monotonic() + 10
+            recover(self.state)
 
     def on_ingested(self, asset_id):
         """在入库提交后唤醒独立的资料采集，不占用做种轮询线程。"""
@@ -186,6 +196,7 @@ class Workers:
         for name, wake, tick, recovery in (
             ('pt-intents', self.wake, self.intents.tick, self.intents.recover),
             ('pt-reconciler', self.poll, self.reconciler.tick, None),
+            ('pt-actions', self.actions, self.recover_actions, None),
             ('pt-metadata', self.collect, self.metadata.tick, None),
         ):
             thread = threading.Thread(target=run_loop, name=name, daemon=True,
@@ -209,6 +220,7 @@ class Workers:
         self.wake.set()
         self.poll.set()
         self.collect.set()
+        self.actions.set()
         self.search.close()
         for thread in self.threads:
             thread.join()

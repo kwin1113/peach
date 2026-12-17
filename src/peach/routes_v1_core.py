@@ -124,19 +124,29 @@ def status(request: Request):
         connections = [_option(r) for r in con.execute(
             "SELECT id,label,name,enabled,profile_json FROM pt_site_connection WHERE kind!='rss' ORDER BY id")
             if "search" in json.loads(r["profile_json"]).get("uses", ["search"])]
-        clients = {r["id"]: dict(**_option(r), mappings=[]) for r in con.execute(
-            "SELECT id,label,name,enabled FROM pt_downloader ORDER BY id")}
-        for row in con.execute(
-                "SELECT id,downloader_id,source_root_id,library_root_id FROM pt_path_mapping m "
-                "WHERE version=(SELECT MAX(version) FROM pt_path_mapping WHERE downloader_id=m.downloader_id "
-                "AND source_root_id=m.source_root_id AND library_root_id=m.library_root_id) ORDER BY id"):
-            if root := roots.get(row["library_root_id"]):
-                clients[row["downloader_id"]]["mappings"].append(dict(
-                    id=str(row["id"]), label=row["source_root_id"], library_id=root["library_id"]))
+        clients = {}
+        monitor = getattr(state, "mount_reachability", None)
+        # 同一根可能存在多代映射。复用投递端的选择器，界面不得提供失效的目标。
+        mounts = [dict(id=r.root_id, library_id=r.library_id,
+                       state=monitor.freeze_state(r.path)["state"] if r.path else "unmapped")
+                  for r in getattr(monitor, "roots", ())]
+        frozen = {m["id"] for m in mounts if m["state"] != "online"}
+        for client in con.execute("SELECT id,label,name,enabled,capabilities_json FROM pt_downloader ORDER BY id"):
+            item = clients[client["id"]] = dict(**_option(client), mappings=[])
+            if json.loads(client["capabilities_json"] or "{}").get("auth_failed"):
+                item["enabled"] = False
+            if not item["enabled"]:
+                continue
+            for row in pt_submission.active_mappings(con, client["id"]):
+                if row["source_root_id"] in frozen:
+                    continue
+                if root := roots.get(row["library_root_id"]):
+                    item["mappings"].append(dict(id=str(row["id"]), label=row["source_root_id"],
+                                                 library_id=root["library_id"]))
     return _reply(request, dict(readable=True, writable=writable, configurable=configurable,
                                 downloadable=writable and bool(getattr(state, "pt", None))
                                 and any(c["enabled"] and c["mappings"] for c in clients.values()),
-                                organizable=False, libraries=libraries, connections=connections,
+                                organizable=False, mounts=mounts, libraries=libraries, connections=connections,
                                 downloaders=list(clients.values())))
 
 
