@@ -1266,7 +1266,8 @@ class DownloadService:
                     self.store.record_submission(task=task, outcome="failed", now=now,
                                                  failure=error.failure, detail=error.detail)
                     return SubmitResult("failed", task)
-                task.state = SUBMIT_PENDING
+                # BT 客户端可能已收下提交。仅凭超时不能重发，下一轮按哈希查状态。
+                task.state = SUBMIT_PENDING if is_cloud_provider(provider) else SUBMITTED
                 self._reschedule(task, now, error.detail)
                 outcome = "deferred"
                 self.store.record_submission(task=task, outcome=outcome, now=now,
@@ -1424,9 +1425,9 @@ class DownloadService:
         两类不发：接管来的远端任务（`adopted_remote`，删掉的是网盘里原本就有的离线任务）；
         云渠道停用时的旧云任务（发请求要先装配云客户端，与 S0 的零云依赖冲突，且远端任务不取消）。
         """
-        if self.store.last_submission_outcome(task.id) == "adopted_remote":
-            return False
-        return cloud_downloads_enabled() or not is_cloud_provider(task.provider)
+        # 旧接口没有移除 BT 任务的预览与确认票据。即使由本机下发，也只取消本地跟踪。
+        return (is_cloud_provider(task.provider) and cloud_downloads_enabled()
+                and self.store.last_submission_outcome(task.id) == "submitted")
 
     def snapshot(self, limit: int = 100, *, before_id: int | None = None, page: int = 1, q: str = "",
                  reconciliation: bool = False) -> dict:
@@ -1602,8 +1603,12 @@ class DownloadService:
             self._recheck_stalled(task, now)
             return
         if task.state == SUBMIT_PENDING:
-            self._retry_submit(task, now)
-            return
+            if is_cloud_provider(task.provider):
+                self._retry_submit(task, now)
+                return
+            # 升级前写入的未知回执同样只能查询，不再调用提交入口。
+            task.state = SUBMITTED
+            self.store.save(task)
         try:
             if task.state in {SUBMITTED, REMOTE_RUNNING}:
                 self._follow_remote(task, now)

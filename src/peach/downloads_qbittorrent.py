@@ -230,8 +230,8 @@ class QbittorrentProvider:
                     return RemoteStatus(status.state, status.remote_id, status.name,
                                         status.progress, adopted=True,
                                         target=str(existing.get("save_path") or ""))
-                # qB 会保留失败任务；同一个 infohash 再提交前先清掉旧行。
-                client.delete(magnet.info_hash)
+                # 错误态也可能是用户的保种任务；禁止删种再添加或重置其路径。
+                raise status.failure()
             client.add(magnet, target)
         return RemoteStatus(RUNNING, name=magnet.name)
 
