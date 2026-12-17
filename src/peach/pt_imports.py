@@ -1,8 +1,11 @@
 """存量任务只读清点。配置、预览和实际远端身份分别校验，绝不按标签认领。"""
 from __future__ import annotations
 
+from collections import defaultdict
+from dataclasses import replace
 import json
 import logging
+from pathlib import Path
 import re
 import threading
 
@@ -99,10 +102,63 @@ def _permissions(row):
     row.update(allowed_ownership=allowed, allowed_actions=list(ACTIONS) if MANAGE in allowed else [])
 
 
-def scan(state, downloader_id, mapping_ids):
+def _identities(path):
+    """路径覆盖尚未落盘的下载，设备号和 inode 同时识别同一原件的多个硬链接。"""
+    yield str(path).casefold()
+    try:
+        info = path.stat(follow_symlinks=False)
+    except OSError:
+        return
+    if info.st_ino:
+        yield info.st_dev, info.st_ino
+
+
+def _group(rows, proofs, mappings, peers):
+    """与本次候选和其他实例的在管任务交叉核对，不将同一任务的两份观测算成冲突。"""
+    hashes, names = defaultdict(set), defaultdict(set)
+    roots = {str(m['id']): REGISTRY.source_root(m['source_root_id']) for m in mappings.values()}
+    for peer in peers:
+        key = str(peer['id'])
+        hashes[peer['info_hash']].add(key)
+        if peer['source_abs_path']:
+            for identity in _identities(Path(peer['source_abs_path'])):
+                names[identity].add(key)
+    paths = {}
+    for row in rows:
+        candidate = row['candidate_id']
+        key = row['existing_task_id'] or candidate
+        hashes[proofs[candidate]['info_hash']].add(key)
+        paths[candidate] = {}
+        for entry in row['files']:
+            name = entry['source_rel_path']
+            keys = tuple(_identities(roots[row['mapping_id']] / name))
+            paths[candidate][name] = keys
+            for identity in keys:
+                names[identity].add(key)
+    for row in rows:
+        candidate = row['candidate_id']
+        key = row['existing_task_id'] or candidate
+        affected = hashes[proofs[candidate]['info_hash']] - {key}
+        if affected:
+            row['conflicts'].append('hash_conflict')
+        for name, keys in paths[candidate].items():
+            shared = set().union(*(names[k] for k in keys)) - {key}
+            if shared:
+                row['shared_files'].append(name)
+                affected.update(shared)
+        if row['shared_files']:
+            row['conflicts'].append('shared_files')
+        row['affected_tasks'] = sorted(affected)
+        _permissions(row)
+
+
+def scan(state, downloader_id, mapping_ids, *, snapshots=None):
     """先校验下载器版本，只取匹配映射的明细，网络与文件系统读取不占写锁。"""
     with state.database.read_connection() as conn:
         stamp, mappings = configuration(conn, downloader_id, mapping_ids)
+        occupied = pt_import_bindings.occupied_hashes(conn)
+        peers = conn.execute("SELECT t.id,t.info_hash,f.source_abs_path FROM pt_client_task t "
+                             "LEFT JOIN pt_task_file f ON t.id=f.client_task_id WHERE t.active_flag=1").fetchall()
         existing = {r['info_hash']: r for r in conn.execute(
             'SELECT * FROM pt_client_task WHERE downloader_id=? AND active_flag=1', (downloader_id,))}
     client = state.pt.adapters.client(downloader_id, generation=stamp['generation'])
@@ -113,13 +169,24 @@ def scan(state, downloader_id, mapping_ids):
         mapping = mappings.get((summary.save_root or '').rstrip('/'))
         if mapping is None:
             continue
-        snap = client.inspect(summary.info_hash)
+        try:
+            snap = client.inspect(summary.info_hash)
+        except (V1Error, OSError, ValueError):
+            # 禁止把协议错误文本或不完整的清单写入授权。仍可观察其他任务。
+            snap = replace(summary, error_kind=DEPENDENCY_OFFLINE, files=())
         if not snap or snap.info_hash != summary.info_hash or snap.save_root != summary.save_root:
             continue
         row, proof = _candidate(snap, mapping, existing.get(snap.info_hash))
-        _permissions(row)
         rows.append(row)
         proofs[row['candidate_id']] = proof
+        if snapshots is not None:
+            snapshots[snap.info_hash] = (snap, row, proof, mapping)
+    _group(rows, proofs, mappings, peers)
+    for row in rows:
+        if proofs[row['candidate_id']]['info_hash'] in occupied:
+            if 'hash_conflict' not in row['conflicts']:
+                row['conflicts'].append('hash_conflict')
+            row.update(allowed_ownership=[], allowed_actions=[])
     return stamp, rows, proofs
 
 
@@ -135,21 +202,29 @@ _WORKER = threading.Lock()
 _LOG = logging.getLogger(__name__)
 
 
-def _process(state, stamp, item, receipt_id, results):
+def _current(state, stamp):
+    """每批在执行前再次清点，避免签票后新增的共享文件绕开权限检查。"""
+    snapshots = {}
+    try:
+        with state.database.read_connection() as conn:
+            recheck(conn, stamp)
+        scan(state, stamp['downloader_id'], map(int, stamp['mappings']), snapshots=snapshots)
+        return snapshots, None
+    except (V1Error, ValueError, OSError, KeyError) as exc:
+        return {}, getattr(exc, 'reason', DEPENDENCY_OFFLINE)
+
+
+def _process(state, stamp, item, receipt_id, results, current):
     """每项只读回查，不与远端产生控制副作用。单项失败不回滚其他已确认项。"""
     proof = item['proof']
     result = dict(candidate_id=item['candidate_id'], ownership=item['ownership'])
     try:
-        with state.database.read_connection() as conn:
-            mappings = recheck(conn, stamp)
-            existing = conn.execute('SELECT * FROM pt_client_task WHERE id=?', (proof['task_id'],)).fetchone()
-        client = state.pt.adapters.client(stamp['downloader_id'], generation=stamp['generation'])
-        snap = client.inspect(proof['info_hash'])
-        mapping = mappings.get((snap.save_root or '').rstrip('/')) if snap else None
-        if not mapping or mapping['id'] != proof['mapping_id']:
-            raise V1Error(MAPPING_STALE, status_code=409)
-        row, actual = _candidate(snap, mapping, existing)
-        _permissions(row)
+        snapshots, reason = current
+        if reason or proof['info_hash'] not in snapshots:
+            raise V1Error(reason or 'SOURCE_CHANGED', status_code=409)
+        snap, row, actual, mapping = snapshots[proof['info_hash']]
+        if snap.error_kind == DEPENDENCY_OFFLINE and not snap.files:
+            raise V1Error(DEPENDENCY_OFFLINE, status_code=503)
         if actual != proof or item['ownership'] not in row['allowed_ownership']:
             raise V1Error('SOURCE_CHANGED', status_code=409)
         with state.database.write_transaction(notify=False) as conn:
@@ -185,10 +260,11 @@ def _run(state, receipt):
         with state.database.write_transaction(notify=False) as conn:
             pt_receipts.bind_run(conn, receipt['id'], run.id)
             conn.execute("UPDATE pt_request_receipt SET state='running' WHERE id=?", (receipt['id'],))
+        current = _current(state, ref['stamp'])
         for item in ref['items'][len(results):]:
             if state.pt.paused():
                 return
-            _process(state, ref['stamp'], item, receipt['id'], results)
+            _process(state, ref['stamp'], item, receipt['id'], results, current)
             store.progress(run.id, current=len(results), throttle=0)
         succeeded = sum(item['state'] == 'succeeded' for item in results)
         status = OperationState.SUCCEEDED if succeeded == len(results) else (

@@ -241,3 +241,55 @@ class ImportsTests(unittest.TestCase):
         self.assertEqual(task['ownership'], 'adopted_observe')
         self.assertFalse(task['allowed_actions'])
         self.assertFalse(self.calls)
+
+    def test_hardlinked_sources_have_no_control_or_automatic_index(self):
+        """不同文件名的同一原件，预览能指出互相影响，明示管理也不能越权。"""
+        other = self.root / 'ABC-124.mp4'
+        other.unlink()
+        other.hardlink_to(self.root / 'ABC-123.mp4')
+        preview = self.preview()
+        first, second = preview['items']
+        self.assertIn('shared_files', first['conflicts'])
+        self.assertEqual(second['allowed_ownership'], ['adopted_observe'])
+        self.assertIn(second['candidate_id'], first['affected_tasks'])
+        self.assertEqual(first['shared_files'], ['ABC-123.mp4'])
+        self.post('imports/'+preview['preview_id']+'/confirmation',
+                  dict(expected_revision=1, choices=[dict(candidate_id=first['candidate_id'],
+                                                           ownership='adopted_manage', actions=['stop'])]), 403)
+        batch = self.run_import(self.sign(preview, rows=[first, second]))
+        self.assertEqual(batch['state'], 'succeeded')
+        self.assertEqual(len(self.client.get('tasks').json()['items']), 2)
+        self.assertEqual(other.read_bytes(), b'file')
+        self.assertFalse(self.calls)
+
+    def test_legacy_inflight_ownership_blocks_unrelated_claims(self):
+        """同 hash 不足以关联历史任务。旧链路仍在派发时不能双边领取。"""
+        signed = self.sign(self.preview(), 'adopted_manage', ['stop'])
+        with self.db.write_transaction() as conn:
+            conn.execute("INSERT INTO download_task(info_hash,provider,source_uri,target,state,updated_at)"
+                         " VALUES(?,'qbittorrent','legacy','unused','submitted',?)",
+                         ('a'*40, test_pt_reconciler.STAMP))
+        self.assertEqual(self.run_import(signed)['state'], 'failed')
+        first = self.preview()['items'][0]
+        self.assertIn('hash_conflict', first['conflicts'])
+        self.assertFalse(first['allowed_ownership'])
+        self.assertFalse(self.client.get('tasks').json()['items'])
+        self.assertFalse(self.calls)
+
+    def test_broken_detail_does_not_cancel_other_choices(self):
+        """读单条详情失败只拒绝该项，异常详情不能进入 API 回执。"""
+        from peach.pt_clients import DownloaderError, UNREACHABLE
+        preview = self.preview()
+        body = self.sign(preview, rows=preview['items'])
+
+        def inspect(info_hash):
+            """第二条任务读取时临时失联。"""
+            if info_hash == 'b'*40:
+                raise DownloaderError(UNREACHABLE, detail='private-tracker-token')
+            return self.items[info_hash]
+
+        self.remote.inspect = inspect
+        result = self.run_import(body)
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual(result['results'][1]['reason'], 'DEPENDENCY_OFFLINE')
+        self.assertNotIn('private-tracker-token', str(result))
