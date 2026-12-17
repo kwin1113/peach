@@ -37,18 +37,26 @@ def _windows_installed_names() -> list[str]:
 
 
 def mount_dependencies(*, system: str | None = None) -> list[dict[str, Any]]:
-    """安装证据与挂载在线状态分别检测；只返回当前操作系统需要的依赖。"""
+    """安装证据与挂载在线状态分别检测；只返回当前操作系统需要的依赖。
+
+    云下载停用（S0 安装级开关）时不检测也不提示安装 CloudDrive2，只回挂载驱动那一行。
+    """
+    from .downloads import cloud_downloads_enabled
     system = system or sys.platform
+    names = _windows_installed_names() if system == "win32" else []
     if system == "win32":
-        names = _windows_installed_names()
-        cloud = any(name.startswith("clouddrive") for name in names)
         driver, installed, url = "WinFsp", any(name.startswith("winfsp") for name in names), "https://winfsp.dev/rel/"
     elif system == "darwin":
-        cloud = any((base / app).is_dir() for base in (Path("/Applications"), Path.home() / "Applications")
-                    for app in ("CloudDrive.app", "CloudDrive2.app"))
         driver, installed, url = "macFUSE", Path("/Library/Filesystems/macfuse.fs").is_dir(), "https://macfuse.github.io/"
     else:
         return []
+    if not cloud_downloads_enabled():
+        return [{"name": driver, "available": installed, "download_url": url}]
+    if system == "win32":
+        cloud = any(name.startswith("clouddrive") for name in names)
+    else:
+        cloud = any((base / app).is_dir() for base in (Path("/Applications"), Path.home() / "Applications")
+                    for app in ("CloudDrive.app", "CloudDrive2.app"))
     cloud = cloud or any(shutil.which(name) for name in ("clouddrive", "clouddrive2", "CloudDrive"))
     return [{"name": "CloudDrive", "available": bool(cloud), "download_url": "https://www.clouddrive2.com/download.html"},
             {"name": driver, "available": installed, "download_url": url}]

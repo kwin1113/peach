@@ -744,9 +744,15 @@ def clouddrive_inbox(request: Request, body: dict[str, Any] = Body(default_facto
     必须落在已配置的前缀表内。前两道不成立时回 404 而不是 401：这个端点对外不必承认
     自己存在。
 
+    云下载停用（S0 安装级开关）时同样回 404，正文带停用 code：CloudDrive2 的推送不再
+    被接收，也不触发任何云侧操作。
+
     收下就返回，映射与登记都交给去抖队列。上游会等这个响应，在这里做任何遍历都可能把
     它堵住（见 `docs/reference-snapshots/amane-watcher.md`）。
     """
+    from .downloads import cloud_downloads_enabled
+    if not cloud_downloads_enabled():
+        raise HTTPException(404, message_fields("errors.cloud.disabled"))
     service = request.app.state.push_discovery
     if not (service.available and service.config.enabled and service.config.cloud):
         raise HTTPException(404, message_fields("http.notFound"))

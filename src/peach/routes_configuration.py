@@ -644,8 +644,16 @@ def _downloads(request: Request):
             getattr(request.app.state.push_discovery, "declared_roots", {}))
 
 
+def _require_cloud_downloads() -> None:
+    """云下载停用时给具名云路由的统一回应：明确的停用状态（message_code），不导入云依赖。"""
+    from .downloads import cloud_downloads_enabled
+    if not cloud_downloads_enabled():
+        raise HTTPException(503, message_fields("errors.cloud.disabled"))
+
+
 @router.get("/api/configuration/cloud-proxies")
 def read_cloud_proxies(request: Request, _args=Depends(require_auth)):
+    _require_cloud_downloads()
     from . import clouddrive_proxy
     from .downloads import DownloadError
     local_only(request)
@@ -660,6 +668,7 @@ def read_cloud_proxies(request: Request, _args=Depends(require_auth)):
 
 @router.post("/api/configuration/cloud-proxies")
 def save_cloud_proxies(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
+    _require_cloud_downloads()
     from . import clouddrive_proxy
     from .downloads import DownloadError
     local_only(request)
@@ -721,6 +730,7 @@ def read_mount_dependencies(request: Request, _args=Depends(require_auth)):
 
 @router.get("/api/configuration/downloads/clouddrive/local")
 def local_clouddrive(request: Request, _args=Depends(require_auth)):
+    _require_cloud_downloads()
     from .downloads_clouddrive import local_address
     local_only(request)
     service, _roots = _downloads(request)
@@ -743,7 +753,7 @@ def check_saved_downloads(request: Request, _args=Depends(require_auth)):
 @router.post("/api/configuration/downloads/check")
 def check_downloads(request: Request, body: dict = Body(default={}), _args=Depends(require_auth)):
     """调 CloudDrive2 的 `GetApiTokenInfo` 等只读接口：离线权限、目标目录、115 剩余配额，
-    目标目录与 PikPak 根留空时按推送发现推建议值。"""
+    目标目录与 PikPak 根留空时按推送发现推建议值。云下载停用时回带停用问题的空报告。"""
     local_only(request)
     same_origin(request)
     service, _roots = _downloads(request)
@@ -810,6 +820,7 @@ def create_download_folder(request: Request, body: dict = Body(...), _args=Depen
 
 @router.post("/api/configuration/downloads/pikpak/login")
 def login_pikpak(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
+    _require_cloud_downloads()
     local_only(request)
     same_origin(request)
     service, roots = _downloads(request)
@@ -822,6 +833,7 @@ def login_pikpak(request: Request, body: dict = Body(...), _args=Depends(require
 @router.post("/api/configuration/downloads/pikpak/browser-login")
 def start_pikpak_browser_login(request: Request, _args=Depends(require_auth)):
     """拉起 PikPak 登录窗口（ADR-0093），立刻回设置块；登录在后台等，页面轮询下面那条读接口。"""
+    _require_cloud_downloads()
     local_only(request)
     same_origin(request)
     service, roots = _downloads(request)
@@ -840,6 +852,7 @@ def pikpak_browser_login_status(request: Request, _args=Depends(require_auth)):
 
 @router.post("/api/configuration/downloads/pikpak/browser-login/cancel")
 def cancel_pikpak_browser_login(request: Request, _args=Depends(require_auth)):
+    _require_cloud_downloads()
     local_only(request)
     same_origin(request)
     service, roots = _downloads(request)
@@ -848,6 +861,7 @@ def cancel_pikpak_browser_login(request: Request, _args=Depends(require_auth)):
 
 @router.post("/api/configuration/downloads/pikpak/logout")
 def logout_pikpak(request: Request, _args=Depends(require_auth)):
+    _require_cloud_downloads()
     local_only(request)
     same_origin(request)
     service, roots = _downloads(request)
@@ -1050,6 +1064,7 @@ def save_storage_policy(request: Request, body: dict[str, Any] = Body(default_fa
 
 @router.get("/api/configuration/storage/external-cache")
 def read_external_cache(request: Request, _args=Depends(require_auth)):
+    _require_cloud_downloads()
     from . import storage_external_cache
     from .downloads import DownloadError
     local_only(request)

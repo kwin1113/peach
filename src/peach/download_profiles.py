@@ -9,7 +9,10 @@ from .downloads import clean_address
 from .follow_secrets import CredentialError
 from .user_messages import UserValueError
 
-CLIENTS = {"qbittorrent", "transmission", "aria2", "clouddrive2"}
+#: 本地客户端（云下载停用时配置读写不受影响）与云扩展客户端的分界（S0 网盘解耦）。
+LOCAL_CLIENTS = frozenset({"qbittorrent", "transmission", "aria2"})
+CLOUD_CLIENTS = frozenset({"clouddrive2"})
+CLIENTS = set(LOCAL_CLIENTS | CLOUD_CLIENTS)
 
 
 def origin(address):

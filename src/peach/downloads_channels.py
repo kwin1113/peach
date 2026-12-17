@@ -1,4 +1,10 @@
-"""从媒体库路径与网盘能力生成可提交云下载的渠道。"""
+"""从媒体库路径与网盘能力生成可提交云下载的渠道。
+
+S0 网盘解耦后本模块只保留无 gRPC 依赖的本地部分：本地 RPC 下载器（qBittorrent/
+Transmission/aria2）、渠道行的拼装与缓存。云端目录探测（CloudDrive2 令牌校验、挂载点
+读取、PikPak 根目录）整体放在 `downloads_channels_cloud`，只在云下载启用时惰性导入，
+卸载 `grpcio`/`protobuf` 后这里仍可正常导入与调用。
+"""
 from __future__ import annotations
 
 import hashlib
@@ -6,38 +12,26 @@ import threading
 import time
 from pathlib import PureWindowsPath
 
-from google.protobuf.empty_pb2 import Empty
-
 from . import download_profiles
 from .downloads import (
     PIKPAK_CREDENTIAL, QBITTORRENT_CREDENTIAL, LOCAL_PROVIDER_LABELS, DownloadError, Problem,
+    cloud_downloads_enabled,
 )
-from .downloads_clouddrive import CloudDriveClient, PROBE_TIMEOUT, legacy_cloud_path, token_path, verify_account, within_token_root
 from .downloads_rpc_settings import RPC_PROVIDERS, read_client
 from .media_sources import SOURCES
-from .clouddrive_proxy import media_remote_path
-from .push_discovery import normalise_prefix
 from .follow_secrets import CredentialError
-from .error_reporting import local_event, redact
-from .user_messages import nested_message
 
 
 def root_key(value):
     return str(PureWindowsPath(value)).rstrip("\\").casefold()
 
 
-def _probe_failure(error: DownloadError, token: str) -> DownloadError:
-    """保存探测原因前先清理远端返回的细节，令牌仅用于 RPC。"""
-    params = dict(error.params)
-    if isinstance(details := params.get("details"), str):
-        params["details"] = redact(details.replace(token, "<credential>"))
-    return DownloadError(error.failure, error.code, params, channel_down=error.channel_down)
-
-
 class LibraryChannels:
     """能力只读探测，缓存随媒体路径、下载设置和凭据变化失效。"""
 
-    def __init__(self, service, names, *, client=CloudDriveClient, clock=time.monotonic):
+    def __init__(self, service, names, *, client=None, clock=time.monotonic):
+        # `client` 是云端探测用的客户端工厂，仅在云下载启用时由 `downloads_channels_cloud`
+        # 解析默认值；这里保持 None 以免模块导入期引用 gRPC 依赖。
         self.service, self.names, self.client, self.clock = service, names, client, clock
         self._lock = threading.Lock()
         self._cached = None
@@ -49,25 +43,14 @@ class LibraryChannels:
     def __call__(self, *, probe=True):
         service = self.service
         config = service.config
+        enabled = cloud_downloads_enabled()
         roots = {root_key(root): (location, root)
                  for location, values in service.landing.declared_roots.items() for root in values
                  if location in SOURCES and SOURCES[location].cloud}
         prefixes = tuple(getattr(getattr(service.landing.push_discovery, "config", None), "prefixes", ()))
         names = {root_key(root): name for root, name in self.names().items()}
         problems = []
-        try:
-            cloud = download_profiles.active(service.credentials, "clouddrive2", config.clouddrive_address)
-        except CredentialError:
-            cloud = None
-            problems.append(Problem("labels.downloadsChannels.clouddriveTokenUnreadable"))
-        token = str(cloud.get("token", "")) if cloud else ""
-        owner = str(cloud.get("username", "")) if cloud else ""
-        try:
-            pikpak = service.credentials.describe(PIKPAK_CREDENTIAL)
-        except CredentialError:
-            pikpak = {"fields": []}
-            problems.append(Problem("labels.downloadsChannels.pikpakSignInUnreadable"))
-        logged_in = "refresh_token" in pikpak["fields"]
+        token, owner, logged_in = self._cloud_state(service, config, problems) if enabled else ("", "", False)
         try:
             qb = service.credentials.load(QBITTORRENT_CREDENTIAL)
         except CredentialError:
@@ -83,7 +66,7 @@ class LibraryChannels:
                 continue
             if values.get("address") and values.get("save_path") and values.get("media_root"):
                 local_clients[key] = (values["media_root"], values["save_path"])
-        fingerprint = (tuple(local_clients.items()), repr(config.payload()), repr(roots), repr(prefixes), repr(names),
+        fingerprint = (enabled, tuple(local_clients.items()), repr(config.payload()), repr(roots), repr(prefixes), repr(names),
                        repr(getattr(service.landing, "mounts", {})), logged_in,
                        hashlib.sha256(token.encode()).digest(), owner,
                        hashlib.sha256(qb_secret).digest(), tuple(problems))
@@ -98,80 +81,40 @@ class LibraryChannels:
             for key, (root, path) in local_clients.items():
                 result["providers"].append(self._row(key, "local", root, path, names, kind="local", local_root=path))
             result["problems"] = list(dict.fromkeys((*problems, *result["problems"])))
+            result["cloud_enabled"] = enabled
             if probe:
                 self._cached = fingerprint, now, result
             return result
 
+    @staticmethod
+    def _cloud_state(service, config, problems):
+        """云下载启用时的本机凭据快照：CloudDrive2 令牌与 PikPak 登录态，读到什么算什么。"""
+        try:
+            cloud = download_profiles.active(service.credentials, "clouddrive2", config.clouddrive_address)
+        except CredentialError:
+            cloud = None
+            problems.append(Problem("labels.downloadsChannels.clouddriveTokenUnreadable"))
+        token = str(cloud.get("token", "")) if cloud else ""
+        owner = str(cloud.get("username", "")) if cloud else ""
+        try:
+            pikpak = service.credentials.describe(PIKPAK_CREDENTIAL)
+        except CredentialError:
+            pikpak = {"fields": []}
+            problems.append(Problem("labels.downloadsChannels.pikpakSignInUnreadable"))
+        return token, owner, "refresh_token" in pikpak["fields"]
+
     def _discover(self, config, roots, prefixes, names, token, logged_in, owner=""):
+        """本地行与云行的汇总；云行只在有令牌（即云下载启用且已配置）时惰性探测。"""
         rows, problems = [], []
         channel_errors = {}
         direct_root = roots.get(root_key(config.pikpak_root)) if config.pikpak_root else None
         if logged_in and direct_root and direct_root[0] == "pikpak" and config.targets.get("pikpak"):
             rows.append(self._row("pikpak", "pikpak", direct_root[1], config.targets["pikpak"], names))
-        if roots and config.clouddrive_address and token:
-            phase = 'connect'
-            try:
-                verify_account(config.clouddrive_address, owner)
-                with self.client(config.clouddrive_address, token, timeout=PROBE_TIMEOUT) as client:
-                    phase = 'token_permissions'
-                    info = client.token_info()
-                    permissions = info.permissions
-                    if not (permissions.allow_add_offline_download and permissions.allow_list_offline_downloads):
-                        error = DownloadError("config", "labels.downloadsChannels.tokenNeedsOffline")
-                        channel_errors["clouddrive"] = error
-                        problems.append(Problem.of(error))
-                    else:
-                        mounts = []
-                        if getattr(permissions, "allow_get_mounts", False):
-                            try:
-                                mounts = client.call("GetMountPoints", Empty(), "readLibraryMounts").mountPoints
-                            except DownloadError as error:
-                                local_event('download-channel-probe', error, operation='mount_points',
-                                            source='clouddrive', failure=error.failure)
-                        phase = 'library_mapping'
-                        token_root = getattr(info, "rootDir", "") or "/"
-                        candidates = self._candidates(config, token_root, roots, prefixes, mounts,
-                                                      rows, names, problems)
-                        seen = set()
-                        upgrades = {}
-                        for key, mapping_key, source, root, target, prefix, confirm_saved in candidates:
-                            if key in seen:
-                                continue
-                            seen.add(key)
-                            try:
-                                folder = client.folder(target)
-                                if folder.can_offline:
-                                    row = self._row(key, source, root, target, names, cloud_root=prefix,
-                                                    can_cancel=folder.can_manage and bool(
-                                                        permissions.allow_modify_offline_downloads))
-                                    if key != mapping_key:
-                                        row["legacy_key"] = mapping_key
-                                    rows.append(row)
-                                    if confirm_saved:
-                                        upgrades[source] = target
-                                else:
-                                    channel_errors[key] = DownloadError(
-                                        "config", "errors.downloadsClouddrive.offlineUnsupported", {"target": target})
-                            except DownloadError as error:
-                                safe_error = _probe_failure(error, token)
-                                channel_errors[key] = safe_error
-                                local_event('download-channel-probe', error, operation='folder_capabilities',
-                                            source=source, failure=error.failure)
-                                name = names.get(root_key(root)) or SOURCES[source].name
-                                problems.append(Problem("labels.downloadsChannels.libraryCapabilityCheckFailed",
-                                                        {"name": name, "reason": nested_message(safe_error)}))
-                        if upgrades:
-                            try:
-                                self.service.upgrade_cloud_targets(config, upgrades)
-                            except OSError as error:
-                                local_event('download-channel-probe', error, operation='upgrade_targets',
-                                            source='clouddrive')
-            except DownloadError as error:
-                safe_error = _probe_failure(error, token)
-                channel_errors["clouddrive"] = safe_error
-                local_event('download-channel-probe', error, operation=phase,
-                            source='clouddrive', failure=error.failure)
-                problems.append(Problem.of(safe_error))
+        if token:
+            from . import downloads_channels_cloud
+            cloud_rows, cloud_problems, cloud_errors = downloads_channels_cloud.discover(
+                self, config, roots, prefixes, names, token, owner, rows)
+            rows, problems, channel_errors = cloud_rows, cloud_problems, cloud_errors
         qb = self._qbittorrent(config, problems)
         if qb is not None:
             rows.append(self._row(
@@ -198,44 +141,6 @@ class LibraryChannels:
             problems.append(Problem("labels.downloadsChannels.qbittorrentCredentialsMissing"))
             return None
         return True
-
-    def _candidates(self, config, token_root, roots, prefixes, mounts, direct, names, problems):
-        candidates = []
-        landing = self.service.landing
-        for source, root in roots.values():
-            if any(root_key(row["root"]) == root_key(root) for row in direct):
-                continue
-            index = list(landing.declared_roots[source]).index(root)
-            mapped = getattr(landing, "mounts", {}).get(source, ())
-            mount = mapped[index] if index < len(mapped) else root
-            remote = media_remote_path(root, mount, prefixes, mounts)
-            if not remote:
-                problems.append(Problem("labels.downloadsChannels.libraryNotMapped",
-                                         {"name": names.get(root_key(root)) or SOURCES[source].name}))
-                continue
-            raw_prefix = prefix = normalise_prefix(remote)
-            saved = config.targets.get(source, "")
-            old_target = (legacy_cloud_path(token_root, saved)
-                          if source in config.legacy_cloud_targets and within_token_root(token_root, saved) == saved
-                          else None)
-            relative_prefix = legacy_cloud_path(token_root, prefix)
-            if relative_prefix and within_token_root(token_root, prefix) == prefix and (
-                    (saved and token_path(token_root, saved) is not None
-                     and token_path(relative_prefix, saved) is not None)
-                    or (old_target and token_path(prefix, saved) is not None)):
-                prefix = relative_prefix
-            upgrade = bool(old_target and token_path(prefix, old_target) is not None)
-            target = old_target if upgrade else saved
-            use_saved = bool(target and token_path(prefix, target) is not None)
-            target = target if use_saved else prefix
-            verified_setting = use_saved and source in config.legacy_cloud_targets and (
-                token_path(token_root, target) is not None)
-            digest = hashlib.sha256((raw_prefix + "\0" + root_key(root)).encode()).hexdigest()[:16]
-            mapping_key = f"clouddrive:{source}:{digest}"
-            key = "115" if source == "115" and use_saved else mapping_key
-            candidates.append((key, mapping_key, source, root, within_token_root(token_root, target), prefix,
-                               verified_setting))
-        return candidates
 
     @staticmethod
     def _row(key, source, root, target, names, *, cloud_root="", can_cancel=True,

@@ -12,7 +12,7 @@ from . import download_profiles
 from .downloads import (
     CLOUDDRIVE_CREDENTIAL, MAX_WAIT_HOURS, PIKPAK_CREDENTIAL, QBITTORRENT_CREDENTIAL,
     DownloadError, DownloadService, Landing, OfflineProvider, Problem, clean_address,
-    normalise_target, problem_codes, submit_offline_download,
+    cloud_downloads_enabled, empty_report, normalise_target, problem_codes, submit_offline_download,
 )
 from .follow_secrets import CredentialError, CredentialStore
 from .repository import LedgerDatabase
@@ -34,22 +34,33 @@ def build_download_service(*, database: LedgerDatabase, state_root: Path,
 
     PikPak 浏览器登录挂在 `service.pikpak_browser` 上：profile 放在凭据根下 `browser-pikpak/`，
     登录完成后叫醒对账线程。
+
+    云下载停用（S0 安装级开关）时本函数不导入任何云模块：`downloads_clouddrive`/
+    `downloads_pikpak`/`downloads_pikpak_browser` 只在启用分支里出现，云 provider 键一律
+    回明确的停用错误，`grpc`/`protobuf` 不进进程。
     """
-    from .downloads_clouddrive import CloudDriveProvider, verify_account
-    from .downloads_pikpak import PikPakProvider
-    from .downloads_pikpak_browser import BrowserLogin, profile_dir
     from .downloads_qbittorrent import QbittorrentProvider
     from .downloads_rpc_settings import RPC_PROVIDERS, read_client
+
+    cloud_on = cloud_downloads_enabled()
+    if cloud_on:
+        from .downloads_clouddrive import CloudDriveProvider, verify_account
+        from .downloads_pikpak import PikPakProvider
+        from .downloads_pikpak_browser import BrowserLogin, profile_dir
 
     holder: dict[str, DownloadService] = {}
 
     def providers(key: str) -> OfflineProvider:
         if key == "115" or key.startswith("clouddrive:"):
+            if not cloud_on:
+                raise DownloadError("config", "errors.cloud.disabled")
             address = holder["service"].config.clouddrive_address
             values = download_profiles.active(credentials, "clouddrive2", address)
             verify_account(address, values.get("username") if values.get("token") else "")
             return CloudDriveProvider(address, values.get("token", ""))
         if key == "pikpak":
+            if not cloud_on:
+                raise DownloadError("config", "errors.cloud.disabled")
             return PikPakProvider(lambda: _values(credentials, PIKPAK_CREDENTIAL),
                                   persist=lambda values: credentials.save(PIKPAK_CREDENTIAL, values))
         if key in RPC_PROVIDERS:
@@ -73,9 +84,10 @@ def build_download_service(*, database: LedgerDatabase, state_root: Path,
     from .settings_file import active
     service.channel_catalog = LibraryChannels(service, lambda: active().library_names)
     service.landing.channel_catalog = service.channel_snapshot
-    service.pikpak_browser = BrowserLogin(
-        profile_dir(Path(credentials.root).parent),
-        persist=lambda values: credentials.save(PIKPAK_CREDENTIAL, values), on_done=service.wake)
+    if cloud_on:
+        service.pikpak_browser = BrowserLogin(
+            profile_dir(Path(credentials.root).parent),
+            persist=lambda values: credentials.save(PIKPAK_CREDENTIAL, values), on_done=service.wake)
     return service
 
 
@@ -169,16 +181,33 @@ def _local_roots(declared_roots) -> list[dict]:
             for root in declared_roots.get("local", ())]
 
 
+def _retired_pikpak_account(credentials: CredentialStore) -> dict:
+    """云下载停用后的 PikPak 账号块：只读本机凭据留痕，不导入云模块、不发请求。"""
+    try:
+        values = _values(credentials, PIKPAK_CREDENTIAL)
+    except DownloadError:
+        values = {}
+    return {"logged_in": False, "username": str(values.get("username", "")),
+            "remember": False, "method": "browser"}
+
+
 def settings_payload(service: DownloadService, declared_roots, *, local_only=False) -> dict:
-    """设置页那一块的形状。读接口和每条写接口都回这一份，页面整块替换本地状态。"""
-    from .downloads_pikpak import account
+    """设置页那一块的形状。读接口和每条写接口都回这一份，页面整块替换本地状态。
+
+    云下载停用时仍回同一形状：本地客户端照常读写，PikPak/CloudDrive2 段落回只读留痕
+    与 `cloud_enabled: False`，不导入云模块。
+    """
     credentials = service.credentials
     problems = list(getattr(service.config, "problems", ()))
-    try:
-        pikpak = account(_values(credentials, PIKPAK_CREDENTIAL))
-    except DownloadError:
-        pikpak = account(None)
-        problems.append(Problem("labels.downloadsChannels.pikpakSignInUnreadable"))
+    if cloud_downloads_enabled():
+        from .downloads_pikpak import account
+        try:
+            pikpak = account(_values(credentials, PIKPAK_CREDENTIAL))
+        except DownloadError:
+            pikpak = account(None)
+            problems.append(Problem("labels.downloadsChannels.pikpakSignInUnreadable"))
+    else:
+        pikpak = _retired_pikpak_account(credentials)
     try:
         token_set = "token" in credentials.describe(CLOUDDRIVE_CREDENTIAL)["fields"]
     except CredentialError:
@@ -203,6 +232,7 @@ def settings_payload(service: DownloadService, declared_roots, *, local_only=Fal
     problems = list(dict.fromkeys((*problems, *channels.get("problems", ()))))
     return {
         "available": service.available,
+        "cloud_enabled": cloud_downloads_enabled(),
         "media_sources": [key for key, roots in declared_roots.items() if roots],
         "config": config.payload(),
         "token_set": token_set,
@@ -291,7 +321,6 @@ def _persist_settings(service, config, updates):
 
 
 def _cloud_save_report(service, config, body):
-    from .downloads_clouddrive import empty_report
     try:
         report = check_clouddrive(service, {
             "clouddrive_address": config.clouddrive_address,
@@ -327,21 +356,30 @@ def _qbittorrent_save_report(service, config, values, declared_roots):
 
 
 def save_settings(service: DownloadService, body: dict, declared_roots, section="legacy") -> dict:
-    """云端和本地分别保存、检查；旧客户端仍可用原入口同时提交所有字段。"""
+    """云端和本地分别保存、检查；旧客户端仍可用原入口同时提交所有字段。
+
+    云下载停用时云端字段原样冻结（旧配置只读追溯），凭据与检查不动；版本偏好属于公共
+    设置，仍随旧入口保存。
+    """
     if not isinstance(body, dict):
         raise UserValueError("api.downloads.settingsNotObject")
+    cloud_on = cloud_downloads_enabled()
     cloud = section != "qbittorrent"
     qb = section == "qbittorrent" or (section == "legacy" and any(
         key.startswith("qbittorrent_") or key == "clear_qbittorrent_password" for key in body))
-    from .downloads_clouddrive import public_info
     cloud_address = clean_address(body.get("clouddrive_address", service.config.clouddrive_address)) if cloud else ""
-    info = public_info(cloud_address) if cloud_address else None
+    info = None
+    if cloud and cloud_on and cloud_address:
+        from .downloads_clouddrive import public_info
+        info = public_info(cloud_address)
     with service._settings_lock:
         old = service.config
         combined = {**old.payload(), **body}
         config = old
-        if cloud:
+        if cloud and cloud_on:
             config = service.settings.section(combined, declared_roots, old, "cloud")
+        elif cloud:
+            config = service.settings.section(combined, declared_roots, old, "common")
         if qb:
             config = service.settings.section(combined, declared_roots, config, "qbittorrent")
             if section == "qbittorrent" and config.qbittorrent_address:
@@ -350,13 +388,13 @@ def save_settings(service: DownloadService, body: dict, declared_roots, section=
                 if not config.qbittorrent_media_root:
                     raise UserValueError("labels.downloadsQbittorrent.mediaRootMissing")
         updates = {}
-        if cloud:
+        if cloud and cloud_on:
             updates["clouddrive2"] = _cloud_credentials(service, config, body, info)
         if qb:
             updates["qbittorrent"] = _qbittorrent_credentials(service, config, body)
         _persist_settings(service, config, updates)
     report = None
-    if cloud and "token" in service.credentials.describe(CLOUDDRIVE_CREDENTIAL)["fields"]:
+    if cloud and cloud_on and "token" in service.credentials.describe(CLOUDDRIVE_CREDENTIAL)["fields"]:
         report = _cloud_save_report(service, config, body)
     qbittorrent_report = _qbittorrent_save_report(service, config, updates["qbittorrent"], declared_roots) if qb else None
     return {**settings_payload(service, declared_roots, local_only=not cloud), "report": report,
@@ -365,7 +403,7 @@ def save_settings(service: DownloadService, body: dict, declared_roots, section=
 
 def check_qbittorrent(service: DownloadService, body: dict, declared_roots) -> dict:
     """检查 qBittorrent 地址、账号与路径映射；只登录读版本，不提交任务。"""
-    from .downloads_clouddrive import add_problem
+    from .downloads import add_problem
     from .downloads_qbittorrent import check
     body = body if isinstance(body, dict) else {}
     config = service.config
@@ -444,8 +482,12 @@ def check_clouddrive(service: DownloadService, body: dict) -> dict:
 
     地址是空串时探测本机端口；目标目录或 PikPak 根是空串时按推送发现推建议值。
     报告里的 `address` 与 `suggested_*` 由页面填回表单，不在这里保存。
+    云下载停用时回一份带停用问题的空报告，不导入云模块、不探测。
     """
-    from .downloads_clouddrive import answers, check, empty_report
+    if not cloud_downloads_enabled():
+        return empty_report(str(service.config.clouddrive_address or ""),
+                            [Problem("errors.cloud.disabled")])
+    from .downloads_clouddrive import answers, check
     body, address, token = _check_inputs(service, body)
     if body.get("read_public") is True and address and not token:
         code = "labels.downloadsClouddrive.publicNeedsToken" if answers(address) else "labels.downloadsClouddrive.publicUnavailable"
@@ -461,6 +503,8 @@ def check_clouddrive(service: DownloadService, body: dict) -> dict:
 
 def create_clouddrive_folder(service: DownloadService, body: dict) -> dict:
     """「新建这个目录」：用户点了才在 CloudDrive2 里建，建好后回对这个目录的检查报告。"""
+    if not cloud_downloads_enabled():
+        raise UserValueError("errors.cloud.disabled")
     from .downloads_clouddrive import create_folder
     body, address, token = _check_inputs(service, body)
     path = normalise_target(str(body.get("path") or ""))
@@ -471,7 +515,9 @@ def create_clouddrive_folder(service: DownloadService, body: dict) -> dict:
 
 
 def pikpak_login(service: DownloadService, body: dict, declared_roots, *, transport=None) -> dict:
-    """登录成功回设置块；要人机验证时回验证页地址，`ok` 为假。"""
+    """登录成功回设置块；要人机验证时回验证页地址，`ok` 为假。云下载停用时明确拒绝。"""
+    if not cloud_downloads_enabled():
+        raise UserValueError("errors.cloud.disabled")
     from .downloads_pikpak import CaptchaRequired, login
     body = body if isinstance(body, dict) else {}
     credentials = service.credentials
@@ -490,6 +536,9 @@ def pikpak_login(service: DownloadService, body: dict, declared_roots, *, transp
 
 
 def pikpak_logout(service: DownloadService, declared_roots) -> dict:
+    """退出登录会清掉本机 PikPak 凭据；云下载停用时旧凭据只读留痕，不清也不登出。"""
+    if not cloud_downloads_enabled():
+        raise UserValueError("errors.cloud.disabled")
     service.credentials.clear(PIKPAK_CREDENTIAL)
     return settings_payload(service, declared_roots)
 
@@ -502,6 +551,8 @@ def pikpak_browser_start(service: DownloadService, declared_roots) -> dict:
     """拉起登录窗口，立刻回设置块；页面看 `pikpak_browser.state` 轮询，不在这里等。"""
     if not service.available:
         raise UserValueError("api.downloads.writableDeviceOnly")
+    if not cloud_downloads_enabled():
+        raise UserValueError("errors.cloud.disabled")
     login = _browser_login(service)
     if login is None:
         raise UserValueError("api.downloads.browserLoginDisabled")

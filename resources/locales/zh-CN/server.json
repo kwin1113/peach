@@ -3295,6 +3295,9 @@
       "credentials": "无法读取 {{client}} 的本机连接设置。",
       "directory": "请选择或填写下载器的保存目录。",
       "address": "请填写 {{client}} 的地址。"
+    },
+    "cloud": {
+      "disabled": "云下载渠道已停用（PEACH_ENABLE_CLOUD_DOWNLOADS 未开启）。旧任务与配置保留只读查看，不会连接 115/PikPak/CloudDrive2。"
     }
   },
   "jobMessage": {

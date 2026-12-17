@@ -1,6 +1,6 @@
 """本地 RPC 下载器各自保存连接、目录映射和认证；设置响应不回传密钥。"""
 from . import download_profiles
-from .downloads import DownloadError, clean_address, normalise_local_target
+from .downloads import DownloadError, clean_address, cloud_downloads_enabled, normalise_local_target
 from .downloads_rpc import RPC_PROVIDERS
 from .follow_secrets import CredentialError
 from .user_messages import UserValueError
@@ -23,9 +23,14 @@ def public_profile(service, key, body):
     address = clean_address(body.get("address"), key)
     user = str(body["username"]).strip() if "username" in body else None
     if key == "clouddrive2" and address:
-        from .downloads_clouddrive import public_info
-        info = public_info(address)
-        return download_profiles.public(download_profiles.cloud_profile(service, address, str(info.UserName) if info else ""))
+        # clouddrive2 是云扩展客户端：停用时不再问 CloudDrive2 的公开账号（那要先建 gRPC
+        # 通道），只回本机留痕的档案；启用时行为不变。
+        owner = ""
+        if cloud_downloads_enabled():
+            from .downloads_clouddrive import public_info
+            info = public_info(address)
+            owner = str(info.UserName) if info else ""
+        return download_profiles.public(download_profiles.cloud_profile(service, address, owner))
     return download_profiles.public(download_profiles.lookup(service, key, address, user))
 
 
