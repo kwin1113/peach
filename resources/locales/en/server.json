@@ -1489,8 +1489,8 @@
       "ops": {
         "backupDestinationNotDirectory": "The backup destination is not a directory: {{path}}.",
         "backupIntegrityFailed": "Backup integrity check failed: {{check}}.",
-        "backupLedgerIntegrity": "Ledger integrity check failed: {{check}}.",
-        "backupLedgerMissing": "The ledger file does not exist.",
+        "backupLedgerIntegrity": "Database integrity check failed: {{check}}.",
+        "backupLedgerMissing": "The database file does not exist.",
         "backupManifestUnreadable": "The backup manifest is missing or damaged.",
         "backupNameTaken": "The backup already contains an entry named {{name}}.",
         "backupPreflightFailed": "Backup preflight failed ({{count}} problem(s)); nothing was written.",

@@ -329,19 +329,33 @@ class ProxyTrustMiddleware:
 
 
 def verdict_for(request) -> SourceVerdict:
-    """读取当前请求的来源判定；中间件未覆盖时按原始对端现场推导（不放宽）。"""
-    verdict = request.scope.get(SCOPE_VERDICT_KEY)
-    if isinstance(verdict, SourceVerdict):
-        return verdict
-    client = request.scope.get(SCOPE_ORIGINAL_CLIENT_KEY) or request.scope.get("client") or (None, None)
-    return resolve_source(client[0], dict(request.headers), trusted_networks_from_environ(),
-                          registered_origin_from_environ(),
-                          scope_scheme=request.scope.get("scheme") or "http")
+    """读取当前请求的来源判定；中间件未覆盖时按原始对端现场推导（不放宽）。
+
+    兼容没有 `scope` 的鸭子类型请求（部分内部调用与旧测试直接拼请求对象）：
+    此时按 `client` 属性与请求头现场推导，结论与中间件同一套规则。
+    """
+    scope = getattr(request, "scope", None)
+    if isinstance(scope, dict):
+        verdict = scope.get(SCOPE_VERDICT_KEY)
+        if isinstance(verdict, SourceVerdict):
+            return verdict
+        client = scope.get(SCOPE_ORIGINAL_CLIENT_KEY) or scope.get("client") or (None, None)
+        return resolve_source(client[0], dict(request.headers), trusted_networks_from_environ(),
+                              registered_origin_from_environ(),
+                              scope_scheme=scope.get("scheme") or "http")
+    client = getattr(request, "client", None) or (None, None)
+    return resolve_source(client[0], dict(getattr(request, "headers", {}) or {}),
+                          trusted_networks_from_environ(), registered_origin_from_environ())
 
 
 def original_peer(request) -> str | None:
     """代理头改写之前的原始对端主机；未经过中间件时退回当前 `client`。"""
-    client = request.scope.get(SCOPE_ORIGINAL_CLIENT_KEY) or request.scope.get("client")
+    scope = getattr(request, "scope", None)
+    client = None
+    if isinstance(scope, dict):
+        client = scope.get(SCOPE_ORIGINAL_CLIENT_KEY) or scope.get("client")
+    if client is None:
+        client = getattr(request, "client", None)
     return client[0] if client else None
 
 
