@@ -89,6 +89,12 @@ class SessionPlans:
             while len(self._plans) > self._limit:
                 self._plans.popitem(last=False)
 
+    def forget_asset(self, asset_id: int) -> None:
+        """规范路径切换后逐资产丢弃所有会话和转码变体的旧分片计划。"""
+        with self._lock:
+            for key in [key for key in self._plans if key[1] == asset_id]:
+                del self._plans[key]
+
     def forget(self, session: str) -> None:
         with self._lock:
             for key in [key for key in self._plans if key[0] == session]:

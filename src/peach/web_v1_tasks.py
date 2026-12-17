@@ -15,6 +15,7 @@ from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, Tra
 _TASKS = """
 SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
        g.library_id,g.code_key,g.target_state,m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
+       selected.id mapping_id,selected.mode mapping_mode,json_extract(i.budget_json,'$.remote_indices') indices,
        (SELECT organization_state FROM pt_organization_plan
          WHERE client_task_id=t.id ORDER BY id DESC LIMIT 1) plan_state
   FROM pt_client_task t JOIN pt_downloader d ON t.downloader_id=d.id
@@ -22,11 +23,21 @@ SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
              WHERE submission_state='submitted' GROUP BY client_task_id) x ON x.client_task_id=t.id
   LEFT JOIN pt_download_intent i ON i.id=x.intent_id
   LEFT JOIN pt_target g ON g.id=i.target_id LEFT JOIN pt_path_mapping m ON m.id=i.mapping_id
+  LEFT JOIN pt_path_mapping selected ON selected.id=(
+       SELECT newer.id FROM pt_path_mapping newer WHERE newer.downloader_id=m.downloader_id
+          AND newer.source_root_id=m.source_root_id AND newer.library_root_id=m.library_root_id
+          AND newer.remote_root=m.remote_root
+          AND COALESCE(json_extract(newer.probe_result_json,'$.generation'),1)=t.downloader_generation
+          ORDER BY newer.version DESC LIMIT 1)
   LEFT JOIN pt_release_observation o ON o.id=i.observation_id
   LEFT JOIN pt_site_connection s ON s.id=COALESCE(o.connection_id,json_extract(i.budget_json,'$.connection_id'))
 """
 _FILES = """
-SELECT f.*,a.medium,a.disposal,a.location,v.asset_id IS NOT NULL hidden
+SELECT f.*,a.medium,a.disposal,a.location,
+       (SELECT json_extract(e.value,'$.target_rel_path') FROM pt_organization_plan p, json_each(p.items_json,'$.items') e
+        WHERE p.client_task_id=f.client_task_id AND p.organization_state='registered'
+        AND json_extract(e.value,'$.file_id')=f.id ORDER BY p.id DESC LIMIT 1) library_rel,
+       v.asset_id IS NOT NULL hidden
   FROM pt_task_file f LEFT JOIN asset a ON a.id=f.asset_id
   LEFT JOIN pt_asset_visibility v ON v.asset_id=f.asset_id
 """
@@ -111,6 +122,7 @@ def _view(state, row, files, metadata, busy):
     title = row['code_key'] or (_relative(files[0]['source_rel_path']) if files else '')
     return dict(id=str(row['id']), revision=row['revision'], title=title, library_id=row['library_id'],
                 downloader_id=str(row['downloader_id']), downloader_label=row['label'],
+                mapping_id=str(row['mapping_id']) if row['mapping_id'] else None, mapping_mode=row['mapping_mode'],
                 ownership=row['ownership'], observed_at=row['observed_at'], stale=stale,
                 download_state=row['download_state'], seeding_state=row['seeding_state'],
                 trackers=_trackers(row), progress=sample.get('progress'), hidden=hidden,
@@ -161,7 +173,10 @@ def detail(request, task_id):
             raise V1Error(NOT_FOUND, status_code=404)
         files = conn.execute(_FILES + ' WHERE f.client_task_id=? ORDER BY f.file_index', (task_id,)).fetchall()
         result = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
-    result['files'] = [dict(file_index=f['file_index'], source_rel_path=_relative(f['source_rel_path']),
+    # 填充项可被下载器省略，前端选片应传真实远端索引。
+    indices = json.loads(row['indices'] or '{}')
+    result['files'] = [dict(file_index=f['file_index'], remote_index=indices.get(str(f['file_index'])),
+                            source_rel_path=_relative(f['source_rel_path']),
                             is_main=bool(f['is_main']), is_padding=bool(f['is_padding']),
                             asset_id=f['asset_id'], created_here=bool(f['created_here'])) for f in files]
     return result
@@ -172,7 +187,7 @@ def _path(row, file, absolute):
     library = file['library_path']
     result = dict(source_root=row['source_root_id'], source_rel_path=_relative(file['source_rel_path']),
                   library_root=row['library_root_id'] if library else None,
-                  library_rel_path=PureWindowsPath(library).name if library else None,
+                  library_rel_path=(_relative(file['library_rel']) or PureWindowsPath(library).name) if library else None,
                   created_here=bool(file['created_here']))
     if absolute:
         result.update(source_abs_path=file['source_abs_path'], library_abs_path=library)

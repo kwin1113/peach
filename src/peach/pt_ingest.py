@@ -97,7 +97,7 @@ def consistent(spec, files, snapshot) -> bool:
     return not entries
 
 
-def _inspect(registry, spec, files, snapshot) -> list[SourceFile]:
+def inspect_sources(registry, spec, files, snapshot) -> list[SourceFile]:
     """仅接受原映射下稳定、完整、已选择的普通文件，不沿符号链接到达另一目录。"""
     root = registry.source_root(spec['source_root_id'])
     if not any(r.path == root and r.library_id == spec['library_id'] for r in registry.roots()):
@@ -233,7 +233,7 @@ class Ingest:
                 or snapshot.download_state != 'completed' or snapshot.error_kind):
             self.forget(key)
             return False
-        candidates = _inspect(self.registry, spec, files, snapshot)
+        candidates = inspect_sources(self.registry, spec, files, snapshot)
         videos = main_files(candidates, spec['code_key'])
         if not videos:
             self.forget(key)
