@@ -140,7 +140,7 @@ core = [
     "test_pt_ops_mount.py", "test_pt_ops_migration.py", "test_pt_ops_capacity.py",
     "test_pt_search.py", "test_pt_intents.py",
     "test_pt_reconciler.py",
-    "test_pt_protection.py", "test_routes_v1_tasks.py",
+    "test_pt_protection.py", "test_routes_v1_tasks.py", "test_pt_organize.py",
     "test_pt_ops_entrypoint.py", "test_pt_ops_trust.py", "test_pt_ops_backup.py",
 ]
 packaging = [
@@ -222,6 +222,10 @@ follow = [
 "src/peach/pt_staging.py" = ["core", "media", "catalog"]
 "src/peach/pt_protection.py" = ["core"]
 "src/peach/pt_task_actions.py" = ["core"]
+"src/peach/pt_organize.py" = ["core", "catalog"]
+"src/peach/pt_organize_files.py" = ["core", "catalog"]
+"src/peach/pt_organize_catalog.py" = ["core", "catalog"]
+"src/peach/routes_v1_organize.py" = ["core", "web"]
 "src/peach/web_v1_tasks.py" = ["core", "web"]
 "src/peach/routes_v1_tasks.py" = ["core", "web"]
 "src/peach/proxy_trust.py" = ["web", "core"]
