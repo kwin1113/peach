@@ -1256,23 +1256,10 @@ class DownloadService:
         if not self.available:
             raise UserValueError("errors.downloads.writerOnly")
         magnet = parse_magnet(source)
-        channels = self.channel_snapshot()["providers"]
-        channel = _channel_by_key(channels, provider)
-        if channel is None or (self.channel_catalog is not None and not channel["configured"]):
-            raise UserValueError("errors.downloads.channelUnavailable")
-        raw_target = target or channel["target"]
-        if channel.get("kind") == "local":
-            folder = normalise_local_target(raw_target)
-            try:
-                local_target_relative(folder, channel["target"])
-            except ValueError:
-                raise UserValueError("errors.downloads.targetOutsideLibrary") from None
-        else:
-            folder = normalise_target(raw_target)
-            if provider.startswith("clouddrive:") and not (
-                    folder == channel["target"] or folder.startswith(channel["target"].rstrip("/") + "/")):
-                raise UserValueError("errors.downloads.targetOutsideLibrary")
-        with self._submit_lock, self._task_lock(magnet.info_hash):
+        # 与切换、旧设置保存串行。不能在锁外读取旧目录，等切换完再用同名新地址发送。
+        settings = self._settings_lock if provider in {"qbittorrent", "transmission"} else nullcontext()
+        with self._submit_lock, self._task_lock(magnet.info_hash), settings:
+            channel, folder = self._submission_destination(provider, target)
             now = self.clock()
             if dedupe_code and code and (existing := self.store.active_by_code(code)) is not None:
                 self.store.record_submission(task=existing, outcome="adopted", now=now)
@@ -1316,6 +1303,29 @@ class DownloadService:
                 self.store.record_submission(task=task, outcome=outcome, now=now)
         self._wake.set()
         return SubmitResult(outcome, task)
+
+    def _submission_destination(self, provider, target):
+        """重新解析渠道与目标。查询本地配置不需要联系网盘。"""
+        if provider in {"qbittorrent", "transmission"} and hasattr(type(self.channel_catalog), "local_snapshot"):
+            channels = self.channel_catalog.local_snapshot()["providers"]
+        else:
+            channels = self.channel_snapshot()["providers"]
+        channel = _channel_by_key(channels, provider)
+        if channel is None or (self.channel_catalog is not None and not channel["configured"]):
+            raise UserValueError("errors.downloads.channelUnavailable")
+        raw_target = target or channel["target"]
+        if channel.get("kind") == "local":
+            folder = normalise_local_target(raw_target)
+            try:
+                local_target_relative(folder, channel["target"])
+            except ValueError:
+                raise UserValueError("errors.downloads.targetOutsideLibrary") from None
+        else:
+            folder = normalise_target(raw_target)
+            if provider.startswith("clouddrive:") and not (
+                    folder == channel["target"] or folder.startswith(channel["target"].rstrip("/") + "/")):
+                raise UserValueError("errors.downloads.targetOutsideLibrary")
+        return channel, folder
 
     def _accepted(self, task: DownloadTask, status: RemoteStatus, now: float) -> DownloadError | None:
         task.remote_id = status.remote_id or task.remote_id
