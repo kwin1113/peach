@@ -170,7 +170,8 @@ export function PtSubscriptions({ performer }: { performer?: Actor }) {
   const [saved, done] = useState(false);
   if (status.error) return <Problem error={status.error} retry={status.refetch} />;
   const data = status.data;
-  if (!data) return null;
+  // 旧服务或残缺状态响应不能提供订阅能力，仍需保持同页其它来源配置可用。
+  if (!Array.isArray(data?.libraries)) return null;
   const library = data.libraries.some(item => item.id === selected) ? selected : data.libraries[0]?.id || '';
   return <section className={card}>
     <h2 className="text-title-2-medium text-text-primary">{pt('subscriptions')}</h2>

@@ -101,7 +101,8 @@ const routes = { 'subscriptions?library_id=lib': { items: [saved] }, 'subscripti
   'subscriptions/12/decisions': { items: [{ id: '1', rule_revision: 2, outcome: 'skipped',
     title: '旧规则测试', reason_code: 'LOWER_RANK', rule: { ...rule, daily_count: 13 } }], next_cursor: 'cursor&2' },
   'subscriptions/12/decisions?cursor=cursor%262': { items: [{ id: '2', rule_revision: 1,
-    title: '第二页', outcome: 'unknown', reason_code: 'NOT_FREE' }] } };
+    title: '第二页', outcome: 'unknown', reason_code: 'NOT_FREE' },
+    { id: '3', rule_revision: 1, title: '已派发样本', outcome: 'accepted', reason_code: 'ACCEPTED' }] } };
 
 it('决策按当时版本展示并翻页；暂停只改当前修订', async () => {
   const { host, press, writes } = await show(routes);
@@ -113,6 +114,7 @@ it('决策按当时版本展示并翻页；暂停只改当前修订', async () =
   expect(host.textContent).toContain('已收藏 4');
   await press('加载更多');
   expect(host.textContent).toContain('第二页');
+  expect(host.textContent).toContain('已受理 · 已创建下载意图');
   await press('暂停订阅');
   expect(writes).toEqual([{ path: 'subscriptions/12', method: 'PATCH', body: { enabled: false, expected_revision: 4 } }]);
 });
