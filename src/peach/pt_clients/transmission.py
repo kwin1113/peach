@@ -187,7 +187,7 @@ class TransmissionAdapter(DownloaderAdapter):
                                   detail=f"rpc post: {error}") from None
 
     def _post_rpc(self, payload: dict) -> httpx.Response:
-        """带会话头的 RPC 提交：409 一律重取新会话头并对同一请求重送一次。"""
+        """带会话头的 RPC 提交：409 明确返回新会话号时才重送一次。"""
         response = self._post(payload, self._session_headers())
         if response.status_code == 409:
             response = self._handshake(payload, response)
@@ -197,15 +197,15 @@ class TransmissionAdapter(DownloaderAdapter):
         return {_SESSION_HEADER: self._session_id} if self._session_id else {}
 
     def _handshake(self, payload: dict, denied: httpx.Response) -> httpx.Response:
-        new_id = denied.headers.get(_SESSION_HEADER)
-        if not new_id:
+        """只有服务端明确给出不同的会话号，才可安全重送被拒的请求。"""
+        new_id = denied.headers.get(_SESSION_HEADER, "").strip()
+        if not new_id or new_id == self._session_id or "," in new_id:
             raise DownloaderError(BAD_REPLY, client_params(self.config.label),
-                                  detail="409 without a session id header")
+                                  detail="409 without a fresh session id")
         # TR 4.1+ 在 409 上还会声明 `X-Transmission-Rpc-Version`（RPC 语义版本）。
         declared = parse_version_text(denied.headers.get(_VERSION_HEADER))
         if declared:
             self._declared_semver = declared
-        rotated = new_id != self._session_id
         self._session_id = new_id
         replay = self._post(payload, self._session_headers())
         if replay.status_code == 409:
@@ -213,8 +213,7 @@ class TransmissionAdapter(DownloaderAdapter):
             self._mode = None
             raise DownloaderError(BAD_REPLY, client_params(self.config.label),
                                   detail="repeated 409 after refreshing the session id")
-        if rotated:
-            LOGGER.info("transmission downloader %s rotated its rpc session id",
+        LOGGER.info("transmission downloader %s rotated its rpc session id",
                         self.config.downloader_id)
         return replay
 
@@ -245,6 +244,11 @@ class TransmissionAdapter(DownloaderAdapter):
                 raise DownloaderError(BAD_REPLY, client_params(self.config.label),
                                       detail="rpc result is not an object")
             return normalize_reply(result)
+        # 兼容不回显 tag 的旧服务。回显不符或缺失结果时，不能据此认定拒绝。
+        if ("tag" in data and data["tag"] != payload.get("tag")) or not (
+                isinstance(data.get("result"), str) and data["result"].strip()):
+            raise DownloaderError(BAD_REPLY, client_params(self.config.label),
+                                  detail="missing rpc result or mismatched tag")
         if data.get("result") != "success":
             raise DownloaderError(REQUEST_REJECTED, client_params(self.config.label),
                                   detail=f"rpc result {str(data.get('result'))[:120]}")
@@ -491,21 +495,25 @@ class TransmissionAdapter(DownloaderAdapter):
         else:
             arguments["filename"] = request.magnet_uri
         try:
-            result = self._call("torrent_add", arguments)
+            # 与轮询和控制串行，避免并发刷新同一实例的会话。
+            with self._lock:
+                result = self._call("torrent_add", arguments)
         except DownloaderError as error:
-            outcome = AddOutcome.UNKNOWN if error.kind == UNREACHABLE else AddOutcome.REJECTED
+            # 只有可归属的明确拒绝才可结束尝试，异常回执一律保留待对账。
+            outcome = (AddOutcome.REJECTED if error.kind in (REQUEST_REJECTED, AUTH_FAILED)
+                       else AddOutcome.UNKNOWN)
             return AddResult(outcome, raw_detail=error.detail, error=error)
         return self._add_result(result)
 
     @staticmethod
     def _add_result(result: dict) -> AddResult:
         duplicate = result.get("torrent_duplicate")
-        if isinstance(duplicate, dict):
+        if isinstance(duplicate, dict) and _lower_hash(duplicate.get("hash_string")):
             return AddResult(DUPLICATE, info_hash=_lower_hash(duplicate.get("hash_string")),
                              name=str(duplicate.get("name") or "") or None,
                              raw_detail="torrent-duplicate receipt")
         added = result.get("torrent_added")
-        if isinstance(added, dict):
+        if isinstance(added, dict) and _lower_hash(added.get("hash_string")):
             return AddResult(ACCEPTED, info_hash=_lower_hash(added.get("hash_string")),
                              name=str(added.get("name") or "") or None,
                              raw_detail="torrent-added receipt")

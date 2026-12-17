@@ -220,7 +220,7 @@ class QBittorrentAdapter(DownloaderAdapter):
                                   detail="auth breaker open for this instance")
 
     def _send(self, method: str, path: str, *, action: str, read_only: bool,
-              data=None, files=None, params=None) -> httpx.Response:
+              data=None, files=None, params=None, retry_expiry: bool = True) -> httpx.Response:
         """统一请求出口：熔断检查、网络错误归类与认证失败处理。"""
         if self._breaker.tripped and action != "probe":
             raise DownloaderError(AUTH_FAILED, client_params(self.config.label),
@@ -231,8 +231,10 @@ class QBittorrentAdapter(DownloaderAdapter):
             raise DownloaderError(UNREACHABLE, client_params(self.config.label),
                                   detail=f"{action}: {error}") from None
         if response.status_code in (401, 403):
-            return self._auth_denied(method, path, response, action=action,
-                                     read_only=read_only, data=data, files=files, params=params)
+            self._handle_denial(response, action, read_only, retry_expiry)
+            # 仅明确失效的只读请求走到这里。复用统一出口处理第二次拒绝及传输故障。
+            return self._send(method, path, action=action, read_only=True, data=data,
+                              files=files, params=params, retry_expiry=False)
         if response.status_code == 404:
             raise DownloaderError(BAD_REPLY, client_params(self.config.label),
                                   detail=f"{action}: endpoint not found")
@@ -241,24 +243,23 @@ class QBittorrentAdapter(DownloaderAdapter):
                                   detail=f"{action}: server status {response.status_code}")
         return response
 
-    def _auth_denied(self, method: str, path: str, response: httpx.Response, *, action: str,
-                     read_only: bool, data=None, files=None, params=None) -> httpx.Response:
-        """401/403 分流：从未登录成功或探测期直接熔断；疑似自然过期只读重登一次。"""
-        if action == "probe" or not self._authenticated_once:
+    def _handle_denial(self, response: httpx.Response, action: str, read_only: bool,
+                       retry_expiry: bool) -> None:
+        """普通拒绝立即熔断。仅在 401 明确撤销已发送的 SID 时认定自然过期。"""
+        expired = (response.status_code == 401 and self._authenticated_once
+                   and "SID=" in response.request.headers.get("cookie", "")
+                   and any(re.match(r"^SID=;.*\bMax-Age=0(?:;|$)", cookie, re.I)
+                           for cookie in response.headers.get_list("set-cookie")))
+        if not expired or action == "probe" or not retry_expiry:
             self._trip(action, response.status_code)
             raise DownloaderError(AUTH_FAILED, client_params(self.config.label),
                                   detail=f"{action} denied with status {response.status_code}")
-        self._login()
+        self._authenticated_once = False
         if not read_only:
-            # 写请求结果不明只对账：不自动重放（第 14 章对自动重登的唯一豁免是只读）。
+            # 写请求不重登、不重放，留给下一次只读对账恢复会话。
             raise DownloaderError(SESSION_EXPIRED, client_params(self.config.label),
                                   detail=f"{action} hit an expired session before write")
-        replay = self._http.request(method, path, data=data, files=files, params=params)
-        if replay.status_code in (401, 403):
-            self._trip(action, replay.status_code)
-            raise DownloaderError(AUTH_FAILED, client_params(self.config.label),
-                                  detail=f"{action} denied again after relogin")
-        return replay
+        self._login()
 
     def _json(self, response: httpx.Response, action: str):
         try:
@@ -459,12 +460,13 @@ class QBittorrentAdapter(DownloaderAdapter):
             else:
                 data["urls"] = request.magnet_uri
             try:
+                # Web API 版本端点也要求登录，冷启动不能先试未认证访问。
+                self._ensure_session()
                 stopped = "true" if request.paused else "false"
                 if self._use_start_stop():
                     data["stopped"] = stopped
                 else:
                     data["paused"] = stopped
-                self._ensure_session()
                 response = self._send("POST", "/api/v2/torrents/add", action="addTorrent",
                                       read_only=False, data=data, files=files)
             except DownloaderError as error:

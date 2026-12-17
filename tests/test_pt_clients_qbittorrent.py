@@ -107,7 +107,7 @@ class QBittorrentStub:
         if path == "/api/v2/torrents/add":
             if self.expire_add_once:
                 self.expire_add_once = False
-                return httpx.Response(403, text="Forbidden")
+                return httpx.Response(401, headers={"Set-Cookie": "SID=; Max-Age=0; Path=/"})
             if self.add_responses:
                 return self.add_responses.pop(0)
             return httpx.Response(200, text="Ok.")
@@ -370,14 +370,24 @@ class ControlTests(unittest.TestCase):
         config = DownloaderConfig(downloader_id=9203, driver="qbittorrent", endpoint=ENDPOINT,
                                   username="admin", password="test-only", label="nas-qb")
         unit = QBittorrentAdapter(config, transport=httpx.MockTransport(denied))
-        result = unit.add(AddRequest(save_path="/d", torrent_bytes=TORRENT_BYTES))
-        self.assertEqual((result.outcome, result.error.kind), (UNKNOWN, SESSION_EXPIRED))
+        # 普通 403 即刻熔断，不能把后续控制请求发出去。
+        with self.assertRaises(DownloaderError) as denied_add:
+            unit.add(AddRequest(save_path="/d", torrent_bytes=TORRENT_BYTES))
+        self.assertEqual(denied_add.exception.kind, AUTH_FAILED)
         with self.assertRaises(DownloaderError) as caught:
             unit.control(START, "1" * 40)
-        self.assertEqual(caught.exception.kind, SESSION_EXPIRED)
+        self.assertEqual(caught.exception.kind, CIRCUIT_OPEN)
 
 
 class SessionAndBreakerTests(unittest.TestCase):
+    def test_cold_add_logs_in_before_version_probe(self):
+        """未经过 probe 的首次添加也需要有效会话。"""
+        for version in ("2.9.3", "2.11.0"):
+            stub = QBittorrentStub(webapi=version)
+            adapter(stub).add(AddRequest(save_path="/d", torrent_bytes=TORRENT_BYTES))
+            self.assertEqual([r.url.path for r in stub.requests],
+                             ["/api/v2/auth/login", "/api/v2/app/webapiVersion", "/api/v2/torrents/add"])
+
     def test_a_login_happens_once_and_the_cookie_is_reused(self):
         stub = QBittorrentStub()
         unit = adapter(stub)
@@ -389,8 +399,14 @@ class SessionAndBreakerTests(unittest.TestCase):
 
     def test_natural_session_expiry_relogs_in_once_and_replays_reads(self):
         stub = QBittorrentStub()
+        def expired(request):
+            """只有会话被明确清除时允许只读重登一次。"""
+            response = stub(request)
+            if response.status_code == 403:
+                return httpx.Response(401, headers={"Set-Cookie": "SID=; Max-Age=0; Path=/"})
+            return response
         stub.expire_info_once = True
-        snapshots = adapter(stub).list_torrents()
+        snapshots = adapter(expired).list_torrents()
         self.assertEqual(len(snapshots), 6)
         self.assertEqual(len(stub.calls("/api/v2/auth/login")), 2, "过期后只读请求重登一次")
         self.assertEqual(len(stub.calls("/api/v2/torrents/info")), 2, "原请求重放一次")
@@ -427,7 +443,7 @@ class SessionAndBreakerTests(unittest.TestCase):
             unit.inspect("1" * 40)
         served, still_at = unit.cached_torrents()
         self.assertEqual((len(served), still_at), (6, observed_at))
-        self.assertEqual(len(stub.calls("/api/v2/auth/login")), 2, "熔断后没有自动重试登录")
+        self.assertEqual(len(stub.calls("/api/v2/auth/login")), 1, "熔断后没有自动重试登录")
         # 凭据修复并复检成功后才恢复轮询。
         stub.login_status, stub.login_body = 200, "Ok."
         self.assertTrue(unit.probe().ok)

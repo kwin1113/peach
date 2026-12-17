@@ -259,6 +259,31 @@ class SnapshotTests(unittest.TestCase):
 
 
 class AddTests(unittest.TestCase):
+    def test_unchanged_session_never_replays_add(self):
+        """同号冲突不能作为重送写操作的依据。"""
+        stub = TransmissionStub()
+        client = adapter(stub)
+        self.assertTrue(client.probe().ok)
+        stub.requests.clear()
+        stub.always_conflict = True
+        client.add(AddRequest(save_path="/d", torrent_bytes=TORRENT_BYTES))
+        self.assertEqual([stub._body(r)["method"] for r in stub.requests], ["torrent-add"])
+
+    def test_bad_receipt_requires_reconciliation(self):
+        """写入已发出后，残缺或错配的回执不能触发自动补发。"""
+        for response in (httpx.Response(200, content=b"{"), httpx.Response(200, json={}),
+                         httpx.Response(200, json={"tag": -1, "result": "failure"})):
+            stub = TransmissionStub()
+
+            def incomplete(request, stub=stub, response=response):
+                """正常握手，只替换写回执。"""
+                if stub._body(request).get("method") == "torrent-add":
+                    return response
+                return stub(request)
+
+            result = adapter(incomplete).add(AddRequest(save_path="/d", torrent_bytes=TORRENT_BYTES))
+            self.assertEqual(result.outcome.value, "unknown")
+
     def test_add_encodes_the_original_bytes_as_standard_base64_metainfo(self):
         stub = TransmissionStub()
         result = adapter(stub).add(AddRequest(save_path="/downloads/tr/media",
