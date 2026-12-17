@@ -1012,6 +1012,7 @@
     "loadingMore": "Loading"
   },
   "storageLabel": {
+    "ptStaging": "PT downloads",
     "metered": "{{label}} · Metered",
     "online": "Online",
     "localLabel": "Local"

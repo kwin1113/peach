@@ -268,6 +268,7 @@ preferencesState.placeSidebarHead = ()=>{};
 preferencesState.SRCICON = {
   ...Object.fromEntries(Object.entries(MEDIA_SOURCE_ICONS).map(([location,mark])=>
     [location,mark.startsWith('data:')?`<img class="source-icon" src="${mark}" alt="">`:icon(mark)])),
+  pt_staging:icon('hard-drive'),
   online:icon('rss'),
 };
 preferencesState.srcBadge = (loc,cost,cls)=>{const label=cost==='metered'?t('shell:storageLabel.metered', { label: LOC[loc]||loc }):LOC[loc]||loc;

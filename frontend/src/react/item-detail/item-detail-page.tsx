@@ -551,7 +551,7 @@ function ItemTitle({ item, queue, helpers, actions, onStatus, deleteAction }: {
               <ItemCoverCrop item={item} />
             </span>
           ) : null}
-          {item.location === 'online' ? null : <SourceTools id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}
+          {item.location === 'online' ? null : <SourceTools staging={item.location === 'pt_staging'} id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}
           {!item.disposal && (item.medium || 'video') === 'video' ? <LibraryAIPanel key={item.id} id={item.id} code={item.code}
             cover={coverUrl(item, 2)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }); }} /> : null}
           <ItemEditButton item={item} helpers={helpers} onSaved={(saved) => {
@@ -565,7 +565,8 @@ function ItemTitle({ item, queue, helpers, actions, onStatus, deleteAction }: {
 }
 
 /** 定位源文件与核对目录。对账删掉的可能就是这一条，删了就没什么可停留的，直接退回列表。 */
-function SourceTools({ id, code, actions, onStatus }: {
+function SourceTools({ id, code, actions, onStatus, staging }: {
+  staging: boolean;
   id: number; code: string; actions: ItemDetailActions; onStatus(text: string): void;
 }) {
   const [busy, setBusy] = useState('');
@@ -607,10 +608,11 @@ function SourceTools({ id, code, actions, onStatus }: {
         {busy === 'reveal' ? <ActionSpinner label={t('catalog:detailSource.locating')} />
           : <span className="contents" dangerouslySetInnerHTML={{ __html: icon('folder-open') }} />}
       </button>
-      <button type="button" data-sync={id} title={t('catalog:detailSource.syncDeletionsTip')} aria-label={t('catalog:detailSource.syncDeletions')}
+      {/* PT 原件只允许下载器对账，不交给普通目录同步清理。 */}
+      {!staging && <button type="button" data-sync={id} title={t('catalog:detailSource.syncDeletionsTip')} aria-label={t('catalog:detailSource.syncDeletions')}
         {...(busy === 'sync' ? { 'aria-busy': true, 'aria-disabled': true } : {})} onClick={() => void sync()}>
         <Glyph name="folder-sync" />
-      </button>
+      </button>}
       {code ? (
         <button type="button" data-recollect={id} title={t('catalog:detailSource.recollectTip')}
           aria-label={t('catalog:detailSource.recollect')}

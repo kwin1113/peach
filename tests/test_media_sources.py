@@ -31,6 +31,16 @@ class MediaSourceCostTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(set(roots), {"onedrive", "mounted"})
 
+    def test_pt_staging_is_local_without_becoming_scannable(self):
+        """原地入库走本地播放成本，仍不进入普通目录扫描列表。"""
+        self.assertNotIn("pt_staging", media_sources.SCANNABLE_LOCATIONS)
+        self.assertEqual(media_sources.cost_for("pt_staging", "a.mp4", self.config), "free")
+        expression, params = media_sources.cost_sql(config=self.config)
+        with sqlite3.connect(":memory:") as conn:
+            row = conn.execute(f"SELECT {expression} FROM (SELECT 'pt_staging' AS location,'a.mp4' AS path)",
+                               params).fetchone()
+            self.assertEqual(row[0], "free")
+
     def test_minimal_configuration_objects_use_source_defaults(self):
         for config in (SimpleNamespace(locations={"115": ("B:/",)}), SimpleNamespace()):
             self.assertEqual(media_sources.cost_for("115", "B:\\film.mp4", config), "free")

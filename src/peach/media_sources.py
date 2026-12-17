@@ -22,6 +22,8 @@ SOURCE_REGISTRY = tuple(MediaSource(**row) for row in json.loads(
 SOURCES = {source.id: source for source in SOURCE_REGISTRY}
 SOURCE_OPTIONS = tuple((source.id, source.label) for source in SOURCE_REGISTRY)
 SOURCE_COSTS = {source.id: source.default_cost for source in SOURCE_REGISTRY}
+# 暂存区从本机登记的完成目录读取。只登记流量成本，不允许通用扫描器进入。
+SOURCE_COSTS["pt_staging"] = "free"
 SCANNABLE_LOCATIONS = tuple(SOURCES)
 CLOUD_LOCATIONS = frozenset(source.id for source in SOURCE_REGISTRY if source.cloud)
 

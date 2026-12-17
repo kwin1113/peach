@@ -941,6 +941,7 @@
     "loadingMore": "载入中"
   },
   "storageLabel": {
+    "ptStaging": "PT 下载目录",
     "metered": "{{label}} · 计费",
     "online": "在线",
     "localLabel": "本地"
