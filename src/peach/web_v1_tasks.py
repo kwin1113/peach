@@ -50,7 +50,8 @@ def _trackers(row):
         state = item.get('status')
         result.append(dict(site_id=host if re.fullmatch(r'[A-Za-z0-9.:-]+', host) else None,
                            state=state if state in TrackerState else 'unknown',
-                           observed_at=row['observed_at'], last_success_at=item.get('last_success_at')))
+                           observed_at=item.get('observed_at', row['observed_at']),
+                           last_success_at=item.get('last_success_at')))
     return result
 
 
@@ -91,7 +92,7 @@ def _media(state, row, bound):
     return media, playable, hidden
 
 
-def _status(state, row):
+def observed_status(state, row):
     """旧快照供展示，配置变化、失联和只读端均不提供控制入口。"""
     runtime = getattr(state, 'pt', None)
     sample = runtime.reconciler.status(row['id']) if runtime else {}
@@ -103,7 +104,7 @@ def _status(state, row):
 
 def _view(state, row, files, metadata, busy):
     """统一单条任务与任务中心的状态，禁止拼入配置、原始回执或绝对路径。"""
-    sample, stale, writable = _status(state, row)
+    sample, stale, writable = observed_status(state, row)
     bound = [file for file in files if file['asset_id'] is not None]
     ids = sorted({file['asset_id'] for file in bound})
     media, playable, hidden = _media(state, row, bound)
@@ -136,12 +137,12 @@ def _filters(request):
 
 
 def list_tasks(request, *, paginate_result=True):
-    """任务中心复用未分页版本。按创建时间和 ID 稳定排序，采样不改变页序。"""
+    """任务中心复用未分页版本。按更新时间与 ID 降序，分页快照保证采样不改变页序。"""
     state = request.app.state
     where, args = _filters(request)
     with state.database.read_connection() as conn:
         conn.execute('BEGIN')
-        tasks = conn.execute(_TASKS + where + ' ORDER BY t.created_at DESC,t.id DESC', args).fetchall()
+        tasks = conn.execute(_TASKS + where + ' ORDER BY t.updated_at DESC,t.id DESC', args).fetchall()
         files = defaultdict(list)
         for file in conn.execute(_FILES + ' ORDER BY f.client_task_id,f.file_index'):
             files[file['client_task_id']].append(file)
@@ -200,7 +201,7 @@ def lineage(request, asset_id):
     source = dict(site_id=row['site_id'], label=row['source_label']) if row['site_id'] else None
     result = {k: view[k] for k in ('downloader_id', 'download_state', 'seeding_state', 'trackers',
                                    'organization_state', 'playable', 'metadata_state', 'hidden', 'observed_at', 'stale')}
-    return dict(result, asset_id=asset_id, source=source, client_task_id=view['id'],
+    return dict(result, asset_id=asset_id, source=source, client_task_id=view['id'], revision=view['revision'],
                 paths=[_path(row, f, absolute) for f in files])
 
 
@@ -216,7 +217,11 @@ def operation(request, operation_id):
     current, total = row['progress_current'], row['progress_total']
     progress = min(1, max(0, current / total)) if current is not None and total and total > 0 else None
     raw = json.loads(row['results_json'] or '[]')
-    results = raw if isinstance(raw, list) else []
+    # 回执的内部业务引用和执行器诊断仅用于后端核对，不能透传给 R 读者。
+    public = {'task_id', 'client_task_id', 'action', 'state', 'reason', 'asset_id', 'intent_id',
+              'file_index', 'plan_id', 'organization_state', 'ownership', 'candidate_id', 'next_action'}
+    results = [{k: v for k, v in item.items() if k in public and isinstance(v, (str, int, float, type(None)))}
+               for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
     reason = next((item.get('reason') for item in results if item.get('reason')), None)
     return dict(state=row['state'], revision=row['revision'], progress=progress, results=results,
                 reason=reason, next_action='poll' if row['state'] in ('pending', 'running', 'unknown') else None)

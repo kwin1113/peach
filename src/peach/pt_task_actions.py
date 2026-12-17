@@ -7,6 +7,7 @@ import threading
 
 from . import pt_ingest, pt_receipts
 from .pt_capacity import BUDGETER
+from .pt_clients import AUTH_FAILED, CIRCUIT_OPEN, INVALID_ARGUMENT, REQUEST_REJECTED, DownloaderError
 from .pt_sites.base import utc_now_text
 from .pt_types import ACTION_DENIED, DEPENDENCY_OFFLINE, NOT_FOUND, OperationState, V1Error
 
@@ -86,7 +87,8 @@ def _matches(action, snap):
         return snap.download_state == 'paused' or snap.seeding_state == 'stopped'
     if action == 'start':
         return (snap.download_state in ('pending', 'downloading')
-                or snap.seeding_state in ('seeding', 'uploading', 'stalled'))
+                or snap.seeding_state in ('seeding', 'uploading', 'stalled', 'tracker_error')
+                or (snap.download_state == 'completed' and snap.seeding_state == 'not_ready'))
     return False
 
 
@@ -147,6 +149,17 @@ def _record(state, receipt, ref, snap, confirmed):
         BUDGETER.release(f"task:{row['id']}")
 
 
+def _send(client, action, info_hash):
+    """仅明确拒绝属于已知失败，响应丢失或格式错误须等待只读回查。"""
+    try:
+        result = client.control(action, info_hash)
+        return result.accepted
+    except DownloaderError as exc:
+        return exc.kind not in (AUTH_FAILED, CIRCUIT_OPEN, INVALID_ARGUMENT, REQUEST_REJECTED)
+    except (V1Error, OSError, ValueError):
+        return True
+
+
 def _execute(state, receipt):
     """只允许 pending 发出一次 RPC。提交检查点后即便进程中断，也只能核对。"""
     ref = json.loads(receipt['business_ref_json'])
@@ -170,14 +183,13 @@ def _execute(state, receipt):
         with state.database.write_transaction(notify=False) as conn:
             _finish(conn, receipt, ref, OperationState.FAILED if pending else OperationState.UNKNOWN, ACTION_DENIED)
         return
-    if pending and _claim(state, receipt, ref):
-        try:
-            client.control(ref['action'], task['info_hash'])
-        except (V1Error, OSError, ValueError):
-            # 响应丢失也可能已执行，必须先回读。
-            pass
-    elif pending:
-        return
+    if pending:
+        if not _claim(state, receipt, ref):
+            return
+        if not _send(client, ref['action'], task['info_hash']):
+            with state.database.write_transaction(notify=False) as conn:
+                _finish(conn, receipt, ref, OperationState.FAILED, ACTION_DENIED)
+            return
     try:
         snap = client.inspect(task['info_hash'])
         confirmed = _matches(ref['action'], snap) and (snap is None or _same(state.database, task, snap))

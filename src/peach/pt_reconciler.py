@@ -39,6 +39,7 @@ def _trackers(snapshot, task, stamp):
     for tracker in snapshot.trackers:
         host = urlsplit(tracker.url).hostname or ''
         result.append({'host': host, 'status': str(tracker.status), 'tier': tracker.tier, 'seeds': tracker.seeds,
+                       'observed_at': stamp,
                        'last_success_at': stamp if tracker.status == 'working' else successes.get(host)})
     return json.dumps(result, separators=(',', ':'))
 
@@ -111,6 +112,10 @@ class Reconciler:
         for task in tasks:
             self._next[task['id']] = now + 60
             self.ingest.forget(task['id'])
+            # 离线后保留上次成功进度，但立即撤回控制能力，不等旧 TTL 跑完。
+            previous = self._last.get(task['id'])
+            if previous is not None:
+                self._last[task['id']] = (now, previous[1])
         if self._full.get(key, 0) <= now:
             self._full[key] = now + 60
         if isinstance(error, DownloaderError) and error.kind in (AUTH_FAILED, CIRCUIT_OPEN):
