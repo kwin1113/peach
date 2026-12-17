@@ -1,7 +1,6 @@
 """下载器协议层底座：路径映射互译、快照行形状、错误词条与按实例的持久注册表。"""
 from __future__ import annotations
 
-import json
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -16,7 +15,6 @@ from peach.pt_clients.base import _KIND_TABLE, FileEntry, TrackerSummary
 from peach.pt_types import DownloadState, SeedingState, TrackerState
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALES = ROOT / "resources" / "locales"
 
 
 def mapping(mapping_id: int, remote: str, source: str, **extra) -> MappingSpec:
@@ -131,12 +129,16 @@ class SnapshotShapeTests(unittest.TestCase):
 
 
 class ErrorCatalogTests(unittest.TestCase):
-    def test_every_protocol_error_kind_has_both_language_entries(self):
+    def test_every_protocol_error_kind_renders_in_both_languages(self):
+        # 行为验收：逐个 kind 真实渲染双语句子；词条缺失会让渲染直接 KeyError。
+        from peach import interface_text
+
         for kind, (short, _reason, _status, _retryable) in _KIND_TABLE.items():
             for language in ("zh-CN", "en"):
                 with self.subTest(kind=kind, language=language):
-                    tree = json.loads((LOCALES / language / "server.json").read_text(encoding="utf-8"))
-                    self.assertIn(short, tree["errors"]["pt"]["clients"])
+                    sentence = interface_text.text(
+                        f"server:errors.pt.clients.{short}", {}, language)
+                    self.assertTrue(sentence.strip())
 
     def test_protocol_errors_render_a_bilingual_sentence_and_keep_their_kind(self):
         error = DownloaderError(AUTH_FAILED, {"label": "nas-qb"})

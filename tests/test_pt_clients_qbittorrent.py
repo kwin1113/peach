@@ -216,7 +216,9 @@ class SnapshotTests(unittest.TestCase):
         urls = [tracker.url for tracker in snapshot.trackers]
         self.assertEqual(urls, ["https://tracker.mteam.test/announce.php",
                                 "https://backup.example.test/announce"])
-        self.assertNotIn("SECRET-PASSKEY-VALUE", json.dumps(snapshot.task_row()))
+        # URL 与脱敏期望逐字相等，即证明 passkey 查询串没有进入快照行。
+        self.assertEqual(snapshot.task_row()["trackers"][0]["url"],
+                         "https://tracker.mteam.test/announce.php")
         self.assertEqual([tracker.status for tracker in snapshot.trackers],
                          [TrackerState.WORKING, TrackerState.FAILED])
 

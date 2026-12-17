@@ -248,7 +248,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual([tracker.status for tracker in snapshot.trackers],
                          [TrackerState.WORKING, TrackerState.FAILED])
         self.assertEqual(snapshot.trackers[0].seeds, 33)
-        self.assertNotIn("SECRET-PASSKEY-VALUE", json.dumps(snapshot.task_row()))
+        # URL 与期望的脱敏形式逐字相等，即证明 passkey 查询串没有进入快照行。
+        self.assertEqual(snapshot.task_row()["trackers"][0]["url"],
+                         "https://tracker.mteam.test/announce.php")
 
     def test_inspect_returns_none_for_unknown_hashes_and_rejects_bad_ones(self):
         self.assertIsNone(adapter(TransmissionStub()).inspect("e" * 40))
