@@ -2,6 +2,7 @@
 import { Button } from '@/components/base/buttons/button';
 import { V1ApiError } from '../../api/v1';
 import type { DownloadState, SeedingState, OrganizationState, MetadataState } from '../../api/v1-types';
+import { CATALOG_VISIBILITY_QUERIES } from '../catalog-grid/catalog-queries';
 import { replaceCatalogItem } from '../catalog-grid/catalog-grid';
 import type { MediaItem } from '../catalog-grid/types';
 import { queryClient } from '../query';
@@ -44,8 +45,7 @@ async function changeVisibility(id: number, hidden: boolean) {
   const patch = { pt_hidden: hidden };
   queryClient.setQueryData<MediaItem>(['item', id], item => item && { ...item, ...patch });
   replaceCatalogItem(id, patch);
-  for (const prefix of ['catalog-grid', 'catalog-short-layout', 'catalog-folders', 'item-related', 'item-queue',
-    'entity-items', 'stats', 'index', 'immerse-list']) {
+  for (const prefix of CATALOG_VISIBILITY_QUERIES) {
     void queryClient.invalidateQueries({ queryKey: [prefix] });
   }
 }
