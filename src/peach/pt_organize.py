@@ -298,7 +298,7 @@ def _apply(state, row, ctx, checkpoint):
     key = f"organization:{row['id']}"
     try:
         # 恢复时只占用尚待写入的容量，已落盘的分卷已计入磁盘使用量。
-        todo = [item for item in ctx['items'] if item['state'] != 'verified']
+        todo = [item for item in ctx['items'] if item['state'] not in ('verified', 'pending')]
         remaining = sum(i['size_bytes'] for i in todo if not i.get('existing') and files.independent(ctx, i))
         BUDGETER.require(ctx['target'], remaining)
         for item in todo:
@@ -306,7 +306,13 @@ def _apply(state, row, ctx, checkpoint):
                 raise V1Error(ACTION_DENIED, status_code=403)
             BUDGETER.occupy(key, ctx['target'], remaining, DERIVATIVE)
             BUDGETER.require(ctx['target'], 0)
-            files.publish(ctx, item, row['id'], lambda: checkpoint('writing'))
+            try:
+                files.publish(ctx, item, row['id'], lambda: checkpoint('writing'))
+            except PermissionError:
+                if item['kind'] != 'subtitle':
+                    raise
+                # 附属字幕的独立权限故障只挂待补记录，不能让已通过的分卷丢失可用性。
+                item.update(state='pending', reason=ACTION_DENIED)
             checkpoint('writing')
             if not item.get('existing') and files.independent(ctx, item):
                 remaining = max(0, remaining - item['size_bytes'])
@@ -316,6 +322,8 @@ def _apply(state, row, ctx, checkpoint):
     _validate(state, row, ctx)
     stats = {}
     for item in ctx['items']:
+        if item['state'] == 'pending':
+            continue
         files.verify(ctx, item, source=True)
         if ctx['strategy'] != 'index_in_place':
             stats[item['file_id']] = files.verify(ctx, item)
@@ -358,7 +366,8 @@ def _revert(state, row, ctx, checkpoint):
     _validate(state, row, ctx)
     ctx['conflicts'] = []
     if ctx.get('revert_phase') != 'cleanup':
-        stats = {i['file_id']: files.original(ctx, i) for i in ctx['items']}
+        stats = {i['file_id']: (files.verify(ctx, i, source=True) if i['state'] == 'pending'
+                                else files.original(ctx, i)) for i in ctx['items']}
         for item in ctx['omitted']:
             stats[item['file_id']] = files.verify(ctx, item, source=True)
         with state.database.write_transaction() as conn:
@@ -368,7 +377,7 @@ def _revert(state, row, ctx, checkpoint):
             save(conn, row['id'], ctx, 'registered')
     catalog.refresh(state, ctx, lambda: checkpoint('registered'))
     for item in ctx['items']:
-        if item['state'] in ('removed', 'retained'):
+        if item['state'] in ('removed', 'retained', 'pending'):
             continue
         for root in (ctx['source'], ctx['target']):
             state.mount_reachability.require_mount_writable(Path(root))
@@ -411,8 +420,11 @@ def _run(state, receipt):
             catalog.refresh(state, ctx, lambda: checkpoint('registered'))
         with state.database.write_transaction(notify=False) as conn:
             save(conn, plan_id, ctx, status)
-            pt_receipts.finalize(conn, receipt['id'], state=OperationState.SUCCEEDED,
-                                 results=[dict(plan_id=str(plan_id), organization_state=status)])
+            pending = [item for item in ctx['items'] if item['state'] == 'pending' and status == 'registered']
+            results = [dict(plan_id=str(plan_id), organization_state=status)]
+            results.extend(dict(file_index=i['file_index'], state='pending', reason=i['reason']) for i in pending)
+            pt_receipts.finalize(conn, receipt['id'], results=results,
+                                 state=OperationState.PARTIAL if pending else OperationState.SUCCEEDED)
         outcome = 'succeeded'
     except (V1Error, OSError, ValueError, KeyError) as exc:
         _fail(state, receipt, plan_id, exc)

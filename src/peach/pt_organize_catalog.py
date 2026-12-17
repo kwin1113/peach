@@ -46,7 +46,11 @@ def _subtitle(conn, item, video, old, new, now, info):
 def switch(conn, ctx, stats, now, *, reverse=False):
     """视频先于字幕提交。逐个核对原文件血缘，避免资产已被迁走却留下派生标记。"""
     videos = {}
+    deferred = list(ctx['omitted'])
     for item in ctx['items']:
+        if item['state'] == 'pending':
+            deferred.append(item)
+            continue
         origin = ('pt_staging', item['source_ledger'])
         library = (ctx['location'], item['target_ledger'])
         if reverse:
@@ -64,7 +68,7 @@ def switch(conn, ctx, stats, now, *, reverse=False):
              now, item['file_id'], item['source_path'], item['target_abs_path'] if reverse else None)).rowcount
         if count != 1:
             raise V1Error('FILE_CONFLICT', status_code=409)
-    for item in ctx['omitted']:
+    for item in deferred:
         # 未选字幕不写入正式目录，但必须跟随规范路径解绑，回切时再恢复原配对。
         origin = ('pt_staging', item['source_ledger'])
         if reverse:
