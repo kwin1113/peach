@@ -17,6 +17,7 @@ from .catalog_vocabulary import EDITION_ORDER
 from .pt_decision import decide, rank_key
 from .pt_site_requests import connection
 from .pt_sites.base import SiteRelease, utc_now_text
+from .pt_sites.presets import tracker_hosts
 from .pt_subscriptions import codes, digest, inventory
 from .pt_types import Filters, StrictBody, V1Error, opaque_id
 
@@ -92,7 +93,8 @@ def authorized(src):
     """自动投递须有显式许可和已验证的手动链路，单次搜索成功不授予取种权。"""
     profile = json.loads(src["profile_json"])
     caps = json.loads(src["capabilities_json"] or "{}")
-    return bool(src["enabled"] and (src["cooldown_until"] or "") <= utc_now_text() and "auto" in profile.get("uses", []) and profile.get("tracker_hosts")
+    return bool(src["enabled"] and (src["cooldown_until"] or "") <= utc_now_text()
+                and "auto" in profile.get("uses", []) and tracker_hosts(src["kind"], profile)
                 and not caps.get("auth_failed") and caps.get("probe", {}).get("ok")
                 and caps.get("verified_submission") == src["revision"])
 

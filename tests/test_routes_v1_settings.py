@@ -113,6 +113,37 @@ class SettingsTests(unittest.TestCase):
         self.app.state.sync = SimpleNamespace(read_only=True)
         self.request("dispatch/switch", draft, status=409)
 
+    def test_mteam_preset_draft_and_saved_config_are_not_acquisition_proof(self):
+        """新站点只需要分区与密钥，配置完整不意味着实际取过种。"""
+        draft = dict(kind="mteam", profile={"mode": "adult"}, secret=self.site["secret"])
+        report = self.request("connections/probe", draft)
+        self.assertEqual(report["download_config"], "preset")
+        self.assertEqual(report["capabilities"]["resolve"]["state"], "unknown")
+        self.mt.resolve.assert_not_called()
+        saved = self.request("connections", draft, status=201)
+        self.assertEqual((saved["label"], saved["site_id"], saved["download_config"]),
+                         ("M-Team", "mteam", "preset"))
+        self.assertNotIn("profile", saved)
+        self.assertNotIn("endpoint_profile", saved)
+        self.assertEqual(self.request("connections", method="get")["items"][0]["download_config"], "preset")
+
+    def test_site_download_config_keeps_custom_hosts_and_separates_protocols(self):
+        """已有自定义值跨编辑保留，通用站点不能借用同名 M-Team 的信任。"""
+        saved = self.request("connections", self.site, status=201)
+        self.assertEqual(saved["download_config"], "custom")
+        renamed = self.request("connections/1", dict(expected_revision=1, label="Other"), method="patch")
+        self.assertEqual(renamed["download_config"], "custom")
+        self.assertNotIn("tracker.example", str(renamed))
+        with patch.object(pt_settings, "TorznabAdapter") as torznab:
+            torznab.return_value.probe.return_value = SiteReport(source="Other", auth="verified", search="verified")
+            report = self.request("connections/probe", dict(kind="torznab", site_id="mteam",
+                                  label="Other", endpoint_profile="https://site.example/api"))
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["download_config"], "missing")
+        for host in ["*.m-team.cc", "https://tracker.example/a", "bad..host", "tracker.example:443"]:
+            self.request("connections/probe", dict(self.site, profile=dict(mode="adult", tracker_hosts=[host])),
+                         status=422)
+
     def test_site_probe_reports_safe_failure_categories(self):
         """走真实站点探测接口，只替换外部 HTTP 传输，错误分类不能暴露响应或密钥。"""
         def reply(request):

@@ -121,7 +121,7 @@ class IntentTests(unittest.TestCase):
                     owner.mock[idx, owner.digest] = TorrentSnapshot(
                         owner.digest, 1, DownloadState.PAUSED, SeedingState.STOPPED, utc_now_text(),
                         save_root=request.save_path, tags=request.tags, added_at=utc_now_text(),
-                        trackers=(TrackerSummary("https://tracker.example/announce", TrackerState.WORKING),),
+                        trackers=(TrackerSummary(bencode2.bdecode(owner.torrent)[b"announce"].decode(), TrackerState.WORKING),),
                         files=(FileEntry(0, "ABC-123.mkv", 12, 0, True),))
                 owner.checkpoint("after_receive")
                 if owner.lost:
@@ -149,6 +149,36 @@ class IntentTests(unittest.TestCase):
         """按主键检查数据库事实。"""
         with self.db.read_connection() as con:
             return [dict(r) for r in con.execute(f"SELECT * FROM {table} ORDER BY id")]
+
+    def test_mteam_without_saved_tracker_can_submit_builtin_tracker(self):
+        """历史连接未写入 Tracker 时仅使用站点预设，模拟 qB 回读同一主机。"""
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET profile_json='{}'")
+        content = bencode2.bdecode(self.torrent)
+        content[b"announce"] = b"https://tracker.m-team.cc/announce"
+        self.torrent = bencode2.bencode(content)
+        self.submit()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "submitted")
+        self.assertEqual(len(self.adds), 1)
+
+    def test_custom_tracker_replaces_preset_and_foreign_hosts_stay_blocked(self):
+        """已有自定义名单不扩大授权，即便来自官方预设也须拒绝。"""
+        content = bencode2.bdecode(self.torrent)
+        content[b"announce-list"] = [[b"https://tracker.m-team.cc/announce"]]
+        self.torrent = bencode2.bencode(content)
+        self.submit()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "blocked")
+        self.assertFalse(self.adds)
+
+    def test_auto_mteam_preset_rejects_unlisted_tracker(self):
+        """即使已经授权自动投递，未知 Tracker 也不能进下载器。"""
+        self.automatic(use_preset=True)
+        self.engine.tick()
+        self.assertEqual(len(self.resolves), 1)
+        self.assertEqual(self.engine.get(1)["submission_state"], "blocked")
+        self.assertFalse(self.adds)
 
     def test_manual_submission_inherits_authorized_automatic_link(self):
         """手动任务沿用管理员在当前映射上的自动整理选择。"""
@@ -395,7 +425,7 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(json.loads(self.rows("pt_site_connection")[0]["capabilities_json"] or "{}")
                          .get("verified_submission"), 1)
 
-    def automatic(self, size=12, **extra):
+    def automatic(self, size=12, *, use_preset=False, **extra):
         """以真实意图引擎和离线 PT 协议模拟已经过用户确认的单作品规则。"""
         from types import SimpleNamespace
         from unittest.mock import patch
@@ -414,7 +444,7 @@ class IntentTests(unittest.TestCase):
         with self.db.write_transaction() as con:
             con.execute("UPDATE pt_site_connection SET capabilities_json=?,profile_json=?",
                         (json.dumps(dict(probe=dict(ok=True),verified_submission=1)),
-                         json.dumps(dict(uses=['search','auto'],tracker_hosts=['tracker.example']))))
+                         json.dumps(dict(uses=['search','auto'], tracker_hosts=[] if use_preset else ['tracker.example']))))
             con.execute("INSERT INTO pt_subscription_rule(connection_id,kind,rule_json,mode,preview_digest,"
                         "created_at,updated_at) VALUES(1,'work',?,'auto','ok','t','t')",(json.dumps(rule),))
         class Site:

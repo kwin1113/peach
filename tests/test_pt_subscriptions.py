@@ -520,6 +520,10 @@ class SubscriptionRoutes(unittest.IsolatedAsyncioTestCase):
             config.storage_roots["dst"]["library_id"] = "lib"
             valid = (await self.client.post("preview",json=self.draft)).json()
             self.assertTrue(valid["auto_allowed"])
+            # 已验证过手动投递的老站点也可使用预设，仍然必须遵守冷却。
+            with self.db.write_transaction() as con:
+                con.execute("UPDATE pt_site_connection SET profile_json=json_remove(profile_json,'$.tracker_hosts')")
+            self.assertTrue((await self.client.post("preview", json=self.draft)).json()["auto_allowed"])
             with self.db.write_transaction() as con:
                 con.execute("UPDATE pt_site_connection SET cooldown_until='2099-01-01T00:00:00.000Z'")
             self.assertFalse((await self.client.post("preview",json=self.draft)).json()["auto_allowed"])

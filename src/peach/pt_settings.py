@@ -20,13 +20,12 @@ from .pt_clients import (
 )
 from .pt_sites import MTeamAdapter, RssFeedAdapter, SiteConnectionConfig, SiteError, TorznabAdapter
 from .pt_sites.base import utc_now_text
-from .pt_sites.mteam import DEFAULT_API_ROOT
+from .pt_sites.presets import PRESETS, tracker_hosts, valid_host
 from .pt_types import V1Error, opaque_id
 
 SITE = "pt_site_connection"
 CLIENT = "pt_downloader"
 _MAPPING_LOCK = threading.RLock()
-_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]*")
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,96}")
 _ACTIONS = {"keep", "replace", "clear"}
 _PROFILES = {"mode", "tracker_hosts", "download_hosts", "allowed_hosts", "timezone", "api_root", "endpoint"}
@@ -70,15 +69,9 @@ def _hosts(values):
     """下载和 Tracker 授权只接受精确主机名，不接受 URL 或凭据。"""
     if not isinstance(values, list) or len(values) > 64:
         invalid()
-    return list(dict.fromkeys(text_value(x, 253).lower() for x in values
-                              if _host_valid(x)))
-
-
-def _host_valid(value):
-    """拒绝带路径、通配符和空标签的域名。"""
-    if not isinstance(value, str) or not _HOST.fullmatch(value) or ".." in value or value.endswith("."):
+    if not all(valid_host(host) for host in values):
         invalid()
-    return True
+    return list(dict.fromkeys(host.lower() for host in values))
 
 
 def _credentials(values, fields):
@@ -107,7 +100,7 @@ def _site_values(payload, old=None):
     """按协议构造唯一配置，禁止 profile 中另藏端点以绕过校验。"""
     old = old or {}
     kind = payload.get("kind", old.get("kind"))
-    site_id = text_value(payload.get("site_id", old.get("site_id")))
+    site_id = text_value(payload.get("site_id", old.get("site_id", "mteam" if kind == "mteam" else None)))
     if kind not in ("mteam", "torznab", "rss") or not _ID.fullmatch(site_id):
         invalid()
     profile = json.loads(old.get("profile_json") or "{}")
@@ -122,7 +115,7 @@ def _site_values(payload, old=None):
             profile[name] = _hosts(profile[name])
     if "timezone" in profile:
         profile["timezone"] = text_value(profile["timezone"], 64)
-    default = DEFAULT_API_ROOT if kind == "mteam" else ""
+    default = PRESETS[kind].api_root if kind in PRESETS else ""
     endpoint = (payload.get("endpoint_profile") or overrides.get("api_root") or overrides.get("endpoint")
                 or old.get("endpoint_profile") or default)
     endpoint = _endpoint(endpoint, https=kind == "mteam", signed=kind == "rss")
@@ -163,7 +156,8 @@ def values(table, payload, old=None):
     if payload.keys() - allowed:
         invalid()
     fields, secret = (_site_values if table == SITE else _client_values)(payload, old)
-    fields["label"] = text_value(payload.get("label", (old or {}).get("label")), 120)
+    default_label = "M-Team" if fields.get("kind") == "mteam" else None
+    fields["label"] = text_value(payload.get("label", (old or {}).get("label", default_label)), 120)
     if not old and fields.get("kind") in {"mteam", "rss"} and not secret:
         invalid()
     return fields, secret
@@ -189,6 +183,13 @@ def _status(ok, reason=None):
     """探测结果只回传固定状态和原因，不带站点正文。"""
     return {"ok": bool(ok), "state": "ok" if ok else "failed", "reason": reason,
             "checked_at": utc_now_text(), "capabilities": {}}
+
+
+def _download_config(kind, profile):
+    """仅说明站点侧的主机配置，不把只读搜索标成已验证取种，也不回传授权地址。"""
+    if not tracker_hosts(kind, profile):
+        return "missing"
+    return "custom" if profile.get("tracker_hosts") else "preset"
 
 
 def _site_probe(row, secret, root, keyword):
@@ -240,11 +241,14 @@ def _client_probe(row, secret):
 def _probe(table, row, secret, root, keyword=None):
     """所有传输异常都只返回错误种类；不把原始 URL、请求头或私有响应写入日志。"""
     try:
-        return _site_probe(row, secret, root, keyword) if table == SITE else _client_probe(row, secret)
+        result = _site_probe(row, secret, root, keyword) if table == SITE else _client_probe(row, secret)
     except DownloaderError as error:
-        return _status(False, error.kind)
+        result = _status(False, error.kind)
     except (SiteError, OSError, ValueError):
-        return _status(False, "DEPENDENCY_OFFLINE")
+        result = _status(False, "DEPENDENCY_OFFLINE")
+    if table == SITE:
+        result["download_config"] = _download_config(row["kind"], json.loads(row["profile_json"]))
+    return result
 
 
 def _capabilities(result, old=None):
@@ -293,6 +297,8 @@ class Settings:
                   "auth_failed": bool(caps.get("auth_failed")), "state": probe.get("state", "unknown")}
         if table == SITE:
             profile = json.loads(row["profile_json"])
+            # 升级前的探测记录没有配置状态，按当前生效的配置即时计算。
+            result["download_config"] = _download_config(row["kind"], profile)
             result.update(kind=row["kind"], site_id=row["site_id"], cooldown_until=row["cooldown_until"],
                           uses=profile.get("uses", []), categories=profile.get("categories", []))
         else:

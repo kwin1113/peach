@@ -9,7 +9,9 @@ import { Mappings } from './mappings';
 import { API, block, card, Choice, choices, date, enc, fields, label, note, type Option, Problem, pt,
   row, type Status, useAction, useOptions, useRead, write } from './shared';
 
+/** 站点配置与远端实测分开展示，搜索成功不能作为实际取种凭据。 */
 interface Report {
+  download_config?: 'preset' | 'custom' | 'missing';
   ok: boolean; state: string; reason?: string; revision: number;
   capabilities?: Record<string, { state: string; reason?: string; checked_at?: string }>;
   risks?: string[]; protocol?: string; app_version?: string; default_save_path?: string;
@@ -29,6 +31,9 @@ function ProbeInfo({ data }: { data?: Report }) {
         {label(name)} · {label(item.state)} {item.reason && label(item.reason)}
       </span>)}
     </div>
+    {data.download_config && <p>{pt({
+      preset: 'downloadPreset', custom: 'downloadCustom', missing: 'downloadMissing',
+    }[data.download_config])}</p>}
     {data.risks?.map(risk => <p key={risk}>{label(risk)}</p>)}
   </div> : null;
 }
@@ -38,6 +43,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   const site = kind === 'connections';
   const [driver, setDriver] = useState(saved?.kind || saved?.driver || (site ? 'mteam' : 'qbittorrent'));
   const [uses, setUses] = useState(saved?.uses || [driver === 'rss' ? 'latest' : 'search']);
+  const [advanced, setAdvanced] = useState(false);
   const [name, setName] = useState(saved?.label || '');
   const [id, setId] = useState(saved?.site_id || 'mteam');
   const [mode, setMode] = useState(saved ? 'keep' : 'normal');
@@ -53,21 +59,31 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   const rss = driver === 'rss';
   const mteam = driver === 'mteam';
   const replace = change === 'replace';
-  const valid = name.trim() && (!site || (id.trim() && uses.some(use => use !== 'auto'))) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
+  // 站点预设在后端生效，前端留空表示使用默认值，编辑旧配置时不覆盖已有授权。
+  const showOptions = !mteam || advanced;
+  const labelValue = name.trim() || (mteam && !saved ? pt('mteam') : '');
+  const valid = labelValue && (!site || (id.trim() && uses.some(use => use !== 'auto'))) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
     && (!saved || !address.trim() || change !== 'keep') && (!replace || rss || (site ? secret || (!saved && !mteam) : !saved || user || secret));
 
+  // 只发明确填写的覆盖项，空 profile 会让服务端撤销原本有效的探测。
+  const profile = {
+    ...(mteam && mode !== 'keep' ? { mode } : {}),
+    ...(trackers.trim() ? { tracker_hosts: list(trackers) } : {}),
+    ...(mteam && hosts.trim() ? { download_hosts: list(hosts) } : {}),
+  };
+  /** 切换协议后清掉上一个站点的凭据和授权，不带到另一个站点。 */
+  const selectDriver = (value: string) => {
+    setDriver(value); setId(value); setAdvanced(false); setTrackers(''); setHosts(''); setCategories('');
+    setUses([value === 'rss' ? 'latest' : 'search']); setReport(undefined); setAddress(''); setSecret(''); setUser('');
+  };
   // 探测与新建从同一份表单取值，旧站点的授权范围和未编辑的主机白名单不变。
   const body = () => ({
-    label: name.trim(),
+    label: labelValue,
     ...(saved ? { expected_revision: saved.revision, secret_action: change } : {}),
     ...(site ? {
       ...(!saved ? { site_id: id.trim(), kind: driver } : {}), uses,
       ...(address.trim() ? { endpoint_profile: address.trim() } : {}),
-      profile: {
-        ...(mteam && mode !== 'keep' ? { mode } : {}),
-        ...(trackers.trim() ? { tracker_hosts: list(trackers) } : {}),
-        ...(hosts.trim() ? { download_hosts: list(hosts) } : {}),
-      },
+      ...(Object.keys(profile).length ? { profile } : {}),
       categories: list(categories),
       ...(replace && !rss ? { secret: { [mteam ? 'x_api_key' : 'api_key']: secret } } : {}),
     } : {
@@ -86,26 +102,33 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
     <div className={fields}>
       <Choice name="protocol" disabled={!!saved || action.busy} value={driver}
         options={site ? choices('mteam', 'torznab', 'rss') : choices('qbittorrent', 'transmission')}
-        select={value => { setDriver(value); setId(value); setUses([value === 'rss' ? 'latest' : 'search']); setReport(undefined); setAddress(''); setSecret(''); setUser('') }} />
-      <Input label={pt('label')} value={name} onChange={setName} isDisabled={action.busy} />
-      {site && <Input label={pt('siteId')} value={id} onChange={setId} isDisabled={!!saved || action.busy} />}
+        select={selectDriver} />
       {mteam && <Choice name="mode" value={mode} disabled={action.busy} options={saved ? choices('keep', 'normal', 'adult') : choices('normal', 'adult')}
         select={value => { setMode(value); setReport(undefined) }} />}
       {saved && <Choice name="credentials" value={change} options={choices('keep', 'replace', 'clear')} disabled={action.busy}
         select={value => { setChange(value); setSecret(''); setUser(''); setAddress('') }} />}
-      {(!saved || replace || (!rss && change === 'clear')) && <Input label={pt(rss ? 'feed' : 'endpoint')} type={rss ? 'password' : 'text'}
-        placeholder={saved ? pt('unchanged') : mteam ? pt('defaultMteam') : undefined} autoComplete="off"
-        value={address} onChange={setAddress} isDisabled={action.busy} />}
       {!site && replace && <Input label={pt('user')} value={user} onChange={setUser} isDisabled={action.busy} autoComplete="off" />}
       {replace && !rss && <Input label={pt(site ? 'apiKey' : 'password')} type="password" autoComplete="new-password"
         value={secret} onChange={setSecret} isDisabled={action.busy} />}
+    </div>
+    {mteam && <div className={row}>
+      <Button size="small" variant="secondary" aria-expanded={advanced} disabled={action.busy}
+        onClick={() => setAdvanced(!advanced)}>{pt(advanced ? 'collapseAdvanced' : 'advancedSettings')}</Button>
+      <span className={note}>{pt(saved ? 'keepSiteSettings' : 'mteamDefaults')}</span>
+    </div>}
+    {showOptions && <div className={fields}>
+      <Input label={pt('label')} value={name} placeholder={mteam ? pt('mteam') : undefined} onChange={setName} isDisabled={action.busy} />
+      {site && <Input label={pt('siteId')} value={id} onChange={setId} isDisabled={!!saved || action.busy} />}
+      {(!saved || replace || (!rss && change === 'clear')) && <Input label={pt(rss ? 'feed' : 'endpoint')} type={rss ? 'password' : 'text'}
+        placeholder={saved ? pt('unchanged') : mteam ? pt('defaultMteam') : undefined} autoComplete="off"
+        value={address} onChange={setAddress} isDisabled={action.busy} />}
       {site && <>
-        <Input label={pt('trackerHosts')} value={trackers} onChange={setTrackers} isDisabled={action.busy} />
-        {mteam && <Input label={pt('downloadHosts')} value={hosts} onChange={setHosts} isDisabled={action.busy} />}
+        <Input label={pt('trackerHosts')} placeholder={saved ? pt('unchanged') : undefined} value={trackers} onChange={setTrackers} isDisabled={action.busy} />
+        {mteam && <Input label={pt('downloadHosts')} placeholder={saved ? pt('unchanged') : undefined} value={hosts} onChange={setHosts} isDisabled={action.busy} />}
         <Input label={pt('categories')} value={categories} onChange={setCategories} isDisabled={action.busy} />
       </>}
-    </div>
-    {site && <fieldset className="flex min-w-0 flex-col gap-2">
+    </div>}
+    {site && showOptions && <fieldset className="flex min-w-0 flex-col gap-2">
       <legend>{pt('uses')}</legend>
       <div className={row}>
         {(rss ? ['latest', 'auto'] : ['search', 'latest', 'auto']).map(use =>
@@ -116,7 +139,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
       </div>
       <p className={note}>{pt('sitePermissionHelp')}</p>
     </fieldset>}
-    <p className={note}>{pt(site ? 'hostHelp' : 'clientHelp')}</p>
+    {showOptions && <p className={note}>{pt(site ? 'hostHelp' : 'clientHelp')}</p>}
     {saved && change !== 'keep' && <p>{pt('changedSecret')}</p>}
     <div className={row}>
       {!saved && <Button size="small" variant="secondary" disabled={action.busy || !valid}

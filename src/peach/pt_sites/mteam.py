@@ -64,11 +64,12 @@ from .base import (
     redact_url,
     utc_now_text,
 )
+from .presets import MTEAM
 
 LOGGER = logging.getLogger("peach.pt_sites.mteam")
 
 SITE_KEY = "mteam"
-DEFAULT_API_ROOT = "https://api.m-team.cc/api"
+DEFAULT_API_ROOT = MTEAM.api_root
 DEFAULT_TIMEZONE = "Asia/Shanghai"
 SEARCH_PATH = "/torrent/search"
 DETAIL_PATH = "/torrent/detail"
@@ -615,7 +616,7 @@ class MTeamAdapter(SiteAdapter):
         hosts = self._config.profile.get("download_hosts")
         if isinstance(hosts, (list, tuple)) and hosts:
             return tuple(str(item).lower() for item in hosts)
-        return ("m-team.cc",)
+        return MTEAM.download_hosts
 
     def _allowed_ports(self) -> tuple[int, ...]:
         ports = self._config.profile.get("download_ports")

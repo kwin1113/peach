@@ -180,15 +180,36 @@ it('启用站点使用已保存 ID 探测，并用探测后的新修订启用', 
   ]);
 });
 
+it('M-Team 默认只填密钥和分区即可检查，下载配置和实际取种分开显示', async () => {
+  const { host, press, writes } = await render(<PtConnections />, {
+    connections: { items: [] }, 'connections/probe': { ok: true, state: 'ok', download_config: 'preset',
+      capabilities: { search: { state: 'verified' }, resolve: { state: 'unknown' } } },
+  });
+  expect(host.textContent).not.toContain('允许的 Tracker 主机');
+  expect(host.querySelectorAll('input')).toHaveLength(1);
+  await type(host.querySelector<HTMLInputElement>('input[type=password]'), 'test-credential');
+  await press('检查连接');
+  expect(writes[0].body).toMatchObject({ kind: 'mteam', label: 'M-Team', site_id: 'mteam',
+    profile: { mode: 'normal' }, uses: ['search'], secret: { x_api_key: 'test-credential' } });
+  expect(host.textContent).toContain('下载配置完整');
+  expect(host.textContent).toContain('取种');
+  await press('保存配置');
+  expect(writes[1].body).toEqual(writes[0].body);
+});
+
 it('站点新建只提交已检查的配置，凭据不会进入查询缓存', async () => {
   const { host, press, writes } = await render(<PtConnections />, {
     connections: { items: [] }, 'connections/probe': { ok: true, state: 'ok' },
   });
+  await press('高级设置');
   await type(host.querySelector<HTMLInputElement>('input[type=text]'), 'Test');
+  const tracker = [...host.querySelectorAll('input')].find(e => e.labels?.[0]?.textContent === '允许的 Tracker 主机');
+  await type(tracker, 'custom.example,backup.example');
   await type(host.querySelector<HTMLInputElement>('input[type=password]'), 'test-credential');
   await press('检查连接');
   await press('保存配置');
   expect(writes[1].body).toEqual(writes[0].body);
+  expect(writes[1].body).toMatchObject({ profile: { tracker_hosts: ['custom.example', 'backup.example'] } });
   expect(writes[1].body).toMatchObject({ kind: 'mteam', label: 'Test', secret: { x_api_key: 'test-credential' } });
   expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
   expect(JSON.stringify(queryClient.getQueriesData({ queryKey: ['pt'] }))).not.toContain('test-credential');
@@ -377,12 +398,15 @@ it('站点用途独立配置，自动投递必须主动授权并保留已有搜�
     'connections/19': { id: '19' },
   });
   await press('编辑');
+  await press('高级设置');
   const [search, latest, auto] = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
   expect([search.checked, latest.checked, auto.checked]).toEqual([true, false, false]);
   await click(latest);
   await click(auto);
   await press('保存配置');
   expect(writes[0].body).toMatchObject({ expected_revision: 8, secret_action: 'keep', uses: ['search', 'latest', 'auto'] });
+  // 未编辑分区和主机时不发送 profile，避免重置原 Tracker 或让站点失效。
+  expect(writes[0].body).not.toHaveProperty('profile');
 });
 
 it('公开磁力保留复制且仅允许复核后启动，私有站点磁力不能直接转投', async () => {

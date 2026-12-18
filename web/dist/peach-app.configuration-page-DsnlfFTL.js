@@ -1,10 +1,10 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "09ea46f5-1f32-4f63-a6e6-73738b7169cf", e._sentryDebugIdIdentifier = "sentry-dbid-09ea46f5-1f32-4f63-a6e6-73738b7169cf");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "d88a66ec-fca8-4c20-afce-ee536c46cfcc", e._sentryDebugIdIdentifier = "sentry-dbid-d88a66ec-fca8-4c20-afce-ee536c46cfcc");
 	} catch {}
 })();
-import { $03e8ab2d84d7657a$export$4338b53315abf666 as e, $0c4a58759813079a$export$4e328f61c538687f as t, $121970af65029459$export$f8aeda7b10753fa1 as n, $12a3c853105e5a70$export$ad991b66133851cf as r, $191c9b6d48a0a4e2$export$294aa081a6c6f55d as i, $1dfb119a85e764e5$export$cc77c4ff7e8673c5 as a, $1f3c3b1a70cec653$export$ff05c3ac10437e03 as o, $23f2114a1b82827e$export$4282f70798064fe0 as s, $23f2114a1b82827e$export$cd4e5573fbe2b576 as c, $23f2114a1b82827e$export$e58f029f0fbfdb29 as l, $2aaf608024c21ca1$export$680ea196effce5f as u, $2aaf608024c21ca1$export$99faa760c7908e4f as d, $2add3ce32c6007eb$export$fedb369cb70207f1 as f, $2c9edc598a03d523$export$420e68273165f4ec as p, $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7 as m, $2ec61d1d4f780267$export$a8a3e93435678ff9 as h, $3274bf1495747a7b$export$5add1d006293d136 as g, $3578607fe3d4b096$export$cfa2225e87938781 as _, $390e54f620492c70$export$f680877a34711e37 as v, $3a442827418ebe87$export$eb2fcfdbd7ba97d4 as y, $3a442827418ebe87$export$f9c6924e160136d1 as b, $3e6197669829fe11$export$40bfa8c7b0832715 as x, $41fb335299a4a39e$export$37fb8590cf2c088c as S, $41fb335299a4a39e$export$f5b8910cec6cf069 as C, $43a3b93638fe5db9$export$75b6ee27786ba447 as w, $51a3e22a5186a962$export$c826860796309d1b as T, $535772f9d2c1f38d$export$2d6ec8fc375ceafa as E, $535772f9d2c1f38d$export$c5251b9e124bf29 as D, $542a13ca2fa5b484$export$5b6b19405a83ff9d as O, $58246871e4652552$export$c9698ec7f05a07e1 as k, $600b3cf69ae46262$export$90fc3a17d93f704c as A, $60f33508b4cd9d3b$export$85fd5fdf27bacc79 as ee, $7230ffa83bc0c2cf$export$2881499e37b75b9a as te, $7230ffa83bc0c2cf$export$29f1550f4b0d4415 as j, $7230ffa83bc0c2cf$export$4d86445c2cf5e3 as ne, $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8 as re, $7230ffa83bc0c2cf$export$df3a06d6289f983e as ie, $7230ffa83bc0c2cf$export$ef03459518577ad4 as ae, $7230ffa83bc0c2cf$export$fabf2dc03a41866e as oe, $72abaeab4d80592f$export$78efe591171d7d45 as se, $757ec6630f26125c$export$e908e06f4b8e3402 as ce, $8296dad1a4c5e0dc$export$8f71654801c2f7cd as le, $84102b64e5ca022f$export$dd0bbc9b26defe37 as ue, $860f7da480e22816$export$b8473d3665f3a75a as de, $8e9d2fae0ecb9001$export$457c3d6518dd4c6f as fe, $93635573935797de$export$80ee6245ec4f29ec as pe, $a747a10fe70a57da$export$c17fa47878dc55b6 as M, $ad063034c8620db8$export$461939dd4422153 as me, $ad063034c8620db8$export$aa8b41735afcabd2 as he, $ad063034c8620db8$export$d0bdf45af03a6ea3 as ge, $ad063034c8620db8$export$dbc69fd56b53d5e as _e, $b27c684a33948c64$export$2f817fcdc4b89ae0 as ve, $bbaa08b3cd72f041$export$9d1611c77c2fe928 as ye, $c4867b2f328c2698$export$e5c5a5f917a5871c as be, $cdaed739b1139372$export$c24727297075ec6a as xe, $cf2482eff2eeeec2$export$87b761675e8eaa10 as Se, $cf2482eff2eeeec2$export$f12b703ca79dfbb1 as Ce, $d07e34cce18680fd$export$84c95a83c799e074 as we, $d07e34cce18680fd$export$93522d1a439f3617 as Te, $d07e34cce18680fd$export$b21e0b124e224484 as Ee, $d07e34cce18680fd$export$b4a036af3fc0b032 as De, $d07e34cce18680fd$export$d33f79e3ffc3dc83 as Oe, $d27d541f9569d26d$export$45712eceda6fad21 as ke, $e8ac3c3f5d4bae7f$export$d6875122194c7b44 as Ae, $e969f22b6713ca4a$export$ae780daf29e6d456 as je, $ea3928288112382f$export$439d29a4e110a164 as Me, $eb76cf4feb040f77$export$cd11ab140839f11d as Ne, $ef182bb9912241d8$export$3274cf84b703fff as Pe, $efe09c6d1c304b50$export$9afb8bc826b033ea as Fe, $f2ff30fde7b014be$export$3ddf2d174ce01153 as Ie, $fd2148440a13ec26$export$fc1a364ae1f3ff10 as Le, $fe21c36db05242bb$export$a98f0dcb43a68a25 as Re, $fe21c36db05242bb$export$d7b12c4107be0d61 as ze, ACCENTS as Be, AILibrarySettings as Ve, API as He, ActionSpinner as Ue, ActivityStatus as We, AnimatedItems as Ge, AnimatedNumber as Ke, ApiError as qe, Button as N, ButtonLink as Je, CONFIGURATION_KEY as Ye, CONFIGURATION_SECTIONS as Xe, CONFIGURATION_URL as Ze, Cell as Qe, ChartBackground as $e, ChartContainer as et, ChartLegend as tt, ChartLegendContent as nt, ChartTip as rt, ChartTooltip as it, ChartTooltipContent as at, Checkbox as ot, Chip as st, Choice as ct, CodeBlock as lt, CommandBlock as ut, CommandSteps as dt, ConfigurationChoice as ft, ConfigurationInput as pt, ConfigurationNumber as mt, Curve as ht, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as gt, DATA_ITEM_INDEX_ATTRIBUTE_NAME as _t, DataLabelColorsContextProvider as vt, DataLabelThemeContextProvider as yt, DefaultZIndexes as bt, DeleteIcon as xt, Disclosure as St, EDITION_TONE as Ct, ENTRY_LINKS_HELP as wt, ENTRY_LINKS_HINT as Tt, ErrorText as P, Eu as Et, EvilBarChart as Dt, ExternalLink as Ot, Fact as F, FactList as kt, FieldErrorText as At, FieldLabel as jt, FillObjectDefinition as Mt, Footer as I, Help as L, HintText as Nt, Input as R, L1 as Pt, LIBRARY_FOLDER_HELP as Ft, LIBRARY_PROCESSING_KEY as It, LOCAL_CLIENTS as Lt, Label as Rt, LabelList as zt, LabelListFromLabelProp as Bt, Layer as Vt, LinkButton as Ht, LoadingIndicator as Ut, MEDIA_PROCESSING_KEY as Wt, MEDIA_PROCESSING_URL as Gt, MEDIA_SOURCE_ICONS as Kt, MENU_POPOVER_SURFACE as qt, NavigationOrderRows as Jt, Note as z, NumberSetting as Yt, PICK_FOLDER_URL as Xt, POLICY_COLUMNS as Zt, POLICY_COVER_NOTE as Qt, POLICY_MATRIX as $t, POLICY_SUMMARY as en, PathLine as tn, PolarLabelContextProvider as nn, PolarLabelListContextProvider as rn, Problem as an, ProcessingMode as on, Progress as sn, PtSubscriptions as cn, QueryErrorNote as ln, RELEASE_NOTICE_EVENT as un, REPAIR_CENTER_PATH as dn, RegisterGraphicalItemId as fn, Rows as pn, SCHEDULES as mn, SCRAPING_KEY as hn, SCRAPING_SETTINGS_URL as gn, SEGMENT as _n, SEGMENTED_TRACK as vn, SETTINGS_KEY as yn, SETTINGS_URL as bn, Section as B, SectionSkeleton as xn, SectionToc as Sn, Sector as Cn, SegmentedControl as wn, SegmentedControlItem as Tn, SegmentedRadioGroup as En, Select as Dn, Select$1 as On, SelectItem as kn, SelectItem$1 as An, SetPolarGraphicalItem as jn, SetPolarLegendPayload as Mn, SetTooltipEntrySettings as Nn, SettingsCard as Pn, SettingsRow as V, Shape as Fn, SiteLabel as In, SortableBoardTabs as Ln, SourceLabel as Rn, SourceMark as zn, Stack as H, StatusLabel as Bn, Switch as Vn, THUMBNAIL_JOBS_KEY as Hn, TIP_SWATCH as Un, TaskCenterLink as Wn, TaskProgress as Gn, Text as Kn, Textarea as qn, Uz as Jn, ZIndexLayer as Yn, __toESM as Xn, _p as Zn, activityKind as Qn, adaptEventsOfChild as $n, apiGet as er, apiSend as U, applyLabelTheme as tr, arrayTooltipSearcher as nr, block as rr, bodyFieldErrors as ir, busyProps as W, card as ar, cardClass as or, checkClientUpdates as sr, choices as cr, clsx as lr, codedText as ur, configurationDescriptionKey as dr, confirmModal as fr, createSelector as pr, cx as mr, d6 as hr, date as gr, devicesSkeleton as _r, editionName as vr, enc as yr, errorMessage as G, fetchConfiguration as br, fetchLibraryProcessing as xr, fetchMediaProcessing as Sr, fetchSettings as Cr, fetchSources as wr, fetchThumbnailJobs as Tr, fields as Er, filledShapeLabelColors as Dr, findAllByType as Or, fmtSize as kr, gB as Ar, get as jr, getActiveStyleOverrides as Mr, getClassNameFromUnknown as Nr, getColorGraphicalItems as Pr, getColorsCount as Fr, getEntryFillId as Ir, getFillUrl as Lr, getIndexedEntryFillObject as Rr, getMaxRadius as zr, getOwnStyles as Br, getPercentValue as Vr, getTooltipNameProp as Hr, getValueByDataKey as Ur, h8 as Wr, hasOwnColors as Gr, i2 as Kr, indexersSkeleton as qr, inputFieldClassName as Jr, interfaceLanguage as Yr, interpolate as Xr, isDataAttribute as Zr, isLocalClient as Qr, isNumber as $r, isSvgElementPropKey as ei, javBrowserSkeleton as ti, jobText as ni, joinList as ri, l1 as ii, label as ai, ledgerBackupsSkeleton as oi, localizedFact as si, matchAppend as ci, mathSign as li, momentText as ui, motion as di, note as fi, overlayHost as pi, peachHistory$1 as mi, pickServerFolder as hi, polarToCartesian as gi, pollUntil as _i, previewLibraryColor as vi, processingActive as yi, pt as K, queryClient as bi, randomId as xi, readEntryFill as Si, rememberShape as Ci, repositoryDocument as wi, requestKey as Ti, require_jsx_runtime as Ei, require_react as Di, resolveDefaultProps as Oi, restartEffectText as ki, row as Ai, schedulePollInterval as ji, sectionTitle as Mi, selectActiveTooltipDataKey as Ni, selectActiveTooltipGraphicalItemId as Pi, selectActiveTooltipIndex as Fi, selectChartDataAndAlwaysIgnoreIndexes as Ii, selectChartOffsetInternal as Li, serverLabel as q, serverLabelList as Ri, serverText as zi, settingsPath as Bi, shellNavigate as Vi, sourceDefaultCost as Hi, splitFill as Ui, stageText as Wi, svgPropertiesNoEvents as Gi, svgPropertiesNoEventsFromUnknown as Ki, t as J, t3 as qi, tone as Ji, translateWithNodes as Yi, useAction as Xi, useAction$1 as Y, useAnimationCallbacks as Zi, useAppSelector as Qi, useBackwardsCompatibleTheme as $i, useClientUpdates as ea, useDataLabelThemeResolver as ta, useIndexedLabelThemeResolver as na, useLibraryTints as ra, useMouseClickItemDispatch as ia, useMouseEnterItemDispatch as aa, useMouseLeaveItemDispatch as oa, useMutation as sa, useOptions as ca, useOrderedLibraries as la, usePolarChartLayout as ua, useQuery as X, useQueryClient as da, useRead as fa, useRunSchedule as pa, useSaveSchedule as ma, useSaveSettings as ha, useSaveThumbnailMode as ga, useThemeFillObjects as _a, v1Send as va, we as ya, withoutColors as ba, write as xa, writeClipboardText as Sa, z3 as Ca } from "./peach-app.js";
+import { $03e8ab2d84d7657a$export$4338b53315abf666 as e, $0c4a58759813079a$export$4e328f61c538687f as t, $121970af65029459$export$f8aeda7b10753fa1 as n, $12a3c853105e5a70$export$ad991b66133851cf as r, $191c9b6d48a0a4e2$export$294aa081a6c6f55d as i, $1dfb119a85e764e5$export$cc77c4ff7e8673c5 as a, $1f3c3b1a70cec653$export$ff05c3ac10437e03 as o, $23f2114a1b82827e$export$4282f70798064fe0 as s, $23f2114a1b82827e$export$cd4e5573fbe2b576 as c, $23f2114a1b82827e$export$e58f029f0fbfdb29 as l, $2aaf608024c21ca1$export$680ea196effce5f as u, $2aaf608024c21ca1$export$99faa760c7908e4f as d, $2add3ce32c6007eb$export$fedb369cb70207f1 as f, $2c9edc598a03d523$export$420e68273165f4ec as p, $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7 as m, $2ec61d1d4f780267$export$a8a3e93435678ff9 as h, $3274bf1495747a7b$export$5add1d006293d136 as g, $3578607fe3d4b096$export$cfa2225e87938781 as _, $390e54f620492c70$export$f680877a34711e37 as v, $3a442827418ebe87$export$eb2fcfdbd7ba97d4 as y, $3a442827418ebe87$export$f9c6924e160136d1 as b, $3e6197669829fe11$export$40bfa8c7b0832715 as x, $41fb335299a4a39e$export$37fb8590cf2c088c as S, $41fb335299a4a39e$export$f5b8910cec6cf069 as C, $43a3b93638fe5db9$export$75b6ee27786ba447 as w, $51a3e22a5186a962$export$c826860796309d1b as T, $535772f9d2c1f38d$export$2d6ec8fc375ceafa as E, $535772f9d2c1f38d$export$c5251b9e124bf29 as D, $542a13ca2fa5b484$export$5b6b19405a83ff9d as O, $58246871e4652552$export$c9698ec7f05a07e1 as k, $600b3cf69ae46262$export$90fc3a17d93f704c as ee, $60f33508b4cd9d3b$export$85fd5fdf27bacc79 as te, $7230ffa83bc0c2cf$export$2881499e37b75b9a as A, $7230ffa83bc0c2cf$export$29f1550f4b0d4415 as j, $7230ffa83bc0c2cf$export$4d86445c2cf5e3 as M, $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8 as ne, $7230ffa83bc0c2cf$export$df3a06d6289f983e as re, $7230ffa83bc0c2cf$export$ef03459518577ad4 as ie, $7230ffa83bc0c2cf$export$fabf2dc03a41866e as ae, $72abaeab4d80592f$export$78efe591171d7d45 as oe, $757ec6630f26125c$export$e908e06f4b8e3402 as se, $8296dad1a4c5e0dc$export$8f71654801c2f7cd as ce, $84102b64e5ca022f$export$dd0bbc9b26defe37 as le, $860f7da480e22816$export$b8473d3665f3a75a as ue, $8e9d2fae0ecb9001$export$457c3d6518dd4c6f as de, $93635573935797de$export$80ee6245ec4f29ec as fe, $a747a10fe70a57da$export$c17fa47878dc55b6 as pe, $ad063034c8620db8$export$461939dd4422153 as me, $ad063034c8620db8$export$aa8b41735afcabd2 as he, $ad063034c8620db8$export$d0bdf45af03a6ea3 as ge, $ad063034c8620db8$export$dbc69fd56b53d5e as _e, $b27c684a33948c64$export$2f817fcdc4b89ae0 as ve, $bbaa08b3cd72f041$export$9d1611c77c2fe928 as ye, $c4867b2f328c2698$export$e5c5a5f917a5871c as be, $cdaed739b1139372$export$c24727297075ec6a as xe, $cf2482eff2eeeec2$export$87b761675e8eaa10 as Se, $cf2482eff2eeeec2$export$f12b703ca79dfbb1 as Ce, $d07e34cce18680fd$export$84c95a83c799e074 as we, $d07e34cce18680fd$export$93522d1a439f3617 as Te, $d07e34cce18680fd$export$b21e0b124e224484 as Ee, $d07e34cce18680fd$export$b4a036af3fc0b032 as De, $d07e34cce18680fd$export$d33f79e3ffc3dc83 as Oe, $d27d541f9569d26d$export$45712eceda6fad21 as ke, $e8ac3c3f5d4bae7f$export$d6875122194c7b44 as Ae, $e969f22b6713ca4a$export$ae780daf29e6d456 as je, $ea3928288112382f$export$439d29a4e110a164 as Me, $eb76cf4feb040f77$export$cd11ab140839f11d as Ne, $ef182bb9912241d8$export$3274cf84b703fff as Pe, $efe09c6d1c304b50$export$9afb8bc826b033ea as Fe, $f2ff30fde7b014be$export$3ddf2d174ce01153 as Ie, $fd2148440a13ec26$export$fc1a364ae1f3ff10 as Le, $fe21c36db05242bb$export$a98f0dcb43a68a25 as Re, $fe21c36db05242bb$export$d7b12c4107be0d61 as ze, ACCENTS as Be, AILibrarySettings as Ve, API as He, ActionSpinner as Ue, ActivityStatus as We, AnimatedItems as Ge, AnimatedNumber as Ke, ApiError as qe, Button as N, ButtonLink as Je, CONFIGURATION_KEY as Ye, CONFIGURATION_SECTIONS as Xe, CONFIGURATION_URL as Ze, Cell as Qe, ChartBackground as $e, ChartContainer as et, ChartLegend as tt, ChartLegendContent as nt, ChartTip as rt, ChartTooltip as it, ChartTooltipContent as at, Checkbox as ot, Chip as st, Choice as ct, CodeBlock as lt, CommandBlock as ut, CommandSteps as dt, ConfigurationChoice as ft, ConfigurationInput as pt, ConfigurationNumber as mt, Curve as ht, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as gt, DATA_ITEM_INDEX_ATTRIBUTE_NAME as _t, DataLabelColorsContextProvider as vt, DataLabelThemeContextProvider as yt, DefaultZIndexes as bt, DeleteIcon as xt, Disclosure as St, EDITION_TONE as Ct, ENTRY_LINKS_HELP as wt, ENTRY_LINKS_HINT as Tt, ErrorText as P, Eu as Et, EvilBarChart as Dt, ExternalLink as Ot, Fact as F, FactList as kt, FieldErrorText as At, FieldLabel as jt, FillObjectDefinition as Mt, Footer as I, Help as L, HintText as Nt, Input as R, L1 as Pt, LIBRARY_FOLDER_HELP as Ft, LIBRARY_PROCESSING_KEY as It, LOCAL_CLIENTS as Lt, Label as Rt, LabelList as zt, LabelListFromLabelProp as Bt, Layer as Vt, LinkButton as Ht, LoadingIndicator as Ut, MEDIA_PROCESSING_KEY as Wt, MEDIA_PROCESSING_URL as Gt, MEDIA_SOURCE_ICONS as Kt, MENU_POPOVER_SURFACE as qt, NavigationOrderRows as Jt, Note as z, NumberSetting as Yt, PICK_FOLDER_URL as Xt, POLICY_COLUMNS as Zt, POLICY_COVER_NOTE as Qt, POLICY_MATRIX as $t, POLICY_SUMMARY as en, PathLine as tn, PolarLabelContextProvider as nn, PolarLabelListContextProvider as rn, Problem as an, ProcessingMode as on, Progress as sn, PtSubscriptions as cn, QueryErrorNote as ln, RELEASE_NOTICE_EVENT as un, REPAIR_CENTER_PATH as dn, RegisterGraphicalItemId as fn, Rows as pn, SCHEDULES as mn, SCRAPING_KEY as hn, SCRAPING_SETTINGS_URL as gn, SEGMENT as _n, SEGMENTED_TRACK as vn, SETTINGS_KEY as yn, SETTINGS_URL as bn, Section as B, SectionSkeleton as xn, SectionToc as Sn, Sector as Cn, SegmentedControl as wn, SegmentedControlItem as Tn, SegmentedRadioGroup as En, Select as Dn, Select$1 as On, SelectItem as kn, SelectItem$1 as An, SetPolarGraphicalItem as jn, SetPolarLegendPayload as Mn, SetTooltipEntrySettings as Nn, SettingsCard as Pn, SettingsRow as V, Shape as Fn, SiteLabel as In, SortableBoardTabs as Ln, SourceLabel as Rn, SourceMark as zn, Stack as H, StatusLabel as Bn, Switch as Vn, THUMBNAIL_JOBS_KEY as Hn, TIP_SWATCH as Un, TaskCenterLink as Wn, TaskProgress as Gn, Text as Kn, Textarea as qn, Uz as Jn, ZIndexLayer as Yn, __toESM as Xn, _p as Zn, activityKind as Qn, adaptEventsOfChild as $n, apiGet as er, apiSend as U, applyLabelTheme as tr, arrayTooltipSearcher as nr, block as rr, bodyFieldErrors as ir, busyProps as W, card as ar, cardClass as or, checkClientUpdates as sr, choices as cr, clsx as lr, codedText as ur, configurationDescriptionKey as dr, confirmModal as fr, createSelector as pr, cx as mr, d6 as hr, date as gr, devicesSkeleton as _r, editionName as vr, enc as yr, errorMessage as G, fetchConfiguration as br, fetchLibraryProcessing as xr, fetchMediaProcessing as Sr, fetchSettings as Cr, fetchSources as wr, fetchThumbnailJobs as Tr, fields as Er, filledShapeLabelColors as Dr, findAllByType as Or, fmtSize as kr, gB as Ar, get as jr, getActiveStyleOverrides as Mr, getClassNameFromUnknown as Nr, getColorGraphicalItems as Pr, getColorsCount as Fr, getEntryFillId as Ir, getFillUrl as Lr, getIndexedEntryFillObject as Rr, getMaxRadius as zr, getOwnStyles as Br, getPercentValue as Vr, getTooltipNameProp as Hr, getValueByDataKey as Ur, h8 as Wr, hasOwnColors as Gr, i2 as Kr, indexersSkeleton as qr, inputFieldClassName as Jr, interfaceLanguage as Yr, interpolate as Xr, isDataAttribute as Zr, isLocalClient as Qr, isNumber as $r, isSvgElementPropKey as ei, javBrowserSkeleton as ti, jobText as ni, joinList as ri, l1 as ii, label as ai, ledgerBackupsSkeleton as oi, localizedFact as si, matchAppend as ci, mathSign as li, momentText as ui, motion as di, note as fi, overlayHost as pi, peachHistory$1 as mi, pickServerFolder as hi, polarToCartesian as gi, pollUntil as _i, previewLibraryColor as vi, processingActive as yi, pt as K, queryClient as bi, randomId as xi, readEntryFill as Si, rememberShape as Ci, repositoryDocument as wi, requestKey as Ti, require_jsx_runtime as Ei, require_react as Di, resolveDefaultProps as Oi, restartEffectText as ki, row as Ai, schedulePollInterval as ji, sectionTitle as Mi, selectActiveTooltipDataKey as Ni, selectActiveTooltipGraphicalItemId as Pi, selectActiveTooltipIndex as Fi, selectChartDataAndAlwaysIgnoreIndexes as Ii, selectChartOffsetInternal as Li, serverLabel as q, serverLabelList as Ri, serverText as zi, settingsPath as Bi, shellNavigate as Vi, sourceDefaultCost as Hi, splitFill as Ui, stageText as Wi, svgPropertiesNoEvents as Gi, svgPropertiesNoEventsFromUnknown as Ki, t as J, t3 as qi, tone as Ji, translateWithNodes as Yi, useAction as Xi, useAction$1 as Y, useAnimationCallbacks as Zi, useAppSelector as Qi, useBackwardsCompatibleTheme as $i, useClientUpdates as ea, useDataLabelThemeResolver as ta, useIndexedLabelThemeResolver as na, useLibraryTints as ra, useMouseClickItemDispatch as ia, useMouseEnterItemDispatch as aa, useMouseLeaveItemDispatch as oa, useMutation as sa, useOptions as ca, useOrderedLibraries as la, usePolarChartLayout as ua, useQuery as X, useQueryClient as da, useRead as fa, useRunSchedule as pa, useSaveSchedule as ma, useSaveSettings as ha, useSaveThumbnailMode as ga, useThemeFillObjects as _a, v1Send as va, we as ya, withoutColors as ba, write as xa, writeClipboardText as Sa, z3 as Ca } from "./peach-app.js";
 import { ConnectionStatus as wa } from "./peach-app.connection-status-C8hVIgjG.js";
 import { useCheckReceipt as Ta } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
 import { BrowserIcon as Ea, DirectoryInput as Da, browserIconId as Oa } from "./peach-app.browser-icon-CxdiMaxR.js";
@@ -731,7 +731,7 @@ xo = {
 // node_modules/react-aria/dist/private/datepicker/useDatePickerGroup.mjs
 var Z = /* @__PURE__ */ Xn(Di(), 1);
 function So(e, t, n) {
-	let { direction: r } = m(), i = (0, Z.useMemo)(() => D(t), [t]), { keyboardProps: a } = le({
+	let { direction: r } = m(), i = (0, Z.useMemo)(() => D(t), [t]), { keyboardProps: a } = ce({
 		shortcuts: {
 			"Alt+ArrowDown": () => {
 				if ("setOpen" in e) e.setOpen(!0);
@@ -816,7 +816,7 @@ function Oo(e, t, r) {
 			t.confirmPlaceholder(), t.value !== f.current && t.commitValidation(), e.onBlur?.(n);
 		},
 		onFocusWithinChange: e.onFocusChange
-	}), { keyboardProps: h } = le({
+	}), { keyboardProps: h } = ce({
 		onKeyDown: e.onKeyDown,
 		onKeyUp: e.onKeyUp
 	}), _ = Ce(wo(xo), "@react-aria/datepicker"), v = t.maxGranularity === "hour" ? "selectedTimeDescription" : "selectedDateDescription", y = t.maxGranularity === "hour" ? "time" : "date", b = t.value ? _.format(v, { [y]: t.formatValue({ month: "long" }) }) : "", x = n(b), S = e.__reactAriaDateFieldRole === "presentation" ? l["aria-describedby"] : [x["aria-describedby"], l["aria-describedby"]].filter(Boolean).join(" ") || void 0, C = e[Do], w = (0, Z.useMemo)(() => C || D(r), [C, r]), T = So(t, r, e[Eo] === "presentation");
@@ -833,7 +833,7 @@ function Oo(e, t, r) {
 		"aria-describedby": S
 	}), (0, Z.useEffect)(() => {
 		E.current && w.focusFirst(), E.current = !1;
-	}, [w]), g(e.inputRef, t.defaultValue, t.setValue), de({
+	}, [w]), g(e.inputRef, t.defaultValue, t.setValue), ue({
 		...e,
 		focus() {
 			w.focusFirst();
@@ -847,7 +847,7 @@ function Oo(e, t, r) {
 		disabled: e.isDisabled
 	};
 	e.validationBehavior === "native" && (k.type = "text", k.hidden = !0, k.required = e.isRequired, k.onChange = () => {});
-	let A = fe(e);
+	let ee = de(e);
 	return {
 		labelProps: {
 			...c,
@@ -855,7 +855,7 @@ function Oo(e, t, r) {
 				w.focusFirst();
 			}
 		},
-		fieldProps: ye(A, O, T, m, h, { style: { unicodeBidi: "isolate" } }),
+		fieldProps: ye(ee, O, T, m, h, { style: { unicodeBidi: "isolate" } }),
 		inputProps: k,
 		descriptionProps: u,
 		errorMessageProps: d,
@@ -892,10 +892,10 @@ var Mo = class {
 };
 // node_modules/react-aria/dist/private/datepicker/useDateSegment.mjs
 function No(e, t, n) {
-	let r = (0, Z.useRef)(""), { locale: i, direction: a } = m(), o = jo(), { ariaLabel: l, ariaLabelledBy: u, ariaDescribedBy: p, focusManager: h } = To.get(t), g = e.isPlaceholder ? "" : e.text, y = (0, Z.useMemo)(() => t.dateFormatter.resolvedOptions(), [t.dateFormatter]), b = ee({
+	let r = (0, Z.useRef)(""), { locale: i, direction: a } = m(), o = jo(), { ariaLabel: l, ariaLabelledBy: u, ariaDescribedBy: p, focusManager: h } = To.get(t), g = e.isPlaceholder ? "" : e.text, y = (0, Z.useMemo)(() => t.dateFormatter.resolvedOptions(), [t.dateFormatter]), b = te({
 		month: "long",
 		timeZone: y.timeZone
-	}), x = ee({
+	}), x = te({
 		hour: "numeric",
 		hour12: y.hour12,
 		timeZone: y.timeZone
@@ -904,7 +904,7 @@ function No(e, t, n) {
 		let e = b.format(t.dateValue);
 		g = e === g ? e : `${g} \u{2013} ${e}`;
 	} else e.type === "hour" && !e.isPlaceholder && (g = x.format(t.dateValue));
-	let { spinButtonProps: S } = ce({
+	let { spinButtonProps: S } = se({
 		value: e.value ?? void 0,
 		textValue: g,
 		minValue: e.minValue,
@@ -935,7 +935,7 @@ function No(e, t, n) {
 			let n = e.text.slice(0, -1), i = C.parse(n);
 			n = i === 0 ? "" : n, n.length === 0 || i === 0 ? t.clearSegment(e.type) : t.setSegment(e.type, i), r.current = n;
 		} else (e.type === "dayPeriod" || e.type === "era") && t.clearSegment(e.type);
-	}, { keyboardProps: E } = le({
+	}, { keyboardProps: E } = ce({
 		shortcuts: {
 			Backspace: () => {
 				w();
@@ -946,14 +946,14 @@ function No(e, t, n) {
 			"Mod+a": () => {}
 		},
 		allowRepeats: !0
-	}), { startsWith: D } = Pe({ sensitivity: "base" }), O = ee({
+	}), { startsWith: D } = Pe({ sensitivity: "base" }), O = te({
 		hour: "numeric",
 		hour12: !0
-	}), [k, te] = (0, Z.useMemo)(() => [Po(O, 0), Po(O, 12)], [O]), j = ee({
+	}), [k, A] = (0, Z.useMemo)(() => [Po(O, 0), Po(O, 12)], [O]), j = te({
 		year: "numeric",
 		era: "narrow",
 		timeZone: "UTC"
-	}), ne = (0, Z.useMemo)(() => {
+	}), M = (0, Z.useMemo)(() => {
 		if (e.type !== "era") return [];
 		let n = De(new d(1, 1, 1), t.calendar), r = t.calendar.getEras().map((e) => {
 			let t = n.set({
@@ -973,18 +973,18 @@ function No(e, t, n) {
 		j,
 		t.calendar,
 		e.type
-	]), re = (n) => {
+	]), ne = (n) => {
 		if (t.isDisabled || t.isReadOnly) return;
 		let i = r.current + n;
 		switch (e.type) {
 			case "dayPeriod":
 				if (Fo(k, n, D)) t.setSegment("dayPeriod", 0);
-				else if (Fo(te, n, D)) t.setSegment("dayPeriod", 1);
+				else if (Fo(A, n, D)) t.setSegment("dayPeriod", 1);
 				else break;
 				h.focusNext();
 				break;
 			case "era": {
-				let e = ne.find((e) => D(e.formatted, n));
+				let e = M.find((e) => D(e.formatted, n));
 				e && (t.setSegment("era", e.era), h.focusNext());
 				break;
 			}
@@ -1001,35 +1001,35 @@ function No(e, t, n) {
 				break;
 			}
 		}
-	}, ie = () => {
+	}, re = () => {
 		r.current = "", n.current && T(n.current, { containingElement: _(n.current) }), window.getSelection()?.collapse(n.current);
-	}, ae = (0, Z.useRef)(typeof document < "u" ? document : null);
-	A(ae, "selectionchange", () => {
+	}, ie = (0, Z.useRef)(typeof document < "u" ? document : null);
+	ee(ie, "selectionchange", () => {
 		let e = window.getSelection();
 		e?.anchorNode && s(n.current, e?.anchorNode) && c() === n.current && e.collapse(n.current);
 	});
-	let oe = (0, Z.useRef)("");
-	A(n, "beforeinput", (r) => {
+	let ae = (0, Z.useRef)("");
+	ee(n, "beforeinput", (r) => {
 		if (n.current) switch (r.preventDefault(), r.inputType) {
 			case "deleteContentBackward":
 			case "deleteContentForward":
 				C.isValidPartialNumber(e.text) && !t.isReadOnly && w();
 				break;
 			case "insertCompositionText":
-				oe.current = n.current.textContent, n.current.textContent = n.current.textContent;
+				ae.current = n.current.textContent, n.current.textContent = n.current.textContent;
 				break;
-			default: r.data != null && re(r.data);
+			default: r.data != null && ne(r.data);
 		}
-	}), A(n, "input", (e) => {
+	}), ee(n, "input", (e) => {
 		let { inputType: t, data: r } = e;
-		t === "insertCompositionText" && (n.current && (n.current.textContent = oe.current), r != null && (Fo(k, r, D) || Fo(te, r, D)) && re(r));
+		t === "insertCompositionText" && (n.current && (n.current.textContent = ae.current), r != null && (Fo(k, r, D) || Fo(A, r, D)) && ne(r));
 	}), be(() => {
 		let e = n.current;
 		return () => {
 			c() === e && (h.focusPrevious() || h.focusNext());
 		};
 	}, [n, h]);
-	let se = f() || e.type === "timeZoneName" ? {
+	let oe = f() || e.type === "timeZoneName" ? {
 		role: "textbox",
 		"aria-valuemax": null,
 		"aria-valuemin": null,
@@ -1037,34 +1037,34 @@ function No(e, t, n) {
 		"aria-valuenow": null
 	} : {};
 	e !== (0, Z.useMemo)(() => t.segments.find((e) => e.isEditable), [t.segments]) && !t.isInvalid && (p = void 0);
-	let ue = v(), de = !t.isDisabled && !t.isReadOnly && e.isEditable, fe = e.type === "literal" ? "" : o.of(e.type), pe = Ae({
-		"aria-label": `${fe}${l ? `, ${l}` : ""}${u ? ", " : ""}`,
+	let le = v(), ue = !t.isDisabled && !t.isReadOnly && e.isEditable, de = e.type === "literal" ? "" : o.of(e.type), fe = Ae({
+		"aria-label": `${de}${l ? `, ${l}` : ""}${u ? ", " : ""}`,
 		"aria-labelledby": u
 	});
 	if (e.type === "literal") return { segmentProps: { "aria-hidden": !0 } };
-	let M = { caretColor: "transparent" };
+	let pe = { caretColor: "transparent" };
 	if (a === "rtl") {
-		M.unicodeBidi = "embed";
+		pe.unicodeBidi = "embed";
 		let t = y[e.type];
-		(t === "numeric" || t === "2-digit") && (M.direction = "ltr");
+		(t === "numeric" || t === "2-digit") && (pe.direction = "ltr");
 	}
-	return { segmentProps: ye(S, pe, {
-		id: ue,
-		...se,
+	return { segmentProps: ye(S, fe, {
+		id: le,
+		...oe,
 		...E,
 		"aria-invalid": t.isInvalid ? "true" : void 0,
 		"aria-describedby": p,
 		"aria-readonly": t.isReadOnly || !e.isEditable ? "true" : void 0,
 		"data-placeholder": e.isPlaceholder || void 0,
-		contentEditable: de,
-		suppressContentEditableWarning: de,
-		spellCheck: de ? "false" : void 0,
-		autoCorrect: de ? "off" : void 0,
-		enterKeyHint: de ? "next" : void 0,
-		inputMode: t.isDisabled || e.type === "dayPeriod" || e.type === "era" || !de ? void 0 : "numeric",
+		contentEditable: ue,
+		suppressContentEditableWarning: ue,
+		spellCheck: ue ? "false" : void 0,
+		autoCorrect: ue ? "off" : void 0,
+		enterKeyHint: ue ? "next" : void 0,
+		inputMode: t.isDisabled || e.type === "dayPeriod" || e.type === "era" || !ue ? void 0 : "numeric",
 		tabIndex: t.isDisabled ? void 0 : 0,
-		onFocus: ie,
-		style: M,
+		onFocus: re,
+		style: pe,
 		onPointerDown(e) {
 			e.stopPropagation();
 		},
@@ -1400,7 +1400,7 @@ _s = {
 function vs(e) {
 	return e && e.__esModule ? e.default : e;
 }
-var ys = new M(vs(_s));
+var ys = new pe(vs(_s));
 function bs() {
 	let e = typeof navigator < "u" && (navigator.language || navigator.userLanguage) || "en-US";
 	try {
@@ -1413,7 +1413,7 @@ function bs() {
 function xs(e, t, n, i, a) {
 	let o = e != null && n != null && e.compare(n) > 0, s = e != null && t != null && e.compare(t) < 0, c = e != null && i?.(e) || !1, l = o || s || c, u = [];
 	if (l) {
-		let e = bs(), i = M.getGlobalDictionaryForPackage("@react-stately/datepicker") || ys, l = new ve(e, i), d = new r(e, ws({}, a)), f = d.resolvedOptions().timeZone;
+		let e = bs(), i = pe.getGlobalDictionaryForPackage("@react-stately/datepicker") || ys, l = new ve(e, i), d = new r(e, ws({}, a)), f = d.resolvedOptions().timeZone;
 		s && t != null && u.push(l.format("rangeUnderflow", { minValue: d.format(t.toDate(f)) })), o && n != null && u.push(l.format("rangeOverflow", { maxValue: d.format(n.toDate(f)) })), c && u.push(l.format("unavailableDate"));
 	}
 	return {
@@ -1484,7 +1484,7 @@ function Ds(e, t) {
 	return [t, o];
 }
 // node_modules/react-stately/dist/private/datepicker/placeholders.mjs
-var Os = new M({
+var Os = new pe({
 	ach: {
 		year: "mwaka",
 		month: "dwe",
@@ -2138,7 +2138,7 @@ function Ls(e) {
 		f,
 		h,
 		p
-	]), A = (0, Z.useMemo)(() => {
+	]), ee = (0, Z.useMemo)(() => {
 		let t = g === "h11" || g === "h12", n = [
 			"era",
 			"year",
@@ -2154,17 +2154,17 @@ function Ls(e) {
 		e.maxGranularity,
 		f,
 		g
-	]), [ee, te] = (0, Z.useState)(b), [j, ne] = (0, Z.useState)(h), [re, ie] = (0, Z.useState)(g);
-	b === ee && g === re && _e(h, j) || (S = new As(h, g, b), te(b), ne(h), ie(g), C(S));
-	let ae = (t) => {
+	]), [te, A] = (0, Z.useState)(b), [j, M] = (0, Z.useState)(h), [ne, re] = (0, Z.useState)(g);
+	b === te && g === ne && _e(h, j) || (S = new As(h, g, b), A(b), M(h), re(g), C(S));
+	let ie = (t) => {
 		if (!(e.isDisabled || e.isReadOnly)) {
-			if (t == null || t instanceof As && t.isCleared(A)) C(new As(h, g, b)), v(null);
-			else if (!(t instanceof As)) t = De(t, d?.calendar || new pe()), C(new As(h, g, b)), v(t);
+			if (t == null || t instanceof As && t.isCleared(ee)) C(new As(h, g, b)), v(null);
+			else if (!(t instanceof As)) t = De(t, d?.calendar || new fe()), C(new As(h, g, b)), v(t);
 			else {
-				if (t.isComplete(A)) {
+				if (t.isComplete(ee)) {
 					let e = t.toValue(b ?? k);
-					if (t.validate(e, A)) {
-						let t = De(e, d?.calendar || new pe());
+					if (t.validate(e, ee)) {
+						let t = De(e, d?.calendar || new fe());
 						if (!_ || t.compare(_) !== 0) {
 							C(new As(h, g, b)), v(t);
 							return;
@@ -2174,85 +2174,85 @@ function Ls(e) {
 				C(t);
 			}
 		}
-	}, oe = (0, Z.useMemo)(() => S.toValue(b ?? k).toDate(m), [
+	}, ae = (0, Z.useMemo)(() => S.toValue(b ?? k).toDate(m), [
 		S,
 		m,
 		b,
 		k
-	]), se = (0, Z.useMemo)(() => Rs(oe, S, D, O, h, t, f), [
-		oe,
+	]), oe = (0, Z.useMemo)(() => Rs(ae, S, D, O, h, t, f), [
+		ae,
 		D,
 		O,
 		S,
 		h,
 		t,
 		f
-	]), ce = (e, t) => {
-		ae(S.cycle(e, t, k, A));
-	}, le = (0, Z.useMemo)(() => xs(_, c, l, u, T), [
+	]), se = (e, t) => {
+		ie(S.cycle(e, t, k, ee));
+	}, ce = (0, Z.useMemo)(() => xs(_, c, l, u, T), [
 		_,
 		c,
 		l,
 		u,
 		T
-	]), ue = Le({
+	]), le = Le({
 		...e,
 		value: _,
-		builtinValidation: le
-	}), de = ue.displayValidation.isInvalid, fe = e.validationState || (de ? "invalid" : null);
+		builtinValidation: ce
+	}), ue = le.displayValidation.isInvalid, de = e.validationState || (ue ? "invalid" : null);
 	return {
-		...ue,
+		...le,
 		value: b,
 		defaultValue: e.defaultValue ?? y,
-		dateValue: oe,
+		dateValue: ae,
 		calendar: h,
-		setValue: ae,
-		segments: se,
+		setValue: ie,
+		segments: oe,
 		dateFormatter: D,
-		validationState: fe,
-		isInvalid: de,
+		validationState: de,
+		isInvalid: ue,
 		granularity: f,
 		maxGranularity: e.maxGranularity ?? "year",
 		isDisabled: a,
 		isReadOnly: o,
 		isRequired: s,
 		increment(e) {
-			ce(e, 1);
+			se(e, 1);
 		},
 		decrement(e) {
-			ce(e, -1);
+			se(e, -1);
 		},
 		incrementPage(e) {
-			ce(e, Fs[e] || 1);
+			se(e, Fs[e] || 1);
 		},
 		decrementPage(e) {
-			ce(e, -(Fs[e] || 1));
+			se(e, -(Fs[e] || 1));
 		},
 		incrementToMax(e) {
 			let t = e === "hour" && g === "h12" ? 11 : S.getSegmentLimits(e).maxValue;
-			ae(S.set(e, t, k));
+			ie(S.set(e, t, k));
 		},
 		decrementToMin(e) {
 			let t = e === "hour" && g === "h12" ? 12 : S.getSegmentLimits(e).minValue;
-			ae(S.set(e, t, k));
+			ie(S.set(e, t, k));
 		},
 		setSegment(e, t) {
-			ae(S.set(e, t, k));
+			ie(S.set(e, t, k));
 		},
 		confirmPlaceholder() {
-			if (!(e.isDisabled || e.isReadOnly) && S.isComplete(A)) {
-				let e = S.toValue(b ?? k), t = De(e, d?.calendar || new pe());
+			if (!(e.isDisabled || e.isReadOnly) && S.isComplete(ee)) {
+				let e = S.toValue(b ?? k), t = De(e, d?.calendar || new fe());
 				_ && t.compare(_) === 0 || v(t), C(new As(h, g, b));
 			}
 		},
 		clearSegment(e) {
 			let t = S;
-			e !== "timeZoneName" && e !== "literal" && (t = S.clear(e)), ae(t);
+			e !== "timeZoneName" && e !== "literal" && (t = S.clear(e)), ie(t);
 		},
 		formatValue(e) {
 			if (!b) return "";
 			let n = ws(e, T);
-			return new r(t, n).format(oe);
+			return new r(t, n).format(ae);
 		},
 		getDateFormatter(e, t) {
 			let n = ws({}, {
@@ -2333,7 +2333,7 @@ function zs(e) {
 			granularity: a || "minute",
 			maxGranularity: "hour",
 			placeholderValue: p ?? void 0,
-			createCalendar: () => new pe(),
+			createCalendar: () => new fe(),
 			validate: (0, Z.useCallback)(() => o?.(s), [o, s])
 		}),
 		timeValue: g
@@ -2345,16 +2345,16 @@ function Bs(e, t = ge(he())) {
 // node_modules/react-aria-components/dist/private/DateField.mjs
 var Vs = /*#__PURE__*/ (0, Z.createContext)(null), Hs = /*#__PURE__*/ (0, Z.createContext)(null), Us = /*#__PURE__*/ (0, Z.createContext)(null), Ws = /*#__PURE__*/ (0, Z.createContext)(null), Gs = /*#__PURE__*/ (0, Z.forwardRef)(function(e, t) {
 	[e, t] = j(e, t, Hs);
-	let { validationBehavior: n } = oe(xe) || {}, r = e.validationBehavior ?? n ?? "native", { locale: i } = m(), a = zs({
+	let { validationBehavior: n } = ae(xe) || {}, r = e.validationBehavior ?? n ?? "native", { locale: i } = m(), a = zs({
 		...e,
 		locale: i,
 		validationBehavior: r
-	}), s = (0, Z.useRef)(null), [c, l] = re(!e["aria-label"] && !e["aria-labelledby"]), u = (0, Z.useRef)(null), { labelProps: d, fieldProps: f, inputProps: p, descriptionProps: h, errorMessageProps: g, ..._ } = ko({
-		...ae(e),
+	}), s = (0, Z.useRef)(null), [c, l] = ne(!e["aria-label"] && !e["aria-labelledby"]), u = (0, Z.useRef)(null), { labelProps: d, fieldProps: f, inputProps: p, descriptionProps: h, errorMessageProps: g, ..._ } = ko({
+		...ie(e),
 		label: l,
 		inputRef: u,
 		validationBehavior: r
-	}, a, s), v = ne({
+	}, a, s), v = M({
 		...e,
 		values: {
 			state: a,
@@ -2364,8 +2364,8 @@ var Vs = /*#__PURE__*/ (0, Z.createContext)(null), Hs = /*#__PURE__*/ (0, Z.crea
 			isRequired: e.isRequired || !1
 		},
 		defaultClassName: "react-aria-TimeField"
-	}), y = fe(e, { global: !0 });
-	return delete y.id, /*#__PURE__*/ Z.createElement(te, { values: [
+	}), y = de(e, { global: !0 });
+	return delete y.id, /*#__PURE__*/ Z.createElement(A, { values: [
 		[Ws, a],
 		[b, {
 			...f,
@@ -2387,7 +2387,7 @@ var Vs = /*#__PURE__*/ (0, Z.createContext)(null), Hs = /*#__PURE__*/ (0, Z.crea
 			errorMessage: g
 		} }],
 		[o, _]
-	] }, /*#__PURE__*/ Z.createElement(ie.div, {
+	] }, /*#__PURE__*/ Z.createElement(re.div, {
 		...y,
 		...v,
 		ref: t,
@@ -2410,12 +2410,12 @@ var Vs = /*#__PURE__*/ (0, Z.createContext)(null), Hs = /*#__PURE__*/ (0, Z.crea
 	let [n, r] = j({ slot: e.slot }, t, Vs), { locale: i } = m(), a = Ls({
 		...n,
 		locale: i,
-		createCalendar: ue
+		createCalendar: le
 	}), o = (0, Z.useRef)(null), { fieldProps: s, inputProps: c } = Oo({
 		...n,
 		inputRef: o
 	}, a, r);
-	return /*#__PURE__*/ Z.createElement(te, { values: [
+	return /*#__PURE__*/ Z.createElement(A, { values: [
 		[Us, a],
 		[S, {
 			...c,
@@ -2443,7 +2443,7 @@ var Vs = /*#__PURE__*/ (0, Z.createContext)(null), Hs = /*#__PURE__*/ (0, Z.crea
 	let a = (0, Z.useContext)(Us), o = (0, Z.useContext)(Ws), s = a ?? o, c = e(i), { segmentProps: l } = No(n, s, c), { focusProps: u, isFocused: d, isFocusVisible: f } = t(), { hoverProps: p, isHovered: m } = je({
 		...r,
 		isDisabled: s.isDisabled || n.type === "literal"
-	}), h = ne({
+	}), h = M({
 		...r,
 		values: {
 			...n,
@@ -2457,8 +2457,8 @@ var Vs = /*#__PURE__*/ (0, Z.createContext)(null), Hs = /*#__PURE__*/ (0, Z.crea
 		defaultChildren: n.text,
 		defaultClassName: "react-aria-DateSegment"
 	});
-	return /*#__PURE__*/ Z.createElement(ie.span, {
-		...ye(fe(r, { global: !0 }), l, u, p),
+	return /*#__PURE__*/ Z.createElement(re.span, {
+		...ye(de(r, { global: !0 }), l, u, p),
 		...h,
 		style: l.style,
 		ref: c,
@@ -2838,7 +2838,7 @@ function Rc(e) {
 			delete C.id;
 			var w = Si(x), T = w.color ?? t.fill, E = n > 0 && n === g, D = Lc(s) && !E;
 			_ = n ? S.endAngle + li(f) * h * +!!D : o;
-			var O = _ + li(f) * ((Lc(s) ? y : 0) + m * b), k = (_ + O) / 2, A = (p.innerRadius + p.outerRadius) / 2, ee = [{
+			var O = _ + li(f) * ((Lc(s) ? y : 0) + m * b), k = (_ + O) / 2, ee = (p.innerRadius + p.outerRadius) / 2, te = [{
 				name: d,
 				value: s,
 				payload: x,
@@ -2847,15 +2847,15 @@ function Rc(e) {
 				color: T,
 				fill: T,
 				graphicalItemId: t.id
-			}], te = gi(p.cx, p.cy, A, k);
+			}], A = gi(p.cx, p.cy, ee, k);
 			return S = Q(Q(Q(Q(Q({}, t.presentationProps), {}, {
 				percent: m,
 				cornerRadius: typeof a == "string" ? parseFloat(a) : a,
 				name: d,
-				tooltipPayload: ee,
+				tooltipPayload: te,
 				midAngle: k,
-				middleRadius: A,
-				tooltipPosition: te
+				middleRadius: ee,
+				tooltipPosition: A
 			}, C), w.fillObject == null ? void 0 : { fill: T }), p), {}, {
 				value: s,
 				dataKey: c,
@@ -3600,46 +3600,53 @@ function _l({ data: e }) {
 					]
 				}, e))
 			}),
+			e.download_config && /* @__PURE__ */ (0, $.jsx)("p", { children: K({
+				preset: "downloadPreset",
+				custom: "downloadCustom",
+				missing: "downloadMissing"
+			}[e.download_config]) }),
 			e.risks?.map((e) => /* @__PURE__ */ (0, $.jsx)("p", { children: ai(e) }, e))
 		]
 	}) : null;
 }
 function vl({ kind: e, saved: t, close: n }) {
-	let r = e === "connections", [i, a] = (0, Z.useState)(t?.kind || t?.driver || (r ? "mteam" : "qbittorrent")), [o, s] = (0, Z.useState)(t?.uses || [i === "rss" ? "latest" : "search"]), [c, l] = (0, Z.useState)(t?.label || ""), [u, d] = (0, Z.useState)(t?.site_id || "mteam"), [f, p] = (0, Z.useState)(t ? "keep" : "normal"), [m, h] = (0, Z.useState)(""), [g, _] = (0, Z.useState)(""), [v, y] = (0, Z.useState)(""), [b, x] = (0, Z.useState)(t?.categories?.join(", ") || ""), [S, C] = (0, Z.useState)(""), [w, T] = (0, Z.useState)(""), [E, D] = (0, Z.useState)(t ? "keep" : "replace"), [O, k] = (0, Z.useState)(), A = Xi(), ee = i === "rss", te = i === "mteam", j = E === "replace", ne = c.trim() && (!r || u.trim() && o.some((e) => e !== "auto")) && (m.trim() || t && !ee || te || t && !j) && (!t || !m.trim() || E !== "keep") && (!j || ee || (r ? w || !t && !te : !t || S || w)), re = () => ({
-		label: c.trim(),
+	let r = e === "connections", [i, a] = (0, Z.useState)(t?.kind || t?.driver || (r ? "mteam" : "qbittorrent")), [o, s] = (0, Z.useState)(t?.uses || [i === "rss" ? "latest" : "search"]), [c, l] = (0, Z.useState)(!1), [u, d] = (0, Z.useState)(t?.label || ""), [f, p] = (0, Z.useState)(t?.site_id || "mteam"), [m, h] = (0, Z.useState)(t ? "keep" : "normal"), [g, _] = (0, Z.useState)(""), [v, y] = (0, Z.useState)(""), [b, x] = (0, Z.useState)(""), [S, C] = (0, Z.useState)(t?.categories?.join(", ") || ""), [w, T] = (0, Z.useState)(""), [E, D] = (0, Z.useState)(""), [O, k] = (0, Z.useState)(t ? "keep" : "replace"), [ee, te] = (0, Z.useState)(), A = Xi(), j = i === "rss", M = i === "mteam", ne = O === "replace", re = !M || c, ie = u.trim() || (M && !t ? K("mteam") : ""), ae = ie && (!r || f.trim() && o.some((e) => e !== "auto")) && (g.trim() || t && !j || M || t && !ne) && (!t || !g.trim() || O !== "keep") && (!ne || j || (r ? E || !t && !M : !t || w || E)), oe = {
+		...M && m !== "keep" ? { mode: m } : {},
+		...v.trim() ? { tracker_hosts: gl(v) } : {},
+		...M && b.trim() ? { download_hosts: gl(b) } : {}
+	}, se = (e) => {
+		a(e), p(e), l(!1), y(""), x(""), C(""), s([e === "rss" ? "latest" : "search"]), te(void 0), _(""), D(""), T("");
+	}, ce = () => ({
+		label: ie,
 		...t ? {
 			expected_revision: t.revision,
-			secret_action: E
+			secret_action: O
 		} : {},
 		...r ? {
 			...t ? {} : {
-				site_id: u.trim(),
+				site_id: f.trim(),
 				kind: i
 			},
 			uses: o,
-			...m.trim() ? { endpoint_profile: m.trim() } : {},
-			profile: {
-				...te && f !== "keep" ? { mode: f } : {},
-				...g.trim() ? { tracker_hosts: gl(g) } : {},
-				...v.trim() ? { download_hosts: gl(v) } : {}
-			},
-			categories: gl(b),
-			...j && !ee ? { secret: { [te ? "x_api_key" : "api_key"]: w } } : {}
+			...g.trim() ? { endpoint_profile: g.trim() } : {},
+			...Object.keys(oe).length ? { profile: oe } : {},
+			categories: gl(S),
+			...ne && !j ? { secret: { [M ? "x_api_key" : "api_key"]: E } } : {}
 		} : {
 			...t ? {} : {
 				driver: i,
 				mapping_ids: []
 			},
-			...m.trim() ? { endpoint: m.trim() } : {},
-			...j ? { auth: {
-				username: S,
-				password: w
+			...g.trim() ? { endpoint: g.trim() } : {},
+			...ne ? { auth: {
+				username: w,
+				password: E
 			} } : {}
 		}
 	});
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: rr,
-		onInput: () => k(void 0),
+		onInput: () => te(void 0),
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("strong", { children: K(t ? "edit" : r ? "addSite" : "addClient") }),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -3650,93 +3657,113 @@ function vl({ kind: e, saved: t, close: n }) {
 						disabled: !!t || A.busy,
 						value: i,
 						options: r ? cr("mteam", "torznab", "rss") : cr("qbittorrent", "transmission"),
-						select: (e) => {
-							a(e), d(e), s([e === "rss" ? "latest" : "search"]), k(void 0), h(""), T(""), C("");
-						}
+						select: se
 					}),
-					/* @__PURE__ */ (0, $.jsx)(R, {
-						label: K("label"),
-						value: c,
-						onChange: l,
-						isDisabled: A.busy
-					}),
-					r && /* @__PURE__ */ (0, $.jsx)(R, {
-						label: K("siteId"),
-						value: u,
-						onChange: d,
-						isDisabled: !!t || A.busy
-					}),
-					te && /* @__PURE__ */ (0, $.jsx)(ct, {
+					M && /* @__PURE__ */ (0, $.jsx)(ct, {
 						name: "mode",
-						value: f,
+						value: m,
 						disabled: A.busy,
 						options: t ? cr("keep", "normal", "adult") : cr("normal", "adult"),
 						select: (e) => {
-							p(e), k(void 0);
+							h(e), te(void 0);
 						}
 					}),
 					t && /* @__PURE__ */ (0, $.jsx)(ct, {
 						name: "credentials",
-						value: E,
+						value: O,
 						options: cr("keep", "replace", "clear"),
 						disabled: A.busy,
 						select: (e) => {
-							D(e), T(""), C(""), h("");
+							k(e), D(""), T(""), _("");
 						}
 					}),
-					(!t || j || !ee && E === "clear") && /* @__PURE__ */ (0, $.jsx)(R, {
-						label: K(ee ? "feed" : "endpoint"),
-						type: ee ? "password" : "text",
-						placeholder: t ? K("unchanged") : te ? K("defaultMteam") : void 0,
-						autoComplete: "off",
-						value: m,
-						onChange: h,
-						isDisabled: A.busy
-					}),
-					!r && j && /* @__PURE__ */ (0, $.jsx)(R, {
+					!r && ne && /* @__PURE__ */ (0, $.jsx)(R, {
 						label: K("user"),
-						value: S,
-						onChange: C,
+						value: w,
+						onChange: T,
 						isDisabled: A.busy,
 						autoComplete: "off"
 					}),
-					j && !ee && /* @__PURE__ */ (0, $.jsx)(R, {
+					ne && !j && /* @__PURE__ */ (0, $.jsx)(R, {
 						label: K(r ? "apiKey" : "password"),
 						type: "password",
 						autoComplete: "new-password",
-						value: w,
-						onChange: T,
+						value: E,
+						onChange: D,
+						isDisabled: A.busy
+					})
+				]
+			}),
+			M && /* @__PURE__ */ (0, $.jsxs)("div", {
+				className: "flex min-w-0 flex-wrap items-center gap-2",
+				children: [/* @__PURE__ */ (0, $.jsx)(N, {
+					size: "small",
+					variant: "secondary",
+					"aria-expanded": c,
+					disabled: A.busy,
+					onClick: () => l(!c),
+					children: K(c ? "collapseAdvanced" : "advancedSettings")
+				}), /* @__PURE__ */ (0, $.jsx)("span", {
+					className: "text-body-2-regular text-text-tertiary",
+					children: K(t ? "keepSiteSettings" : "mteamDefaults")
+				})]
+			}),
+			re && /* @__PURE__ */ (0, $.jsxs)("div", {
+				className: "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3",
+				children: [
+					/* @__PURE__ */ (0, $.jsx)(R, {
+						label: K("label"),
+						value: u,
+						placeholder: M ? K("mteam") : void 0,
+						onChange: d,
+						isDisabled: A.busy
+					}),
+					r && /* @__PURE__ */ (0, $.jsx)(R, {
+						label: K("siteId"),
+						value: f,
+						onChange: p,
+						isDisabled: !!t || A.busy
+					}),
+					(!t || ne || !j && O === "clear") && /* @__PURE__ */ (0, $.jsx)(R, {
+						label: K(j ? "feed" : "endpoint"),
+						type: j ? "password" : "text",
+						placeholder: t ? K("unchanged") : M ? K("defaultMteam") : void 0,
+						autoComplete: "off",
+						value: g,
+						onChange: _,
 						isDisabled: A.busy
 					}),
 					r && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 						/* @__PURE__ */ (0, $.jsx)(R, {
 							label: K("trackerHosts"),
-							value: g,
-							onChange: _,
-							isDisabled: A.busy
-						}),
-						te && /* @__PURE__ */ (0, $.jsx)(R, {
-							label: K("downloadHosts"),
+							placeholder: t ? K("unchanged") : void 0,
 							value: v,
 							onChange: y,
 							isDisabled: A.busy
 						}),
-						/* @__PURE__ */ (0, $.jsx)(R, {
-							label: K("categories"),
+						M && /* @__PURE__ */ (0, $.jsx)(R, {
+							label: K("downloadHosts"),
+							placeholder: t ? K("unchanged") : void 0,
 							value: b,
 							onChange: x,
+							isDisabled: A.busy
+						}),
+						/* @__PURE__ */ (0, $.jsx)(R, {
+							label: K("categories"),
+							value: S,
+							onChange: C,
 							isDisabled: A.busy
 						})
 					] })
 				]
 			}),
-			r && /* @__PURE__ */ (0, $.jsxs)("fieldset", {
+			r && re && /* @__PURE__ */ (0, $.jsxs)("fieldset", {
 				className: "flex min-w-0 flex-col gap-2",
 				children: [
 					/* @__PURE__ */ (0, $.jsx)("legend", { children: K("uses") }),
 					/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "flex min-w-0 flex-wrap items-center gap-2",
-						children: (ee ? ["latest", "auto"] : [
+						children: (j ? ["latest", "auto"] : [
 							"search",
 							"latest",
 							"auto"
@@ -3744,7 +3771,7 @@ function vl({ kind: e, saved: t, close: n }) {
 							isDisabled: A.busy,
 							isSelected: o.includes(e),
 							onChange: (t) => {
-								k(void 0), s(t ? [...o, e] : o.filter((t) => t !== e));
+								te(void 0), s(t ? [...o, e] : o.filter((t) => t !== e));
 							},
 							children: K(e === "auto" ? "authorizeAuto" : e)
 						}, e))
@@ -3755,26 +3782,26 @@ function vl({ kind: e, saved: t, close: n }) {
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("p", {
-				className: fi,
+			re && /* @__PURE__ */ (0, $.jsx)("p", {
+				className: "text-body-2-regular text-text-tertiary",
 				children: K(r ? "hostHelp" : "clientHelp")
 			}),
-			t && E !== "keep" && /* @__PURE__ */ (0, $.jsx)("p", { children: K("changedSecret") }),
+			t && O !== "keep" && /* @__PURE__ */ (0, $.jsx)("p", { children: K("changedSecret") }),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: Ai,
 				children: [
 					!t && /* @__PURE__ */ (0, $.jsx)(N, {
 						size: "small",
 						variant: "secondary",
-						disabled: A.busy || !ne,
-						onClick: () => A.run(async () => k(await va("/api/v1/" + e + "/probe", re()))),
+						disabled: A.busy || !ae,
+						onClick: () => A.run(async () => te(await va("/api/v1/" + e + "/probe", ce()))),
 						children: K("probe")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						size: "small",
-						disabled: A.busy || !ne || !t && !O?.ok,
+						disabled: A.busy || !ae || !t && !ee?.ok,
 						onClick: () => A.run(async () => {
-							t ? await xa(e + "/" + yr(t.id), re(), "PATCH") : await xa(e, re()), n();
+							t ? await xa(e + "/" + yr(t.id), ce(), "PATCH") : await xa(e, ce()), n();
 						}),
 						children: K("save")
 					}),
@@ -3787,7 +3814,7 @@ function vl({ kind: e, saved: t, close: n }) {
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsx)(_l, { data: O }),
+			/* @__PURE__ */ (0, $.jsx)(_l, { data: ee }),
 			/* @__PURE__ */ (0, $.jsx)(an, { error: A.error })
 		]
 	});
@@ -4333,13 +4360,13 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 		refetchInterval: T ? 3e4 : !1,
 		gcTime: 0,
 		retry: !1
-	}, bi), D = T && E.data?.found ? E.data : null, O = h ?? (D?.address || p.address), k = !!(D && Ml(O) === Ml(D.address)), A = Ml(O) === Ml(p.address) && (_ === void 0 || _.trim() === p.username), ee = Nl(i, O, _?.trim(), e && !A && !!t.local_client_detection), te = A ? p : ee.data?.found ? ee.data : null, j = _ ?? (te?.username || (k ? D?.username : "") || ""), ne = y ?? (te?.save_path || (k ? D?.save_path : "") || ""), re = (k || il(O)) && ne ? m.filter((e) => Pl(e.root) === Pl(ne)) : [], ie = x ?? (te?.media_root || (re.length === 1 ? re[0].root : "")), ae = JSON.stringify([Ml(O), j.trim()]), [oe, se] = (0, Z.useState)({
+	}, bi), D = T && E.data?.found ? E.data : null, O = h ?? (D?.address || p.address), k = !!(D && Ml(O) === Ml(D.address)), ee = Ml(O) === Ml(p.address) && (_ === void 0 || _.trim() === p.username), te = Nl(i, O, _?.trim(), e && !ee && !!t.local_client_detection), A = ee ? p : te.data?.found ? te.data : null, j = _ ?? (A?.username || (k ? D?.username : "") || ""), M = y ?? (A?.save_path || (k ? D?.save_path : "") || ""), ne = (k || il(O)) && M ? m.filter((e) => Pl(e.root) === Pl(M)) : [], re = x ?? (A?.media_root || (ne.length === 1 ? ne[0].root : "")), ie = JSON.stringify([Ml(O), j.trim()]), [ae, oe] = (0, Z.useState)({
 		identity: "",
 		value: ""
-	}), ce = oe.identity === ae ? oe.value : "", le = (e) => se({
-		identity: ae,
+	}), se = ae.identity === ie ? ae.value : "", ce = (e) => oe({
+		identity: ie,
 		value: e
-	}), [ue, de] = (0, Z.useState)(null), [fe, pe] = (0, Z.useState)(""), M = Y(), me = tl(), { errors: he } = me, ge = (0, Z.useId)();
+	}), [le, ue] = (0, Z.useState)(null), [de, fe] = (0, Z.useState)(""), pe = Y(), me = tl(), { errors: he } = me, ge = (0, Z.useId)();
 	(0, Z.useEffect)(() => {
 		g(void 0), C.current++, b(void 0), S(void 0), v(void 0);
 	}, [
@@ -4350,41 +4377,41 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 	]);
 	let _e = s ? {
 		qbittorrent_address: O,
-		qbittorrent_save_path: ne,
-		qbittorrent_media_root: ie,
+		qbittorrent_save_path: M,
+		qbittorrent_media_root: re,
 		qbittorrent_username: j,
-		qbittorrent_password: ce
+		qbittorrent_password: se
 	} : {
 		address: O,
 		username: j,
-		password: ce,
-		save_path: ne,
-		media_root: ie
+		password: se,
+		save_path: M,
+		media_root: re
 	}, ve = (e, t) => {
 		let n = !!nl(O), r = {
 			address: (t || n || !p.address) && !n ? q("errors.downloadRpc.address", "", { client: o }) : Il(O, o),
-			savePath: t || !n ? "" : ne.trim() ? Ll(ne) : q("errors.downloadRpc.directory", ""),
-			mediaRoot: t || !n ? "" : ie ? ie && !m.some((e) => e.root.toLowerCase() === ie.toLowerCase()) ? q("errors.downloads.notLocalRoot", "", {
-				root: ie,
+			savePath: t || !n ? "" : M.trim() ? Ll(M) : q("errors.downloadRpc.directory", ""),
+			mediaRoot: t || !n ? "" : re ? re && !m.some((e) => e.root.toLowerCase() === re.toLowerCase()) ? q("errors.downloads.notLocalRoot", "", {
+				root: re,
 				known: m.map((e) => e.root)
 			}) : "" : q("labels.downloadsQbittorrent.mediaRootMissing", "")
 		};
-		return pe(""), me.check(e, r) ? !0 : (de(null), !1);
+		return fe(""), me.check(e, r) ? !0 : (ue(null), !1);
 	}, ye = (e, t = !1) => {
 		let n = e.currentTarget.form;
 		if (!ve(n, !0)) return;
 		let r = C.current;
-		M.run("check", (e) => U(c, {
+		pe.run("check", (e) => U(c, {
 			..._e,
 			...t ? {
 				save_path: "",
 				qbittorrent_save_path: ""
 			} : {}
 		}, "POST", e), (e) => {
-			de(e), r === C.current && (t || !ne.trim()) && e.save_path && b(e.save_path), pe(""), e.ok ? u(J("settings:connectionCheck.passed", { service: o })) : d(f, zl(e)[0] || J("settings:connectionCheck.details"));
+			ue(e), r === C.current && (t || !M.trim()) && e.save_path && b(e.save_path), fe(""), e.ok ? u(J("settings:connectionCheck.passed", { service: o })) : d(f, zl(e)[0] || J("settings:connectionCheck.details"));
 		}, (e) => {
 			let t = G(e);
-			pe(t), d(f, t);
+			fe(t), d(f, t);
 		});
 	}, be = (e) => {
 		if (!T) {
@@ -4392,25 +4419,25 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 			return;
 		}
 		let t = C.current;
-		M.run("read", () => E.refetch({ throwOnError: !0 }), (e) => {
+		pe.run("read", () => E.refetch({ throwOnError: !0 }), (e) => {
 			if (t !== C.current) return;
 			if (!e.data?.found) {
-				pe(J("settings:localDownload.notFound", { name: o }));
+				fe(J("settings:localDownload.notFound", { name: o }));
 				return;
 			}
 			let n = e.data;
-			g(n.address), v(n.username), b(n.save_path), S(void 0), de(null);
-		}, (e) => pe(G(e)));
-	}, xe = () => void M.run("forget", (e) => U(Fl + "/local/" + i + "/forget", {
+			g(n.address), v(n.username), b(n.save_path), S(void 0), ue(null);
+		}, (e) => fe(G(e)));
+	}, xe = () => void pe.run("forget", (e) => U(Fl + "/local/" + i + "/forget", {
 		address: O,
 		username: j
 	}, "POST", e), (e) => {
-		n(e), le(""), bi.invalidateQueries({ queryKey: ["download-profile", i] }), r(J("settings:localDownload.credentialRemoved"));
-	}, (e) => pe(G(e))), Se = (e) => {
-		e.preventDefault(), ve(e.currentTarget, !1) && M.run("save", (e) => U(l, _e, "POST", e), (e) => {
+		n(e), ce(""), bi.invalidateQueries({ queryKey: ["download-profile", i] }), r(J("settings:localDownload.credentialRemoved"));
+	}, (e) => fe(G(e))), Se = (e) => {
+		e.preventDefault(), ve(e.currentTarget, !1) && pe.run("save", (e) => U(l, _e, "POST", e), (e) => {
 			let { qbittorrent_report: t, ...i } = e;
-			n(i), le(""), de(t || null), pe(""), r(J("settings:localDownload.saved"));
-		}, (e) => pe(G(e)));
+			n(i), ce(""), ue(t || null), fe(""), r(J("settings:localDownload.saved"));
+		}, (e) => fe(G(e)));
 	}, Ce = Rl(t, o);
 	return /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "download",
@@ -4431,7 +4458,7 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					}) }), /* @__PURE__ */ (0, $.jsx)(Dn, {
 						"aria-label": J("settings:localDownload.client"),
 						selectedKey: i,
-						isDisabled: !!M.busy,
+						isDisabled: !!pe.busy,
 						onSelectionChange: (e) => {
 							typeof e == "string" && Qr(e) && a(e);
 						},
@@ -4448,7 +4475,7 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 				/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:localDownload.help") }),
 				k && D && /* @__PURE__ */ (0, $.jsx)(L, { children: J(D.rpc_enabled === !1 ? "settings:localDownload.detectedDisabled" : "settings:localDownload.detected", { name: o }) }),
 				T && E.error && /* @__PURE__ */ (0, $.jsx)(P, { children: G(E.error) }),
-				ee.error && /* @__PURE__ */ (0, $.jsx)(P, { children: G(ee.error) }),
+				te.error && /* @__PURE__ */ (0, $.jsx)(P, { children: G(te.error) }),
 				/* @__PURE__ */ (0, $.jsx)(R, {
 					label: J("settings:localDownload.address", { name: o }),
 					placeholder: i === "aria2" ? "http://127.0.0.1:6800" : s ? J("settings:localDownload.addressPlaceholder") : "http://127.0.0.1:9091",
@@ -4464,7 +4491,7 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 						O.trim() && me.update("address", Il(O, o));
 					},
 					onChange: (e) => {
-						M.cancel(), g(e), C.current++, b(void 0), S(void 0), v(void 0), le(""), de(null), me.update("address");
+						pe.cancel(), g(e), C.current++, b(void 0), S(void 0), v(void 0), ce(""), ue(null), me.update("address");
 					}
 				}),
 				i !== "aria2" && /* @__PURE__ */ (0, $.jsx)(R, {
@@ -4474,7 +4501,7 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					value: j,
 					isDisabled: !t.available,
 					onChange: (e) => {
-						M.cancel(), v(e), le(""), b(void 0), S(void 0), de(null);
+						pe.cancel(), v(e), ce(""), b(void 0), S(void 0), ue(null);
 					}
 				}),
 				/* @__PURE__ */ (0, $.jsx)(R, {
@@ -4482,15 +4509,15 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					type: "password",
 					autoComplete: "current-password",
 					maxLength: 400,
-					placeholder: te?.password_set ? J("settings:shared.savedLeaveBlank") : i === "aria2" ? "rpc-secret" : J("settings:localDownload.passwordPlaceholder", { name: o }),
-					value: ce,
+					placeholder: A?.password_set ? J("settings:shared.savedLeaveBlank") : i === "aria2" ? "rpc-secret" : J("settings:localDownload.passwordPlaceholder", { name: o }),
+					value: se,
 					isDisabled: !t.available,
-					onChange: le
+					onChange: ce
 				}),
-				te?.password_set && /* @__PURE__ */ (0, $.jsx)("div", { children: /* @__PURE__ */ (0, $.jsx)(N, {
+				A?.password_set && /* @__PURE__ */ (0, $.jsx)("div", { children: /* @__PURE__ */ (0, $.jsx)(N, {
 					type: "button",
 					variant: "secondary",
-					disabled: !t.available || !!M.busy,
+					disabled: !t.available || !!pe.busy,
 					onClick: xe,
 					children: J(i === "aria2" ? "settings:localDownload.clearSecret" : "settings:localDownload.clearPassword")
 				}) }),
@@ -4500,13 +4527,13 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					placeholder: J("settings:localDownload.savePathPlaceholder"),
 					autoComplete: "off",
 					maxLength: 500,
-					value: ne,
+					value: M,
 					isDisabled: !t.available,
 					"data-settings-field": "savePath",
 					validationBehavior: "aria",
 					isInvalid: !!he.savePath,
 					hint: he.savePath || J("settings:localDownload.savePathHint", { name: o }),
-					onBlur: () => me.update("savePath", Ll(ne)),
+					onBlur: () => me.update("savePath", Ll(M)),
 					onChange: (e) => {
 						C.current++, b(e), me.update("savePath");
 					}
@@ -4517,7 +4544,7 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 						/* @__PURE__ */ (0, $.jsx)(jt, { children: J("settings:localDownload.mediaRoot") }),
 						m.length ? /* @__PURE__ */ (0, $.jsx)(Dn, {
 							"aria-label": J("settings:localDownload.mediaRoot"),
-							selectedKey: ie || null,
+							selectedKey: re || null,
 							"aria-describedby": he.mediaRoot ? ge : void 0,
 							"data-settings-field": "mediaRoot",
 							validationBehavior: "aria",
@@ -4549,9 +4576,9 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 						/* @__PURE__ */ (0, $.jsx)(L, { children: J("settings:localDownload.mediaRootHelp") })
 					]
 				}),
-				fe ? /* @__PURE__ */ (0, $.jsx)(P, { children: fe }) : null
+				de ? /* @__PURE__ */ (0, $.jsx)(P, { children: de }) : null
 			] }),
-			ue ? /* @__PURE__ */ (0, $.jsxs)(H, {
+			le ? /* @__PURE__ */ (0, $.jsxs)(H, {
 				divided: !0,
 				children: [
 					/* @__PURE__ */ (0, $.jsx)("h4", {
@@ -4562,25 +4589,25 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					/* @__PURE__ */ (0, $.jsxs)(kt, { children: [
 						/* @__PURE__ */ (0, $.jsx)(F, {
 							term: J("settings:localDownload.version"),
-							children: ue.version || J("settings:shared.notFound")
+							children: le.version || J("settings:shared.notFound")
 						}),
 						s && /* @__PURE__ */ (0, $.jsx)(F, {
 							term: "WebAPI",
-							children: ue.webapi_version || J("settings:shared.notFound")
+							children: le.webapi_version || J("settings:shared.notFound")
 						}),
 						/* @__PURE__ */ (0, $.jsx)(F, {
 							term: J("settings:localDownload.savePath"),
-							children: ue.save_path || J("settings:shared.notSet")
+							children: le.save_path || J("settings:shared.notSet")
 						}),
 						/* @__PURE__ */ (0, $.jsx)(F, {
 							term: J("settings:localDownload.mediaRoot"),
-							children: ue.media_root || J("settings:localDownload.mappingPending")
+							children: le.media_root || J("settings:localDownload.mappingPending")
 						})
 					] }),
-					ue.problems.length ? /* @__PURE__ */ (0, $.jsx)(z, {
+					le.problems.length ? /* @__PURE__ */ (0, $.jsx)(z, {
 						tone: "error",
 						title: J("settings:localDownload.checkFailed"),
-						children: zl(ue).join("\n")
+						children: zl(le).join("\n")
 					}) : null
 				]
 			}) : null,
@@ -4590,24 +4617,24 @@ function Vl({ active: e, state: t, settle: n, receipt: r, client: i, select: a }
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						type: "button",
 						variant: "secondary",
-						disabled: !t.available || !!M.busy,
+						disabled: !t.available || !!pe.busy,
 						onClick: be,
 						children: J("settings:localDownload.reread")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						type: "button",
 						variant: "secondary",
-						disabled: !t.available || M.busy === "save",
-						...W(M.busy === "check"),
-						leadingIcon: M.busy === "check" ? Ue : void 0,
+						disabled: !t.available || pe.busy === "save",
+						...W(pe.busy === "check"),
+						leadingIcon: pe.busy === "check" ? Ue : void 0,
 						onClick: ye,
 						children: J("settings:localDownload.testConnection")
 					}),
 					/* @__PURE__ */ (0, $.jsx)(N, {
 						type: "submit",
-						disabled: !t.available || M.busy === "check",
-						...W(M.busy === "save"),
-						leadingIcon: M.busy === "save" ? Ue : void 0,
+						disabled: !t.available || pe.busy === "check",
+						...W(pe.busy === "save"),
+						leadingIcon: pe.busy === "save" ? Ue : void 0,
 						children: J("settings:shared.saveSettings")
 					})
 				]
@@ -7782,7 +7809,7 @@ function yf({ id: e, name: t, value: n, onChange: r }) {
 			}),
 			/* @__PURE__ */ (0, $.jsx)("span", { children: s })
 		]
-	}), /* @__PURE__ */ (0, $.jsx)(se, {
+	}), /* @__PURE__ */ (0, $.jsx)(oe, {
 		getContainer: () => pi(i.current),
 		children: /* @__PURE__ */ (0, $.jsx)(O, {
 			triggerRef: i,
@@ -8059,13 +8086,13 @@ function Pf({ data: e, receipt: t }) {
 		i.forEach((n, r) => {
 			n.library_id === i[e].library_id && a(r, t);
 		});
-	}, O = la([...i.reduce((e, t) => e.has(t.library_id) ? e : e.set(t.library_id, t), /* @__PURE__ */ new Map()).values()], (e) => e.library_id), [k, A] = (0, Z.useState)(null);
+	}, O = la([...i.reduce((e, t) => e.has(t.library_id) ? e : e.set(t.library_id, t), /* @__PURE__ */ new Map()).values()], (e) => e.library_id), [k, ee] = (0, Z.useState)(null);
 	(0, Z.useEffect)(() => {
 		if (!k) return;
 		let e = document.querySelector(`[data-library-key="${CSS.escape(k)}"] [data-library-head] input`);
-		e?.scrollIntoView({ block: "center" }), e?.focus(), A(null);
+		e?.scrollIntoView({ block: "center" }), e?.focus(), ee(null);
 	}, [k]);
-	let ee = (e, t) => {
+	let te = (e, t) => {
 		let n = i.find((e) => e.library_id === t);
 		if (n) {
 			a(e, Of(n));
@@ -8079,14 +8106,14 @@ function Pf({ data: e, receipt: t }) {
 			library_color: "",
 			library_policy: "auto",
 			library_stages: ""
-		}), A(r);
+		}), ee(r);
 	};
 	(0, Z.useEffect)(() => {
 		if (!S) return;
 		let e = setTimeout(() => location.assign(S.url), Jd);
 		return () => clearTimeout(e);
 	}, [S]);
-	let te = (e) => {
+	let A = (e) => {
 		e.preventDefault();
 		let t = i.findIndex((e) => !e.cost);
 		if (t >= 0) {
@@ -8099,12 +8126,12 @@ function Pf({ data: e, receipt: t }) {
 		y(""), T.current = !0;
 		let n = e.nativeEvent.submitter?.value === "scan";
 		Cf(n).then((e) => {
-			T.current = !1, e && re(n);
+			T.current = !1, e && ne(n);
 		});
-	}, j = (t) => e.media_sources?.find((e) => e.root_id === t.root_id && e.path === t.path), ne = (e) => {
+	}, j = (t) => e.media_sources?.find((e) => e.root_id === t.root_id && e.path === t.path), M = (e) => {
 		let t = e.transport === "smb" ? j(e) : void 0;
 		if (!(t?.root_id && p.has(t.root_id))) return t?.smb_username || t?.smb_password_saved ? t : void 0;
-	}, re = (n) => {
+	}, ne = (n) => {
 		E.run("save", (t) => U(Ze, {
 			revision: w.current,
 			media_dirs: i.map((e) => e.path),
@@ -8137,7 +8164,7 @@ function Pf({ data: e, receipt: t }) {
 	}) : /* @__PURE__ */ (0, $.jsxs)(B, {
 		guide: "media",
 		title: J("settings:libraryFolders.title"),
-		onSubmit: te,
+		onSubmit: A,
 		children: [/* @__PURE__ */ (0, $.jsxs)(H, { children: [
 			/* @__PURE__ */ (0, $.jsx)(gf, {}),
 			/* @__PURE__ */ (0, $.jsx)("div", {
@@ -8203,7 +8230,7 @@ function Pf({ data: e, receipt: t }) {
 								role: "group",
 								"aria-label": J("settings:mediaLibraries.directoriesLabel", { name: v }),
 								children: [p.map(({ row: o, index: l }) => {
-									let h = ne(o);
+									let h = M(o);
 									return /* @__PURE__ */ (0, $.jsxs)(Pa, {
 										label: J("settings:mediaLibraries.directoryLabel", { index: l + 1 }),
 										path: o.path,
@@ -8282,7 +8309,7 @@ function Pf({ data: e, receipt: t }) {
 														})]
 													}),
 													onSelectionChange: (e) => {
-														e && ee(l, String(e));
+														e && te(l, String(e));
 													},
 													children: [O.map((e) => /* @__PURE__ */ (0, $.jsx)(kn, {
 														id: e.library_id,
@@ -10134,4 +10161,4 @@ function $p({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 }
 export { Yp as ConfigurationPage };
 
-//# debugId=09ea46f5-1f32-4f63-a6e6-73738b7169cf
+//# debugId=d88a66ec-fca8-4c20-afce-ee536c46cfcc

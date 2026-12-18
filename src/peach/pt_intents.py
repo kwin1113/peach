@@ -24,6 +24,7 @@ from .pt_sites.base import (
     AcquireAttempt, SiteRelease, parse_utc_text, utc_now_text,
 )
 from .pt_sites.bencode_strict import TorrentRejected
+from .pt_sites.presets import tracker_hosts
 from .pt_types import OperationState, StartMode, Strategy, V1Error, opaque_id
 from .repository import LedgerDatabase
 
@@ -147,8 +148,9 @@ class IntentEngine:
         if int(candidate["target_id"]) != target_id or target["library_id"] != candidate["library_id"]:
             tx.conflict("TARGET_BUSY")
         profile = json.loads(site["profile_json"])
-        hosts = profile.get("tracker_hosts")
-        if not isinstance(hosts, list) or not hosts or not all(isinstance(h, str) and h for h in hosts):
+        # 固化本次允许的精确主机，后续取种与 qB 回读仍需各自核验。
+        hosts = tracker_hosts(site["kind"], profile)
+        if not hosts:
             tx.conflict("CONFIG_SOURCE_UNVERIFIED")
         data = {k: candidate[k] for k in ("connection_id", "connection_revision", "remote_id",
                 "library_id", "rule", "rule_id", "rule_revision", "code", "candidate_hash", "decision_id") if k in candidate}
