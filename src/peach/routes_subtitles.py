@@ -5,9 +5,10 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from . import subtitle_memory, subtitle_search, subtitles
+from . import library_subtitles, subtitle_memory, subtitle_search, subtitles, web_v1_common
 from .routes_auth import require_auth
 from .user_messages import error_fields, message_fields
 
@@ -154,3 +155,43 @@ def online_subtitle(subtitle_id: str, index: int, language: str = "zh"):
         return _track(subtitle_search.load(subtitle_id, index, language))
     except (subtitle_search.SubtitleSearchError, subtitles.SubtitleUndecodable) as error:
         return _error(error)
+
+
+class AutoSubtitles(BaseModel):
+    """只接受明确布尔值，不允许传入任意站点或目录。"""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: bool
+
+
+class SaveSubtitle(BaseModel):
+    """候选仅对服务端搜索的那一部影片有效。"""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    token: str = Field(min_length=1, max_length=64)
+
+
+_READ = [Depends(web_v1_common.require_v1_read)]
+_WRITE = [Depends(web_v1_common.require_v1_write)]
+
+
+@router.get("/api/subtitles/library", dependencies=_READ)
+def library_status(request: Request, asset_id: int | None = None):
+    """只读开关及最后一次补字幕结果。"""
+    return library_subtitles.service(request.app.state).info(asset_id)
+
+
+@router.post("/api/subtitles/library", dependencies=[Depends(web_v1_common.require_v1_config)])
+def library_auto(request: Request, body: AutoSubtitles):
+    """全库设置按配置变更校验来源。"""
+    return library_subtitles.service(request.app.state).configure(body.enabled)
+
+
+@router.post("/api/subtitles/library/{asset_id}/search", dependencies=_WRITE)
+def library_search(request: Request, asset_id: int):
+    """服务端从已入库作品提取番号，按明确操作查询简繁字幕。"""
+    return library_subtitles.service(request.app.state).run(asset_id)
+
+
+@router.post("/api/subtitles/library/{asset_id}/save", dependencies=_WRITE)
+def library_save(request: Request, asset_id: int, body: SaveSubtitle):
+    """把选中的中文轨持久化到影片所在目录。"""
+    return library_subtitles.service(request.app.state).run(asset_id, body.token)

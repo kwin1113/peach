@@ -850,6 +850,24 @@ function CompilationToggle({ host: current, id, settingKey, label, title }: {
 /** 长按倍速的几档；归一化范围是 1.25～4（`normalizeGestures`）。 */
 const HOLD_RATES = [1.5, 2, 3, 4] as const;
 
+/** 全库下载由服务器调度，与本设备的播放器自动选轨分开。 */
+function SubtitleDownloadRow() {
+  const path = '/api/subtitles/library';
+  const key = ['subtitle-download-settings'];
+  const setting = useQuery({ queryKey: key, retry: false,
+    queryFn: ({ signal }) => apiGet<{ enabled: boolean }>(path, signal) });
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => apiSend<{ enabled: boolean }>(path, { enabled }),
+    onSuccess: value => queryClient.setQueryData(key, value),
+  });
+  return <>
+    <ToggleRow id="librarySubtitleSetting" title={t('catalog:librarySub.auto')}
+      description={t('catalog:librarySub.autoHelp')} checked={setting.data?.enabled === true}
+      disabled={!setting.data} busy={save.isPending} onToggle={on => save.mutate(on)} />
+    {save.error || setting.error ? <Row title={errorMessage(save.error || setting.error)} /> : null}
+  </>;
+}
+
 function PlaybackRows({ host: current, epoch }: Omit<GroupProps, 'tab'>) {
   const settings = current.store.value;
   const save = current.saveLocal;
@@ -862,6 +880,7 @@ function PlaybackRows({ host: current, epoch }: Omit<GroupProps, 'tab'>) {
           title={t('settings:preferencesPanel.playbackLoudness')}
           description={t('settings:preferencesPanel.playbackLoudnessHelp')}
           checked={settings.playbackLoudness} onToggle={(on) => { settings.playbackLoudness = on; save() }} />
+        <SubtitleDownloadRow />
         <ToggleRow id="autoChineseSubtitlesSetting" title={t('settings:preferencesPanel.autoChineseSubtitles')}
           description={t('settings:preferencesPanel.autoChineseSubtitlesHelp')}
           checked={settings.autoChineseSubtitles} onToggle={(on) => { settings.autoChineseSubtitles = on; save() }} />

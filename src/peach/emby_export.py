@@ -206,6 +206,7 @@ def sync(database, library, covers, metadata, state, notify):
     saved = json.loads(state.read_text()) if state.exists() else {"files": {}, "videos": {}}
     files = saved["files"]
     videos = {}
+    tracks = {}
     wrote = errors = 0
     rows, people, tags = _records(database)
     snapshots = _snapshots(metadata, {normalise_code_key(row["code"]) for row in rows})
@@ -221,6 +222,13 @@ def sync(database, library, covers, metadata, state, notify):
                 continue
             aid = row["id"]
             videos[str(aid)] = str(video.relative_to(root))
+            # 只变更字幕时也要刷新。只比较文件版本，不读取或复制用户的字幕内容。
+            for track in video.parent.iterdir():
+                if (track.suffix.lower() in (".srt", ".ass", ".ssa", ".vtt")
+                        and (track.stem == video.stem or track.stem.startswith(video.stem + "."))
+                        and not track.is_symlink() and track.is_file()):
+                    stat_info = track.stat()
+                    tracks[str(track.relative_to(root))] = [stat_info.st_size, stat_info.st_mtime_ns]
             for path, data in _outputs(video, row, key, people[aid], tags[aid], covers, snapshots[key], images):
                 name = str(path.relative_to(root))
                 digest = _save(path, data, files.get(name))
@@ -229,8 +237,8 @@ def sync(database, library, covers, metadata, state, notify):
                     wrote += 1
         except (OSError, ValueError, Image.DecompressionBombError):
             errors += 1
-    if wrote or saved["videos"] != videos:
-        saved.update(videos=videos, pending=True)
+    if wrote or saved["videos"] != videos or saved.get("tracks", {}) != tracks:
+        saved.update(videos=videos, tracks=tracks, pending=True)
     if saved.get("pending") or images != saved.get("images"):
         saved["images"] = images
         _checkpoint(state, saved)

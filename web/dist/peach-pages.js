@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "b8e73195-75e3-4603-aa32-1567b8a8e00f", e._sentryDebugIdIdentifier = "sentry-dbid-b8e73195-75e3-4603-aa32-1567b8a8e00f");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a90d2b96-ecf2-4911-a697-4596fe17c8bd", e._sentryDebugIdIdentifier = "sentry-dbid-a90d2b96-ecf2-4911-a697-4596fe17c8bd");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1519,6 +1519,27 @@ var ve = (e) => e === 0 || typeof e == "bigint" && !e, ye = (e) => !S(e) && type
 Ue.createInstance, Ue.dir, Ue.init, Ue.loadResources, Ue.reloadResources, Ue.use, Ue.changeLanguage, Ue.getFixedT, Ue.t, Ue.exists, Ue.setDefaultNamespace, Ue.hasLoadedNamespace, Ue.loadNamespaces, Ue.loadLanguages;
 // src/settings-key.ts
 var We = "peach.settings.v1", Ge = {
+	librarySub: {
+		title: "Download Chinese subtitles",
+		hint: "Search by release code and save next to the video. Existing subtitles are kept. Translation and timing may vary.",
+		idle: "Not searched yet",
+		found: "Choose a subtitle to save",
+		saved: "Chinese subtitles saved. Reopen the video to select them.",
+		missing: "No results. Automatic downloads will try again tomorrow if enabled.",
+		exists: "Chinese or matching subtitles already exist. Original files were kept.",
+		unavailable: "Check that the video is in a writable local library.",
+		invalid: "Invalid subtitle content or timing. Nothing saved.",
+		expired: "Selection expired. Search again.",
+		offline: "Could not fetch subtitles. Check the connection or try again later.",
+		failed: "Cannot read the video or write subtitles. Check mounts and permissions.",
+		saving: "Saving subtitles…",
+		searching: "Searching SubtitleCat…",
+		hans: "Simplified Chinese",
+		hant: "Traditional Chinese",
+		save: "Save to library",
+		auto: "Automatically download Chinese subtitles",
+		autoHelp: "Send release codes for current and new library items to SubtitleCat. Prefer Simplified Chinese and keep existing subtitles."
+	},
 	aiLibrary: {
 		reviewTranslation: "Review the text before saving the translation.",
 		translatedTitle: "Translated title",
@@ -9823,6 +9844,27 @@ var We = "peach.settings.v1", Ge = {
 		cannotUndo: " This can't be undone."
 	}
 }, et = {
+	librarySub: {
+		title: "下载中文字幕",
+		hint: "按番号搜索，字幕保存在影片旁边。已有字幕会保留，机器翻译和时间轴可能不准确。",
+		idle: "尚未查询",
+		found: "选择要保存的字幕",
+		saved: "已保存中文字幕。重新打开影片即可选用。",
+		missing: "暂未找到中文字幕。开启自动下载后，明天会再次尝试。",
+		exists: "已有中文字幕或同名字幕，已保留原文件。",
+		unavailable: "请确认影片已整理到可写的本地媒体库。",
+		invalid: "字幕内容或时间轴无效，未写入文件。",
+		expired: "候选已失效，请重新搜索。",
+		offline: "无法获取字幕，请检查站点连接或稍后重试。",
+		failed: "读取影片或写入字幕失败，请检查挂载和权限。",
+		saving: "正在保存字幕…",
+		searching: "正在搜索 SubtitleCat…",
+		hans: "简体中文",
+		hant: "繁体中文",
+		save: "下载到媒体库",
+		auto: "自动下载中文字幕",
+		autoHelp: "将现有和新入库作品的番号发送至 SubtitleCat，优先下载简体字幕。已有字幕会保留。"
+	},
 	aiLibrary: {
 		reviewTranslation: "请核对文字后保存译文。",
 		translatedTitle: "译文标题",
@@ -61761,4 +61803,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=b8e73195-75e3-4603-aa32-1567b8a8e00f
+//# debugId=a90d2b96-ecf2-4911-a697-4596fe17c8bd

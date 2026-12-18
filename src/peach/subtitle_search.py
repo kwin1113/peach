@@ -172,3 +172,12 @@ def convert(data: bytes, fmt: str) -> str:
     if "-->" not in text:
         raise SubtitleSearchError("errors.subtitleSearch.noTimeline")
     return text
+
+
+def load_chinese(subtitle_id: str, index: int, code: str) -> str:
+    """保存前重新核对字幕文件的语言和番号，不信任详情页里临时变化的链接。"""
+    with _client() as client:
+        for row in _files(client, _detail(subtitle_id), "zh"):
+            if row["index"] == index and _matches(row["name"], code):
+                return convert(_get(client, row["url"], suffix=".srt"), "srt")
+    raise SubtitleSearchError("errors.subtitleSearch.fileMissing")

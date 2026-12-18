@@ -127,3 +127,11 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(self.sync()["written"], 2)
         with Image.open(self.folder / "fanart.jpg") as img:
             self.assertEqual(img.width, 200)
+
+    def test_subtitle_only_refresh(self):
+        """已有电影只新增字幕也要通知 Emby，下一轮无需重复刷新。"""
+        self.sync()
+        self.video.with_suffix('.zh.srt').write_text('subtitle')
+        self.assertEqual(self.sync()['written'], 0)
+        self.sync()
+        self.assertEqual(self.notify.call_count, 2)

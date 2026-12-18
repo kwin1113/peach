@@ -1,4 +1,25 @@
 {
+  "librarySub": {
+    "title": "Download Chinese subtitles",
+    "hint": "Search by release code and save next to the video. Existing subtitles are kept. Translation and timing may vary.",
+    "idle": "Not searched yet",
+    "found": "Choose a subtitle to save",
+    "saved": "Chinese subtitles saved. Reopen the video to select them.",
+    "missing": "No results. Automatic downloads will try again tomorrow if enabled.",
+    "exists": "Chinese or matching subtitles already exist. Original files were kept.",
+    "unavailable": "Check that the video is in a writable local library.",
+    "invalid": "Invalid subtitle content or timing. Nothing saved.",
+    "expired": "Selection expired. Search again.",
+    "offline": "Could not fetch subtitles. Check the connection or try again later.",
+    "failed": "Cannot read the video or write subtitles. Check mounts and permissions.",
+    "saving": "Saving subtitles…",
+    "searching": "Searching SubtitleCat…",
+    "hans": "Simplified Chinese",
+    "hant": "Traditional Chinese",
+    "save": "Save to library",
+    "auto": "Automatically download Chinese subtitles",
+    "autoHelp": "Send release codes for current and new library items to SubtitleCat. Prefer Simplified Chinese and keep existing subtitles."
+  },
   "aiLibrary": {
     "reviewTranslation": "Review the text before saving the translation.",
     "translatedTitle": "Translated title",

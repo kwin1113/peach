@@ -240,7 +240,19 @@ class Workers:
         # 配置巡检只有一个时钟。耗时站点请求不会阻塞对账线程，错过的轮次合并处理。
         self.scheduler.add_job(self.subscription_tick, "interval", seconds=30, id="pt-subscriptions",
                                max_instances=1, coalesce=True, next_run_time=datetime.now(UTC))
+        # 单独的定时作业，离线和慢响应不阻塞下载、整理或元数据采集。
+        self.scheduler.add_job(self.subtitle_tick, "interval", seconds=60, id="library-subtitles",
+                               max_instances=1, coalesce=True)
         self.scheduler.start()
+
+    def subtitle_tick(self):
+        """仅在主账本可写时运行，第三方失败不泄漏请求参数。"""
+        from .library_subtitles import service
+        if not self.paused():
+            try:
+                service(self.state).tick()
+            except Exception as exc:
+                _LOG.warning("Subtitle check deferred (%s)", type(exc).__name__)
 
     def subscription_tick(self):
         """旧想要保留其可恢复任务和来源限速，仅从统一调度入口发起。"""

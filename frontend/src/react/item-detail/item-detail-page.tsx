@@ -47,6 +47,7 @@ import { DetailTitle } from '../components/detail-title';
 import { IdentityCell, IdentitySeries } from '../components/identity-cell';
 import { MediaCarousel } from '../components/media-carousel';
 import { CatalogPicture } from './catalog-picture';
+import { LibrarySubtitles } from './library-subtitles';
 import { LibraryAIPanel } from './library-ai-panel';
 import { StageClose } from '../components/modal-frame';
 import { fetchJavDetail, javDetailKey } from '../jav-detail/jav-detail';
@@ -556,6 +557,8 @@ function ItemTitle({ item, queue, helpers, actions, onStatus, deleteAction }: {
             </span>
           ) : null}
           {item.location === 'online' ? null : <SourceTools staging={managedDownload(item)} id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}
+          {item.location === 'local' && !item.disposal && item.code && (item.medium || 'video') === 'video'
+            ? <LibrarySubtitles key={item.id} id={item.id} code={item.code} /> : null}
           {!item.disposal && (item.medium || 'video') === 'video' ? <LibraryAIPanel key={item.id} id={item.id} code={item.code}
             cover={coverUrl(item, 2)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }); }} /> : null}
           <ItemEditButton item={item} helpers={helpers} onSaved={(saved) => {

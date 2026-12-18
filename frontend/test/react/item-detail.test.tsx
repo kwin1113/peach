@@ -805,3 +805,22 @@ it('硬链接或复制入库后仍展示血缘，仅可控制媒体库显示，�
   expect(host.querySelector('[data-item-delete]')).toBeNull();
   expect(host.querySelector('[data-sync]')).toBeNull();
 });
+
+it('作品字幕只在明确搜索后出站，保存时只提交候选票据', async () => {
+  const fetcher = serve((url) => url.endsWith('/search')
+    ? { status: 'found', choices: [{ title: 'ABC-123', language: 'zh-Hans', token: 'only-this' }] }
+    : { status: 'saved' }, { '/api/subtitles/library': { enabled: true, status: 'idle' } });
+  const { host } = await show(item(17, { code: 'ABC-123' }));
+  const trigger = host.querySelector<HTMLButtonElement>('[data-library-subtitles]');
+  expect(trigger).toBeTruthy();
+  await click(trigger!);
+  await settle();
+  expect(posts(fetcher)).toEqual([]);
+  await click(document.querySelector<HTMLButtonElement>('[data-sub-search]')!);
+  await settle();
+  await click(document.querySelector<HTMLButtonElement>('[data-sub-save]')!);
+  await settle();
+  expect(posts(fetcher)).toEqual([['/api/subtitles/library/17/search', {}],
+    ['/api/subtitles/library/17/save', { token: 'only-this' }]]);
+  expect(document.body.textContent).toContain('已保存中文字幕');
+});
