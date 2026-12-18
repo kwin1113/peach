@@ -125,7 +125,7 @@ class IntentTests(unittest.TestCase):
                         owner.digest, 1, DownloadState.PAUSED, SeedingState.STOPPED, utc_now_text(),
                         save_root=request.save_path, tags=request.tags, added_at=utc_now_text(),
                         trackers=(TrackerSummary(bencode2.bdecode(owner.torrent)[b"announce"].decode(), TrackerState.WORKING),),
-                        files=(FileEntry(0, "ABC-123.mkv", 12, 0, True),))
+                        files=(FileEntry(0, bencode2.bdecode(owner.torrent)[b"info"][b"name"].decode(), 12, 0, True),))
                 owner.checkpoint("after_receive")
                 if owner.lost:
                     raise TimeoutError()
@@ -138,12 +138,13 @@ class IntentTests(unittest.TestCase):
 
         return Client()
 
-    def submit(self, target=1, downloader=1, key="intent-request-0001", release_id="42", observation=1, revision=1, **kwargs):
+    def submit(self, target=1, downloader=1, key="intent-request-0001", release_id="42", observation=1, revision=1,
+               code="ABC-123", **kwargs):
         """模拟由服务端从会话解析候选，HTTP 请求中不携带发布身份。"""
         def lookup(_cid, **_kw):
             return {"observation_id": observation, "target_id": target, "library_id": "lib",
                     "connection_id": 1, "connection_revision": revision, "remote_id": release_id,
-                    "code": "ABC-123", "rule": {}}
+                    "code": code, "rule": {}}
         return self.engine.create_intent(candidate_id=f"C{target}", candidate_lookup=lookup,
                                          target_id=str(target), downloader_id=str(downloader),
                                          strategy="index_in_place", idempotency_key=key, **kwargs)
@@ -308,6 +309,33 @@ class IntentTests(unittest.TestCase):
             con.execute("UPDATE pt_site_connection SET revision=3,capabilities_json=?", (json.dumps({"identity_since": 3}),))
         self.assertEqual(self.submit(2, revision=3, key="second-account-0003")["submission_state"], "queued")
         self.assertEqual(len(self.resolves), 1)
+
+    def test_two_titles_in_one_batch_share_client_but_not_receipts(self):
+        """两个目标排进同一台模拟 qB，丢失回执后按原键重试仍只有两份任务。"""
+        other = replace(self.release, remote_id="43", title="ABC-124 1080p")
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_target SET code_key='ABC-124' WHERE id=2")
+            observation = save_observation(con, 1, other)
+        first = self.release
+        original = self.torrent
+
+        def detail(remote_id):
+            """按正在处理的站点发布切换本地合成种子和模拟 qB 预期哈希。"""
+            self.torrent = original if remote_id == "42" else original.replace(b"ABC-123", b"ABC-124")
+            self.digest = validate_torrent(self.torrent).info_hash
+            return first if remote_id == "42" else other
+
+        self.detail = detail
+        self.submit()
+        params = dict(target=2, key="intent-request-0002", release_id="43", observation=observation, code="ABC-124")
+        receipt = self.submit(**params)
+        self.engine.tick()
+        self.assertEqual(self.submit(**params), receipt)
+        self.engine.tick()
+        self.assertEqual([self.engine.get(i)["submission_state"] for i in (1, 2)], ["submitted", "submitted"])
+        self.assertEqual(len(self.rows("pt_client_task")), 2)
+        self.assertEqual(len(self.resolves), 2)
+        self.assertEqual(len(self.adds), 2)
 
     def test_same_hash_conflict_and_hold(self):
         """两个目标选不同下载器，获取后发现同哈希时只保留第一份。"""

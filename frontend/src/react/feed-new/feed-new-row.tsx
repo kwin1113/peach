@@ -1,3 +1,4 @@
+import { BatchButton } from '../pt/batch';
 /* 新作那一行的卡片区，首页与资料页共用：画进壳留好的 `section.feednew` 宿主里，卡片是壳拼的
  * 那一份模板（`feedNewCardHtml`）。忽略的那条当场消失，已看过的留在原位只是变淡，想要那颗键
  * 按下去换成填实的星；三样都直接改这一行的节点，不重画整行——重画会把横滚的位置和自动滚动
@@ -236,6 +237,7 @@ export function FeedNewRow({ feedNew, host, wire, act, settled, error, retry }: 
       label={t('shell:feedNew.selectionActions')} count={t('catalog:javSelection.selectedCount', { count: pickedCards.length })}
       actions={bulk.map(({ action, cards }) => ({ action, items: cards.map(card => Number(card.dataset.feedId)),
         host: { receipt: actions.receipt, failure: error => actions.failure(action.label, error) }, done: () => setPicked(new Set()) }))}>
+      <BatchButton codes={(feedNew?.items || []).flatMap(item => item.code && picked.has(item.id) ? [item.code] : [])} />
       <Button size="small" variant="ghost" onClick={() => setPicked(new Set())}>{t('shell:dataTable.clearSelection')}</Button>
     </SelectionDock></div> : null}
     {sourceFaces.map((face, index) => createPortal(

@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 
 from . import pt_receipts
 from .catalog_rules import normalise_code_key
-from .pt_decision import decide, identity, rank_key
+from .pt_decision import decide, identity, rank_key, recommendation_features
 from .pt_site_requests import connection, observed_search, reserve_read, site_slot
 from .pt_sites.base import (
     PagingMonitor, SearchPage, SiteAuthError, SiteGatewayError, SiteProtocolDrift,
@@ -415,7 +415,8 @@ class SearchService:
         public = row["id"] is None and re.fullmatch(r"[0-9a-fA-F]{40}", release.remote_id)
         if allowed and public:
             actions.append("select")
-        view = {"candidate_id": cid, "target_id": str(target), "code_key": identity(release),
+        view = {**recommendation_features(release, decision), "candidate_id": cid,
+                "target_id": str(target), "code_key": identity(release),
                 "site_id": row["site_id"], "connection_id": str(row["id"] or "magnet"),
                 "release_id": release.remote_id, "transport": transport, "name": release.title,
                 "size_bytes": release.size_bytes, "seeders": release.seeders,

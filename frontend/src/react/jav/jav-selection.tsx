@@ -1,3 +1,4 @@
+import { BatchButton } from '../pt/batch';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { coverUrl, remoteCoverUrl } from '@peach/card-art';
@@ -162,6 +163,7 @@ export function JavSelectionProvider({ children, readOnly, receipt, dock = true 
       actions={[{ action: want, items: eligible, host, disabled: readOnly }]}
       leading={<Button size="small" variant="secondary" disabled={!page.length} onClick={selectPage}>
         <span data-copy-key={`jav.selection.page.${summary.all ? 'clear' : 'all'}`}>{summary.all ? t('catalog:javSelection.deselectPage') : t('catalog:javSelection.selectPage')}</span></Button>}>
+      {!readOnly && <BatchButton codes={[...picked.values()].map(item => item.code).filter(Boolean)} />}
       <Button size="small" variant="secondary" disabled={!picked.size} onClick={() => setResources([...picked.values()].map(discoveryResourceWork))}>{t('catalog:shared.searchTorrents')}</Button>
       <Button size="small" variant="ghost" onClick={close}>{t('catalog:javSelection.exit')}</Button>
     </SelectionDock>

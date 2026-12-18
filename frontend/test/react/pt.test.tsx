@@ -5,6 +5,7 @@ import { CLIENT_UPDATES_EVENT, noticeFailedResponse } from '../../src/core/servi
 import { queryClient } from '../../src/react/query';
 import { PtActivity } from '../../src/react/pt/tasks';
 import { PtLineage } from '../../src/react/pt/lineage';
+import { BatchButton } from '../../src/react/pt/batch';
 import { PtSearch } from '../../src/react/pt/search';
 import { PtConnections, PtDownloaders } from '../../src/react/pt/settings';
 import { mount, click, settle, type, choose } from './render';
@@ -24,14 +25,15 @@ async function render(element: ReactElement, routes: Record<string, unknown>) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const path = url.replace(/^\/api\/v1\//, '');
     if (init.body) writes.push({ path, body: JSON.parse(String(init.body)) });
-    const value = path === 'status' ? routes.status || status : routes[path];
+    const route = path === 'status' ? routes.status || status : routes[path];
+    const value = typeof route === 'function' ? route(writes.at(-1)?.body) : route;
     if (value instanceof Error) throw value;
     return value instanceof Response ? value.clone() : Response.json(value ?? {}, { status: value ? 200 : 404 });
   });
   const host = await mount(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
   await settle();
   return { host, writes, press: async (name: string) => {
-    await click([...host.querySelectorAll('button')].find(button => button.textContent?.trim() === name));
+    await click([...(document.querySelector('[role=dialog]') || host).querySelectorAll('button')].find(button => button.textContent?.trim() === name));
     await settle();
   } };
 }
@@ -488,4 +490,89 @@ it('公开磁力保留复制且仅允许复核后启动，私有站点磁力不�
   await press('确认下载');
   expect(writes[1]).toEqual({ path: 'intents', body: { candidate_id: 'M', target_id: 'T', downloader_id: 'D1',
     mapping_id: 'M1', strategy: 'index_in_place', start_mode: 'after_verify', idempotency_key: expect.any(String) } });
+});
+
+/** 模拟同一作品的不同发布和不同作品，取种只通过候选 ID。 */
+function release(id: string, code: string) {
+  return { candidate_id: id, release_id: id, target_id: code, code_key: code, site_id: 'MT', connection_id: 'S1',
+    transport: 'torrent', name: code + ' ' + id, allowed_actions: ['select'], reasons: [], match: 'exact', size_bytes: 1024 };
+}
+const session = { search_id: 'A', expires_at: new Date(Date.now() + 600000).toISOString() };
+const complete = { state: 'complete', revision: 1, sources: [] };
+
+it('批量下载按目标去重，反选和确认前不提交，响应丢失只查回失败项并复用原键', async () => {
+  let lost = true;
+  const { host, writes, press } = await render(<PtSearch initial="test" />, {
+    search: session, 'search/A': { ...complete, items: [release('1', 'ABC-123'), release('2', 'ABC-123'),
+      release('3', 'ABC-124'), { ...release('4', 'ABC-125'), allowed_actions: [] }] },
+    intents: (body: { candidate_id: string }) => {
+      if (body.candidate_id === '3' && lost) { lost = false; return new TypeError() }
+      return { intent_id: 'I' + body.candidate_id, submission_state: 'queued' };
+    },
+  });
+  await press('搜索资源');
+  await press('全选可下载');
+  expect(host.textContent).toContain('已选 2 项');
+  await press('反选');
+  expect(host.textContent).toContain('已选 0 项');
+  await press('全选可下载');
+  await click(host.querySelectorAll('input[type=checkbox]')[1]);
+  await press('批量下载');
+  expect(writes).toHaveLength(1);
+  await press('确认批量下载');
+  expect(writes.map(w => w.path)).toEqual(['search', 'intents', 'intents', 'intents/lookup']);
+  expect(writes.slice(1, 3).map(w => w.body.candidate_id)).toEqual(['2', '3']);
+  await press('按原请求重试');
+  expect(writes.at(-1)?.path).toBe('intents');
+  expect(writes.at(-1)?.body).toEqual(writes[2].body);
+  expect(writes.filter(w => w.body.candidate_id === '2')).toHaveLength(1);
+});
+
+it('批量搜 PT 先去重，排除非精确项，按免费、中字、画质和做种排序，未确认不下载', async () => {
+  const { host, press, writes } = await render(<PtSearch />, {
+    search: (body: { query: string }) => ({ ...session, search_id: body.query }),
+    'search/ABC-123': { ...complete, items: [
+      { ...release('a', 'ABC-123'), height: 4320, download_factor: '0' },
+      ...[0, 1, 2, 3].map(n => ({ ...release('b' + n, 'ABC-123'), verified_free: true, promo_end_kind: 'indefinite',
+        chinese_subtitles: n > 0, height: n === 1 ? 720 : 2160, seeders: n })),
+    ] },
+    'search/ABC-124': { ...complete, items: [{ ...release('c', 'ABC-124'), match: 'review' }] },
+  });
+  await press('批量搜 PT');
+  await type(document.querySelector('textarea'), 'abc-123，ABC-123\nABC-124');
+  await press('开始批量搜索');
+  expect(writes.map(w => w.body.query)).toEqual(['ABC-123', 'ABC-124']);
+  expect(document.body.textContent).toContain('无可下载的精确匹配');
+  await press('批量下载');
+  await press('确认批量下载');
+  expect(writes.filter(w => w.path === 'intents').map(w => w.body.candidate_id)).toEqual(['b3']);
+});
+
+it('已选艺人作品仅读取本地番号，无番号的作品不发送标题或文件路径', async () => {
+  const { press, writes } = await render(<BatchButton assetIds={[1, 2, 3]} />, {
+    '/api/item?id=1': { id: 1, code: 'ABC-123' }, '/api/item?id=2': { id: 2, name: 'local-only' },
+    '/api/item?id=3': { id: 3, code: 'ABC-124' },
+  });
+  await press('批量搜 PT');
+  expect(document.querySelector('textarea')?.value).toBe('ABC-123\nABC-124');
+  expect(document.body.textContent).toContain('已跳过 1 部没有番号的作品');
+  expect(writes).toEqual([]);
+});
+
+it('批量回执未知时仅允许查询，查回受理状态不重发或保留未决标记', async () => {
+  let offline = true;
+  const { press, writes } = await render(<PtSearch initial="ABC-123" />, {
+    search: session, 'search/A': { ...complete, items: [release('a', 'ABC-123')] },
+    intents: new TypeError(), 'intents/lookup': () => offline ? new TypeError() : { intent_id: 'i', submission_state: 'queued' },
+  });
+  await press('搜索资源');
+  await press('全选可下载');
+  await press('批量下载');
+  await press('确认批量下载');
+  expect(document.body.textContent).not.toContain('按原请求重试');
+  expect(Object.keys(sessionStorage).filter(key => key.startsWith('peach.pt.batch.'))).toHaveLength(1);
+  offline = false;
+  await press('查回提交记录');
+  expect(writes.map(w => w.path)).toEqual(['search', 'intents', 'intents/lookup', 'intents/lookup']);
+  expect(Object.keys(sessionStorage).filter(key => key.startsWith('peach.pt.batch.'))).toEqual([]);
 });

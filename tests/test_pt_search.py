@@ -111,6 +111,20 @@ class SearchTests(unittest.TestCase):
             time.sleep(0.01)
         self.fail("search did not complete")
 
+    def test_batch_recommendation_evidence(self):
+        """只公开推荐所需特征。未核实的零倍率不能冒充免费。"""
+        base = SiteRelease("51", utc_now_text(), title="ABC-123-C 4K", size_bytes=10,
+                           promo_end_kind="indefinite", download_factor="0")
+        verified = replace(base, remote_id="52", promo_evidence={"reason": "indefinite_verified"})
+        self.sources[1].search = lambda *_a, **_kw: SearchPage((base, verified), "fake", raw_count=2)
+        sid = self.service.start(**self.params, connection_ids=["1"])["search_id"]
+        rows = {item["release_id"]: item for item in self.wait(sid)["items"]}
+        self.assertEqual(rows["51"]["height"], 2160)
+        self.assertTrue(rows["51"]["chinese_subtitles"])
+        self.assertFalse(rows["51"]["verified_free"])
+        self.assertTrue(rows["52"]["verified_free"])
+        self.assertNotIn("promo_evidence", rows["52"])
+
     def test_gateway_unavailable_is_not_an_empty_match(self):
         """真实适配器经网关返回 502 或 521，必须允许手动重试并保留其他来源。"""
         def gateway(request):

@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from .catalog_rules import (
     jav_edition_badges, normalise_code_key, release_code_from_filename, same_release_code,
 )
-from .catalog_vocabulary import EDITION_ORDER
+from .catalog_vocabulary import CHINESE_SUBTITLES, EDITION_ORDER
 from .content_words import COMPILATION_TITLE
 from .pt_sites.base import SiteRelease, parse_utc_text
 
@@ -68,6 +68,13 @@ def _promo_reason(release: SiteRelease, require: dict, now: datetime) -> str | N
                 return "PROMO_TOO_SHORT"
             return None
     return "MISSING_EVIDENCE"
+
+
+def recommendation_features(release: SiteRelease, decision: Decision) -> dict:
+    """只暴露排序所需的公开特征。免费判断复用订阅规则，不泄露原始站点响应。"""
+    return {"height": decision.evidence["height"],
+            "chinese_subtitles": CHINESE_SUBTITLES in decision.evidence["editions"],
+            "verified_free": _promo_reason(release, {}, datetime.now(UTC)) is None}
 
 
 def _content_checks(release, require, editions, height, reject):

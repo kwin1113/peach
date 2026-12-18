@@ -3,32 +3,19 @@ import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Input } from '@/components/base/input/input';
 import { Button } from '@/components/base/buttons/button';
-import { fmtSize } from '@peach/legacy/core';
 import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import type { IntentAccepted } from '../../api/v1-types';
 import { queryClient } from '../query';
-import type { Mapping } from './mappings';
 import { Receipt } from './intent';
-import { API, block, Choice, choices, date, enc, fields, label, note, type Page, Problem, pt, refreshPt,
-  requestKey, row, stack, type Status, useAction, useOptions, useRead, write } from './shared';
+import { API, block, Choice, choices, date, enc, fields, label, note, Problem, pt, refreshPt,
+  requestKey, row, stack, type Status, useAction, useRead, write } from './shared';
 
-interface Search { search_id: string; expires_at: string; library: string; started: number }
-interface Candidate {
-  candidate_id: string; target_id: string; connection_id: string; site_id: string; release_id: string;
-  name: string; transport: 'torrent' | 'magnet'; allowed_actions: string[]; reasons: string[]; match: string;
-  size_bytes?: number; seeders?: number; download_factor?: string; promo_end_kind?: string; promo_until?: string;
-}
-interface Source {
-  connection_id: string; status: string; source_cursor?: string | null; received?: number; retry_after_s?: number; reason?: string;
-}
-interface Results extends Page<Candidate> { revision: number; sources: Source[]; state: string }
-interface Submission {
-  candidate_id: string; target_id: string; downloader_id: string; mapping_id: string;
-  strategy: 'index_in_place' | 'hardlink'; start_mode: string; idempotency_key: string;
-}
+import { Destination, size, summary } from './destination';
+import { available, chooseOne, toggleOne, type Candidate, type Search, type Results, type Source, type Submission } from './batch-selection';
+import { BatchButton } from './batch';
+import { BatchRecovery } from './batch-submit';
 
 const pendingKey = 'peach.pt.pending';
-const size = (bytes?: number) => bytes ? fmtSize(bytes) : pt('unknown');
 
 /** 仅保留未决提交的关联 ID，刷新恢复时只允许查回，不自动重发。 */
 function remembered(): Submission | undefined {
@@ -85,41 +72,6 @@ function useSubmit() {
   </div> };
 }
 
-/** 只有当前媒体库下已启用且有映射的实例可用。切换实例同时重置路径。 */
-function Destination({ item, status, library, submit, cancel }: {
-  item: Candidate; status: Status; library: string; submit(body: Submission): void; cancel(): void;
-}) {
-  // R/W 级只看根标签，C 级在确认前显示下载器对应的实际目录。
-  const directories = useOptions<Mapping>('mappings', status.configurable);
-  const clients = status.downloaders.filter(client => client.enabled && client.mappings.some(mapping => mapping.library_id === library));
-  const [id, select] = useState(clients.length === 1 ? clients[0].id : '');
-  const [mapping, setMapping] = useState('');
-  const [start, setStart] = useState('after_verify');
-  const client = clients.find(value => value.id === id);
-  const mappings = client?.mappings.filter(value => value.library_id === library) || [];
-  const selected = mappings.find(value => value.id === mapping) || (!mapping && mappings.length === 1 ? mappings[0] : undefined);
-  const directory = status.configurable && !directories.error &&
-    directories.data?.find(value => value.active && value.mapping_id === selected?.id)?.remote_root;
-  return <div className={stack}>
-    <div className={fields}>
-      <Choice name="client" value={client?.id || ''} options={clients} select={value => { select(value); setMapping('') }} />
-      <Choice name="mapping" value={selected?.id || ''} options={mappings} select={setMapping} />
-      {item.transport === 'magnet'
-        ? <span className={note}>{pt('magnetStart')}</span>
-        : <Choice name="startMode" value={start} options={choices('after_verify', 'hold')} select={setStart} />}
-    </div>
-    {!clients.length && <span>{pt('noClient')}</span>}
-    <p>{item.site_id} → {client?.label} · {directory || selected?.label} · {pt(selected?.auto_hardlink ? 'autoHardlink' : 'inPlace')} · {pt('space')} {size(item.size_bytes)}</p>
-    <div className={row}>
-      <Button size="small" disabled={!client || !selected} onClick={() => client && selected && submit({
-        candidate_id: item.candidate_id, target_id: item.target_id, downloader_id: client.id, mapping_id: selected.id,
-        strategy: selected.auto_hardlink ? 'hardlink' : 'index_in_place', start_mode: item.transport === 'magnet' ? 'after_verify' : start, idempotency_key: requestKey(),
-      })}>{pt('submit')}</Button>
-      <Button size="small" variant="secondary" onClick={cancel}>{pt('back')}</Button>
-    </div>
-  </div>;
-}
-
 /** 复制磁力只使用纯哈希，避免把跟踪参数带入剪贴板。 */
 function Magnet({ hash }: { hash: string }) {
   const [copied, setCopied] = useState(false);
@@ -137,6 +89,7 @@ function Magnet({ hash }: { hash: string }) {
 /** 二种游标各自处理。修订变化后由首屏开始重读，选择仅以候选 ID 保留。 */
 function Matches({ search, status, submit }: { search: Search; status: Status; submit(body: Submission): void }) {
   const [selected, select] = useState('');
+  const [selection, setSelection] = useState<string[]>([]);
   const [expired, setExpired] = useState(false);
   const action = useAction();
   const path = API + 'search/' + enc(search.search_id);
@@ -157,6 +110,19 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
   if (query.error) return <Problem error={query.error} retry={query.refetch} />;
   if (!first) return <span role="status">{pt('running')}</span>;
   const items = query.data?.pages.filter(page => page.revision === first.revision).flatMap(page => page.items) || [];
+  // 页面修订后只接受仍然有效的候选，防止旧勾选在权限变化后被提交。
+  const options = items.filter(item => available(item, status));
+  const picked = chooseOne(options.filter(item => selection.includes(item.candidate_id)));
+  const pick = (next: Candidate[]) => {
+    select('');
+    setSelection(next.map(item => item.candidate_id));
+  };
+  const controls = options.length > 0 && <div className={row}>
+    <Button size="small" variant="secondary" onClick={() => pick(chooseOne(options, picked))}>{pt('batchAll')}</Button>
+    <Button size="small" variant="secondary" onClick={() => pick(chooseOne(options, picked, true))}>{pt('batchInvert')}</Button>
+    <span className={note}>{summary(picked)}</span>
+    <BatchButton expires={Date.parse(search.expires_at)} items={picked} library={search.library} done={() => pick([])} />
+  </div>;
   const next = (source: Source) => action.run(async () => {
     await v1Send(path + '/pages', { connection_id: source.connection_id, source_cursor: source.source_cursor ?? null, idempotency_key: requestKey() });
     await queryClient.invalidateQueries({ queryKey: key });
@@ -174,24 +140,30 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
     </div>)}
     <Problem error={action.error} />
     {!items.length && first.state === 'complete' && <p>{pt('empty')}</p>}
+    {controls}
+    {options.length > chooseOne(options).length && <span className={note}>{pt('batchVersions')}</span>}
     {items.map(item => {
       // 私有站点可能只返回磁力，不能将其当作已授权的公开来源。提交只引用候选和目标。
       const copy = item.transport === 'magnet' && item.allowed_actions.includes('magnet') && /^[0-9a-f]{40}$/i.test(item.release_id);
-      const available = item.allowed_actions.includes('select') && (item.transport === 'torrent'
-        ? status.connections.some(value => value.id === item.connection_id && value.enabled)
-        : copy && item.connection_id === 'magnet');
+      const selectable = available(item, status);
       return <article className={block} key={item.candidate_id}>
-        <strong>{item.site_id} · {item.name}</strong>
+        <label className={row}>
+          {selectable && <input type="checkbox" className="size-4 shrink-0 cursor-pointer"
+            checked={picked.some(value => value.candidate_id === item.candidate_id)}
+            onChange={() => pick(toggleOne(picked, item))} />}
+          <strong>{item.site_id} · {item.name}</strong>
+        </label>
         <span>{label(item.transport)} · {size(item.size_bytes)} · {pt('seeders')} {item.seeders ?? pt('unknown')}
           {' · '}{pt('factor')} {item.download_factor == null ? pt('unknown') : item.download_factor + '×'}
           {' · '}{item.promo_end_kind === 'fixed' ? date(item.promo_until) : label(item.promo_end_kind)}</span>
         <span className={note}>{[label(item.match), ...item.reasons.map(label)].join(' · ')}</span>
         {copy && <Magnet hash={item.release_id} />}
-        {available && (item.candidate_id === selected
-          ? <Destination status={status} item={item} library={search.library} submit={submit} cancel={() => select('')} />
+        {selectable && !picked.length && (item.candidate_id === selected
+          ? <Destination status={status} items={[item]} library={search.library} submit={bodies => submit(bodies[0])} cancel={() => select('')} />
           : <div><Button size="small" variant="secondary" onClick={() => select(item.candidate_id)}>{pt('select')}</Button></div>)}
       </article>;
     })}
+    {options.length > 4 && controls}
     {query.hasNextPage && <Button size="small" variant="secondary" disabled={query.isFetching} onClick={() => query.fetchNextPage()}>{pt('more')}</Button>}
   </div>;
 }
@@ -232,12 +204,14 @@ export function PtSearch({ initial = '', libraryId, codeDialog = false }: {
       </div>
       <div className={row}>
         <Button size="small" type="submit" disabled={disabled}>{pt('search')}</Button>
+        <BatchButton library={target} disabled={!target || action.busy || submit.waiting} />
         {!target && <span>{pt('noLibrary')}</span>}
         {action.busy && <span role="status">{pt('running')}</span>}
       </div>
     </form>
     <Problem error={action.error || submit.action.error} />
     {submit.recovery}
+    <BatchRecovery />
     {submit.receipt ? <Receipt accepted={submit.receipt} /> : search && !submit.waiting &&
       <Matches key={search.search_id} search={search} status={data} submit={submit.submit} />}
   </section>;

@@ -1,0 +1,216 @@
+/** 批量搜 PT 与手动多选共用复核弹窗。搜索只拉首个站点页，缓存分页不重复消耗站点配额。 */
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchItem } from '../item-detail/item-detail';
+import { Button } from '@/components/base/buttons/button';
+import { v1Get, v1Send } from '../../api/v1';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
+import { Destination, size, summary } from './destination';
+import { available, chooseOne, free, parseCodes, recommend, type Candidate, type Results, type Search } from './batch-selection';
+import { DeliveryList, useBatchSubmit } from './batch-submit';
+import { API, block, Choice, date, enc, label, note, Problem, pt, requestKey, row, stack,
+  type Status, useAction, useRead } from './shared';
+
+interface Work {
+  code: string;
+  choices: Candidate[];
+  selected?: Candidate;
+  error?: unknown;
+  warning?: string;
+  expires: number;
+}
+interface Review { items: Candidate[]; library: string; expires?: number }
+const limit = 30;
+
+/** 轮询当前搜索直到结束。关闭弹窗或点击停止后不再发出下一个站点请求。 */
+async function searchWork(code: string, library: string, status: Status, signal: AbortSignal): Promise<Work> {
+  const session = await v1Send<Search>(API + 'search', { library_id: library, query: code, query_type: 'code',
+    scope: 'pt', idempotency_key: requestKey() }, 'POST', signal);
+  const path = API + 'search/' + enc(session.search_id);
+  const expires = Date.parse(session.expires_at);
+  let page = await v1Get<Results>(path, signal);
+  while (page.state === 'running' && !signal.aborted) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    signal.throwIfAborted();
+    page = await v1Get<Results>(path, signal);
+  }
+  const warning = page.sources.filter(source => source.status !== 'ok').map(source =>
+    label(source.reason || source.status) + (source.retry_after_s ? pt('retryLater', { seconds: source.retry_after_s }) : '')).join(' · ');
+  const items = [...page.items];
+  while (page.next_cursor) {
+    page = await v1Get<Results>(path + '?cursor=' + enc(page.next_cursor), signal);
+    items.push(...page.items);
+  }
+  const choices = recommend(items, status);
+  return { code, choices, selected: choices[0], warning, expires };
+}
+
+/** 优惠证据不足时明确提示可能计流量；不按标题里的 FREE 字样判断。 */
+function Info({ item }: { item: Candidate }) {
+  const promotion = free(item) ? pt('batchFree') + (item.promo_until ? ' · ' + date(item.promo_until) : '')
+    : pt('batchMetered') + (item.download_factor != null ? ' · ' + item.download_factor + '×' : '');
+  return <span className={note}>{[item.site_id, size(item.size_bytes), item.transport === 'torrent' && promotion,
+    item.chinese_subtitles && pt('batchChinese'), item.height && item.height + 'p',
+    pt('seeders') + ' ' + (item.seeders ?? pt('unknown'))].filter(Boolean).join(' · ')}</span>;
+}
+
+/** 逐个搜索，失败保留原行，重试不重复查询其他番号。修改输入后移除旧结果。 */
+function CodePicker({ codes, status, library, review, hidden }: {
+  codes: string[]; status: Status; library?: string; review(value: Review): void; hidden: boolean;
+}) {
+  const [text, setText] = useState(() => parseCodes(codes.join('\n')).join('\n'));
+  const [target, setTarget] = useState(library || status.libraries[0]?.id || '');
+  const [works, setWorks] = useState<Work[]>([]);
+  const [progress, setProgress] = useState('');
+  const action = useAction();
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const queries = parseCodes(text);
+  const tooLong = queries.some(code => code.length > 256);
+  const start = (batch: string[], retry = false) => action.run(async () => {
+    const control = controller.current = new AbortController();
+    if (!retry) setWorks([]);
+    for (const [index, code] of batch.entries()) {
+      if (control.signal.aborted) break;
+      setProgress((index + 1) + ' / ' + batch.length + ' · ' + code);
+      let work: Work;
+      try { work = await searchWork(code, target, status, control.signal) }
+      catch (error) { work = { code, choices: [], expires: 0, error } }
+      if (control.signal.aborted) break;
+      setWorks(rows => retry ? rows.map(item => item.code === code ? work : item) : [...rows, work]);
+    }
+    setProgress('');
+  });
+  const chosen = works.filter(work => work.selected);
+  const items = chooseOne(chosen.flatMap(work => work.selected || []));
+  const expires = Math.min(...chosen.map(work => work.expires));
+  if (hidden) return null;
+  return <>
+    <label className={stack}>
+      <strong>{pt('batchCodes')}</strong>
+      <textarea rows={3} className="w-full rounded-lg border border-separator-border bg-transparent p-3 text-body-medium"
+        placeholder={'ABC-123\nABC-124'} value={text} disabled={action.busy}
+        onChange={event => { setText(event.target.value); setWorks([]) }} />
+    </label>
+    <Choice name="library" value={target} options={status.libraries} disabled={action.busy}
+      select={value => { setTarget(value); setWorks([]) }} />
+    {tooLong && <span role="alert">{pt('batchLong')}</span>}
+    <p className={note}>{pt('batchHint', { count: queries.length, limit })}</p>
+    <div className={row}>
+      {action.busy ? <>
+        <span role="status">{progress}</span>
+        <Button size="small" variant="secondary" onClick={() => controller.current?.abort()}>{pt('batchStop')}</Button>
+      </> : <Button size="small" disabled={tooLong || !target || !queries.length || queries.length > limit}
+        onClick={() => start(queries)}>{pt('batchStart')}</Button>}
+      {!target && <span>{pt('noLibrary')}</span>}
+    </div>
+    <Problem error={action.error} />
+    {works.map(work => <div key={work.code} className={block}>
+      <div className={row}>
+        <strong>{work.code}</strong>
+        {work.warning && <span>{work.warning}</span>}
+        {!work.choices.length && !work.error && <span>{pt('batchEmpty')}</span>}
+        <Problem error={work.error} />
+        {(!work.choices.length || work.warning || work.expires <= Date.now()) &&
+          <Button size="small" variant="secondary" disabled={action.busy} onClick={() => start([work.code], true)}>{pt('retry')}</Button>}
+      </div>
+      {!!work.choices.length && <>
+        <Choice name="batchSource" value={work.selected?.candidate_id || 'skip'}
+          options={[{ id: 'skip', label: pt('batchSkip') }, ...work.choices.map((item, index) => ({
+            id: item.candidate_id, label: (index ? '' : pt('batchBest') + ' · ') + item.site_id + ' · ' + item.name + ' · ' + size(item.size_bytes),
+          }))]} select={id => setWorks(rows => rows.map(entry => entry.code === work.code
+            ? { ...entry, selected: entry.choices.find(item => item.candidate_id === id) } : entry))} />
+        {work.selected && <Info item={work.selected} />}
+      </>}
+    </div>)}
+    {works.length > 0 && <div className={row}>
+      <strong>{summary(items)}</strong>
+      {items.length < chosen.length && <span>{pt('batchDedup')}</span>}
+      <Button size="small" disabled={action.busy || !items.length}
+        onClick={() => review({ items, library: target, expires })}>{pt('batchDownload')}</Button>
+    </div>}
+  </>;
+}
+
+/** 仅从本机读取已选作品的番号，避免把作品名、路径或内部 ID 作为 PT 关键词。 */
+function LibraryPicker({ ids, ...props }: Omit<Parameters<typeof CodePicker>[0], 'codes'> & { ids: number[] }) {
+  const read = useQuery({
+    queryKey: ['pt-selected-codes', ids], retry: false, gcTime: 0, staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const codes: string[] = [];
+      for (const id of ids) {
+        const item = await fetchItem(id, signal);
+        if (item.code) codes.push(item.code);
+      }
+      return codes;
+    },
+  });
+  if (read.error) return <Problem error={read.error} retry={read.refetch} />;
+  if (!read.data) return <span role="status">{pt('running')}</span>;
+  return <>
+    {!props.hidden && read.data.length < ids.length && <span>{pt('batchNoCode', { count: ids.length - read.data.length })}</span>}
+    <CodePicker {...props} codes={read.data} />
+  </>;
+}
+
+/** 打开时固定一份选择快照。确认后逐条送往同一下载器，忙碌期间不允许误关。 */
+function BatchDialog({ initial, codes, library, close, assetIds }: {
+  initial?: Review; codes: string[]; assetIds?: number[]; library?: string; close(submitted: boolean): void;
+}) {
+  const status = useRead<Status>('status');
+  const [review, setReview] = useState(initial);
+  const delivery = useBatchSubmit();
+  const submitted = !!delivery.rows.length;
+  const dismiss = () => { if (!delivery.action.busy) close(submitted) };
+  const data = status.data;
+  const [, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!review || submitted) return;
+    // 确认停留期间更新限免标记及候选过期状态。
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [review, submitted]);
+  const expired = !!review && ((review.expires ?? Infinity) <= Date.now() || !data?.writable ||
+    !review.items.every(item => available(item, data)));
+  return <ModalFrame isOpen width="collections" onOpenChange={open => { if (!open) dismiss() }}>
+    <ModalHeader title={pt(review ? 'batchDownload' : 'batchSearch')} onClose={dismiss} closeDisabled={delivery.action.busy} />
+    <div data-modal-body="" data-modal-content="" className="flex min-w-0 flex-col gap-4 overflow-y-auto">
+      <Problem error={status.error} retry={status.refetch} />
+      {data && !data.writable && <p>{pt('batchReadOnly')}</p>}
+      {!initial && data?.writable && (assetIds
+        ? <LibraryPicker ids={assetIds} status={data} review={setReview} hidden={!!review} />
+        : <CodePicker codes={codes} status={data} library={library} review={setReview} hidden={!!review} />)}
+      {review && submitted && <DeliveryList delivery={delivery} items={review.items} />}
+      {review && !submitted && data && <>
+        <p>{pt('batchCheck')}</p>
+        {review.items.map(item => <div key={item.candidate_id} className={block}>
+          <strong>{item.name}</strong><Info item={item} />
+        </div>)}
+        {expired ? <div className={row}><span>{pt('expired')}</span>
+          <Button size="small" onClick={() => initial ? dismiss() : setReview(undefined)}>{pt('back')}</Button></div>
+          : <Destination batch items={review.items} status={data} library={review.library}
+            cancel={() => initial ? dismiss() : setReview(undefined)} submit={bodies => delivery.run(bodies, false, true)} />}
+      </>}
+    </div>
+  </ModalFrame>;
+}
+
+/** 多选栏只预填番号，打开弹窗不会访问外部站点。 */
+export function BatchButton({ items, codes, library, disabled, done, expires, assetIds }: {
+  items?: Candidate[]; codes?: string[]; assetIds?: number[]; library?: string; disabled?: boolean; done?(): void; expires?: number;
+}) {
+  const [open, setOpen] = useState<{ initial?: Review; codes: string[]; assetIds?: number[] }>();
+  return <>
+    <Button size="small" variant="secondary" disabled={disabled || (items && !items.length) || (codes && !codes.length)}
+      onClick={() => setOpen({ initial: items && library ? { items, library, expires } : undefined, codes: codes || [], assetIds })}>
+      {pt(items ? 'batchDownload' : 'batchSearch')}
+    </Button>
+    {open && <BatchDialog {...open} library={library} close={submitted => {
+      setOpen(undefined);
+      if (submitted) {
+        window.dispatchEvent(new Event('peach:batch-closed'));
+        done?.();
+      }
+    }} />}
+  </>;
+}
