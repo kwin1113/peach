@@ -929,6 +929,50 @@ class TunnelStartupTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_quick_redirect_uses_current_address_without_session_or_request_data(self):
+        """匿名入口只告诉浏览器去当前隧道首页，不能把 URL 参数或登录状态带过去。"""
+        manager = mock.Mock()
+        settings = PeachSettings(db_path=self.root / "ledger.db", access_path=self.root / "access.json",
+                                 configured=True, token="internal-test-token")
+        access.save(settings.access_path, "test-password")
+        client = TestClient(api.create_app(settings, tunnel_manager=manager), follow_redirects=False)
+        for method, name in (("GET", "first-1"), ("HEAD", "second-2")):
+            url = f"https://{name}.trycloudflare.com"
+            manager.snapshot.return_value = tunnel.TunnelSnapshot(state="running", url=url, pid=55)
+            response = client.request(method, "/tunnel/redirect?next=https://other.invalid&t=secret")
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers["location"], url + "/#")
+            self.assertIn("no-store", response.headers["cache-control"])
+            self.assertEqual(response.headers["referrer-policy"], "same-origin")
+            self.assertNotIn("set-cookie", response.headers)
+        self.assertEqual(client.post("/tunnel/redirect").status_code, 405)
+        self.assertEqual(client.get("/api/configuration").status_code, 401)
+
+    def test_quick_redirect_fails_closed_for_stale_or_unsafe_entries(self):
+        """旧地址、非官方地址、隧道自身及未启用密码时均不跳转。"""
+        manager = mock.Mock()
+        settings = PeachSettings(db_path=self.root / "ledger.db", access_path=self.root / "access.json",
+                                 configured=True, token="internal-test-token")
+        access.save(settings.access_path, "test-password")
+        client = TestClient(api.create_app(settings, tunnel_manager=manager), follow_redirects=False)
+        good = "https://sample.trycloudflare.com"
+        for state, url, headers in (
+            ("stopped", good, {}), ("starting", good, {}), ("error", good, {}),
+            ("running", "", {}), ("running", good + ".invalid", {}),
+            ("running", good + "@other.invalid", {}), ("running", good + "/login", {}),
+            ("running", "https://custom.example.com", {}), ("running", good, {"CF-Ray": "sample"}),
+            ("running", good, {"Host": "sample.trycloudflare.com"}),
+        ):
+            with self.subTest(state=state, url=url, headers=headers):
+                manager.snapshot.return_value = tunnel.TunnelSnapshot(state=state, url=url)
+                response = client.get("/tunnel/redirect", headers=headers)
+                self.assertEqual(response.status_code, 503)
+                self.assertIn("no-store", response.headers["cache-control"])
+                self.assertNotIn("location", response.headers)
+                self.assertEqual(response.content, b"")
+        access.save(settings.access_path, "")
+        self.assertEqual(client.get("/tunnel/redirect").status_code, 503)
+
     def test_default_settings_keep_the_tunnel_closed(self):
         settings = PeachSettings()
         self.assertFalse(settings.tunnel_enabled)

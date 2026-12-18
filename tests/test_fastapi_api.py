@@ -4283,6 +4283,8 @@ PUBLIC_ROUTES = {
     ("GET,HEAD", "/dist/peach-pages.css"),
     # 用户脚本安装产物只含随仓库分发的代码与站点规则，不含配对令牌、网盘账号或账本内容。
     ("GET", "/integrations/peach-jav.user.js"),
+    # 固定书签在登录前解析。仅跳转到受密码保护的活动临时隧道，不签发会话。
+    ("GET,HEAD", "/tunnel/redirect"),
     # 拒绝收录的声明。爬虫没有会话，被 401 挡住等于这份声明根本没被读到。
     ("GET,HEAD", "/robots.txt"),
     # 外部播放器没有浏览器会话；两条路由各自验证进程密钥签发的限时 HMAC，

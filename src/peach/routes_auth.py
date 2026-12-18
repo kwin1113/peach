@@ -492,6 +492,22 @@ def _wants_page(request: Request) -> bool:
     return "text/html" in request.headers.get("accept", "")
 
 
+@router.api_route("/tunnel/redirect", methods=["GET", "HEAD"], include_in_schema=False)
+def redirect_to_quick_tunnel(request: Request) -> Response:
+    """固定书签只跳到本机当前的临时入口，登录仍由目标站点完成。"""
+    state = request.app.state
+    snapshot = state.tunnel.snapshot()
+    # 隧道自身不能再次跳转。退出时快照可能保留旧地址，必须先判断状态。
+    if (snapshot.state != "running" or not tunnel.QUICK_URL_RE.fullmatch(snapshot.url)
+            or any(request.headers.get(header) for header in tunnel.EDGE_HEADERS)
+            or (request.url.hostname or "").lower().rstrip(".").endswith(".trycloudflare.com")
+            or not state.settings.token or _policy(request)["mode"] != "password"):
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+
+    # 只用进程上报的地址。丢弃原请求的路径和查询，显式空片段阻止浏览器继承原片段。
+    return RedirectResponse(snapshot.url + "/#", status_code=302, headers={"Cache-Control": "no-store"})
+
+
 @router.get("/login", response_class=HTMLResponse)
 def login(request: Request, next: str = "/"):
     next_path = safe_next(next)
