@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx
 from fastapi.testclient import TestClient
 from support.ledger import fresh_ledger
 
@@ -15,7 +16,7 @@ from peach.pt_types import V1Error
 from peach.api import create_app
 from peach.config import PeachSettings
 from peach.pt_clients import ProbeReport
-from peach.pt_sites import ProbeReport as SiteReport
+from peach.pt_sites import MTeamAdapter, ProbeReport as SiteReport
 
 
 class SettingsTests(unittest.TestCase):
@@ -111,6 +112,34 @@ class SettingsTests(unittest.TestCase):
         self.request("dispatch/switch", dict(draft, endpoint="https://untrusted.invalid"), status=422)
         self.app.state.sync = SimpleNamespace(read_only=True)
         self.request("dispatch/switch", draft, status=409)
+
+    def test_site_probe_reports_safe_failure_categories(self):
+        """走真实站点探测接口，只替换外部 HTTP 传输，错误分类不能暴露响应或密钥。"""
+        def reply(request):
+            """模拟站点或网络故障，禁止测试触网。"""
+            if outcome == "key":
+                # 脱敏后的实机业务错误，HTTP 成功但站点明确拒绝密钥。
+                return httpx.Response(200, json={"code": "1", "message": "KEY無效", "data": None})
+            if isinstance(outcome, Exception):
+                raise outcome
+            return httpx.Response(outcome, json={"code": "0", "data": {"extra": "sensitive-reply"}})
+
+        for outcome, reason in (("key", "SITE_INVALID_API_KEY"), (403, "SOURCE_DENIED"),
+                                (429, "RATE_LIMITED"),
+                                (httpx.ReadTimeout("sensitive-reply"), "SOURCE_TIMEOUT"),
+                                (httpx.ConnectError("sensitive-reply"), "DEPENDENCY_OFFLINE"),
+                                (200, "SOURCE_INCOMPLETE"), (502, "SOURCE_FAILED")):
+            with self.subTest(reason=reason), patch.object(pt_settings, "MTeamAdapter", MTeamAdapter), \
+                    patch("peach.peach_proxy.client_options", return_value={"transport": httpx.MockTransport(reply)}):
+                # 各场景使用独立测试账号，避免共用站点的五秒请求间隔。
+                draft = dict(self.site, site_id="test-" + reason)
+                result = self.request("connections/probe", draft)
+                self.assertFalse(result["ok"])
+                self.assertNotIn("sensitive-reply", str(result))
+                self.assertEqual(result["reason"], reason)
+                if outcome == "key":
+                    self.assertEqual(result["capabilities"]["auth"]["state"], "blocked")
+                    self.assertEqual(result["capabilities"]["search"]["state"], "unknown")
 
     def test_secret_stays_local_patch_needs_revision_and_explicit_reprobe(self):
         """草稿不落库，凭据只保存在本机，修改后过期修订不能复用。"""

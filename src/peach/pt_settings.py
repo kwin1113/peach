@@ -204,7 +204,11 @@ def _site_probe(row, secret, root, keyword):
         adapter = RssFeedAdapter(replace(config, endpoint_profile=secret["feed_url"]), proxy_root=root)
     report = adapter.probe(keyword=keyword)
     ok = report.auth == "verified" and (report.search == "verified" or row["kind"] == "rss")
-    base = _status(ok, None if ok else "SITE_PROBE_FAILED")
+    # 只输出固定原因码。其他适配器保留原有兜底，避免将上游正文写入账本或页面。
+    allowed = {"SITE_INVALID_API_KEY", "SOURCE_DENIED", "RATE_LIMITED", "SOURCE_TIMEOUT",
+               "DEPENDENCY_OFFLINE", "SOURCE_INCOMPLETE", "SOURCE_FAILED"}
+    reason = report.reason if report.reason in allowed else "SITE_PROBE_FAILED"
+    base = _status(ok, None if ok else reason)
     for name in ("auth", "search", "detail", "resolve", "account"):
         state = getattr(report, name)
         base["capabilities"][name] = {"state": state, "reason": base["reason"] if state == "blocked" else None,

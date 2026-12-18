@@ -279,6 +279,8 @@ class ProbeReport:
     resolve: str = "unknown"
     account: str = "unknown"
     message: str = ""
+    # 仅供配置接口选择本地化文案，站点原文始终留在协议层。
+    reason: str | None = None
 
 
 @dataclass(frozen=True)

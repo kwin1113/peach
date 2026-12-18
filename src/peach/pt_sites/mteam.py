@@ -275,6 +275,10 @@ def _mall_window_contains(mall: Mapping[str, Any], *, now: datetime,
     return True
 
 
+class InvalidApiKey(SiteAuthError):
+    """M-Team 明确返回密钥无效，区别于权限不足及其他拒绝访问。"""
+
+
 class MTeamAdapter(SiteAdapter):
     """M-Team 原生连接的适配器实例：一个连接（一个账号槽位 + 分区）一个实例。"""
 
@@ -334,12 +338,21 @@ class MTeamAdapter(SiteAdapter):
             term = keyword or str(self._config.profile.get("probe_keyword") or "1")
             self.search(term, page_size=1)
         except SiteAuthError as error:
-            return ProbeReport(source=self._config.name, auth="blocked",
+            reason = "SITE_INVALID_API_KEY" if isinstance(error, InvalidApiKey) else "SOURCE_DENIED"
+            return ProbeReport(source=self._config.name, auth="blocked", reason=reason,
                                message=redact_text(str(error), [self._credential]))
         except SiteRateLimited as error:
-            return ProbeReport(source=self._config.name, message=redact_text(str(error)))
+            return ProbeReport(source=self._config.name, reason="RATE_LIMITED", message=redact_text(str(error)))
         except SiteError as error:
-            return ProbeReport(source=self._config.name, search="blocked",
+            # 按异常类型归因，不解析可能含私密数据的异常字符串。
+            reason = "SOURCE_FAILED"
+            if isinstance(error.__cause__, httpx.TimeoutException):
+                reason = "SOURCE_TIMEOUT"
+            elif isinstance(error.__cause__, httpx.TransportError):
+                reason = "DEPENDENCY_OFFLINE"
+            elif isinstance(error, SiteProtocolDrift):
+                reason = "SOURCE_INCOMPLETE"
+            return ProbeReport(source=self._config.name, search="blocked", reason=reason,
                                message=redact_text(str(error), [self._credential]))
         return ProbeReport(source=self._config.name, auth="verified", search="verified")
 
@@ -479,7 +492,11 @@ class MTeamAdapter(SiteAdapter):
             raise SiteProtocolDrift("M-Team API envelope is not an object")
         code = payload.get("code")
         if code not in (0, "0"):
-            message = redact_text(str(payload.get("message", "")), [self._credential])
+            # 站点对错误令牌同样返回 HTTP 200。仅识别明确的业务拒绝，不把所有非零码归为认证失败。
+            message_text = str(payload.get("message", ""))
+            if code in (1, "1") and message_text.strip().casefold() in {"key無效", "key无效"}:
+                raise InvalidApiKey("M-Team rejected the API key")
+            message = redact_text(message_text, [self._credential])
             raise SiteError(f"M-Team business error code={code}: {message}")
         return payload.get("data")
 

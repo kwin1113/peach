@@ -1729,6 +1729,7 @@
     "translation": "路径转换",
     "online": "在线",
     "offline": "离线",
+    "SITE_INVALID_API_KEY": "M-Team 提示密钥无效，请检查 API Access Token",
     "SITE_PROBE_FAILED": "站点检查失败",
     "MAPPING_STALE": "路径映射不可用，请检查挂载",
     "working": "通信正常",
