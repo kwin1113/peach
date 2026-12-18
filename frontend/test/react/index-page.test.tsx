@@ -138,7 +138,8 @@ describe('名册', () => {
       }
       return Response.json({ items: [item], has_more: false, categories: {} });
     });
-    const given = props();
+    // 直接进入名册时，壳尚未探测配置权限，个人订阅仍应与右键菜单一样可用。
+    const given = props({}, { configurable: false });
     const host = await open(given); await settle();
     for (const [label, category] of [['已订阅', 'subscribed'], ['已有馆藏', 'collected'], ['暂无馆藏', 'uncollected'], ['全部', 'all']]) {
       await click(buttonNamed(label, host)); await settle();

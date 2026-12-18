@@ -96,10 +96,12 @@ function personRow(id: string, count: number, cell: PersonCellProps): IndexListR
 
 /** 本地名册。资料页的名册（事务所旗下艺人、片商旗下厂牌）摆的也是这一格，只借取图与去处两样。 */
 export function PeopleGrid(
-  { kind, items, layout, props, picks, onRectangle, hiddenView = false, sorting }:
+  { kind, items, layout, props, picks, onRectangle, hiddenView = false, showSubscription = false, sorting }:
   {
     kind: Exclude<IndexKind, 'tags'>; items: IndexPerson[]; layout: PeopleLayout;
-    props: Pick<IndexProps, 'personAvatar' | 'openEntity'> & Partial<Pick<IndexProps, 'configurable'>>;
+    props: Pick<IndexProps, 'personAvatar' | 'openEntity'>;
+    /** 只在独立名册放订阅按钮。配置权限异步探测，与右键菜单共用的个人订阅动作无关。 */
+    showSubscription?: boolean;
     /** 多选模式下才有：点一格切换选中，不进资料页。 */
     picks?: RosterPicks;
     onRectangle?: RectangleCommit | undefined;
@@ -146,7 +148,7 @@ export function PeopleGrid(
     ].join(' · ');
     const key = `${entityKind}:${item.entity_id || item.k}`;
     // 订阅键与打开资料的按钮同级，避免嵌套按钮或多选模式下误写订阅。
-    const subscription = props.configurable && !picks && !hiddenView && id && kind === 'performers' && entityKind === 'performer'
+    const subscription = showSubscription && !picks && !hiddenView && id && kind === 'performers' && entityKind === 'performer'
       ? rosterActions(kind, false).find(action => action.key === (item.following ? 'unfollow' : 'follow')) : undefined;
     const cell: PersonCellProps = {
       'data-k': item.k, 'data-kind': entityKind, 'data-rectangle-key': id ? String(id) : undefined,

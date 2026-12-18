@@ -242,7 +242,7 @@ export function IndexPage(props: IndexProps) {
     }
     if (!items.length) return <IndexEmpty kind={kind} filtered={!!q || category !== 'all'}
       onClear={() => go({ q: '', category: 'all' })} />;
-    if (isPeople(kind)) return <PeopleGrid kind={kind} items={items as IndexPerson[]} layout={layout} props={props}
+    if (isPeople(kind)) return <PeopleGrid showSubscription kind={kind} items={items as IndexPerson[]} layout={layout} props={props}
       picks={roster.picks} onRectangle={roster.rectangle} hiddenView={hiddenView} sorting={listSorting} />;
     const actions = { online: false, picked, press: pressTag, selecting: props.selectMode,
       rectangle: (keys: string[], add: boolean) => setPicked(current => new Set([...(add ? current : []), ...keys])) };
