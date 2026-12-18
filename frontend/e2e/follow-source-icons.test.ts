@@ -17,14 +17,14 @@ const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfD
 
 /** 一条可播的关注视频。字段以 `_item_payload` 为准。 */
 const followVideo = (id: number, provider: string, label: string, publishedAt: string) => ({
-  id, provider, provider_label: label, resource_provider: provider, source_id: 1,
+  id, provider, provider_label: label, source_id: 1,
   source_label: `演示 · ${label}`, external_id: String(id), title: `演示视频 ${id}`,
   author: null, summary: null, url: `https://example.com/${id}`, thumb_url: null,
   published_at: publishedAt, published_precision: 'exact', version: null, duration: 20,
   variant_kind: null, variant_label: null, status: 'new', asset_id: null,
   media_needs_credential: false, media_error: null, has_media: true, media_kind: 'video',
   width: null, height: null, playable: true, media_type: 'video/mp4', media_items: [],
-  hidden_media: [], resource_urls: [], tags: [], detail_tags: [], tag_types: {},
+  hidden_media: [], tags: [], detail_tags: [], tag_types: {},
 });
 
 const GROUP = {

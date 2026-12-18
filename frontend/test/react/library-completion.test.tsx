@@ -23,12 +23,12 @@ const prompt = (ids = [7, 8], onComplete = vi.fn()) =>
 const menuItem = (label: string) => [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')]
   .find(button => button.querySelector('span > span')?.textContent === label);
 
-it('缺图提示只选择没有可用卡面且可以补全的影片：免费网盘也能抽帧，流量保护的只补封面', () => {
+it('缺图提示只选择没有可用卡面且可以补全的影片：未限流的磁盘也能抽帧，流量保护的只补封面', () => {
   expect(missingPreviewIds([
     item(1), item(1), item(2, { has_thumb: true }), item(3, { has_local_poster: true }),
     item(4, { location: 'online' }), item(5, { disposal: 'trash' }), item(6, { medium: 'image' }),
-    item(7, { location: '115' }), item(8, { code: 'ABW-001', location: 'pikpak', cost: 'metered' }),
-    item(13, { location: 'pikpak', cost: 'metered' }),
+    item(7, { location: 'smb' }), item(8, { code: 'ABW-001', location: 'smb', cost: 'metered' }),
+    item(13, { location: 'smb', cost: 'metered' }),
     item(9, { follow_thumb_url: 'https://example.test/image.jpg' }),
     item(10, { has_cover: true, cover_key: 'sample' }),
     item(11, { name: 'unknown.strm' }), item(12, { name: 'unknown.iso' }),
@@ -37,9 +37,9 @@ it('缺图提示只选择没有可用卡面且可以补全的影片：免费网�
 
 it('流量保护目录里没有图的影片单独成批：在线、STRM、回收站和已有图的不算', () => {
   expect(meteredPreviewIds([
-    item(1, { location: 'pikpak', cost: 'metered' }), item(2, { location: 'pikpak', cost: 'metered', has_thumb: true }),
-    item(3, { location: '115', cost: 'free' }), item(4, { location: 'online', cost: 'metered' }),
-    item(5, { location: 'pikpak', cost: 'metered', name: 'a.strm' }), item(6, { location: 'pikpak', cost: 'metered', disposal: 'trash' }),
+    item(1, { location: 'smb', cost: 'metered' }), item(2, { location: 'smb', cost: 'metered', has_thumb: true }),
+    item(3, { location: 'smb', cost: 'free' }), item(4, { location: 'online', cost: 'metered' }),
+    item(5, { location: 'smb', cost: 'metered', name: 'a.strm' }), item(6, { location: 'smb', cost: 'metered', disposal: 'trash' }),
   ], 'cover')).toEqual([1]);
 });
 

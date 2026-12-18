@@ -34,7 +34,7 @@ import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { FeedSources } from './feed-sources';
 import { followListSurfaceSkeleton } from '../../board-skeleton';
 import {
-  credentialDone, DEFAULT_SORT, FEEDS_KEY, fetchCredentials, fetchFeeds, fetchFollow, FOLLOW_CREDENTIALS_KEY,
+  activeCredentialRows, credentialDone, DEFAULT_SORT, FEEDS_KEY, fetchCredentials, fetchFeeds, fetchFollow, FOLLOW_CREDENTIALS_KEY,
   FOLLOW_MANAGE_KEY, groupByAuthor, isBroken, isLayout, keepSelected, pageSizeOf,
   SORT_DEFAULT_DIR, type CredentialData, type FollowData, type Layout, type SortDir, type SortKey,
 } from './follow-manage';
@@ -73,7 +73,7 @@ export function FollowManagePage(props: FollowManageProps) {
   /* 读数与 JAV 订阅表格共用一次读取。 */
   const feeds = useQuery({ queryKey: FEEDS_KEY, queryFn: ({ signal }) => fetchFeeds(signal) });
   const data: FollowData = follow.data || { sources: [] };
-  const creds: CredentialData = credentials.data || { root: '', providers: [] };
+  const creds: CredentialData = { root: credentials.data?.root || '', providers: activeCredentialRows(credentials.data?.providers) };
   const sources = data.sources;
 
   /* 删掉的来源不该还占着计数：清单换一份就把已经不在里面的 ID 丢掉。 */

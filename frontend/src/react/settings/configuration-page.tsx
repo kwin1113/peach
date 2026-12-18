@@ -113,15 +113,15 @@ function ConfigurationGroups(
   }, []);
   const group = { data, receipt };
   const issues = (sections: string[]) => <ConfigurationIssues data={data} sections={sections} reload={reload} refreshing={refreshing} />;
-  const networkKeys = ['peach_proxy', 'access', 'tunnel', 'push_discovery',
+  const networkKeys = ['peach_proxy', 'access', 'tunnel',
     ...(data.editable && data.port_editable !== false ? ['media_sources'] : [])];
   const network = Boolean(data.peach_proxy || data.access || data.tunnel || (data.editable && data.port_editable !== false)
     || networkKeys.some(key => data.section_errors?.[key]));
   const downloads = data.downloads;
   const groups: Group[] = [
-    { id: 'library', title: CONFIGURATION_SECTIONS.library, body: active => <>
-      {issues(['media_sources', 'library_count', 'mount_dependencies'])}
-      <MediaSettings {...group} active={active} />
+    { id: 'library', title: CONFIGURATION_SECTIONS.library, body: () => <>
+      {issues(['media_sources', 'library_count', 'push_discovery'])}
+      <MediaSettings {...group} />
     </> },
     { id: 'sources', title: CONFIGURATION_SECTIONS.subscriptions, body: active => <SourceSettings {...group} active={active} issues={issues(['entry_links'])} /> },
     { id: 'ai', title: CONFIGURATION_SECTIONS.ai, body: active => <AILibrarySettings active={active} receipt={receipt} /> },

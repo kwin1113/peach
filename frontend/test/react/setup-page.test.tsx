@@ -28,9 +28,6 @@ const questions = (over: Partial<SetupQuestions> = {}): SetupQuestions => ({
   media_sources: MEDIA_SOURCE_OPTIONS.map(([value, label]) => ({ value, label })),
   media_source_default: 'local',
   media_root: null,
-  cloud: { help: '先在 CloudDrive 登录网盘并完成挂载。', link: { url: 'https://www.clouddrive2.com/help.html', label: '挂载帮助' },
-    dependencies: [{ name: 'WinFsp', message: '未检测到 WinFsp。', download_url: 'https://winfsp.dev/rel/',
-      download_label: '下载 WinFsp' }] },
   access_enabled: true,
   scan_now: true,
   history_guide: false,
@@ -398,20 +395,15 @@ describe('媒体库', () => {
     ]);
   });
 
-  it('首次设置网盘时必须明确选择读取策略', async () => {
+  it('首次设置默认使用本地目录，可单独选择读取策略', async () => {
     const { host, sent } = await open({}, { [SETUP_URL]: { status: 200, body: done() } });
     await type(paths(host)[0], 'D:\\Videos');
-    await choose(rows(host)[0]!.querySelector('[aria-haspopup="listbox"]'), 'OneDrive');
     const policy = rows(host)[0]!.querySelector('[data-media-read-policy] [aria-haspopup="listbox"]');
-    expect(policy?.textContent).toContain('选择读取策略');
-    await click(buttonNamed('开始设置', host));
-    await click(buttonNamed('继续', host));
-    expect(document.activeElement).toBe(policy);
-    expect(host.textContent).toContain('请选择媒体读取策略');
-    await choose(policy, '正常读取');
+    expect(policy?.textContent).toContain('正常读取');
+    await choose(policy, '流量保护');
     await submitForm(host);
     expect(sent(SETUP_URL).media_dir).toMatchObject([
-      { path: 'D:\\Videos', location: 'onedrive', root: '', cost: 'free' },
+      { path: 'D:\\Videos', location: 'local', root: '', cost: 'metered' },
     ]);
   });
 
@@ -436,16 +428,6 @@ describe('媒体库', () => {
     await settle();
     expect(sent(PICK_FOLDER_URL)).toEqual({ initial: '', purpose: 'media', start: true });
     expect(paths(host)[0]!.value).toBe('F:\\Picked');
-  });
-
-  it('任一行选了云盘才出挂载说明与缺的软件', async () => {
-    const { host } = await open();
-    expect(host.textContent).not.toContain('挂载帮助');
-    await choose(rows(host)[0]!.querySelector('[aria-haspopup="listbox"]'), 'CloudDrive · 115');
-    expect(host.textContent).toContain('先在 CloudDrive 登录网盘并完成挂载。');
-    expect(host.querySelector('a[href="https://winfsp.dev/rel/"]')?.textContent).toContain('下载 WinFsp');
-    await choose(rows(host)[0]!.querySelector('[aria-haspopup="listbox"]'), '本地磁盘');
-    expect(host.textContent).not.toContain('挂载帮助');
   });
 
   it('非 Windows 首启只填写媒体目录即可提交', async () => {

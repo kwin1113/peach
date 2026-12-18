@@ -12,7 +12,7 @@
 import type { SettingsStore } from '../../settings-store';
 import type { SidebarFilterPreferences } from '../../sidebar-filters';
 
-/** 来源那一行开头的小记号：本地与在线是雪碧图字形，网盘是官方站标，其余按计费画一个点。 */
+/** 来源标识优先使用已登记图标，缺省按计费类型画点。 */
 export type SidebarDot =
   | { kind: 'glyph'; name: string }
   | { kind: 'image'; src: string }

@@ -147,7 +147,6 @@ function FollowCardView(props: FollowCardProps) {
 
   const identity = followIdentity(item, authorSources, context);
   const title = followTitle(item);
-  const picProvider = item.resource_provider || item.provider;
   const tags = (item.tags || []).slice(0, 3);
   const issue = followMediaIssue(item, context);
   const badges = followBadges(group, item);
@@ -196,8 +195,8 @@ function FollowCardView(props: FollowCardProps) {
         <div data-media-pic="">
           {thumbUrl
             ? <Thumb key={thumbUrl} src={thumbUrl} fallback={imageFallback} width={sized?.width} height={sized?.height}
-                provider={picProvider} onLearn={learn} retryKey={props.retryKey} />
-            : <NoThumb provider={picProvider} />}
+                provider={item.provider} onLearn={learn} retryKey={props.retryKey} />
+            : <NoThumb provider={item.provider} />}
           {stack.faces.length > 1 ? (
             <div data-mix-faces="" hidden={!flip.faces.length}>
               {flip.faces.map((src, index) => (

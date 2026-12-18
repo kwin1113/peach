@@ -1178,7 +1178,7 @@ def _tag_inventory(connection: sqlite3.Connection) -> dict[str, int]:
     if "disposal" in columns:
         clauses.append("a.disposal IS NULL")
     if "location" in columns:
-        clauses.append("a.location IN ('local','115')")
+        clauses.append("a.location='local'")
     if "snapshot_path" in columns:
         clauses.append("a.snapshot_path IS NOT NULL")
     if "ctx_orient" in columns:

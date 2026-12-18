@@ -71,7 +71,7 @@ class EndcardAuditScriptTests(unittest.TestCase):
             "code TEXT,duration REAL,size INTEGER,medium TEXT,disposal TEXT)"
         )
         connection.execute(
-            "INSERT INTO asset VALUES(1,'115',?,'sample.mp4','',507.6071,1000,'video',NULL)",
+            "INSERT INTO asset VALUES(1,'local',?,'sample.mp4','',507.6071,1000,'video',NULL)",
             (str(self.tmp / "sample.mp4"),),
         )
         connection.commit(); connection.close()

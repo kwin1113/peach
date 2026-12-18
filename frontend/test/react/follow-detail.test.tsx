@@ -250,17 +250,17 @@ describe('侧栏', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('来源外链、网盘链接与下载键；发布者与署名作者不同才写', async () => {
+  it('忽略旧文件外链，保留来源页面、下载键和署名', async () => {
     const { host } = await show({ ...data(item(2, {
       url: 'https://example.invalid/post/2', author: 'Poster',
-      resource_urls: ['https://gofile.io/d/a', 'https://mega.nz/folder/b', 'https://files.example.org/c'],
+      ...{ resource_urls: ['https://files.example.com/d/a'] }, // 模拟旧响应中曾经展开的文件托管链接。
     })), sources: [{ id: 1, provider: 'kemono', author_name: '作者' }] });
     const origin = host.querySelector('[data-follow-origin]')!;
     expect(origin.closest('[data-title-tools]')).not.toBeNull();
     expect([origin.getAttribute('title'), origin.getAttribute('aria-label'), origin.getAttribute('href')])
       .toEqual(['打开来源页面', '打开来源页面', 'https://example.invalid/post/2']);
-    expect([...host.querySelectorAll('[data-follow-resources] a')].map((link) => link.textContent))
-      .toEqual(['Gofile', 'MEGA', 'files.example.org']);
+    expect(host.querySelector('[data-follow-resources]')).toBeNull();
+    expect(host.querySelector('a[href*="files.example.com"]')).toBeNull();
     const download = host.querySelector('[data-follow-download]')!;
     expect(download.closest('[data-follow-detail-actions]')).not.toBeNull();
     expect(download.hasAttribute('download')).toBe(true);
@@ -271,7 +271,7 @@ describe('侧栏', () => {
 
   it('标题为空时标题区与多媒体队列写同一句「未命名内容」', async () => {
     const { host } = await show(data(item(5, { title: '', media_items: [
-      { index: 0, media_kind: 'video', name: 'a.mp4', resource_group: 'g1' }, { ...image(1), resource_group: 'g1' },
+      { index: 0, media_kind: 'video', name: 'a.mp4' }, { ...image(1) },
     ] })));
     expect(host.querySelector('[data-follow-detail] [data-detail-title]')?.textContent).toBe('未命名内容');
     expect(host.querySelector('[data-follow-queue]')?.textContent).toContain('未命名内容 · 2 个媒体');
@@ -419,13 +419,12 @@ describe('媒体', () => {
     expect(slides.map((slide) => slide.src)).toEqual([0, 1, 2].map((index) => `/follow-stream?id=12&media=${index}`));
   });
 
-  it('多媒体队列按网盘分组，名字走中段省略；合集队列只列可播视频、新到旧', async () => {
+  it('原站附件依序展示，名字走中段省略；合集队列只列可播视频、新到旧', async () => {
     const shown = item(13, { media_items: [
-      { index: 0, media_kind: 'video', name: ' a.mp4 ', resource_group: 'g1', resource_group_label: 'Gofile 文件夹' },
-      { ...image(1), resource_group: 'g1', resource_group_label: 'Gofile 文件夹' },
+      { index: 0, media_kind: 'video', name: ' a.mp4 ' },
+      { ...image(1) },
     ] });
     const { host } = await show(data(shown));
-    expect(host.querySelector('[data-mix-group-label]')?.textContent).toBe('Gofile 文件夹 2');
     expect([...host.querySelectorAll('[data-follow-media-item] [data-middle-truncate]')].map((name) => name.textContent))
       .toEqual(['a.mp4', '1.jpg']);
 

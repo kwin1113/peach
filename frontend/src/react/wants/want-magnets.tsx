@@ -1,14 +1,15 @@
-/* 卡片下方的磁链候选。可见时查询，提交复用云下载的幂等与失败分类。 */
+/* 卡片下方的磁链候选。可见时查询，提交复用下载的幂等与失败分类。 */
 import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { RiHardDrive2Line, RiFileList2Line,
-  RiCalendarLine, RiPriceTag3Line, RiExternalLinkLine, RiFileCopyLine, RiCloudLine, RiRefreshLine } from '@remixicon/react';
+  RiCalendarLine, RiPriceTag3Line, RiExternalLinkLine, RiFileCopyLine, RiDownload2Line, RiRefreshLine } from '@remixicon/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Chip } from '@/components/base/badges/chip';
 import { apiGet, apiSend, errorMessage } from '../../api';
 import { withBackoff } from '../../polling';
 import type { DownloadsSnapshot, DownloadSubmitResult } from '../bundle';
+import { configuredClients } from '../activity/tasks';
 import { DOWNLOADS_KEY, DOWNLOADS_URL } from '../activity/downloads-panel';
 import { ActivityStatus } from '../components/activity-motion';
 import { Note } from '../components/note';
@@ -137,7 +138,7 @@ export function WantMagnets({ want, readOnly, downloads, provider, toast, onSour
         void reconciliation.run(`found:${want.id}`, signal => recordFoundWants([want.id], signal), () => { void invalidateWants() });
     }
   }, [query.data, query.dataUpdatedAt, queryUrl, want.id, readOnly]);
-  const configured = downloads?.providers.find((row) => row.key === provider && row.configured);
+  const configured = configuredClients(downloads).find((row) => row.key === provider);
   const add = (candidate: MagnetCandidate) => {
     if (readOnly || !downloads?.available || !configured || candidate.protocol !== 'magnet') return;
     void action.run(candidate.id, async (signal) => {
@@ -217,7 +218,7 @@ export function WantMagnets({ want, readOnly, downloads, provider, toast, onSour
               <Button variant="secondary" size="small" leadingIcon={RiFileCopyLine} {...busyProps(action.busy === `copy:${candidate.id}`)}
                 onClick={() => copy(candidate)}>{t('catalog:wantMagnets.copyLink')}</Button>
               {candidate.protocol === 'magnet' ?
-              <Button variant="primary" size="small" leadingIcon={configured ? providerIcon(configured.key) : RiCloudLine} title={configured ? t('catalog:wantMagnets.downloadTo', { provider: configured.label }) : undefined} disabled={readOnly || !downloads?.available || !configured || added}
+              <Button variant="primary" size="small" leadingIcon={configured ? providerIcon(configured.key) : RiDownload2Line} title={configured ? t('catalog:wantMagnets.downloadTo', { provider: configured.label }) : undefined} disabled={readOnly || !downloads?.available || !configured || added}
                 {...busyProps(action.busy === candidate.id)} onClick={() => add(candidate)}>
                 {added ? t('catalog:wantMagnets.added') : t('catalog:wantMagnets.addDownload')}
               </Button> : null}

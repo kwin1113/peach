@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { SettingsRow } from '@/components/application/settings/settings-rows';
 import { Switch } from '@/components/base/switch/switch';
-import { DirectoryInput } from './directory-input';
 import { ConfigurationNumber } from '../components/configuration-fields';
-import { apiGet, apiSend, errorMessage } from '../../api';
+import { apiSend } from '../../api';
 import type { StoragePolicy, StorageState } from '../bundle';
 import { ErrorText, Footer, Help, Rows, Section, Stack } from './section';
 import { busyProps, useAction } from './use-action';
@@ -17,7 +16,7 @@ const NUMBERS = [
   ['data_max_gib', t('settings:storageLimits.dataLimit'), t('settings:storageLimits.dataLimitHelp')],
   ['cache_max_gib', t('settings:storageLimits.cacheLimit'), t('settings:storageLimits.cacheLimitHelp')],
 ] as const;
-type Limit = (typeof NUMBERS)[number][0] | 'external_cache_max_gib';
+type Limit = (typeof NUMBERS)[number][0];
 const limitError = (raw: string) => !raw.trim() || (/^\d+$/.test(raw.trim()) && Number(raw) <= 1048576)
   ? '' : t('settings:storageLimits.invalidLimit');
 
@@ -34,27 +33,8 @@ export function StorageBudgetSettings({ initial, after, receipt }: {
 }) {
   const [policy, setPolicy] = useState(initial.policy);
   const action = useAction(codedText(initial, 'error'));
-  const [cacheRead, setCacheRead] = useState('');
   const [drafts, setDrafts] = useState<Partial<Record<Limit, string>>>({});
   const validation = useFieldValidation<Limit>();
-  useEffect(() => {
-    if (!policy?.enabled || initial.policy?.external_cache_path) return;
-    const controller = new AbortController();
-    setCacheRead(t('settings:storageLimits.readingCloudDrive'));
-    void apiGet<{ path?: string; configured?: boolean }>('/api/configuration/storage/external-cache', controller.signal).then(result => {
-      if (controller.signal.aborted) return;
-      const path = result.path;
-      if (!path) {
-        setCacheRead(t('settings:storageLimits.cloudDriveMissing'));
-        return;
-      }
-      setPolicy(current => current && !current.external_cache_path ? { ...current, external_cache_path: path } : current);
-      setCacheRead(t('settings:storageLimits.cacheDetected'));
-    }).catch(cause => {
-      if (!controller.signal.aborted) setCacheRead(t('settings:storageLimits.cacheReadFailed', { error: errorMessage(cause) }));
-    });
-    return () => controller.abort();
-  }, [policy?.enabled, initial.policy?.external_cache_path]);
   const update = <K extends keyof StoragePolicy>(key: K, value: StoragePolicy[K]) =>
     setPolicy(current => current ? { ...current, [key]: value } : current);
   const check = initial.last_check;
@@ -78,12 +58,14 @@ export function StorageBudgetSettings({ initial, after, receipt }: {
   return <Section id="storageBudgetSettings" title={t('settings:storageLimits.title')} onSubmit={event => {
     event.preventDefault();
     const fields: Limit[] = policy.enabled ? NUMBERS.map(([key]) => key) : [];
-    if (policy.enabled && policy.external_cache_path) fields.push('external_cache_max_gib');
     const errors = Object.fromEntries(fields.map(key => [key, limitError(limit(key).value)]));
     if (!validation.check(event.currentTarget, errors)) return;
-    const updated = { ...policy, ...Object.fromEntries(fields.map(key => [key, Number(limit(key).value)])) };
+    // 旧版响应可能附带额外缓存路径，仅保存当前表单管理的本地容量策略。
+    const { enabled, auto_clean, minimum_free_gib, data_max_gib, cache_max_gib } = policy;
+    const updated: StoragePolicy = { enabled, auto_clean, minimum_free_gib, data_max_gib, cache_max_gib };
+    for (const key of fields) updated[key] = Number(limit(key).value);
     void action.run('save', signal => apiSend<StorageState>('/api/configuration/storage/policy', updated, 'POST', signal),
-      result => { setDrafts({}); setPolicy(result.budget?.policy ?? updated); setCacheRead(''); after(result); receipt(t('settings:storageLimits.saved')); });
+      result => { setDrafts({}); setPolicy(result.budget?.policy ?? updated); after(result); receipt(t('settings:storageLimits.saved')); });
   }}>
     <Rows>
       <SettingsRow label={t('settings:storageLimits.enable')} description={t('settings:storageLimits.enableHelp')}>
@@ -104,15 +86,6 @@ export function StorageBudgetSettings({ initial, after, receipt }: {
       </> : null}
     </Rows>
     {policy.enabled ? <Stack divided>
-      <DirectoryInput label={t('settings:storageLimits.externalCache')} hint={cacheRead || t('settings:storageLimits.externalCacheHelp')}
-        value={policy.external_cache_path} size="small" placeholder={t('settings:shared.notSet')}
-        onChange={value => update('external_cache_path', value)} isDisabled={Boolean(action.busy)} />
-      {policy.external_cache_path ? <Rows>
-        <SettingsRow label={t('settings:storageLimits.externalCacheLimit')} description={t('settings:storageLimits.externalCacheLimitHelp')}>
-          <ConfigurationNumber aria-label={t('settings:storageLimits.externalCacheLimitGib')} unit="GiB" size="small" className="w-44 shrink-0" placeholder={t('settings:shared.noLimit')}
-            minValue={0} maxValue={1048576} {...limit('external_cache_max_gib')} isDisabled={Boolean(action.busy)} />
-        </SettingsRow>
-      </Rows> : null}
       <Help>{t('settings:storageLimits.limitsHelp')}</Help>
       {check?.paused ? <ErrorText>{t('settings:storageLimits.pausedWithReasons', { reasons: reasonTexts(check).join(t('shell:format.semicolonSeparator')) })}</ErrorText> : null}
       {action.error ? <ErrorText>{action.error}</ErrorText> : null}

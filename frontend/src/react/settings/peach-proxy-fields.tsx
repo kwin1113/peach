@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 
 const PROXY_MODES = [
   ['environment', t('settings:peachProxy.environment'), 'monitor'],
-  ['direct', t('settings:cloudProxy.direct'), 'globe'],
+  ['direct', t('settings:peachProxy.direct'), 'globe'],
   ['proxy', t('settings:shared.custom'), 'settings'],
 ] as const;
 export function ProxyModeSelect({ mode, onChange, labelledBy }: {

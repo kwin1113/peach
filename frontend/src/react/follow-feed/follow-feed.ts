@@ -16,7 +16,7 @@ import { keepPreviousData, type InfiniteData, type QueryKey } from '@tanstack/re
 import { seededRank } from '@peach/legacy/core';
 
 import { apiGet } from '../../api';
-import { FOLLOW_CREDENTIALS_URL, type AuthorSource, type CheckResult } from '../follow-manage/follow-manage';
+import { activeCredentialRows, FOLLOW_CREDENTIALS_URL, type AuthorSource, type CheckResult } from '../follow-manage/follow-manage';
 import { queryClient } from '../query';
 import type { FollowJobView } from '../../jobs';
 import { t } from '../../i18n';
@@ -104,7 +104,6 @@ export interface FollowMediaItem {
   width?: number;
   height?: number;
   face?: unknown;
-  resource_group?: unknown;
 }
 
 /** 一条抓回来的更新。只列这一页读到的字段，其余原样留给详情。 */
@@ -114,7 +113,6 @@ export interface FollowItem {
   status: string;
   provider: string;
   provider_label?: string;
-  resource_provider?: string;
   source_id?: number;
   published_at?: string;
   duration?: number;
@@ -221,8 +219,10 @@ export function followFeedQuery(view: FollowView, revision: number) {
 export const FOLLOW_CREDENTIALS_KEY: QueryKey = ['follow-feed', 'credentials'];
 
 /** 凭据独立读取；失败保存在查询状态里，不当作未配置。 */
-export const fetchFollowCredentials = (signal?: AbortSignal) =>
-  apiGet<FollowCredentials>(FOLLOW_CREDENTIALS_URL, signal);
+export async function fetchFollowCredentials(signal?: AbortSignal): Promise<FollowCredentials> {
+  const data = await apiGet<FollowCredentials>(FOLLOW_CREDENTIALS_URL, signal);
+  return { providers: activeCredentialRows(data.providers) };
+}
 
 /** 首屏条目与凭据并行，条目就绪即可显示。同一个键（同一份筛选、同一个代次）缓存里还有，就是离开前
  *  看着的那一份，原样拿来接着看，连同已经加载的几页；要重读由壳推一个新代次换键。凭据每次都重取：
@@ -364,7 +364,7 @@ export function entityFollowView(author: string): FollowView {
     sort: 'new', dir: 'desc', seed: 0 };
 }
 
-/* F95 的「8 条动态」可能只有一个网盘页，也可能一条实际视频都没有。Mix 是播放语义，只能由已解析、
+/* F95 的「8 条动态」可能只有一个外部文件页，也可能一条实际视频都没有。Mix 是播放语义，只能由已解析、
    可在 Peach 内播放的视频触发，不能拿回复数或外链数冒充。 */
 export function videoItems(group: FollowGroup): FollowItem[] {
   return collectionItemsNewest(group).filter((item) => item.playable && item.media_kind === 'video');

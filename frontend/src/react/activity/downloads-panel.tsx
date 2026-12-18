@@ -1,13 +1,8 @@
 import { VisuallyHidden } from 'react-aria-components';
-/* 活动页「下载任务」段：提交过的云下载与本地下载任务。提交在各页原地的弹层里（`cloud-download-dialog.tsx`）。
+/* 活动页展示下载器任务。提交由各页的 download-dialog.tsx 完成。
+ * 下载进度与后台处理任务分开轮询，运行时五秒一次，全部结束后三十秒一次。
  *
- * 任务表是 `/api/downloads` 自己的一份，不并进 `/api/tasks`：离线任务跑在网盘那头，一跑
- * 几小时到几天，是一条带远端编号的提交记录，不是这台电脑上的一轮批处理。所以这一段自己取数、
- * 自己轮询：有任务还在远端跑或等着落盘时五秒一次，全是终态三十秒一次。后台的对账节律由
- * 服务端定（提交后约十秒查一次，之后退避），这里只是把它查到的结果读出来。
- *
- * 一条任务都没有时整段不画。失败的任务给中文原因；失败、取消与停滞的可以重新提交，被判
- * 违规的不给（服务端也会拒）。每张卡都能复制磁力：接口失效时退回手动添加。 */
+ * 一条任务都没有时整段不画。失败的任务给中文原因；失败、取消与停滞的可以重新提交，下载器拒绝的任务不允许重提。每张卡都能复制磁力：接口失效时退回手动添加。 */
 import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { peachHistory } from '@peach/history';
@@ -25,6 +20,7 @@ import { entityDisplayName } from '../../core/entity-names';
 import { PerformerCredit } from '../components/performer-credit';
 import { useEntityNames } from '../use-entity-names';
 import type { DownloadsSnapshot, DownloadTask } from '../bundle';
+import { isLocalClient } from '../../core/local-download-clients';
 import { cardClass } from '../components/card';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
@@ -48,7 +44,7 @@ const CANCEL_URL = '/api/downloads/cancel';
 const POSTPROCESS_URL = '/api/downloads/postprocess';
 
 export const downloadPollInterval = (data: DownloadsSnapshot | undefined) =>
-  data?.tasks.some((task) => task.cancellable || task.postprocess_active) ? 5_000 : 30_000;
+  data?.tasks.some((task) => isLocalClient(task.provider) && (task.cancellable || task.postprocess_active)) ? 5_000 : 30_000;
 /** 给 `refetchInterval`：常规节律同上，读失败按 4、8、16、30 秒退避。 */
 export const downloadsInterval = withBackoff(downloadPollInterval);
 
@@ -104,15 +100,16 @@ function DownloadList({ reconciliation }: { reconciliation: boolean }) {
   const [last, setLast] = useState({ search, data: query.data });
   if (query.data && (last.search !== search || last.data !== query.data)) setLast({ search, data: query.data });
   const data = query.data ?? (last.search === search ? last.data : undefined);
-  const tasks = data?.tasks || [];
-  const alerts = data?.channel_alerts || [];
+  // 升级前的缓存可能包含已停用渠道，隐藏相关的重试按钮与设置引导。
+  const tasks = data?.tasks.filter(task => isLocalClient(task.provider)) ?? [];
+  const alerts = data?.channel_alerts?.filter(alert => isLocalClient(alert.provider)) ?? [];
   if (!tasks.length && !alerts.length && !query.error && !search && !reconciliation && !last.search) return null;
   const title = reconciliation ? 'manage:downloadsPanel.reconciliation' : 'manage:downloadsPanel.title';
   const allDownloads = new URL(location.href);
   allDownloads.searchParams.delete('downloads');
-  allDownloads.hash = 'cloudDownloads';
+  allDownloads.hash = 'downloads';
   return (
-    <section id="cloudDownloads" aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
+    <section id="downloads" aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <h3 id={id} className="text-title-2-medium text-text-primary" data-copy-key={title.replace(':', '.')}>{t(title)}</h3>
         {reconciliation ? <ButtonLink variant="secondary" size="small" href={allDownloads.pathname + allDownloads.search + allDownloads.hash}>
@@ -122,7 +119,7 @@ function DownloadList({ reconciliation }: { reconciliation: boolean }) {
       </div>
       {query.error ? <QueryErrorNote titleKey="manage:downloadsPanel.loadFailed" query={query} /> : null}
       {alerts.map((alert) => (
-        // 配置失效与连不上要用户动手，按错误显示；空间与额度等着腾出来，按提醒显示。
+        // 配置失效与连不上要用户动手，按错误显示；空间不足时，按提醒显示。
         <Note key={alert.provider} tone={alert.failure === 'config' || alert.failure === 'network' ? 'error' : 'warning'}
           action={alert.failure === 'config' || alert.failure === 'network' ?
             <ButtonLink href="/settings/downloads" variant="secondary" size="small">

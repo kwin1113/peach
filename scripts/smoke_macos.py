@@ -79,7 +79,7 @@ def main() -> int:
                 second.mkdir()
                 request = urllib.request.Request(base + "/api/configuration",
                     data=json.dumps({"media_sources": configuration["media_sources"] +
-                                    [{"location": "pikpak", "root": "A:/", "path": str(second)}],
+                                    [{"location": "local", "root": "A:/", "path": str(second)}],
                                     "port": port, "revision": configuration["revision"]}).encode(),
                     headers={"Origin": base, "Content-Type": "application/json"})
                 with opener.open(request, timeout=15) as response:

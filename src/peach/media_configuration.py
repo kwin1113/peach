@@ -4,8 +4,6 @@ from __future__ import annotations
 from concurrent.futures import Future, TimeoutError as FuturesTimeout
 from pathlib import Path, PurePath, PureWindowsPath, PurePosixPath
 import hashlib
-import shutil
-import sys
 import threading
 from typing import Any
 
@@ -14,58 +12,14 @@ from .media_sources import SOURCE_OPTIONS, cost_for
 from .user_messages import UserValueError
 
 
-def _windows_installed_names() -> list[str]:
-    """从 Windows 安装清单读取软件名称，不读取命令、账户或凭据。"""
-    if sys.platform != "win32":
-        return []
-    import winreg
-    names = []
-    for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
-        for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
-            try:
-                with winreg.OpenKey(hive, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
-                                    0, winreg.KEY_READ | view) as key:
-                    for index in range(winreg.QueryInfoKey(key)[0]):
-                        try:
-                            with winreg.OpenKey(key, winreg.EnumKey(key, index)) as child:
-                                names.append(str(winreg.QueryValueEx(child, "DisplayName")[0]).lower())
-                        except OSError:
-                            continue
-            except OSError:
-                continue
-    return names
 
 
-def mount_dependencies(*, system: str | None = None) -> list[dict[str, Any]]:
-    """安装证据与挂载在线状态分别检测；只返回当前操作系统需要的依赖。
-
-    云下载停用（S0 安装级开关）时不检测也不提示安装 CloudDrive2，只回挂载驱动那一行。
-    """
-    from .downloads import cloud_downloads_enabled
-    system = system or sys.platform
-    names = _windows_installed_names() if system == "win32" else []
-    if system == "win32":
-        driver, installed, url = "WinFsp", any(name.startswith("winfsp") for name in names), "https://winfsp.dev/rel/"
-    elif system == "darwin":
-        driver, installed, url = "macFUSE", Path("/Library/Filesystems/macfuse.fs").is_dir(), "https://macfuse.github.io/"
-    else:
-        return []
-    if not cloud_downloads_enabled():
-        return [{"name": driver, "available": installed, "download_url": url}]
-    if system == "win32":
-        cloud = any(name.startswith("clouddrive") for name in names)
-    else:
-        cloud = any((base / app).is_dir() for base in (Path("/Applications"), Path.home() / "Applications")
-                    for app in ("CloudDrive.app", "CloudDrive2.app"))
-    cloud = cloud or any(shutil.which(name) for name in ("clouddrive", "clouddrive2", "CloudDrive"))
-    return [{"name": "CloudDrive", "available": bool(cloud), "download_url": "https://www.clouddrive2.com/download.html"},
-            {"name": driver, "available": installed, "download_url": url}]
 
 
 def rows(config, *, windows: bool, probe: bool = False, known: dict | None = None) -> list[dict[str, Any]]:
     """设置页的媒体目录行。`known` 是挂载可达性快照（`reachability_states`）：
 
-    快照里有的根直接用快照，网盘卡住时页面不再跟着等；快照里没有的（刚保存、服务还没
+    快照里有的根直接用快照，共享目录卡住时页面不再跟着等；快照里没有的（刚保存、服务还没
     重载）才现场探测，最多等 `PROBE_TIMEOUT` 秒，到时报未检测。
     """
     result = []

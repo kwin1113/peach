@@ -570,7 +570,7 @@ describe('库外 JAV 作品详情', () => {
             submitted = route.request().postDataJSON();
             return route.fulfill({ json: { ok: true, outcome: 'submitted', task: { id: 1 } } });
           }
-          return route.fulfill({ json: { available: true, providers: [{ key: '115', label: '115', configured: true, target: '/fixture' }], tasks: [] } });
+          return route.fulfill({ json: { available: true, providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/fixture' }], tasks: [] } });
         });
         await page.goto(requiredEnv('PEACH_E2E_ORIGIN') + '/works/EXM-001');
         assert.equal(await page.getByRole('button', { name: '想要', exact: true }).isDisabled(), readOnly);
@@ -582,7 +582,7 @@ describe('库外 JAV 作品详情', () => {
           await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('[data-jav-resources] [data-resource-actions] button:last-child')?.disabled);
           await add.click();
           await page.getByRole('button', { name: '已添加', exact: true }).first().waitFor();
-          assert.equal(submitted?.provider, '115');
+          assert.equal(submitted?.provider, 'qbittorrent');
           assert.equal(submitted?.code, 'EXM-001');
         }
       } finally {

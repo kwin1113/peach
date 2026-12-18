@@ -39,7 +39,7 @@ class Usage:
         self.network_bytes = 0
         self.network_error = ''
         self.network_error_params = {}
-        #: 读数未取得时传输走的是哪一路；`cloud` 是网盘挂载，界面据此写「网盘读取」。
+        # 未取得速率时记录传输类型。
         self.network_via = ''
         self.lock = threading.RLock()
         self.saved_at = 0.0
@@ -125,15 +125,10 @@ def media_input(path):
     if CURRENT.get() is None:
         return
     from . import settings_file
-    from .platform import resolve_root
-    from .media_sources import CLOUD_LOCATIONS
     from .smb_media import resolve, source_identity
     raw = str(source_identity(path))
     config = settings_file.active()
-    location, _index, _tail = resolve_root(raw, config.locations)
-    if location in CLOUD_LOCATIONS:
-        unobserved_network('labels.taskResources.network.cloudMount', via='cloud')
-    elif resolve(raw, config) is not None:
+    if resolve(raw, config) is not None:
         unobserved_network('labels.taskResources.network.smb')
 
 

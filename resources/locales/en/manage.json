@@ -67,9 +67,8 @@
     "videoGone": "Video no longer exists"
   },
   "backgroundIssues": {
-    "loadFailed": "Couldn't load background service issues",
-    "detectedAt": "Detected {{time}}",
     "loadFailed": "Couldn't check for background issues",
+    "detectedAt": "Detected {{time}}",
     "retryFailed": "{{moment}}\nCouldn't retry: {{error}}",
     "since": "Since {{time}}",
     "title": "Needs attention"
@@ -93,30 +92,6 @@
   "cleanupCards": {
     "repairText": "Fix videos that stutter or won't open because of missing timestamp tables or indexes.",
     "scanText": "Find new files and fill in metadata and previews for new and unfinished videos."
-  },
-  "cloudDownloadDialog": {
-    "settingsLoadFailed": "Couldn't load download settings",
-    "adopted": "This magnet link already has a task, so it wasn't submitted again.",
-    "adoptedRemote": "The downloader already has this task. Peach is now tracking its progress.",
-    "closePanel": "Close torrent search",
-    "deferred": "The cloud drive isn't responding. Peach will resubmit automatically; track it in Tasks.",
-    "downloadTo": "Download to",
-    "failed": "Submission failed.",
-    "failedReason": "Submission failed: {{reason}}",
-    "magnetLink": "Magnet link",
-    "minutes_one": "{{count, number}} min",
-    "minutes_other": "{{count, number}} min",
-    "noMetadata": "No metadata for this video in your collection",
-    "loadingMetadata": "Looking up collection metadata",
-    "metadataLookupFailed": "Collection metadata lookup failed: {{error}}",
-    "optional": "Optional",
-    "primaryOnly": "Downloads are only available on the primary computer.",
-    "quotaHint": "Each submission, including resubmissions, uses one offline download from your quota.",
-    "refused": "This torrent was flagged as prohibited and won't be submitted.",
-    "submit": "Submit download",
-    "submitted": "Download submitted. Track it in Tasks.",
-    "targetDirectory": "Target directory",
-    "targetPlaceholder": "/Cloud downloads"
   },
   "completionPrompt": {
     "afterCurrentTask": "They can be filled in after the current task ends.",
@@ -327,8 +302,8 @@
   },
   "downloadsPanel": {
     "allDownloads": "View all downloads",
-    "reconciliation": "Cloud downloads awaiting a status update",
-    "reconciliationEmpty": "No cloud downloads are waiting for a status update.",
+    "reconciliation": "downloads awaiting a status update",
+    "reconciliationEmpty": "No downloads are waiting for a status update.",
     "refreshing": "Refreshing download tasks…",
     "loadFailed": "Couldn't load download tasks",
     "cancelDownload": "Cancel download",
@@ -349,7 +324,7 @@
     "retryLater": "Will retry automatically · {{detail}}",
     "retryPostprocess": "Retry organizing after import",
     "search": "Find by code or file name",
-    "title": "Cloud downloads"
+    "title": "downloads"
   },
   "duration": {
     "daysHours_one": "{{count, number}} day {{hours}} h",
@@ -510,7 +485,6 @@
   },
   "processingTraffic": {
     "approxSize": "~{{size}}",
-    "cacheUnknown": "Cloud drive cache usage not known yet",
     "confirmedProxy": "Confirmed proxy",
     "connectionDirect": "Direct",
     "connectionSystem": "System",
@@ -984,7 +958,6 @@
     "climaxCount": "Climax count",
     "climaxNote_one": "{{count, number}} climax",
     "climaxNote_other": "{{count, number}} climaxes",
-    "cloudAndLocal": "Cloud and local",
     "contentTagCoverage": "Content tag coverage",
     "dailyPlays": "Daily plays",
     "disliked": "Disliked",
@@ -1071,7 +1044,8 @@
     "watchedShare": "Actually watched {{percent}}%",
     "watchedTerm": "Watched",
     "hasContentTags": "Has content tags",
-    "missingContentTags": "No content tags"
+    "missingContentTags": "No content tags",
+    "bySource": "Storage"
   },
   "statsSkeleton": {
     "collection": "Collection",
@@ -1239,8 +1213,7 @@
     "idle": "Idle",
     "network": "Network",
     "sampling": "Sampling",
-    "unavailable": "Unavailable",
-    "viaCloudDrive": "Cloud drive"
+    "unavailable": "Unavailable"
   },
   "taskStatus": {
     "canceling": "Canceling",
@@ -1968,5 +1941,28 @@
     "confirmRevert": "Confirm revert",
     "allParts": "Select all video parts. Paired subtitles are optional.",
     "planPreparing": "Verifying the client and files…"
+  },
+  "downloadDialog": {
+    "settingsLoadFailed": "Couldn't load download settings",
+    "adopted": "This magnet link already has a task, so it wasn't submitted again.",
+    "adoptedRemote": "The downloader already has this task. Peach is now tracking its progress.",
+    "closePanel": "Close torrent search",
+    "deferred": "Check the task status before submitting again.",
+    "downloadTo": "Download to",
+    "failed": "Submission failed.",
+    "failedReason": "Submission failed: {{reason}}",
+    "magnetLink": "Magnet link",
+    "minutes_one": "{{count, number}} min",
+    "minutes_other": "{{count, number}} min",
+    "noMetadata": "No metadata for this video in your collection",
+    "loadingMetadata": "Looking up collection metadata",
+    "metadataLookupFailed": "Collection metadata lookup failed: {{error}}",
+    "optional": "Optional",
+    "primaryOnly": "Downloads are only available on the primary computer.",
+    "refused": "This torrent was flagged as prohibited and won't be submitted.",
+    "submit": "Submit download",
+    "submitted": "Download submitted. Track it in Tasks.",
+    "targetDirectory": "Target directory",
+    "targetPlaceholder": "/downloads/complete"
   }
 }

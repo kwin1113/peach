@@ -112,7 +112,7 @@ class LegacyRepairTests(LedgerCase):
         self.service.prepare()
         self.assertEqual(self.rows('SELECT label FROM entity_link WHERE id=?', (proper,)), [('官方博客',)])
         with self.database.read_connection() as connection:
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual(next(item['changed'] for item in center['items'] if item['id'] == 'entity-links'), 4)
         self.assertIn('entity-link-values', [row['rule'] for row in center['history']])
 
@@ -267,9 +267,10 @@ class LegacyRepairTests(LedgerCase):
                          [(done, '正片已绑定，资料已采集并完成整理', 'labels.downloadPostprocess.done', None),
                           (odd, None, None, None)])
         code, params = self.rows('SELECT detail_code,detail_params FROM download_submission WHERE id=?', (submission,))[0]
-        self.assertEqual(code, 'errors.downloadsClouddrive.unreachable')
-        self.assertEqual(json.loads(params), {'action': {'code': 'labels.downloadsClouddrive.action.listOffline'},
-                                              'details': 'Deadline Exceeded'})
+        # 已下线的回执不再生成翻译键，旧文本留在账本中。
+        self.assertEqual((code, params), (None, None))
+        self.assertEqual(self.rows('SELECT detail FROM download_submission WHERE id=?', (submission,))[0][0],
+                         '查离线任务时连不上 CloudDrive2：Deadline Exceeded')
 
     def test_clean_ledger_records_every_rule_without_a_backup(self):
         with patch.object(self.service, '_upgrade_backup', wraps=self.service._upgrade_backup) as backup:
@@ -296,7 +297,7 @@ class ConfirmedRepairTests(LedgerCase):
         with self.database.read_connection() as connection:
             pending = legacy_repairs.confirm_pending(connection, self.contract)
             return {item['id']: item for item in repair_center.snapshot(
-                connection, {}, cloud_pending=0, confirm_pending=pending)['items']}
+                connection, {}, confirm_pending=pending)['items']}
 
     def performer_link(self, asset_id, entity_id, source='javinizer:javdb:performer'):
         self.execute("INSERT INTO asset_entity(asset_id,entity_id,role,source,confidence,metadata_json,"

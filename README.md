@@ -44,10 +44,10 @@ Movie demo data; see [asset credits and licenses](https://peach.video/en/credits
 ## Features
 
 - **Metadata scraping**: recognize video codes, read NFO files and fill titles, performers, studios and covers from multiple sources while keeping your edits.
-- **Local and cloud libraries**: browse local drives, SMB, mounted cloud storage and PikPak libraries together, or browse by folder to search, rename and move files.
+- **Local and network libraries** Browse local drives, NAS mounts and SMB shares. Search, rename and move files by directory.
 - **Playback and history**: web and external players, subtitles, playback speed, rotation, resume, picture-in-picture and timeline previews.
 - **Follows and discovery**: track performer and creator updates, discover titles and manage a want list.
-- **Cloud and local download**: search by video code or submit a magnet link to 115, PikPak or qBittorrent, then organize completed downloads into your library.
+- **Local downloads** Search private trackers and import completed files with hard links while keeping the originals available for seeding.
 - **Library management**: create performers, studios, series and tags and file videos under them in bulk; manage duplicates, versions and parts; permanently delete videos by performer while keeping profiles and photos. Metadata and watch history are stored locally.
 - **AI tools for videos** use your own provider to translate titles and descriptions or suggest tags from text and images for review.
 - **Task center**: pause, resume or cancel local background tasks and view their CPU, GPU and download activity where available.
@@ -65,7 +65,7 @@ Choose your media folders after installation, then scan to start browsing and pl
 
 ## Documentation
 
-- [Help guide](https://peach.video/en/help/) covers installation, network access, storage, cloud drives, and troubleshooting.
+- [Help guide](https://peach.video/en/help/) covers installation, network access, storage, and troubleshooting.
 - The [documentation map](docs/README.md) lists every document in the repository by reader.
 - [Everyday use and maintenance](docs/deploy/OPERATIONS.md) covers first-time setup, scanning, playback, backups, and upgrades. The [configuration reference](docs/deploy/CONFIGURATION.md) and [network access](docs/deploy/NETWORK_ACCESS.md) describe settings and ways to reach Peach.
 - [Supported sources](docs/guide/SOURCES.md), [local downloads](docs/guide/LOCAL_DOWNLOAD.md), [AI tools for videos](docs/guide/AI.md), and [external players](docs/guide/EXTERNAL_PLAYERS.md) cover individual features.
@@ -87,7 +87,6 @@ Peach works directly with these projects:
 
 - [amane](https://github.com/sqzw-x/amane): scrapes studio and mirror sites, running as a separate subprocess
 - [Gfriends](https://github.com/gfriends/gfriends): performer avatar candidates
-- [CloudDrive2](https://www.clouddrive2.com/): cloud drive mounts and cloud downloads
 
 Peach also learned from similar projects such as [MDCx](https://github.com/sqzw-x/mdcx), [Javinizer-Go](https://github.com/javinizer/javinizer-go), [MetaTube](https://github.com/metatube-community/metatube-sdk-go) and [OpenAver](https://github.com/slive777/OpenAver). Thanks to their authors. See the [third-party notices](THIRD_PARTY_NOTICES.md) for every third-party component, referenced project and license.
 

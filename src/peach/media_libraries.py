@@ -1,7 +1,7 @@
 """媒体库按持久身份分组，来源与挂载归存储根目录。"""
 from . import media_identity, pt_staging
 
-LIBRARY_ICONS = frozenset({"hard-drive", "database", "heart", "star", "tags", "115", "pikpak",
+LIBRARY_ICONS = frozenset({"hard-drive", "database", "heart", "star", "tags",
                          "heart-hand", "flame", "cherry", "gem", "crown", "shirt", "footprints",
                          "flower", "venetian-mask", "hand", "bed-double", "moon", "sparkles", "camera", "video",
                          "lollipop", "candy", "banana", "droplets", "venus", "mars", "venus-and-mars",

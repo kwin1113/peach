@@ -45,7 +45,7 @@ DIRECTORY_KEYS = (
     "database", "generated", "sources", "state", "secrets", "logs", "tools", "review",
 )
 
-#: 媒体来源的键（如 local、115）对应数据库 asset.location 的值，不是盘符。
+# 媒体来源键对应账本中的 asset.location。
 #: 值是数据库 asset.path 中保存的目录前缀；各系统均使用 Windows 格式。
 #: 一个来源有多个目录时写数组；[media.mounts] 按同一顺序保存本机实际目录。
 #: peach.platform 在读取文件前转换路径（ADR-0023 勘误）。
@@ -371,6 +371,11 @@ def _merge(
     else:
         locations = dict(DEFAULT_LOCATION_ROOTS)
     mounts = _root_map(_table(media, _MOUNTS_KEY, path), path, "media.mounts.", allow_empty="storage_roots" in media)
+    # 旧来源只保留历史记录，不重绑到本机，也不复用挂载下标。
+    retired = {"115", "pikpak", "guangya", "onedrive", "mounted"}
+    obsolete = {root for key in retired for root in locations.pop(key, ())}
+    for key in retired:
+        mounts.pop(key, None)
     unknown_mounts = sorted(set(mounts) - set(locations))
     if unknown_mounts:
         # 打错一个 ID 却静默忽略，同样是安静地脱盘。
@@ -438,12 +443,26 @@ def _merge(
         server=server, replication=replication, tunnel=tunnel,
     )
     from . import media_identity
+    # 不回传已退出的媒体路径，保留有效库的稳定身份。
+    for mapping in (config.library_names, config.library_icons, config.media_costs):
+        for path_key in obsolete:
+            mapping.pop(path_key, None)
+    for key, icon in list(config.library_icons.items()):
+        if icon in retired:
+            config.library_icons.pop(key)
     if "storage_roots" in media or "library_catalog" in media:
         try:
             libraries = {key: _string_map(value, path, "media.library_catalog.")
                          for key, value in _table(media, "library_catalog", path).items()}
             roots = {key: _string_map(value, path, "media.storage_roots.")
                      for key, value in _table(media, "storage_roots", path).items()}
+            inactive = {row.get("library_id") for row in roots.values() if row.get("location") in retired}
+            roots = {k: v for k, v in roots.items() if v.get("location") not in retired}
+            for key in inactive - {row.get("library_id") for row in roots.values()}:
+                libraries.pop(key, None)
+            for library in libraries.values():
+                if library.get("icon") in retired:
+                    library["icon"] = ""
             media_identity.validate_catalog(libraries, roots)
             config = media_identity.project(config, libraries, roots)
         except (ValueError, TypeError, AttributeError) as exc:

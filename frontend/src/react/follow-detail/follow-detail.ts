@@ -16,14 +16,12 @@ import { t } from '../../i18n';
 
 /* ── 接口形状（`src/peach/web_follow.py`） ── */
 
-/** 条目里嵌着的一份媒体：详情比卡片多读名字、字节数、类型与网盘分组。 */
+/** 详情中的原站附件还包含文件名、字节数、类型和来源。 */
 export interface FollowDetailMedia extends FollowMediaItem {
   name?: string;
   size?: number;
   media_type?: string;
   resource_provider?: string;
-  resource_group?: string;
-  resource_group_label?: string;
 }
 
 /** 详情读到的条目字段；其余原样留在 `FollowItem` 的索引签名里。 */
@@ -35,7 +33,6 @@ export interface FollowDetailItem extends FollowItem {
   media_type?: string;
   media_error?: string;
   media_needs_credential?: boolean;
-  resource_urls?: string[];
   hidden_media?: FollowDetailMedia[];
   detail_tags?: string[];
   custom_tags?: string[];
@@ -179,34 +176,11 @@ export function detailMedia(item: FollowDetailItem, group: FollowGroup | null, m
   return { embedded, selected, kind, images, position, carousel, embeddedQueue, collection, frameRatio, src };
 }
 
-/** 组里挂着网盘分组媒体的那一条：合集队列改列它的媒体，不列回复。 */
-export const groupedMediaOwner = (group: FollowGroup): FollowDetailItem | undefined =>
-  collectionItems(group).find((item) => ((item as FollowDetailItem).media_items || [])
-    .some((media) => media.resource_group)) as FollowDetailItem | undefined;
-
 /* ── 文案 ── */
 
-const RESOURCE_HOSTS: Record<string, string> = {
-  'gofile.io': 'Gofile', 'pixeldrain.com': 'Pixeldrain', 'mega.nz': 'MEGA', 'mega.io': 'MEGA',
-  'mediafire.com': 'MediaFire', 'drive.google.com': 'Google Drive',
-};
-const RESOURCE_PROVIDERS: Record<string, string> = {
-  gofile: 'Gofile', pixeldrain: 'Pixeldrain', mega: 'MEGA', mediafire: 'MediaFire', google_drive: 'Google Drive',
-};
-
-/** 外部文件页那一排的站名：认得的网盘写品牌名，其余写主机名。 */
-export function resourceLabel(url: string): string {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '');
-    return RESOURCE_HOSTS[host] || host;
-  } catch {
-    return t('follow:followDetail.externalFilePage');
-  }
-}
-
-/** 灯箱角上那一行出处：网盘分组的媒体写网盘，其余写来源站。 */
-export function mediaSourceLabel(media: FollowDetailMedia | null | undefined, item: FollowDetailItem): string {
-  return RESOURCE_PROVIDERS[media?.resource_provider || ''] || item.provider_label || item.provider || t('follow:followDetail.onlineImage');
+/** 灯箱显示发布站点。 */
+export function mediaSourceLabel(item: FollowDetailItem): string {
+  return item.provider_label || item.provider || t('follow:followDetail.onlineImage');
 }
 
 /** 合集队列一行的行首标记与正文。线程标题不能冒充每条回复的正文，行首说明它与主条目的关系；
@@ -269,11 +243,11 @@ export function detailSlides(item: FollowDetailItem, media: DetailMedia): Lightb
     return images.map((image) => ({
       src: `/follow-stream?id=${item.id}&media=${image.index}`,
       thumb: image.thumb_url || item.thumb_url || `/follow-stream?id=${item.id}&media=${image.index}`,
-      name: image.name || item.title, source: mediaSourceLabel(image, item), ...sized(image),
+      name: image.name || item.title, source: mediaSourceLabel(item), ...sized(image),
     }));
   }
   if (kind === 'image' && src) {
-    return [{ src, thumb: item.thumb_url || src, name: item.title, source: mediaSourceLabel(selected, item),
+    return [{ src, thumb: item.thumb_url || src, name: item.title, source: mediaSourceLabel(item),
       ...sized(selected) }];
   }
   return item.thumb_url ? [{ src: item.thumb_url, thumb: item.thumb_url, name: item.title,

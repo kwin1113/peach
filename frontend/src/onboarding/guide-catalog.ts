@@ -131,7 +131,6 @@ export const SETTING_CHAPTERS: GuideChapter[] = [
     ['policy', t('onboarding:guideLibrary.policyTitle'), t('onboarding:guideLibrary.policyBody'), '[data-guide-target="library-policy"]'],
     ['read-policy', t('onboarding:guideLibrary.readPolicyTitle'), t('onboarding:guideLibrary.readPolicyBody'), '[data-guide-target="media"] [data-media-read-policy]'],
     ['mounts', t('onboarding:guideLibrary.mountsTitle'), t('onboarding:guideLibrary.mountsBody'), '[data-guide-target="media"] [data-folder-row]:has([data-mount]), [data-guide-target="mounts"]'],
-    ['cloud-proxy', t('onboarding:guideLibrary.cloudProxyTitle'), t('onboarding:guideLibrary.cloudProxyBody')],
     ['discovery', t('onboarding:guideLibrary.discoveryTitle'), t('onboarding:guideLibrary.discoveryBody')],
     ['codes', t('onboarding:guideLibrary.codesTitle'), t('onboarding:guideLibrary.codesBody')],
     ['preview', t('onboarding:guideLibrary.previewTitle'), t('onboarding:guideLibrary.previewBody')],
@@ -146,7 +145,6 @@ export const SETTING_CHAPTERS: GuideChapter[] = [
   ], saved) },
   { id: 'downloads', kind: 'settings', title: CONFIGURATION_SECTIONS.downloads, summary: t('onboarding:guideDownloads.summary'), steps: fields('downloads', [
     ['download', t('onboarding:guideDownloads.downloadTitle'), t('onboarding:guideDownloads.downloadBody')],
-    ['pikpak', t('onboarding:guideDownloads.pikpakTitle'), t('onboarding:guideDownloads.pikpakBody')],
     ['browser', t('onboarding:shared.addJavFromBrowser'), t('onboarding:guideDownloads.browserBody')],
   ], saved) },
   { id: 'network', kind: 'settings', title: CONFIGURATION_SECTIONS.network, summary: t('onboarding:guideNetwork.summary'), steps: fields('network', [
@@ -207,17 +205,9 @@ const FIELD_DETAILS: Record<string, readonly [string, string][]> = {
     [t('onboarding:guideLibrary.thumbnailIntervalTitle'), t('onboarding:guideLibrary.thumbnailIntervalBody')],
     [t('onboarding:guideLibrary.frameDecodingTitle'), t('onboarding:guideLibrary.frameDecodingBody')],
   ],
-  'cloud-proxy': [
-    [t('onboarding:guideLibrary.dataProxyTitle'), t('onboarding:guideLibrary.dataProxyBody')], [t('onboarding:guideLibrary.apiProxyTitle'), t('onboarding:guideLibrary.apiProxyBody')],
-    [t('onboarding:guideLibrary.proxyModeTitle'), t('onboarding:guideLibrary.proxyModeBody')],
-    [t('onboarding:guideLibrary.proxyAuthTitle'), t('onboarding:guideLibrary.proxyAuthBody')],
-  ],
   discovery: [
     [t('onboarding:guideLibrary.autoImportTitle'), t('onboarding:guideLibrary.autoImportBody')],
     [t('onboarding:guideLibrary.monitorLocalTitle'), t('onboarding:guideLibrary.monitorLocalBody')],
-    [t('onboarding:guideLibrary.cloudDriveNotifyTitle'), t('onboarding:guideLibrary.cloudDriveNotifyBody')],
-    ['Webhook', t('onboarding:guideLibrary.webhookBody')],
-    [t('onboarding:guideLibrary.pathMappingTitle'), t('onboarding:guideLibrary.pathMappingBody')],
   ],
   'follow-options': [
     [t('onboarding:guideSubscriptions.initialRangeTitle'), t('onboarding:guideSubscriptions.initialRangeBody')],
@@ -227,12 +217,8 @@ const FIELD_DETAILS: Record<string, readonly [string, string][]> = {
     [t('onboarding:guideSubscriptions.iconRefreshTitle'), t('onboarding:guideSubscriptions.iconRefreshBody')],
   ],
   download: [
-    [t('onboarding:guideDownloads.cloudDriveTitle'), t('onboarding:guideDownloads.cloudDriveBody')],
     [t('onboarding:guideDownloads.findCheckTitle'), t('onboarding:guideDownloads.findCheckBody')],
-    [t('onboarding:guideDownloads.target115Title'), t('onboarding:guideDownloads.target115Body')],
-    [t('onboarding:guideDownloads.targetPikpakTitle'), t('onboarding:guideDownloads.targetPikpakBody')],
     [t('onboarding:guideDownloads.mediaMappingTitle'), t('onboarding:guideDownloads.mediaMappingBody')],
-    [t('onboarding:guideDownloads.waitLimitTitle'), t('onboarding:guideDownloads.waitLimitBody')],
   ],
   browser: [
     [t('onboarding:guideDownloads.pairingTitle'), t('onboarding:guideDownloads.pairingBody')],

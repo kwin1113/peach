@@ -21,9 +21,6 @@ import { Note } from '../components/note';
 import { cardClass } from '../components/card';
 import { queryClient } from '../query';
 import { RESTART_REDIRECT_MS } from '../restart-redirect';
-import { CloudDriveGuide } from './clouddrive-guide';
-import { useMissingMountDependencies } from './use-mount-dependencies';
-import { CloudProxySettings } from './cloud-proxy-settings';
 import { CONFIGURATION_KEY, fetchConfiguration } from './configuration';
 import { MEDIA_PROCESSING_KEY, fetchMediaProcessing } from '../settings-panel/settings-data';
 import { ConfigurationContents } from './configuration-contents';
@@ -32,7 +29,7 @@ import { CodePatternSettings } from './code-pattern-settings';
 import { MediaProcessingSettings, PlaybackTranscodeSettings } from './media-processing-settings';
 import { TaskSpeedSettings } from './service-preferences';
 import {
-  FolderField, FolderFieldLine, FolderRow, isCloudSource, MEDIA_SOURCES, MediaReadPolicy, MediaReadPolicyHelp, SourceSelect, sourceMark,
+  FolderField, FolderFieldLine, FolderRow, MEDIA_SOURCES, MediaReadPolicy, SourceSelect, sourceMark,
   useFolderRows,
 } from './folder-rows';
 import { sourceDefaultCost, type SourceCost } from '../../core/media-sources';
@@ -47,7 +44,7 @@ import { useLibraryTints } from '../components/library-tint';
 import { useOrderedLibraries } from '../components/library-order';
 import { LIBRARY_FOLDER_HELP } from './library-policy-copy';
 import {
-  ErrorText, ExternalLink, Fact, FactList, Footer, Help, Section, SourceMark, Stack,
+  ErrorText, Fact, FactList, Footer, Help, Section, SourceMark, Stack,
 } from './section';
 import { busyProps, useAction } from './use-action';
 import { bodyFieldErrors } from '../../core/server-text';
@@ -107,6 +104,8 @@ function initialRows(data: ConfigurationData): MediaRow[] {
       cost: row.cost ?? sourceDefaultCost(row.location),
     }));
   }
+  // 旧版配置中的未知来源不能作为本地路径回填。
+  if (data.media_sources?.length) return [blankRow()];
   return (data.media_dirs.length ? data.media_dirs : ['']).map((path) => blankRow(path));
 }
 
@@ -116,28 +115,25 @@ const fieldErrorsOf = (cause: unknown): FieldErrors | null => {
 };
 
 /* 能编辑时挂载状态标在每个文件夹行上；只读时没有那张表，单列一块。 */
-export function MediaSettings({ data, receipt, active = true }: ConfigurationGroupProps & { active?: boolean }) {
+export function MediaSettings({ data, receipt }: ConfigurationGroupProps) {
   const available = !data.section_errors?.media_sources && !data.section_errors?.library_count;
-  const cloud = !!data.media_sources?.some(row => isCloudSource(row.location));
-  // 首屏骨架照这一屏的结构排：每个媒体库几个文件夹、有没有 CloudDrive 代理，自动发现开了哪几项、几条前缀。
+  // 首屏骨架只记录文件夹个数与本地监视开关。
   useEffect(() => {
     if (available && data.editable) {
       const counts = new Map<string, number>();
       for (const row of initialRows(data)) counts.set(row.library_id, (counts.get(row.library_id) ?? 0) + 1);
-      rememberShape('media', { folders: [...counts.values()], cloud });
+      rememberShape('media', { folders: [...counts.values()] });
     }
     const discovery = data.push_discovery;
     if (available && discovery) {
-      rememberShape('discovery', { enabled: discovery.enabled, watchLocal: discovery.watch_local, cloud: discovery.cloud,
-        webhook: discovery.enabled && discovery.cloud && Boolean(discovery.config_toml), prefixes: discovery.prefixes.length });
+      rememberShape('discovery', { enabled: discovery.enabled, watchLocal: discovery.watch_local });
     }
-  }, [data, cloud, available]);
+  }, [data, available]);
   return <ConfigurationContents entries={[
     available && { id: 'library-folders', label: t('settings:libraryFolders.title'),
-      content: data.editable ? <MediaForm data={data} receipt={receipt} active={active} /> : <Note tone="neutral" title={t('settings:mediaLibraries.readOnly')}>{data.notice}</Note> },
-    available && !data.editable && Boolean(data.media_sources) && { id: 'library-mounts', label: t('settings:mountStatus.title'),
+      content: data.editable ? <MediaForm data={data} receipt={receipt} /> : <Note tone="neutral" title={t('settings:mediaLibraries.readOnly')}>{data.notice}</Note> },
+    available && !data.editable && data.media_sources?.some(row => row.location === 'local') && { id: 'library-mounts', label: t('settings:mountStatus.title'),
       content: <MountStatus data={data} /> },
-    available && cloud && { id: 'library-cloud-proxy', label: t('settings:cloudProxy.title'), content: <CloudProxySettings receipt={receipt} /> },
     available && data.push_discovery && { id: 'library-discovery', label: t('settings:fileDiscovery.title'),
       content: <PushDiscoveryForm initial={data.push_discovery} receipt={receipt} /> },
     { id: 'library-code-patterns', label: t('settings:codePatterns.title'), content: <CodePatternSettings receipt={receipt} /> },
@@ -147,7 +143,7 @@ export function MediaSettings({ data, receipt, active = true }: ConfigurationGro
   ]} />;
 }
 
-function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active: boolean }) {
+function MediaForm({ data, receipt }: ConfigurationGroupProps) {
   const { checked, checkFailed } = useCheckReceipt();
   const { rows, edit, add, remove, errors: rowErrors, setErrors: setRowErrors, picking, pick, inputRef } = useFolderRows({
     initial: () => initialRows(data), blank: () => blankRow(), pickFolder, describe: errorMessage,
@@ -243,9 +239,6 @@ function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active
     });
   };
 
-  const cloud = rows.some((row) => isCloudSource(row.location));
-  const missing = useMissingMountDependencies(cloud ? (data.mount_dependencies ?? []).filter(row => !row.available) : [],
-    active && cloud && !saved, '/api/configuration/mount-dependencies');
   if (saved) {
     return (
       <Section guide="media" title={t('settings:libraryFolders.title')}>
@@ -307,7 +300,7 @@ function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active
                     <SourceSelect index={index} value={row.transport === 'smb' ? 'smb' : row.location} options={sourceOptions}
                       onChange={(source) => {
                         const smb = source === 'smb';
-                        edit(index, { transport: smb ? 'smb' : 'filesystem', location: smb ? 'local' : source, cost: smb || source === 'local' ? 'free' : '',
+                        edit(index, { transport: smb ? 'smb' : 'filesystem', location: 'local', cost: 'free',
                           path: smb ? (row.path.startsWith('smb://') ? row.path : 'smb://')
                             : row.path.startsWith('smb://') ? '' : row.path });
                         setSmbResults(current => { const next = { ...current }; delete next[index]; return next; });
@@ -406,12 +399,6 @@ function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active
         {/* 「添加媒体库」新建一组，名称、图标、来源色与处理方式都单独设。 */}
         <Button variant="secondary" className="self-start" onClick={add}>{t('settings:mediaLibraries.addLibrary')}</Button>
         <Help>{LIBRARY_FOLDER_HELP}</Help>
-        {cloud ? <><MediaReadPolicyHelp /><CloudDriveGuide /></> : null}
-        {missing.map((dependency) => (
-          <Help key={dependency.name}>
-            {t('settings:mediaLibraries.dependencyMissingName', { name: dependency.name })}{t('shell:format.sentenceGap')}<ExternalLink href={dependency.download_url}>{t('settings:shared.download')} {dependency.name}</ExternalLink>
-          </Help>
-        ))}
         {failure ? <Note tone="error" title={t('settings:shared.notSaved')}>{failure}</Note> : null}
       </Stack>
       <Footer status={t('settings:libraryFolders.restartNotice')}>
@@ -430,10 +417,10 @@ function MountBadge({ online }: { online: boolean | null | undefined }) {
 /* 重取回来的是整份配置，换进整页那一个键：屏幕上只有一份真相，页面上别处读到的
    也是这一次的结果。另存一份的话，挂载点在这里是新的、在「这台电脑」那张表单里还是旧的。 */
 function MountStatus({ data }: { data: ConfigurationData }) {
-  const sources = data.media_sources;
+  const sources = data.media_sources?.filter(row => row.location === 'local');
   const action = useAction();
   const { checked, checkFailed } = useCheckReceipt();
-  if (!sources) return null;
+  if (!sources?.length) return null;
   const refresh = () => void action.run('refresh', (signal) => fetchConfiguration(signal), (result) => {
     queryClient.setQueryData(CONFIGURATION_KEY, result);
     if (!result.section_errors?.media_sources && result.media_sources) checked(t('settings:mountStatus.refreshed'));

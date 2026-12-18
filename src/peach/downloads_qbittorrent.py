@@ -4,7 +4,7 @@ Peach 与 qBittorrent 可以在不同机器。这里只负责提交与查询，�
 机器上；下载完成后由下载对账的落地流程按「下载器保存目录 → 媒体库目录」的映射
 登记进账本。凭据只存本机 `CredentialStore`，不进 URL、日志与 ledger。
 
-状态口径与云端 provider 一致：在跑、完成、失败、列表里找不到。qB 的完成态包括
+下载状态分为四种：在跑、完成、失败、列表里找不到。qB 的完成态包括
 `uploading`、`stalledUP` 等做种状态；`moving` 仍算在跑，等文件真正落到保存目录。
 """
 from __future__ import annotations

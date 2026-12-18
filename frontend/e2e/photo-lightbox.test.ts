@@ -60,13 +60,13 @@ async function openFollowItem(browser: Browser): Promise<Visit> {
     ? route.fulfill({ json: { status: 'idle' } }) : route.fallback()));
   const media = [0, 1, 2].map((index) => ({ index, media_kind: 'image', name: `帖子图 ${index + 1}.png`,
     size: 123_456, thumb_url: `/follow-thumb-stub/${index}`, width: ORIGINAL.width, height: ORIGINAL.height }));
-  const item = { id: 501, provider: 'fanbox', provider_label: 'pixivFANBOX', resource_provider: 'fanbox', source_id: 1,
+  const item = { id: 501, provider: 'fanbox', provider_label: 'pixivFANBOX', source_id: 1,
     source_label: '演示 · pixivFANBOX', external_id: '501', title: '演示图集', author: null, summary: null,
     url: 'https://example.com/501', thumb_url: '/follow-thumb-stub/0', published_at: '2026-09-16T00:20:00Z',
     published_precision: 'exact', version: null, duration: null, variant_kind: null, variant_label: null, status: 'new',
     asset_id: null, media_needs_credential: false, media_error: null, has_media: true, media_kind: 'image',
     width: ORIGINAL.width, height: ORIGINAL.height, playable: true, media_type: 'image/svg+xml', media_items: media,
-    hidden_media: [], resource_urls: [], tags: [], detail_tags: [], tag_types: {} };
+    hidden_media: [], tags: [], detail_tags: [], tag_types: {} };
   await page.route((url) => url.pathname === '/api/follow', (route) => route.fulfill({ json: {
     groups: [{ release_key: 'r501', primary: item, variants: [], duplicates: [], providers: ['fanbox'], has_wip: false,
       is_release: false, newest_at: item.published_at, stack: null }],

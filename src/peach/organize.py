@@ -19,8 +19,6 @@ import sqlite3
 import stat
 import time
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import contextmanager, nullcontext
-from contextvars import ContextVar
 from pathlib import Path, PureWindowsPath
 
 from . import interface_text
@@ -77,31 +75,8 @@ def skip_reason_text(reason_id: str, language: str = interface_text.SOURCE_LANGU
     return interface_text.text(f"server:{code}", None, language) if code else reason_id
 
 
-#: 挂载上的 `os.rename` 证明不了云端真的改了名的来源：PikPak 挂载对大文件常报 WinError 50，
-#: 回报成功时官方目录也可能没变。这些来源的改名只交给显式注入的官方核验实现。
-VERIFIED_RENAME_LOCATIONS = frozenset({"pikpak"})
-_verified_renames: ContextVar[dict] = ContextVar('verified_renames', default={})
-
-
 class OrganizeError(UserFacingError, ValueError):
     """整理本身拒绝执行。消息直接给用户看；接口按参数错误回 400。"""
-
-
-class UnverifiedRename(UserFacingError, OSError):
-    """来源的改名须经官方核验，而当前进程没有注入核验通道。"""
-
-
-@contextmanager
-def verified_renames(location: str, rename: Callable[[str, str], None]):
-    """在这段上下文里，`location` 的改名交给 `rename`（它自己确认云端结果）。"""
-    current = _verified_renames.get()
-    if location in current:
-        raise RuntimeError(f"verified rename already injected for location {location}")
-    token = _verified_renames.set({**current, location: rename})
-    try:
-        yield
-    finally:
-        _verified_renames.reset(token)
 
 
 def _location_of(raw: str) -> str | None:
@@ -116,12 +91,12 @@ def _location_of(raw: str) -> str | None:
 
 
 def unverified_location(location: str | None) -> bool:
-    """这个来源的改名须经官方核验，而当前进程没有注入。"""
-    return location in VERIFIED_RENAME_LOCATIONS and location not in _verified_renames.get()
+    """旧来源只允许保留历史，禁止执行文件变更。"""
+    return location not in (None, 'local')
 
 
 def refuse_unverified(paths: Iterable[str]) -> None:
-    """整批动盘之前的门槛：涉及须核验来源而没有核验通道时整批拒绝，一个文件都不动。"""
+    """整批确认来源，无法处理时拒绝写入。"""
     locations = [_location_of(str(path)) for path in paths]
     blocked = sorted({location for location in locations
                       if unverified_location(location)})
@@ -247,7 +222,7 @@ def build_plan(connection: sqlite3.Connection, *, location: str,
     已经就是目标名字的行只进 `counts["unchanged"]`——几万行原样列出来，用户要找的
     那几百行反而看不见了。
 
-    存在性只用挂载判定（`root_online`），不逐行 `stat`：115 与 PikPak 的挂载上那是
+    只检查目录在线状态，网络共享逐行读取属性会产生大量
     一次网络往返。撞名在执行那一步 `rename` 之前当场判（ADR-0039）。挂载判定放在
     可终止的子进程里，到期没有回答的根按离线算。
     """
@@ -375,28 +350,21 @@ def latest_batch(root: Path | str) -> Path | None:
 BATCH_LOG_KEEP = 5
 
 
-def _pending_cloud(path: Path) -> bool:
+def _pending_legacy(path: Path) -> bool:
     payload = json.loads(path.read_text(encoding='utf-8'))
     return any('cloud' in intent for intent in payload.get('pending', {}).values())
 
 
 def batch_for_rollback(root: Path | str) -> Path | None:
-    """优先返回仍需核对的云端回执，即使下载整理生成了更新的批次。"""
+    """优先返回仍需核对的旧版回执，即使下载整理生成了更新的批次。"""
     logs = sorted(batch_log_dir(root).glob('organize-*.json'), reverse=True)
     for path in logs:
         try:
-            if _pending_cloud(path):
+            if _pending_legacy(path):
                 return path
         except (OSError, ValueError):
             continue
     return next(iter(logs), None)
-
-
-def check_pending_cloud_batch(root: Path | str, stamp: str) -> None:
-    """上一批云端操作未确认时，保留原回执供恢复或回滚。"""
-    for path in batch_log_dir(root).glob('organize-*.json'):
-        if path.name != f'organize-{stamp}.json' and _pending_cloud(path):
-            raise OrganizeError('api.organize.cloudRollbackRequired')
 
 
 def prune_batches(root: Path | str, keep: int = BATCH_LOG_KEEP) -> int:
@@ -409,7 +377,7 @@ def prune_batches(root: Path | str, keep: int = BATCH_LOG_KEEP) -> int:
     removed = 0
     for path in logs[:-keep] if keep > 0 else logs:
         try:
-            if _pending_cloud(path):
+            if _pending_legacy(path):
                 continue
             path.unlink()
             removed += 1
@@ -433,16 +401,10 @@ def root_online(path) -> bool:
 
 def _rename(source: str, target: str) -> None:
     """按账本路径改名，真正动盘时翻译成本机路径。
-
-    须核验来源（`VERIFIED_RENAME_LOCATIONS`）交给注入的官方改名；没有注入时拒绝。
     """
     location = _location_of(str(source))
-    if location in VERIFIED_RENAME_LOCATIONS:
-        verified = _verified_renames.get().get(location)
-        if verified is None:
-            raise UnverifiedRename("errors.organize.unverifiedRename", {"location": location})
-        verified(str(source), str(target))
-        return
+    if unverified_location(location):
+        raise UserOSError("errors.organize.unverifiedRename", {"location": location})
     from .smb_media import resolve
     remote_source, remote_target = resolve(source), resolve(target)
     if remote_source is not None or remote_target is not None:
@@ -509,11 +471,7 @@ def _relocate(source: str, target: str, worker: media_io.MountWorker) -> str:
     local_source, local_target = _media_path(source), _media_path(target)
     case_only = source.casefold() == target.casefold()
     if _on_mount(local_source, local_target):
-        if _location_of(str(source)) not in VERIFIED_RENAME_LOCATIONS:
-            return worker.call('move', str(local_source), str(local_target), case_only)
-        checked = worker.call('move', str(local_source), str(local_target), case_only, False)
-        if checked != 'ready':
-            return checked
+        return worker.call('move', str(local_source), str(local_target), case_only)
     else:
         if not local_source.exists():
             return 'missing'
@@ -588,16 +546,9 @@ def _move_one(connection: sqlite3.Connection, asset_id: int,
 
 def _settle(connection: sqlite3.Connection, asset_id: int, ledger_path: str | None,
             old_path: str, new_path: str, worker: media_io.MountWorker, *, pending: dict,
-            save: Callable[[], None], cloud=None) -> str:
+            save: Callable[[], None]) -> str:
     """一条要从 `old_path` 改到 `new_path` 的结果：账本与文件都已在新位置就算做完
     （上一轮提交了账本、没来得及记日志），否则动一次。"""
-    if cloud is not None:
-        from .pt_protection import FileProtectionGuard, PROTECTED
-        guard = FileProtectionGuard(connection)
-        if guard.protected(old_path, asset_id=asset_id) or guard.protected(new_path):
-            return _failure(PROTECTED)
-        from .organize_cloud_batch import settle
-        return settle(cloud, connection, asset_id, ledger_path, old_path, new_path, pending, save)
     key = str(asset_id)
     intent = pending.get(key)
     try:
@@ -645,22 +596,19 @@ def _settle_moved(connection, asset_id, old_path, new_path):
     return "ok"
 
 
-def _apply_planned_row(connection, row, worker, pending, save, cloud):
+def _apply_planned_row(connection, row, worker, pending, save):
     asset_id = int(row['asset_id'])
     old_path, new_path = str(row['current_path']), str(row['target_path'])
     current = connection.execute('SELECT path,disposal FROM asset WHERE id=?', (asset_id,)).fetchone()
-    if cloud is not None and str(asset_id) in pending and (current is None or current[1] is not None):
-        from .organize_clouddrive import UnconfirmedMove
-        raise OrganizeError(UnconfirmedMove.CODE)
     if current is None or current[1] is not None:
         return _failure('labels.organize.failure.assetGone')
     return _settle(connection, asset_id, current[0], old_path, new_path, worker,
-                   pending=pending, save=save, cloud=cloud)
+                   pending=pending, save=save)
 
 
 def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
                generated_root: Path | str, progress: Callable[..., None] | None = None,
-               stamp: str | None = None, cloud_writers=None) -> dict:
+               stamp: str | None = None) -> dict:
     """执行计划，逐条动文件并同步账本；失败的行单独报，不影响其余行。
 
     调用方必须在拿到可写连接之前完成 SQLite 备份（`scripting.open_for_write` 与
@@ -671,9 +619,7 @@ def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
     在两条之间生效。
     """
     movable = [row for row in rows if row.get("action") in {"rename", "move"}]
-    writers = cloud_writers or {}
     refuse_unverified(path for row in movable
-                      if (row["current_path"], row["target_path"]) not in writers
                       for path in (row["current_path"], row["target_path"]))
     log_path = batch_log_dir(generated_root) / (
         f"organize-{stamp or time.strftime('%Y%m%d-%H%M%S')}.json")
@@ -681,7 +627,9 @@ def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
     previous = json.loads(log_path.read_text(encoding='utf-8')) if stamp and log_path.exists() else {}
     entries = list(previous.get('entries') or [])
     pending = dict(previous.get('pending') or {})
-    failures = list(previous.get('failures') or []) if writers else []
+    if any('cloud' in item for item in (*entries, *pending.values())):
+        raise OrganizeError('api.organize.legacyRollbackRequired')
+    failures = []
     completed = {entry['asset_id'] for entry in (*entries, *failures)}
     def save():
         atomic_write_text(log_path, json.dumps(
@@ -694,13 +642,10 @@ def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
                 if int(row['asset_id']) in completed:
                     continue
                 old_path, new_path = str(row["current_path"]), str(row["target_path"])
-                outcome = _apply_planned_row(connection, row, worker, pending, save, writers.get((old_path, new_path)))
+                outcome = _apply_planned_row(connection, row, worker, pending, save)
                 if outcome == "ok":
-                    intent = pending.pop(str(row["asset_id"]), {})
+                    pending.pop(str(row["asset_id"]), {})
                     entry = {"asset_id": int(row["asset_id"]), "old_path": old_path, "new_path": new_path}
-                    if (old_path, new_path) in writers:
-                        entry["location"] = "pikpak"
-                        entry["cloud"] = intent["cloud"]
                     entries.append(entry)
                 else:
                     failures.append({"asset_id": int(row["asset_id"]),
@@ -718,45 +663,30 @@ def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
 
 
 def rollback_batch(connection: sqlite3.Connection, log_path: Path | str, *,
-                   progress: Callable[..., None] | None = None, verify_cloud: bool = False) -> dict:
+                   progress: Callable[..., None] | None = None) -> dict:
     """把一个批次逆序改回去。已经被人手工改过的行改不回来，单独报出来。"""
     path = Path(log_path)
     payload = json.loads(path.read_text(encoding="utf-8"))
     entries = list(payload.get("entries") or [])
     previous_restored = int(payload.get('restored_count') or 0)
     pending = payload.setdefault('pending', {})
-    reversing = {str(entry['asset_id']) for entry in entries}
-    interrupted = [dict(asset_id=int(key), old_path=intent['from'], new_path=intent['to'],
-                        location='pikpak', cloud=intent['cloud']) for key, intent in pending.items()
-                   if key not in reversing and 'cloud' in intent]
-    to_restore = entries + interrupted
-    moves = [(entry['old_path'], entry['new_path'], entry.get('location')) for entry in to_restore]
-    sessions = nullcontext({})
-    if verify_cloud:
-        from .organize_cloud_batch import file_writers
-        sessions = file_writers(moves, location_roots(), rollback=True)
+    # 历史批次带有远端操作意图，绝不能在同名本地路径上重放。
+    if any('cloud' in item for item in (*entries, *pending.values())):
+        raise OrganizeError('api.organize.legacyRollbackRequired')
+    to_restore = entries
     restored: list[dict] = []
     failures: list[dict] = []
     def save():
         atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=1))
-    with sessions as writers, media_io.MountWorker() as worker:
-        refuse_unverified(path for old, new, _ in moves if (old, new) not in writers for path in (old, new))
+    with media_io.MountWorker() as worker:
+        refuse_unverified(item[k] for item in entries for k in ('old_path', 'new_path'))
         for index, entry in enumerate(reversed(to_restore), 1):
             asset_id = int(entry['asset_id'])
             source, target = entry['old_path'], entry['new_path']
             current = connection.execute('SELECT path FROM asset WHERE id=?', (asset_id,)).fetchone()
             ledger_path = current[0] if current else None
-            cloud = writers.get((source, target))
-            if 'cloud' in entry:
-                from .organize_cloud_batch import settle
-                if cloud is None:
-                    raise OrganizeError('errors.organize.unverifiedBatch', {'locations': 'pikpak'})
-                pending.setdefault(str(asset_id), {'from': source, 'to': target, 'cloud': entry['cloud']})
-                outcome = settle(cloud, connection, asset_id, ledger_path, source, target, pending, save,
-                                 restoring=True)
-            else:
-                outcome = _settle(connection, asset_id, ledger_path, target, source, worker,
-                                  pending=pending, save=save, cloud=cloud)
+            outcome = _settle(connection, asset_id, ledger_path, target, source, worker,
+                              pending=pending, save=save)
             if outcome == "ok":
                 pending.pop(str(entry["asset_id"]), None)
                 restored.append(entry)
@@ -781,8 +711,8 @@ def rollback_batch(connection: sqlite3.Connection, log_path: Path | str, *,
 
 
 __all__ = [
-    "MAX_PATH", "PLAN_FIELDS", "PRESETS", "VERIFIED_RENAME_LOCATIONS", "OrganizeError",
-    "TemplateError", "UnverifiedRename", "apply_plan", "batch_log_dir", "build_plan",
+    "MAX_PATH", "PLAN_FIELDS", "PRESETS", "OrganizeError",
+    "TemplateError", "apply_plan", "batch_log_dir", "build_plan",
     "latest_batch", "placeholder_values", "plan_path", "refuse_unverified", "rollback_batch",
-    "unverified_location", "verified_renames", "write_plan",
+    "unverified_location", "write_plan",
 ]

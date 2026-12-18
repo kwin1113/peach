@@ -9,10 +9,9 @@ import { act } from 'react';
 import { DuplicatesPage } from '../../src/react/duplicates/duplicates-page';
 import { ComparisonText } from '../../src/react/review/comparison-text';
 import {
-  batchOperate, cloudPreferenceLocations, DUPLICATES_KEY, duplicateVictims, mixedCloudPreferences, prefetchDuplicates,
+  batchOperate, DUPLICATES_KEY, duplicateVictims, prefetchDuplicates,
   type DuplicateFile, type DuplicateGroup, type DuplicatesData,
 } from '../../src/react/duplicates/duplicates';
-import { cloudLocations, MEDIA_SOURCES_KEY, type MediaSourcesData } from '../../src/react/media-sources';
 import { queryClient } from '../../src/react/query';
 import { buttonNamed, click, fetchMock, mount, sentBody, settle } from './render';
 
@@ -31,18 +30,13 @@ const group = (code: string, files: DuplicateFile[], patch: Partial<DuplicateGro
   reclaimable: GB, ...patch,
 });
 
-/** 一组全在本地，一组本地与 115 混着。 */
+/** 一组在同一块盘，一组跨两块盘。 */
 const groups = [
   group('ABC-001', [file(1, { size: 2 * GB, is_largest: true }), file(2, { is_longest: true })], { identical: true }),
-  group('ABC-002', [file(3, { size: 3 * GB, is_largest: true, is_longest: true }), file(4, { location: '115', drive: 'B:' })],
+  group('ABC-002', [file(3, { size: 3 * GB, is_largest: true, is_longest: true }), file(4, { drive: 'B:' })],
     { cross_drive: true, drives: ['R:', 'B:'] }),
 ];
 const data: DuplicatesData = { total: 2, files: 4, reclaimable: 2 * GB, groups };
-const sources: MediaSourcesData = {
-  sources: [{ location: 'local', online: true, roots: [{ online: true }] }, { location: '115', online: false, roots: [{ online: false }] },
-    { location: 'pikpak', online: true, roots: [] }],
-};
-
 type Confirmation = Parameters<typeof legacyUi.confirmModal>[0];
 
 /** 确认弹层直接点确认，并记下弹层上写的是什么。 */
@@ -58,7 +52,6 @@ function confirmEverything() {
 
 async function open(payload: DuplicatesData = data) {
   queryClient.setQueryData(DUPLICATES_KEY, payload);
-  queryClient.setQueryData(MEDIA_SOURCES_KEY, sources);
   const props = { openItem: vi.fn(), toast: vi.fn(), failure: vi.fn() };
   const host = await mount(<QueryClientProvider client={queryClient}><DuplicatesPage {...props} /></QueryClientProvider>);
   return { host, ...props };
@@ -80,36 +73,17 @@ it('重复副本优先显示已有封面，加载失败后依次回退抽帧和�
   expect(host.querySelector('button[aria-label="预览 ABC-1.mp4"]')).not.toBeNull();
 });
 
-describe('网盘保留选项', () => {
-  it('本地与在线来源不算网盘；已配置但离线的网盘仍然算，没配根目录的不算', () => {
-    expect(cloudLocations({ sources: [{ location: 'local', online: true }, { location: 'online', online: true }] })).toEqual([]);
-    expect(cloudLocations(sources)).toEqual(['115']);
-  });
-
-  it('只给组内真的出现过、且已配置的网盘', () => {
-    expect(cloudPreferenceLocations([{ location: 'local' }], ['115', 'pikpak'])).toEqual([]);
-    expect(cloudPreferenceLocations([{ location: 'local' }, { location: '115' }], ['115', 'pikpak'])).toEqual(['115']);
-    expect(cloudPreferenceLocations([{ location: '115' }], [])).toEqual([]);
-  });
-
-  it('整组都在同一个网盘时不给「留 115」：留它和留最大是同一个结果', () => {
-    expect(mixedCloudPreferences([{ location: '115' }, { location: '115' }], ['115'])).toEqual([]);
-    expect(mixedCloudPreferences([{ location: '115' }, { location: 'local' }], ['115'])).toEqual(['115']);
-  });
-});
-
 describe('每组留谁', () => {
-  it('留最大、留最长按服务端标的那一个；指名网盘时那里没有就退回全组最大；整组回收一个不留', () => {
+  it('留最大、留最长按服务端标的那一个；整组回收一个不留', () => {
     expect(duplicateVictims(groups, 'largest')).toEqual([2, 4]);
     expect(duplicateVictims(groups, 'longest')).toEqual([1, 4]);
-    expect(duplicateVictims(groups, '115')).toEqual([2, 3]);
     expect(duplicateVictims([groups[1]!], 'all')).toEqual([3, 4]);
   });
 });
 
-it('首屏一次取回分组和来源可达性，页面挂上去不再补取', async () => {
-  const fetcher = vi.fn(async (path: string) => ({
-    ok: true, status: 200, json: async () => (path === '/api/sources' ? sources : data),
+it('首屏一次取回分组，页面挂上去不再补取', async () => {
+  const fetcher = vi.fn(async (_path: string) => ({
+    ok: true, status: 200, json: async () => data,
   }));
   vi.stubGlobal('fetch', fetcher);
   await prefetchDuplicates(new AbortController().signal);
@@ -117,7 +91,7 @@ it('首屏一次取回分组和来源可达性，页面挂上去不再补取', a
     <QueryClientProvider client={queryClient}>
       <DuplicatesPage openItem={vi.fn()} toast={vi.fn()} failure={vi.fn()} />
     </QueryClientProvider>);
-  expect(fetcher.mock.calls.map((call) => call[0]).sort()).toEqual(['/api/duplicates?limit=120', '/api/sources']);
+  expect(fetcher.mock.calls.map((call) => call[0]).sort()).toEqual(['/api/duplicates?limit=120']);
   expect(host.textContent).toContain('2 组');
   expect(host.textContent).toContain('4 个文件 · 可回收 2.0 GB');
 });
@@ -129,19 +103,6 @@ it('组头说清判据：sha1 齐全才写「一致」，否则只是时长推�
   expect(card(host, 'ABC-002').textContent).toContain('时长推断');
   expect(card(host, 'ABC-002').textContent).toContain('跨盘 R: B:');
   expect(card(host, 'ABC-001').textContent).not.toContain('跨盘');
-});
-
-it('「留 115」只出现在混着 115 与别处文件的那一组，批量条上的「全部优先 115」同理', async () => {
-  vi.stubGlobal('fetch', fetchMock(200, {}));
-  const { host } = await open();
-  expect(buttonNamed('留 115', card(host, 'ABC-001'))).toBeNull();
-  expect(buttonNamed('留 115', card(host, 'ABC-002'))).not.toBeNull();
-  expect(buttonNamed('全部优先 115', host)).not.toBeNull();
-  expect(buttonNamed('留 115', card(host, 'ABC-002'))?.querySelector('svg use')?.getAttribute('href'))
-    .toBe(`#i-${legacyUi.MEDIA_SOURCE_ICONS['115']}`);
-  expect(buttonNamed('全部优先 115', host)?.querySelector('svg use')?.getAttribute('href'))
-    .toBe(`#i-${legacyUi.MEDIA_SOURCE_ICONS['115']}`);
-  expect(buttonNamed('全部优先 PikPak', host)).toBeNull();
 });
 
 it('批量保留最大先确认，弹层点名条数与字节数；确认后进回收站，回执带撤销', async () => {

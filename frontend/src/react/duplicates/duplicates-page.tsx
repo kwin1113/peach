@@ -33,17 +33,15 @@ import { useRectangleSelection, type RectangleCommit } from '../components/recta
 import { SelectionDock } from '../components/selection-dock';
 import { FilenameComparison } from '../components/filename-comparison';
 import { ComparisonText } from '../review/comparison-text';
-import { SourceLabel } from '../components/source-label';
 import { spriteGlyph } from '../components/sprite-glyph';
 import { TRASH_KEY } from '../data-cleanup/data-cleanup';
 import { duplicatesSkeleton } from '../../management-skeletons';
-import { cloudLocations, fetchMediaSources, MEDIA_SOURCES_KEY } from '../media-sources';
 import { queryClient } from '../query';
 import { SourceMark } from '../settings/section';
 import { busyProps } from '../settings/use-action';
 import {
-  batchOperate, bulkCloudPreferences, DUPLICATES_KEY, duplicateVictims, fetchDuplicates, fetchKeptDuplicates, groupKey,
-  keepGroup, keepGroups, KEEP_LABELS, KEPT_DUPLICATES_KEY, mixedCloudPreferences, victimBytes,
+  batchOperate, DUPLICATES_KEY, duplicateVictims, fetchDuplicates, fetchKeptDuplicates, groupKey,
+  keepGroup, keepGroups, KEEP_LABELS, KEPT_DUPLICATES_KEY, victimBytes,
   type DuplicateFile, type DuplicateGroup, type KeepRule,
 } from './duplicates';
 import { t } from '../../i18n';
@@ -203,7 +201,6 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
     queryFn: ({ signal }) => fetchDuplicates(signal, query), placeholderData: previous => previous });
   const kept = useQuery({ queryKey: query ? [...KEPT_DUPLICATES_KEY, query] : KEPT_DUPLICATES_KEY,
     queryFn: ({ signal }) => fetchKeptDuplicates(signal, query), enabled: view === 'kept', placeholderData: previous => previous });
-  const sources = useQuery({ queryKey: MEDIA_SOURCES_KEY, queryFn: ({ signal }) => fetchMediaSources(signal) });
   const [pending, setPending] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [pickedFiles, setPickedFiles] = useState<ReadonlySet<number>>(new Set());
@@ -270,7 +267,6 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
   }
   const groups = order.sort(data.groups ?? []);
   const keptCount = Number(duplicates.data?.kept ?? data.kept ?? 0);
-  const configured = cloudLocations(sources.data);
   const chosen = groups.filter((group) => picked.has(groupKey(group)));
   const switchView = (next: 'pending' | 'kept') => { setPicked(new Set()); setPickedFiles(new Set()); setView(next) };
   const toggle = (group: DuplicateGroup, on: boolean) => {
@@ -339,8 +335,6 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
     : [
         keepRuleAction('largest', t('cleanup:duplicates.keepLargest')),
         keepRuleAction('longest', t('cleanup:duplicates.keepLongest')),
-        ...bulkCloudPreferences(chosen, configured).map((location) =>
-          keepRuleAction(location, t('cleanup:duplicates.keepStorage', { storage: LOC[location] || location }))),
         keepAllAction(t('cleanup:duplicates.keepAll')),
         keepRuleAction('all', t('cleanup:duplicates.trashGroup')),
       ];
@@ -372,12 +366,6 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
                 <FilterActionButton busy={pending === 'all:longest'} onPress={() => runAll(keepRuleAction('longest', ''), 'all:longest')}>
                   {t('cleanup:duplicates.allKeepLongest')}
                 </FilterActionButton>
-                {bulkCloudPreferences(groups, configured).map((location) => (
-                  <FilterActionButton key={location} busy={pending === `all:${location}`}
-                    onPress={() => runAll(keepRuleAction(location, ''), `all:${location}`)}>
-                    <SourceLabel source={location} label={t('cleanup:duplicates.allPreferStorage', { storage: LOC[location] || location })} />
-                  </FilterActionButton>
-                ))}
                 <FilterActionButton busy={pending === 'all:keep'} onPress={() => runAll(keepAllAction(''), 'all:keep')}>
                   {t('cleanup:duplicates.allKeepAll')}
                 </FilterActionButton>
@@ -419,8 +407,6 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
               if (!keptView) {
                 const rules = [
                   ['largest', t('cleanup:duplicates.keepLargest')], ['longest', t('cleanup:duplicates.keepLongest')],
-                  ...mixedCloudPreferences(group.files, configured).map(location =>
-                    [location, t('cleanup:duplicates.keepStorage', { storage: LOC[location] || location })]),
                   ['all', t('cleanup:duplicates.trashGroup')],
                 ] as [KeepRule, string][];
                 for (const [rule, label] of rules) operations.push({ id: rule, label,
@@ -462,12 +448,6 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
                             onClick={() => run({ groups: one, keep: 'largest', key: key('largest') })}>{t('cleanup:duplicates.keepLargest')}</Button>
                           <Button variant="secondary" size="small" {...busy(key('longest'))}
                             onClick={() => run({ groups: one, keep: 'longest', key: key('longest') })}>{t('cleanup:duplicates.keepLongest')}</Button>
-                          {mixedCloudPreferences(group.files, configured).map((location) => (
-                            <Button key={location} variant="secondary" size="small" {...busy(key(location))}
-                              onClick={() => run({ groups: one, keep: location, key: key(location) })}>
-                              <SourceLabel source={location} label={t('cleanup:duplicates.keepStorage', { storage: LOC[location] || location })} />
-                            </Button>
-                          ))}
                           <Button variant="secondary" size="small" {...busy(key('keep'))}
                             onClick={() => keepOne(group, key('keep'), true)}>{t('cleanup:duplicates.keepAll')}</Button>
                           <Button variant="secondary" size="small" {...busy(key('all'))}

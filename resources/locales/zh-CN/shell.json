@@ -812,7 +812,7 @@
     "welcomeFindBody": "用搜索、标签和收藏浏览馆藏。",
     "welcomeLede": "花一点时间，让 Peach 更适合你。",
     "welcomeLibraries": "连接你的媒体库",
-    "welcomeLibrariesBody": "本地文件夹与已挂载的网盘，都可以整理。",
+    "welcomeLibrariesBody": "整理本机、NAS 和局域网共享文件夹中的媒体。",
     "welcomePlay": "按你的习惯播放",
     "welcomePlayBody": "播放与外观偏好，可以随时在设置里调整。",
     "welcomeTitle": "欢迎使用 Peach"
@@ -947,10 +947,8 @@
     "localLabel": "本地"
   },
   "storageOffline": {
-    "drive115": "无法读取 115 媒体目录，请检查目录权限及网盘挂载工具是否正常运行。",
-    "hint": "媒体目录无法访问，请检查目录、读取权限和网盘挂载状态",
+    "hint": "请检查媒体目录、读取权限和挂载状态。",
     "other": "无法读取这个来源的媒体目录，请检查目录权限及挂载状态。",
-    "pikpak": "无法读取 PikPak 媒体目录，请检查目录权限及网盘挂载工具是否正常运行。",
     "localLabel": "无法读取媒体目录，请检查目录是否存在及读取权限。"
   },
   "tableColumns": {
@@ -1075,7 +1073,7 @@
     "unmapped": "来源尚未挂载。路径为账本中记录的位置。",
     "denied": "没有读取这个目录的权限，请检查 NAS 的目录权限。",
     "missing": "目录已不存在或挂载已断开。路径为最后记录的位置。",
-    "timeout": "目录读取超时，网盘或挂载暂时没有响应，可以重试。",
+    "timeout": "目录读取超时，请检查挂载后重试。",
     "unreachable": "来源暂不可用，请检查挂载后重试。",
     "fileMissing": "目录中没有找到“{{name}}”，文件可能已被移动或删除。",
     "entries": "实际目录内容",

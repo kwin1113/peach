@@ -23,13 +23,11 @@ Direct dependencies from `[project.dependencies]` in `pyproject.toml`.
 | ebmlite | MIT | Reading MKV keyframe indexes | [MideTechnology/ebmlite](https://github.com/MideTechnology/ebmlite) |
 | fastapi | MIT | Web application framework | [fastapi/fastapi](https://github.com/fastapi/fastapi) |
 | filelock | MIT | Cross-process file locks | [tox-dev/filelock](https://github.com/tox-dev/filelock) |
-| grpcio | Apache-2.0 | gRPC client for CloudDrive2 | [grpc/grpc](https://github.com/grpc/grpc) |
 | httpx | BSD-3-Clause | HTTP client | [encode/httpx](https://github.com/encode/httpx) |
 | ifaddr | MIT | Enumerating network interface addresses | [pydron/ifaddr](https://github.com/pydron/ifaddr) |
 | itsdangerous | BSD-3-Clause | Signed browser sessions | [pallets/itsdangerous](https://github.com/pallets/itsdangerous) |
 | m3u8 | MIT | HLS playlist parsing | [globocom/m3u8](https://github.com/globocom/m3u8) |
 | pillow | MIT-CMU | Image decoding and processing | [python-pillow/Pillow](https://github.com/python-pillow/Pillow) |
-| protobuf | BSD-3-Clause | Protocol Buffers messages for CloudDrive2 | [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf) |
 | psutil | BSD-3-Clause | Process identity, task pause and resume, resource readings | [giampaolo/psutil](https://github.com/giampaolo/psutil) |
 | pyahocorasick | BSD-3-Clause AND Public-Domain | Multi-pattern name matching | [WojciechMula/pyahocorasick](https://github.com/WojciechMula/pyahocorasick) |
 | pydantic | MIT | Validating the bundled entity seed pack | [pydantic/pydantic](https://github.com/pydantic/pydantic) |
@@ -57,7 +55,6 @@ Optional groups from `[project.optional-dependencies]`, plus the isolated Linux 
 | opencv-python-headless | Apache-2.0 | Face, text and QR code detection (`vision` group, OCR environment) | [opencv/opencv-python](https://github.com/opencv/opencv-python) |
 | numpy | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Image buffers for OpenCV (`vision` group, OCR environment) | [numpy/numpy](https://github.com/numpy/numpy) |
 | pyobjc-framework-Vision | MIT | macOS text recognition (`vision` group) | [ronaldoussoren/pyobjc](https://github.com/ronaldoussoren/pyobjc) |
-| p115client | MIT | 115 file listing in a maintenance script (`maintenance-115` group) | [ChenyangGao/p115client](https://github.com/ChenyangGao/p115client) |
 | opencc | Apache-2.0 | Traditional and Simplified Chinese conversion (`naming` group) | [BYVoid/OpenCC](https://github.com/BYVoid/OpenCC) |
 | wordninja-enhanced | MIT | Splitting English media file names (`naming` group) | [timminator/wordninja-enhanced](https://github.com/timminator/wordninja-enhanced) |
 | rapidocr | Apache-2.0 | Linux text recognition, isolated subprocess | [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) |
@@ -183,7 +180,6 @@ These tools build, check or deploy Peach. They are not part of the running appli
 | seiso | MIT | Documentation checks (`dev` group) | [scarletkc/seiso](https://github.com/scarletkc/seiso) |
 | uv | Apache-2.0 OR MIT | Python environments and lock files | [astral-sh/uv](https://github.com/astral-sh/uv) |
 | setup-uv | MIT | Installing uv in CI | [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) |
-| grpcio-tools | unverified | Generating the committed CloudDrive2 message code | [grpc/grpc](https://github.com/grpc/grpc) |
 | vite | MIT | Frontend build | [vitejs/vite](https://github.com/vitejs/vite) |
 | tailwindcss | MIT | Utility CSS generation | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
 | @tailwindcss/vite | MIT | Tailwind CSS Vite plugin | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
@@ -219,7 +215,6 @@ Peach talks to these services or follows these formats. No code is copied from t
 
 | Name | License | Used for | Source |
 | --- | --- | --- | --- |
-| CloudDrive2 | n/a (service); the official proto subset in the repository is unverified | Mounted cloud drives, cloud downloads, proxy settings | [clouddrive2.com](https://www.clouddrive2.com/) |
 | Gfriends | n/a (no license declared; read remotely, not redistributed) | Avatar candidate index | [gfriends/gfriends](https://github.com/gfriends/gfriends) |
 | Jav-Actors-Mapping | n/a (no license declared; private input, not redistributed) | Performer name mapping | [li-peifeng/Jav-Actors-Mapping](https://github.com/li-peifeng/Jav-Actors-Mapping) |
 | r18.dev | n/a (service) | Metadata and first avatars | [r18.dev](https://r18.dev/) |
@@ -234,7 +229,6 @@ Peach talks to these services or follows these formats. No code is copied from t
 | Tampermonkey GM API | n/a (specification) | Userscript storage and requests | [tampermonkey.net](https://www.tampermonkey.net/documentation.php) |
 | qBittorrent WebAPI v2 | n/a (specification) | Local downloads | [qBittorrent wiki](https://github.com/qbittorrent/qBittorrent/wiki) |
 | Torznab 1.3 | n/a (specification) | Resource indexers (Prowlarr, Jackett) | [torznab.github.io](https://torznab.github.io/spec-1.3-draft/) |
-| WebDAV (RFC 4918) | n/a (specification) | PikPak moves | [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918) |
 | WebVTT | n/a (specification) | Subtitles | [W3C WebVTT](https://www.w3.org/TR/webvtt1/) |
 | Kodi, Jellyfin and Plex naming and NFO conventions | n/a (specification) | Local NFO import, multi-part and extras naming | [Kodi wiki](https://kodi.wiki/view/NFO_files/Movies) |
 | Schema.org Person and Role | n/a (specification) | Occupation and role model | [schema.org](https://schema.org/Person) |

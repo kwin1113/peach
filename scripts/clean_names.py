@@ -231,6 +231,8 @@ def _join(directory: str, name: str) -> str:
 
 
 def build_plan(rows: list[tuple]) -> list[dict]:
+    """仅整理可扫描的本地文件，不将历史来源或 PT 暂存行加入改名计划。"""
+    rows = [row for row in rows if row[1] in SCANNABLE_LOCATIONS]
     taken: dict[str, set[str]] = {}
     for _aid, _location, path, name, _code, *_evidence in rows:
         taken.setdefault(_dirname(path).lower(), set()).add(str(name).lower())

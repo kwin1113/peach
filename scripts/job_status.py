@@ -91,8 +91,6 @@ def collect(db_path: Path, generated: Path, state_path: Path | None = None) -> l
                       "AND (snapshot_path IS NULL OR snapshot_path='') "
                       "AND (duration IS NULL OR duration<=0)", loc)
         lines.append(f"  - `{loc}`：{ready} / {blocked} / {ready + blocked}")
-    # 抽帧的瓶颈是流量不是时间；下面是带日期与条件的实测参考，不是当前状态。
-    lines.append(t("job_status.frameTrafficReference"))
 
     untagged = one("SELECT count(*) FROM asset WHERE medium='video' "
                    "AND id NOT IN (SELECT asset_id FROM asset_tag)")

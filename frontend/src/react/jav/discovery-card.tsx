@@ -15,7 +15,7 @@ import { useJavSelection } from './jav-selection';
 import { suppressShiftTextSelection } from '../components/row-click';
 import { COVER_STATE_TITLE, coverFetchingHtml, coverReason, coverStateAction, coverUrl } from '@peach/card-art';
 import { ActivityMotion } from '../components/activity-motion';
-import type { DownloadPrefill } from '../activity/cloud-download-dialog';
+import type { DownloadPrefill } from '../activity/download-dialog';
 import { coverArrived, coverFetching, discoveryArtwork, fetchCoverNow, type Discovery } from './jav';
 import { joinList, t } from '../../i18n';
 import { useWorkContextMenu } from '../components/work-context-menu';

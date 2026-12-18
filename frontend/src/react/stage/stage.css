@@ -231,12 +231,6 @@ body[data-detail-open] [class~=glowlayer]::before{animation-play-state:paused,pa
 /* Mix 切换带里的窄卡只放两个头像：第三个挤掉的正好是署名那一行的宽度，元数据会折成
    三到四行。接着看那一排的窄卡是同一个判据，写在 `media-card.css` 的 `next` 变体上。 */
 [data-detail-continuation]>[data-mix-queue] [class~="mavstack"] [class~="mav"]:nth-child(n+3){display:none}
-/* ── 网盘分组的小标题 ── */
-[data-mix-group-label]{display:flex;align-items:center;gap:8px;margin:12px 10px 6px;color:var(--ink);
-  font-size:var(--fs-xs);font-weight:600}
-[data-mix-group-label]:first-child{margin-top:4px}
-[data-mix-group-label] span{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400}
-/* ── 单列与窄屏 ── */
 @media (max-width:1080px){[data-stage-grid],[data-stage-grid][data-with-queue]{grid-template-columns:minmax(0,1fr)}
   [data-stage-grid][data-with-queue]{grid-template-areas:"media" "side"}
   [data-stage-side],[data-stage-grid][data-with-queue]>[data-stage-side]{grid-column:auto;border-left:0;border-top:1px solid var(--line-soft)}

@@ -1336,7 +1336,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="minimum free GiB on the system volume; rechecked periodically while running")
     parser.add_argument("--disk-check-secs", type=float, default=20.0)
     parser.add_argument("--location",
-                        help="only fetch covers for codes in this storage, e.g. pikpak; covers are still shared by code")
+                        help="only fetch covers for codes in this storage, e.g. local; covers are still shared by code")
     parser.add_argument("--retry-misses", action="store_true",
                         help="also retry codes the last run confirmed have no cover")
     parser.add_argument("--restore-successes", action="store_true",

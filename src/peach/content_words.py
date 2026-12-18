@@ -1,12 +1,15 @@
 """解析与匹配用的原文词表：来源页面上的字样、文件名与资源名里的记号、账本里的取值（ADR-0159 第四条，内容数据）。
 
-这里的中文、日文是要在上游页面、文件名、网盘回执或账本里**认出来或照原样写进去**的原词，
+这里的中文、日文是要在上游页面、文件名、下载器回执或账本里**认出来或照原样写进去**的原词，
 不是给人看的界面文字，所以整份列入 `scripts/check_backend_copy.py` 的 `CONTENT_FILES`。界面文字不放这里。
 """
 from __future__ import annotations
 
 #: M-Team 在业务码 1 下返回的无效令牌原文，按大小写折叠后精确匹配。
 MTEAM_INVALID_KEY_MESSAGES = frozenset({"key無效", "key无效"})
+
+#: 本地下载器及操作系统的空间不足错误原文，按正则匹配。
+LOCAL_STORAGE_FULL = r"空间不足|空间已满|no space left|insufficient (storage|space)|storage (is )?full"
 
 # ---- 文件名与资源名 ----
 
@@ -51,17 +54,6 @@ ENHANCEMENT_SUFFIX = r"(?:[\s_.\-]+" + ENHANCEMENT_MODEL + r")+$"
 #: 路径里出现就说明是 Peach 没接来源的体系（国产、网红）。
 OTHER_SYSTEM_MARKS = ("国产", "國產", "网红", "網紅", "兔子先生", "麻豆")
 
-# ---- 网盘回执 ----
-
-#: 115 对违规内容的离线拦截：码或「违规」「敏感」字样。
-CLOUD_BLOCKED = r"50038|违规|敏感"
-#: 远端只给一句话时按字面归类的词（大小写不敏感，与英文写法放在一起）。
-CLOUD_QUOTA_WORDS = ("配额", "quota", "次数", "上限", "limit")
-CLOUD_DUPLICATE_WORDS = ("已存在", "exist", "重复", "duplicate")
-CLOUD_INVALID_LINK_WORDS = ("链接", "无效", "invalid", "url", "格式")
-#: 网盘报「空间不足」的原话与错误号（`downloads.storage_full`），按正则匹配、不分大小写。
-CLOUD_STORAGE_FULL = r"190031|空间不足|空间已满|space_not_enough|insufficient (storage|space)|storage (is )?full"
-
 # ---- 来源页面 ----
 
 #: Cloudflare 验证页与拦截页的标题：英文界面、中文界面与按规则拦下的那一页。
@@ -101,11 +93,6 @@ RAW_NAME_KEY = "名前"
 RAW_ALIASES_KEY = "別名"
 #: 用户在目录规则里确认「这是卖家目录」时写进身份断言的依据前缀，后接目录路径。
 SELLER_FOLDER_EVIDENCE = "用户确认目录用途："
-#: 旧版本把「远端任务列表里找不到」记成 `no_source` 时写进 `download_task.failure_detail` 的原文开头；
-#: `jav_browser` 按它认出这批旧任务。
-LEGACY_REMOTE_MISSING = "远端任务列表里找不到这个任务"
 #: 一本道的站名与厂牌名：账本里这家厂牌就叫这个，来源设置页的卡片同名。
 ONEPONDO_NAME = "一本道"
-#: 115 目标目录留空时，在 115 前缀下建议新建的目录名（建出来就是网盘上的真实路径）。
-SUGGESTED_CLOUD_FOLDER = "云下载"
 VR_RELEASE_MARKER = r"(?:[48]K\s*)?VR(?:専用)?"

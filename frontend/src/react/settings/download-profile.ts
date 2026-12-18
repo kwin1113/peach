@@ -17,8 +17,6 @@ interface Profile {
   password_set: boolean;
   save_path: string;
   media_root: string;
-  targets: Record<string, string>;
-  pikpak_root: string;
 }
 
 export function useDownloadProfile(client: string, address: string, username: string | undefined, enabled: boolean) {

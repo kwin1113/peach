@@ -45,7 +45,7 @@ from .follow_stream import proxyable
 from .follow_sources import (
     CONNECTORS, KemonoConnector, Rule34VideoConnector, build_connector,
     canonical_source_ref, display_thumb_url, f95_discussion_image, fallback_media_items,
-    is_history_end_error, media_content_hash, parse_source_url, resource_links,
+    is_history_end_error, media_content_hash, parse_source_url,
 )
 from .follow_store import (
     FollowStore, ReleaseGroup, normalized_author_name,
@@ -817,8 +817,6 @@ def _media_projection(item) -> tuple[list[dict], list[dict]]:
             "width": _positive_dim(media.get("width")),
             "height": _positive_dim(media.get("height")),
             "resource_provider": str(media.get("resource_provider") or ""),
-            "resource_group": str(media.get("resource_group") or "") or None,
-            "resource_group_label": str(media.get("resource_group_label") or "") or None,
         }
         (concealed if _media_key(media) in hidden else visible).append(projected)
     return visible, concealed
@@ -989,21 +987,21 @@ def _unhide_thumb(item, thumb: str | None) -> str | None:
                 None)
 
 
-def _f95_has_resource(media_url: str | None, metadata: dict) -> bool:
-    if media_url:
+def _f95_has_resource(item) -> bool:
+    """只认可站内附件，保留旧图库与压缩包，排除仅有讨论表情的楼层。"""
+    if item.media_url and not f95_discussion_image(item.media_url):
         return True
-    links = metadata.get("links")
-    if isinstance(links, list) and resource_links(
-            "\n".join(str(value) for value in links)):
+    attachments = item.metadata.get("attachments")
+    if isinstance(attachments, list) and any(
+        str(value).startswith("https://attachments.f95zone.to/") and not _IMAGE_MEDIA_RE.search(str(value))
+        for value in attachments
+    ):
         return True
-    attachments = metadata.get("attachments")
-    if isinstance(attachments, list):
-        return any(
-            str(value).startswith("https://")
-            and not _IMAGE_MEDIA_RE.search(str(value))
-            for value in attachments
-        )
-    return False
+    # 老版本的图库未必有条目级链接，仍应保留需要会话的站内附件。
+    return bool((item.metadata.get("media_needs_credential") or item.metadata.get("media_items"))
+                and any(media.get("resource_provider") == "f95zone"
+                        and not f95_discussion_image(media.get("url"))
+                        for media in _raw_media_items(item) if isinstance(media, dict)))
 
 
 def _excluded_item(item) -> bool:
@@ -1024,10 +1022,11 @@ def _excluded_item(item) -> bool:
             counted = Rule34VideoConnector.visual_model_count(metadata.get("models"))
         if counted > Rule34VideoConnector.MAX_COLLECTION_MODELS:
             return True
-    # 旧版曾把纯讨论和图片表情包写进候选。读取时隐藏，不改 ledger；真正的
-    # 文件附件与文件站链接仍保留，下一次检查会按当前证据重新归类。
-    return (item.provider == "f95zone"
-            and not _f95_has_resource(item.media_url, item.metadata))
+    # 旧链接失效后只剩讨论文字的楼层不再作为资源卡片，原始账本不变。
+    if item.provider == "simpcity":
+        return not (item.media_url or item.metadata.get("images") or item.metadata.get("attachments")
+                    or any(_raw_media_items(item)))
+    return item.provider == "f95zone" and not _f95_has_resource(item)
 
 
 def _item_payload(item, credential_providers: frozenset[str] = frozenset(), tag_policy=None) -> dict:
@@ -1041,20 +1040,6 @@ def _item_payload(item, credential_providers: frozenset[str] = frozenset(), tag_
         media_kind = media_items[0]["media_kind"]
     elif item.provider == "f95zone" and f95_discussion_image(item.thumb_url):
         media_kind = "external"
-    resource_provider = item.provider
-    try:
-        resource_url = urllib.parse.urlsplit(str(item.media_url or ""))
-    except ValueError:
-        resource_url = urllib.parse.urlsplit("")
-    if (resource_url.hostname in {"gofile.io", "www.gofile.io"}
-            or (resource_url.hostname == "f95zone.to"
-                and resource_url.path.startswith("/masked/gofile.io/"))):
-        resource_provider = "gofile"
-    recorded_links = item.metadata.get("links")
-    safe_resource_urls = resource_links(
-        "\n".join(str(value) for value in recorded_links)
-        if isinstance(recorded_links, list) else ""
-    )
     needs_credential = bool(item.metadata.get("media_needs_credential"))
     credential_ready = not needs_credential or item.provider in credential_providers
     # 直链媒体只有媒体代理肯取的才算可播（白名单主机，或来源登记为放行任意公网图床）；
@@ -1066,7 +1051,6 @@ def _item_payload(item, credential_providers: frozenset[str] = frozenset(), tag_
         "id": item.id,
         "provider": item.provider,
         "provider_label": PROVIDER_LABELS.get(item.provider, item.provider),
-        "resource_provider": resource_provider,
         "source_id": item.source_id,
         "source_label": item.source_label,
         "external_id": item.external_id,
@@ -1098,15 +1082,12 @@ def _item_payload(item, credential_providers: frozenset[str] = frozenset(), tag_
         "height": _positive_dim(item.metadata.get("height")),
         "media_type": _video_media_type(item.media_url)
                       if media_kind == "video" else None,
-        # 可直接读取的附件与仍需会话解析的外链可以同时存在。后者不能把
-        # 前者整体锁死；详情继续复用同一条 /follow-stream 媒体代理路径。
+        # 详情只经 /follow-stream 代理站内附件，不向客户端公开原始地址。
         "playable": playable,
         "media_items": [{**media, "thumb_url": _cached_thumb_url(item, media["thumb_url"], media["index"])}
                         for media in media_items],
         "hidden_media": [{**media, "thumb_url": _cached_thumb_url(item, media["thumb_url"], media["index"])}
                          for media in hidden_media],
-        # 只投影连接器已验证过的文件页域名；原始媒体 URL 仍不进入 feed。
-        "resource_urls": safe_resource_urls,
         "tags": policy.project(tags),
         "detail_tags": policy.project(detail_tags),
         "tag_types": tag_types,

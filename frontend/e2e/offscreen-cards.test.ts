@@ -132,7 +132,7 @@ async function openLongFollow(browser: Browser, density = 'big', viewport = DESK
     release_key: `demo-${index}`, variants: [], duplicates: [], providers: ['rule34xxx'], has_wip: false,
     is_release: false, newest_at: '2026-09-01T00:00:00Z',
     primary: {
-      id: CLONE_BASE + index, provider: 'rule34xxx', provider_label: 'Rule34.xxx', resource_provider: 'rule34xxx',
+      id: CLONE_BASE + index, provider: 'rule34xxx', provider_label: 'Rule34.xxx',
       source_id: 1, source_label: '演示来源', external_id: String(index),
       title: index % 2 ? `演示更新 ${index}` : `很长的一条演示更新标题，要占满两行才看得出估高 ${index}`.repeat(2),
       ...(index % 4 === 1 ? { credit: { poster: `other-poster-${index}`, credited: '演示作者' } } : {}),
@@ -140,7 +140,7 @@ async function openLongFollow(browser: Browser, density = 'big', viewport = DESK
       published_at: '2026-09-01T00:00:00Z', published_precision: 'exact', version: null, duration: 60,
       variant_kind: 'main', variant_label: null, status: 'new', asset_id: null, media_needs_credential: false,
       media_error: null, has_media: false, media_kind: 'video', width: 1280, height: 720, media_type: null,
-      playable: false, media_items: [], hidden_media: [], resource_urls: [],
+      playable: false, media_items: [], hidden_media: [],
       tags: index % 3 === 0 ? ['演示'] : [], detail_tags: [], tag_types: {},
     },
   }));

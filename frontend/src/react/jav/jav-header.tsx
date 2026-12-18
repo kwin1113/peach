@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/base/buttons/button';
-import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
+import { DownloadDialog, type DownloadPrefill } from '../activity/download-dialog';
 import { JAV_TABS, javPath, javTab, useJavAddress, writeJavQuery, type Discovery } from './jav';
 import { queryClient } from '../query';
 import { WANTS_KEY, type Want } from '../wants/wants';
@@ -76,6 +76,6 @@ export function JavPageHeader({ navigate, receipt }: { navigate(path: string): v
     <JavHeader tab={tab} navigate={navigate} find={() => setDownload({})}
       search={label ? <IndexSearch key={tab} label={label} value={params.get('q') || ''} onQuery={q => writeJavQuery({ q })}
         suggest={{ key: `jav-${tab}`, load: JAV_SUGGEST[tab] ?? NO_SUGGEST }} /> : undefined} />
-    <CloudDownloadDialog prefill={download} close={() => setDownload(null)} receipt={receipt} />
+    <DownloadDialog prefill={download} close={() => setDownload(null)} receipt={receipt} />
   </>;
 }

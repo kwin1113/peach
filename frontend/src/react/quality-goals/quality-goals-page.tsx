@@ -24,7 +24,7 @@ import { LOC, fmtDur, fmtSize } from '@peach/legacy/core';
 import { Button } from '@/components/base/buttons/button';
 
 import { qualityGoalsSkeleton } from '../../management-skeletons';
-import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
+import { DownloadDialog, type DownloadPrefill } from '../activity/download-dialog';
 import type { QualityGoalsProps } from '../bundle';
 import { CardTags, Icon } from '../components/card-meta';
 import { EmptyState } from '../components/empty-state';
@@ -257,7 +257,7 @@ export function QualityGoalsPage({ toast, ...props }: QualityGoalsProps) {
             {t('manage:hdUpgrades.showingFirst', { shown: items.length.toLocaleString(), count: Number(data.total) })}
           </p>
         : null}
-      <CloudDownloadDialog prefill={download} close={() => setDownload(null)} receipt={toast} />
+      <DownloadDialog prefill={download} close={() => setDownload(null)} receipt={toast} />
     </div>
   );
 }

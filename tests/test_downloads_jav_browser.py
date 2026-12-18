@@ -1,4 +1,4 @@
-"""JAV 用户脚本请求、持久队列与真实云下载服务的隔离回归。"""
+"""JAV 用户脚本请求、持久队列与真实本地下载服务的隔离回归。"""
 from __future__ import annotations
 
 import base64
@@ -46,10 +46,12 @@ class BrowserTests(unittest.TestCase):
         self.remote = Mock()
         self.remote.submit.return_value = dl.RemoteStatus(dl.RUNNING, "remote-1", "ABC-123")
         self.downloads.providers = lambda key: self.remote
+        self.downloads.config = dl.DownloadConfig(qbittorrent_address="http://localhost:8080",
+                                                  qbittorrent_save_path="/local/Movies",
+                                                  qbittorrent_media_root="R:/Movies")
+        self.downloads.credentials.save(dl.QBITTORRENT_CREDENTIAL, {"username": "user", "password": "qb-secret"})
         self.downloads.channel_catalog = lambda: {
-            "providers": [self.downloads._provider_state(key) for key in dl.PROVIDER_LABELS], "problems": []}
-        self.downloads.config = dl.DownloadConfig("http://127.0.0.1:19798", {"115": "/115/Movies"})
-        self.downloads.credentials.save(dl.CLOUDDRIVE_CREDENTIAL, {"token": "cloud-secret"})
+            "providers": [{**self.downloads._provider_state("qbittorrent"), "kind": "local"}], "problems": []}
         self.service.search = Mock(return_value={"items": [{"name": "ABC-123 1080p", "uri": MAGNET}]})
         # 通常版页面的特典版探测会问 DMM；用例里一律答没有，需要时单独替换。
         self.service.edition_probe = Mock(return_value=False, **{"whole.return_value": ""})
@@ -68,7 +70,7 @@ class BrowserTests(unittest.TestCase):
         self.addCleanup(app.state.http_transport.close)
         return app
 
-    def configure(self, action, provider="115"):
+    def configure(self, action, provider="qbittorrent"):
         return self.client.post("/api/configuration/jav-browser", headers=self.headers,
                                 json={"action": action, "provider": provider})
 
@@ -133,8 +135,8 @@ class BrowserTests(unittest.TestCase):
     def test_postprocess_retry_is_dispatched_by_the_download_scheduler_after_restart(self):
         now = [1_800_000_000.0]
         self.downloads.clock = lambda: now[0]
-        task = self.downloads.store.save(dl.DownloadTask(id=0, info_hash=HASH, provider='115', source_uri=MAGNET,
-            display_name='ABC-123', target='/115/Movies', state=dl.INGESTED, postprocess_state=dl.POSTPROCESS_PENDING))
+        task = self.downloads.store.save(dl.DownloadTask(id=0, info_hash=HASH, provider='qbittorrent', source_uri=MAGNET,
+            display_name='ABC-123', target='/local/Movies', state=dl.INGESTED, postprocess_state=dl.POSTPROCESS_PENDING))
         self.downloads.store.fail_postprocess(task.id, TimeoutError('timed out'), now=now[0])
         restored = dl.DownloadStore(self.downloads.store.database)
         self.assertEqual(restored.pending_postprocess(now[0]), [])
@@ -164,7 +166,7 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(response.status_code, 400, response.text)
         self.assertEqual(self.client.post("/api/jav-browser/prioritize", json={"code": "ABC-123"}).status_code, 401)
 
-    def test_queued_request_searches_then_uses_the_cloud_download_contract(self):
+    def test_queued_request_searches_then_uses_the_local_download_contract(self):
         self.assertEqual(self.status().json()["state"], "idle")
         response = self.add()
         self.assertEqual(response.status_code, 200, response.text)
@@ -177,7 +179,7 @@ class BrowserTests(unittest.TestCase):
         self.remote.submit.assert_called_once()
         task = self.downloads.store.get(result["task_id"])
         self.assertEqual((task.provider, task.target, task.code, task.origin),
-                         ("115", "/115/Movies", "ABC-123", "browser:" + PAGE))
+                         ("qbittorrent", "/local/Movies", "ABC-123", "browser:" + PAGE))
         self.assertEqual(self.downloads.store.submissions(task.id)[0]["outcome"], "submitted")
 
     def test_one_click_download_uses_the_configured_edition_before_quality(self):
@@ -191,7 +193,7 @@ class BrowserTests(unittest.TestCase):
         }, CHAIN[1], "ABC-123")
         self.downloads.save_settings({
             **self.downloads.config.payload(), "edition_preferences": ["uncensored-crack"],
-        }, {})
+        }, {"local": ("R:/Movies",)})
         self.service.search = auto_resource_search
         self.add()
         with patch.object(Fetcher, "__init__", return_value=None), patch.object(Fetcher, "close"), \
@@ -337,7 +339,7 @@ class BrowserTests(unittest.TestCase):
             result = self.client.get('/api/jav-browser/people', params={'codes':'ABC-123'}, headers=self.script_headers).json()
         self.assertEqual(result['items']['ABC-123'], [{'id':None,'name':'测试女优'}])
 
-    def test_alias_clicks_and_service_restart_keep_one_job_and_one_cloud_submission(self):
+    def test_alias_clicks_and_service_restart_keep_one_job_and_one_local_submission(self):
         self.add("abc123")
         self.add("ABC-0123")
         restored = JavBrowser(self.app.state.web_contract, search=self.service.search)
@@ -367,6 +369,37 @@ class BrowserTests(unittest.TestCase):
     def restore_queue(self):
         return JavBrowser(self.app.state.web_contract, search=self.service.search)
 
+    def test_retired_provider_never_selects_or_resumes_a_local_channel(self):
+        """升级时保留脚本配对，已停用的目标不自动切换到第一个可用下载器。"""
+        credentials = self.downloads.credentials
+        original = dict(credentials.load(CREDENTIAL).values)
+        credentials.save(CREDENTIAL, {**original, "provider": "retired"})
+        settings = self.service.settings()
+        self.assertEqual((settings["provider"], settings["active_provider"]), ("", ""))
+        self.assertTrue(settings["enabled"])
+        self.assertEqual(self.add().status_code, 400)
+        self.assertEqual(credentials.load(CREDENTIAL).values["provider"], "retired")
+        # 用户在设置中选回本地下载器后，旧渠道的排队、搜索和补查记录仍不得启动。
+        credentials.save(CREDENTIAL, original)
+        for state in ("queued", "searching", "no_match"):
+            with self.subTest(state=state):
+                self.write_queue({"ABC-123": {"state": state, "provider": "retired", "source_url": PAGE}})
+                before = self.queue.read_bytes()
+                service = self.restore_queue()
+                self.assertFalse(service.process_one())
+                self.assertNotIn(service.rows["ABC-123"]["state"], {"queued", "searching"})
+                self.assertEqual(self.queue.read_bytes(), before)
+        self.service.search.assert_not_called()
+        self.remote.submit.assert_not_called()
+
+    def test_unavailable_history_is_not_treated_as_a_live_download(self):
+        """浏览器按番号查重时，不接管已停用渠道的旧记录。"""
+        task = self.downloads.store.save(dl.DownloadTask(
+            id=0, info_hash=HASH, provider="retired", source_uri=MAGNET, code="ABC-123",
+            display_name="ABC-123", target="/old", state=dl.SUBMITTED))
+        self.assertEqual(self.add().json()["state"], "queued")
+        self.assertEqual(self.downloads.store.get(task.id), task)
+
     def test_unreadable_queue_file_is_set_aside_and_the_service_still_starts(self):
         for raw in (b'{"ABC-123": {"state": ', b'["ABC-123"]', b'\xff\xfe{}'):
             with self.subTest(raw=raw):
@@ -382,7 +415,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertIn(backup.name, "\n".join(logs.output))
 
     def test_invalid_queue_rows_are_dropped_and_the_rest_kept(self):
-        valid = {"state": "queued", "provider": "115", "source_url": PAGE}
+        valid = {"state": "queued", "provider": "qbittorrent", "source_url": PAGE}
         cases = {
             "未知状态": {"ABP-616": {**valid, "state": "paused"}},
             "键不是番号": {"not a code": valid},
@@ -408,7 +441,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(len(self.queue_backups()), 1)
 
     def test_unknown_fields_are_kept_and_old_code_spellings_move_to_the_current_key(self):
-        valid = {"state": "queued", "provider": "115", "source_url": PAGE}
+        valid = {"state": "queued", "provider": "qbittorrent", "source_url": PAGE}
         self.write_queue({"abp-616": {**valid, "added_by_a_newer_version": 1}, "HEYZO-123": valid,
                           "ABC-123": {**valid, "retry_attempt": 1, "retry_at": "2026-01-01T00:00:00+00:00"}})
         with self.assertNoLogs("peach.jav_browser", level="WARNING"):
@@ -418,7 +451,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.queue_backups(), [])
 
     def test_overlong_queue_drops_rows_recorded_elsewhere_before_other_ended_and_pending_ones(self):
-        valid = {"state": "queued", "provider": "115", "source_url": PAGE}
+        valid = {"state": "queued", "provider": "qbittorrent", "source_url": PAGE}
         no_match = {f"ABC-{number}": {**valid, "state": "no_match"} for number in range(1000, 1900)}
         submitted = {f"ABD-{number}": {**valid, "state": "submitted"} for number in range(100, 200)}
         pending = {f"ABP-{number}": valid for number in range(100, 151)}
@@ -475,7 +508,7 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(restarted.authorized(two))
         self.assertTrue(restarted.authorized(self.token))
         self.assertEqual(self.configure("destination", "").status_code, 200)
-        self.assertEqual(self.configure("destination", "115").status_code, 200)
+        self.assertEqual(self.configure("destination", "qbittorrent").status_code, 200)
         for token in (self.token, two, replacement):
             self.assertTrue(self.service.authorized(token))
         self.configure("disable")
@@ -506,7 +539,7 @@ class BrowserTests(unittest.TestCase):
         self.remote.submit.assert_not_called()
 
     def test_existing_download_by_code_is_adopted_before_search(self):
-        task = dl.submit_offline_download(self.downloads, magnet=MAGNET, provider="115", code="ABC-123")["task"]
+        task = dl.submit_offline_download(self.downloads, magnet=MAGNET, provider="qbittorrent", code="ABC-123")["task"]
         result = self.add().json()
         self.assertEqual((result["state"], result["task_id"]), ("submitted", task["id"]))
         self.service.search.assert_not_called()
@@ -586,7 +619,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(identify("https://video.dmm.co.jp/av/content/?id=sora00613a"), "SORA-613")
         self.assertEqual(identify("https://video.dmm.co.jp/av/content/?id=1dandy00851c"), "DANDY-851C")
         # 之前按分段番号失败的那一行，重试时按整片添加并由整片接替；搜索用整片番号。
-        self.service.rows["SORA-613A"] = {"state": "failed", "provider": "115", "source_url": "", "message": "x"}
+        self.service.rows["SORA-613A"] = {"state": "failed", "provider": "qbittorrent", "source_url": "", "message": "x"}
         response = self.add("SORA-613A", source_url="https://video.dmm.co.jp/av/content/?id=sora00613a")
         self.assertEqual((response.status_code, response.json()["code"]), (200, "SORA-613"))
         self.assertNotIn("SORA-613A", self.service.rows)
@@ -795,9 +828,9 @@ class BrowserTests(unittest.TestCase):
         self.downloads.clock = lambda: now[0]
         self.service.path.parent.mkdir(parents=True, exist_ok=True)
         self.service.path.write_text(json.dumps({
-            "ABC-123": {"state": "no_match", "provider": "115", "source_url": PAGE,
+            "ABC-123": {"state": "no_match", "provider": "qbittorrent", "source_url": PAGE,
                         "message": "未找到可自动下载的磁力，可重试", "ended_at": "2026-11-13T08:00:00+00:00"},
-            "ABP-616": {"state": "no_match", "provider": "115", "source_url": "", "sources_complete": True},
+            "ABP-616": {"state": "no_match", "provider": "qbittorrent", "source_url": "", "sources_complete": True},
         }), encoding="utf-8")
         search = Mock(return_value={"items": [{"name": "ABC-123 1080p", "uri": MAGNET}]})
         restored = JavBrowser(self.service.contract, search=search)
@@ -854,70 +887,6 @@ class BrowserTests(unittest.TestCase):
         exhausted = self.status().json()
         self.assertEqual((exhausted["state"], exhausted["message"]), ("no_match", "没有其他可用磁力，可在 Peach 手动选择资源"))
 
-    def test_magnet_failures_switch_to_the_next_candidate_without_waiting_for_the_user(self):
-        hashes = [HASH, *(letter * 40 for letter in "bcdef")]
-        items = [{"name": f"ABC-123 {index}", "uri": f"magnet:?xt=urn:btih:{value}&dn=ABC-123"}
-                 for index, value in enumerate(hashes)]
-        self.service.search.return_value = {"items": items}
-        self.add()
-        self.service.process_one()
-
-        def fail_current(failure="no_source"):
-            task = self.downloads.store.get(self.status().json()["task_id"])
-            task.state, task.failure, task.failure_detail = dl.FAILED, failure, "没有可用下载源"
-            self.downloads.store.save(task)
-            self.service._swept_at = float("-inf")
-            return task.info_hash
-
-        # 每次磁力失败都跳过它交下一个候选，不用用户点「换一个磁力」。
-        tried = []
-        for failure in ("no_source", "invalid_link", "mismatch"):
-            tried.append(fail_current(failure))
-            self.assertTrue(self.service.process_one())
-            self.assertEqual(self.service.search.call_args.args[1]["skip"], tried)
-            self.assertEqual(self.status().json()["state"], "submitted")
-        self.assertEqual(self.downloads.store.get(self.status().json()["task_id"]).info_hash, hashes[3])
-        # 自动换满三次后停下，留给用户决定；状态仍是磁力问题，脚本给「换一个磁力」。
-        fail_current()
-        self.assertFalse(self.service.process_one())
-        stopped = self.status().json()
-        self.assertEqual((stopped["state"], stopped["cause"]), ("failed", "magnet"))
-        # 用户手动换磁力时沿用已跳过的名单，接着交下一个候选。
-        self.assertEqual(self.add(switch=True).json()["state"], "queued")
-        self.service.process_one()
-        self.assertEqual(self.downloads.store.get(self.status().json()["task_id"]).info_hash, hashes[4])
-
-    def test_automatic_magnet_switch_ends_as_no_other_magnet_when_candidates_run_out(self):
-        other = "b" * 40
-        self.service.search.return_value = {"items": [{"name": "ABC-123 1080p", "uri": MAGNET},
-                                                      {"name": "ABC-123 720p", "uri": f"magnet:?xt=urn:btih:{other}&dn=ABC-123"}]}
-        self.add()
-        self.service.process_one()
-        for expected in (other, None):
-            task = self.downloads.store.get(self.status().json()["task_id"])
-            task.state, task.failure = dl.FAILED, "rejected"
-            self.downloads.store.save(task)
-            self.service._swept_at = float("-inf")
-            self.assertTrue(self.service.process_one())
-            if expected:
-                self.assertEqual(self.downloads.store.get(self.status().json()["task_id"]).info_hash, expected)
-        exhausted = self.status().json()
-        self.assertEqual((exhausted["state"], exhausted["message"]), ("no_match", "没有其他可用磁力，可在 Peach 手动选择资源"))
-
-    def test_tasks_the_cloud_never_listed_count_as_cloud_problems_including_legacy_rows(self):
-        self.add()
-        self.service.process_one()
-        task = self.downloads.store.get(self.status().json()["task_id"])
-        task.remote_id = task.remote_name = task.progress = None
-        for failure, detail in (("not_accepted", "网盘没有收下这个任务"),
-                                ("no_source", "远端任务列表里找不到这个任务，目标目录里也没有文件")):
-            task.state, task.failure, task.failure_detail = dl.FAILED, failure, detail
-            self.downloads.store.save(task)
-            self.assertEqual(self.status().json()["cause"], "cloud")
-        task.failure, task.failure_detail = "no_source", "没有可用下载源"
-        self.downloads.store.save(task)
-        self.assertEqual(self.status().json()["cause"], "magnet")
-
     def test_script_can_retry_a_failed_organization_but_nothing_else(self):
         self.add()
         self.service.process_one()
@@ -936,89 +905,6 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(response.json()["state"], "ingested")
         self.assertEqual(response.json()["download"]["postprocess_state"], dl.POSTPROCESS_PENDING)
         self.assertEqual(dispatch.call_args.args[0].id, task.id)
-
-    def test_cloud_failure_is_visible_and_a_manual_retry_uses_existing_task(self):
-        self.remote.submit.side_effect = dl.classify_remote_message("任务已存在")
-        self.add()
-        self.service.process_one()
-        failed = self.status().json()
-        self.assertEqual(failed["state"], "failed")
-        self.assertEqual((failed["failure"], failed["cause"]), ("duplicate", "cloud"))
-        self.assertEqual(failed["message"], "远端已有同一个任务：任务已存在")
-        self.remote.submit.side_effect = None
-        self.add()
-        self.service.process_one()
-        result = self.status().json()
-        self.assertEqual((result["state"], result["task_id"]), ("submitted", failed["task_id"]))
-
-    def test_failures_a_short_retry_can_fix_go_back_to_the_queue_without_a_click(self):
-        self.add()
-        self.service.process_one()
-        task_id = self.status().json()["task_id"]
-
-        def fail(failure, detail):
-            task = self.downloads.store.get(task_id)
-            task.state, task.failure, task.failure_detail = dl.FAILED, failure, detail
-            self.downloads.store.save(task)
-            self.service._swept_at = float("-inf")
-
-        # 网盘没收下：自动再交，最多两次，之后留给用户。
-        for _ in range(2):
-            fail("not_accepted", "网盘没有收下这个任务")
-            self.assertTrue(self.service.process_one())
-            self.assertEqual((self.status().json()["state"], self.status().json()["task_id"]), ("submitted", task_id))
-        fail("not_accepted", "网盘没有收下这个任务")
-        self.assertFalse(self.service.process_one())
-        self.assertEqual(self.status().json()["state"], "failed")
-        # 磁力本身的问题改为跳过换下一个候选，见 test_magnet_failures_switch_to_the_next_candidate_without_waiting_for_the_user。
-        # 升级前空间不足被记成 rejected：按原文认回来，不限次数放回队列。
-        fail("rejected", "提交离线任务失败：api error: code: 190031, message: 云空间不足")
-        self.assertTrue(self.service.process_one())
-        self.assertEqual(self.status().json()["state"], "submitted")
-        self.assertEqual(self.remote.submit.call_count, 4)
-
-    def test_broken_cloud_settings_pause_the_channel_until_a_probe_succeeds(self):
-        self.remote.submit.side_effect = dl.DownloadError("config", "errors.downloadsClouddrive.tokenMissing")
-        self.add()
-        self.service.process_one()
-        waiting = self.status().json()
-        self.assertEqual((waiting["state"], waiting["paused"]["failure"]), ("queued", "config"))
-        paused = self.listed()["paused"]
-        self.assertEqual([(row["reason"], row["tone"]) for row in paused],
-                         [("还没有填 CloudDrive2 的 API 令牌", "warning")])
-        self.assertEqual(waiting["message"], paused[0]["message"])
-        self.assertFalse(self.service.process_one())
-        # 令牌补上后，到了试探时间拿同一个磁力再交一次。
-        self.remote.submit.side_effect = None
-        start = time.time()
-        self.downloads.clock = lambda: start + 601
-        self.service.process_one()
-        self.assertEqual(self.status().json()["state"], "submitted")
-        self.assertEqual(self.remote.submit.call_count, 2)
-
-    def test_cloud_probe_connection_failure_is_visible_until_the_channel_is_reachable(self):
-        catalog = self.downloads.channel_snapshot()
-        unavailable = dl.DownloadError("network", "errors.downloadsClouddrive.unreachable", {
-            "action": {"code": "labels.downloadsClouddrive.action.verifyToken"}, "details": "Connection refused"})
-        self.downloads.channel_catalog = lambda: {
-            "providers": [], "problems": [], "channel_errors": {"clouddrive": unavailable}}
-        self.add()
-        self.assertTrue(self.service.process_one())
-        waiting = self.status().json()
-        paused = self.listed()["paused"][0]
-        self.assertEqual((waiting["state"], paused["failure"], paused["tone"]), ("queued", "network", "warning"))
-        self.assertEqual(paused["reason"], "CloudDrive2 拒绝连接")
-        self.assertEqual(waiting["paused"]["message"], paused["message"])
-        self.service.search.assert_not_called()
-
-        self.downloads.channel_catalog = lambda: catalog
-        self.service.search.return_value = {"items": []}
-        start = self.downloads.clock()
-        self.downloads.clock = lambda: start + 601
-        self.assertTrue(self.service.process_one())
-        self.assertEqual(self.status().json()["state"], "no_match")
-        self.assertEqual(self.listed()["paused"], [])
-        self.remote.submit.assert_not_called()
 
     def test_an_unavailable_search_source_pauses_the_whole_queue(self):
         self.service.search.return_value = {"items": [], "state": "unavailable", "retry_after": 300}
@@ -1096,48 +982,6 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
-    def test_full_storage_pauses_the_channel_keeps_titles_queued_and_resumes_after_a_probe(self):
-        def by_code(contract, query):
-            digest = hashlib.sha1(query["code"].encode()).hexdigest()
-            return {"items": [{"name": f"{query['code']} 1080p", "uri": f"magnet:?xt=urn:btih:{digest}"}]}
-
-        self.service.search = Mock(side_effect=by_code)
-        self.remote.submit.side_effect = dl.classify_remote_message("code: 190031, message: 云空间不足")
-        for code in ("ABC-123", "ABC-124"):
-            self.assertEqual(self.add(code).json()["state"], "queued")
-        self.assertTrue(self.service.process_one())
-        first = self.status().json()
-        self.assertEqual((first["state"], first["paused"]["failure"], first["message"]),
-                         ("queued", "storage", "网盘空间不足，已暂停；扩容或清理后自动继续"))
-        self.assertNotIn("task_id", first)
-        # 暂停期间后面的番号不搜索也不提交，不会一个接一个地失败。
-        self.assertFalse(self.service.process_one())
-        self.assertEqual((self.service.search.call_count, self.remote.submit.call_count), (1, 1))
-        paused = self.listed()["paused"]
-        self.assertEqual([(row["provider"], row["waiting"], row["failure"], row["reason"], row["hint"]) for row in paused],
-                         [("115", 2, "storage", "网盘空间不足", "扩容或清理后自动继续")])
-        # 到了试探时间拿排在最前的番号再交一次；网盘恢复了就解除暂停，后面的接着处理。
-        self.remote.submit.side_effect = None
-        start = time.time()
-        self.downloads.clock = lambda: start + 601
-        self.assertTrue(self.service.process_one())
-        self.assertEqual(self.status().json()["state"], "submitted")
-        self.assertEqual(self.listed()["paused"], [])
-        self.assertTrue(self.service.process_one())
-        second = self.client.get("/api/jav-browser", params={"code": "ABC-124"}, headers=self.script_headers).json()
-        self.assertEqual(second["state"], "submitted")
-
-    def test_storage_failures_recorded_before_the_split_point_to_the_cloud(self):
-        self.add()
-        self.service.process_one()
-        task = self.downloads.store.get(self.status().json()["task_id"])
-        task.state, task.failure = dl.FAILED, "rejected"
-        task.failure_detail = "提交离线任务失败：api error: code: 190031, message: 云空间不足，请扩容空间或升级VIP"
-        self.downloads.store.save(task)
-        failed = self.status().json()
-        self.assertEqual((failed["failure"], failed["cause"], failed["message"]),
-                         ("storage", "cloud", "网盘空间不足，扩容或清理后重试"))
-
     def test_results_without_a_download_task_survive_a_full_queue_and_stay_listed_until_dismissed(self):
         self.service.search.return_value = {"items": []}
         self.service.ended["since"] = "2026-01-01T00:00:00+00:00"
@@ -1147,7 +991,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual((item["state"], item["dismissed"]), ("no_match", False))
         self.assertTrue(item["ended_key"].startswith("ABC-123@"))
         # 队列连同已结束的行满了，先腾掉结果已记在别处的行，「未找到资源」留着。
-        self.service.rows["XYZ-001"] = {"state": "owned", "provider": "115", "source_url": ""}
+        self.service.rows["XYZ-001"] = {"state": "owned", "provider": "qbittorrent", "source_url": ""}
         with patch("peach.jav_browser.ROWS_LIMIT", 2):
             self.assertEqual(self.add("ABC-124").json()["state"], "queued")
         self.assertEqual(set(self.service.rows), {"ABC-123", "ABC-124"})
@@ -1196,9 +1040,9 @@ class BrowserTests(unittest.TestCase):
         self.add()
         self.service.process_one()
         task = self.downloads.store.get(self.status().json()["task_id"])
-        for state, progress, label in ((dl.REMOTE_RUNNING, .425, "网盘下载中"),
-                                       (dl.REMOTE_RUNNING, None, "网盘下载中"),
-                                       (dl.REMOTE_DONE, 1.0, "网盘下载完成"),
+        for state, progress, label in ((dl.REMOTE_RUNNING, .425, "下载中"),
+                                       (dl.REMOTE_RUNNING, None, "下载中"),
+                                       (dl.REMOTE_DONE, 1.0, "下载完成"),
                                        (dl.LANDED, 1.0, "文件已可访问"),
                                        (dl.INGESTED, 1.0, "已入库")):
             task.state, task.progress = state, progress
@@ -1235,7 +1079,7 @@ class BrowserTests(unittest.TestCase):
         task = self.downloads.store.get(self.status().json()["task_id"])
         task.state, task.progress = dl.REMOTE_RUNNING, .5
         self.downloads.store.save(task)
-        # 不经浏览器队列的同番号云下载也列出：清掉队列行后按下载任务找到。
+        # 不经浏览器队列的同番号本地下载也列出：清掉队列行后按下载任务找到。
         self.service.rows.clear()
         self.assertEqual(listed()["ABC-123"]["download"]["progress"], .5)
         task.state, task.postprocess_state = dl.INGESTED, dl.POSTPROCESS_RUNNING
@@ -1338,17 +1182,17 @@ class BrowserTests(unittest.TestCase):
                                                     (dl.INGESTED, dl.POSTPROCESS_FAILED)), start=1):
             digest = str(index) * 40
             tasks.append(self.downloads.store.save(dl.DownloadTask(
-                id=0, info_hash=digest, provider='115', source_uri='magnet:?xt=urn:btih:' + digest,
-                display_name=f'EXM-10{index}', code=f'EXM-10{index}', target='/115/Movies',
+                id=0, info_hash=digest, provider='qbittorrent', source_uri='magnet:?xt=urn:btih:' + digest,
+                display_name=f'EXM-10{index}', code=f'EXM-10{index}', target='/local/Movies',
                 origin='browser:test', state=state, failure='no_source' if state == dl.FAILED else None,
                 postprocess_state=postprocess, updated_at=finished, finished_at=finished,
                 postprocessed_at=finished if postprocess == dl.POSTPROCESS_FAILED else None)))
             task = tasks[-1]
             self.service.rows[task.code] = {'state': 'failed' if state == dl.FAILED else 'ingested',
-                                           'task_id': task.id, 'provider': '115', 'source_url': PAGE}
+                                           'task_id': task.id, 'provider': 'qbittorrent', 'source_url': PAGE}
         running = self.downloads.store.save(dl.DownloadTask(
-            id=0, info_hash='3' * 40, provider='115', source_uri='magnet:?xt=urn:btih:' + '3' * 40,
-            display_name='EXM-103', code='EXM-103', target='/115/Movies', origin='browser:test',
+            id=0, info_hash='3' * 40, provider='qbittorrent', source_uri='magnet:?xt=urn:btih:' + '3' * 40,
+            display_name='EXM-103', code='EXM-103', target='/local/Movies', origin='browser:test',
             state=dl.REMOTE_RUNNING, updated_at=finished))
         self.add('EXM-105')
         acknowledged_at = int(time.time())
@@ -1385,7 +1229,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.service.rows["ABC-123"]["state"], "failed")
         self.remote.submit.assert_not_called()
 
-    def test_disable_during_search_prevents_cloud_submission(self):
+    def test_disable_during_search_prevents_local_submission(self):
         self.add()
         started, finish = threading.Event(), threading.Event()
         def search(*args):
@@ -1405,8 +1249,8 @@ class BrowserTests(unittest.TestCase):
         self.assertFalse(worker.is_alive())
         self.remote.submit.assert_not_called()
 
-    def test_missing_cloud_configuration_refuses_before_search(self):
-        self.downloads.credentials.clear(dl.CLOUDDRIVE_CREDENTIAL)
+    def test_missing_local_configuration_refuses_before_search(self):
+        self.downloads.credentials.clear(dl.QBITTORRENT_CREDENTIAL)
         self.assertEqual(self.add().status_code, 400)
         self.assertEqual(self.configure("enable").status_code, 400)
         self.service.search.assert_not_called()
@@ -1547,7 +1391,7 @@ class BrowserTests(unittest.TestCase):
             value = json.loads(text)
             self.assertEqual((value["stage"], value["kind"], value["code"], value["elapsed_ms"]),
                              ("userscript", "timeout", "ABC-123", 60000))
-            for private in ("private-message", "private-token", PAGE, self.token, "cloud-secret"):
+            for private in ("private-message", "private-token", PAGE, self.token, "qb-secret"):
                 self.assertNotIn(private, text)
             config = PeachConfig(self.root, self.root / "config.toml")
             with zipfile.ZipFile(io.BytesIO(support_bundle.bundle_bytes(config=config))) as archive:
@@ -1588,7 +1432,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(remote.get("/api/configuration/jav-browser", headers=self.headers).status_code, 403)
         headers = {**self.headers, "Origin": "https://missav.ws"}
         response = self.client.post("/api/configuration/jav-browser", headers=headers,
-                                    json={"action": "enable", "provider": "115"})
+                                    json={"action": "enable", "provider": "qbittorrent"})
         self.assertEqual(response.status_code, 403)
 
     def test_credentials_are_scoped_and_never_returned_by_reads(self):
@@ -1596,7 +1440,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(stored["token_hash"], hashlib.sha256(self.token.encode()).hexdigest())
         public = self.client.get("/api/configuration/jav-browser", headers=self.headers)
         self.assertEqual(public.status_code, 200)
-        for secret in (self.token, stored["token_hash"], "cloud-secret"):
+        for secret in (self.token, stored["token_hash"], "qb-secret"):
             self.assertNotIn(secret, public.text + self.status().text)
         self.assertEqual(public.headers["cache-control"], "no-store")
 
@@ -1621,43 +1465,17 @@ class BrowserTests(unittest.TestCase):
         self.assertFalse(self.service.process_one())
         self.remote.submit.assert_not_called()
 
-    def test_pikpak_selection_uses_the_saved_account_and_target(self):
-        self.downloads.credentials.save(dl.PIKPAK_CREDENTIAL, {"refresh_token": "pikpak-secret"})
-        self.downloads.config = dl.DownloadConfig(targets={"pikpak": "/Movies"}, pikpak_root="A:\\")
-        response = self.configure("enable", "pikpak")
-        self.assertEqual(response.status_code, 200, response.text)
-        self.script_headers["Authorization"] = "Bearer " + response.json()["token"]
-        self.add()
-        self.service.process_one()
-        task = self.downloads.store.get(self.status().json()["task_id"])
-        self.assertEqual((task.provider, task.target), ("pikpak", "/Movies"))
-
     def test_rejected_search_reports_a_failure_instead_of_no_match(self):
         self.service.search.return_value = {"items": [], "state": "error", "error": "source unavailable"}
         self.add()
         self.service.process_one()
         self.assertEqual(self.status().json()["state"], "failed")
 
-    def test_library_cloud_channel_submits_to_its_mapped_target(self):
-        key = "clouddrive:guangya:test-library"
-        self.downloads.channel_catalog = lambda: {"providers": [{
-            "key": key, "label": "收藏 · 光鸭云盘", "configured": True, "target": "/duck/收藏"}], "problems": []}
-        response = self.configure("rotate", key)
-        self.assertEqual(response.status_code, 200, response.text)
-        self.script_headers["Authorization"] = "Bearer " + response.json()["token"]
-        self.add()
-        self.service.process_one()
-        task = self.downloads.store.get(self.status().json()["task_id"])
-        self.assertEqual((task.provider, task.target), (key, "/duck/收藏"))
-        self.assertEqual(self.downloads.snapshot()["tasks"][0]["provider_label"], "收藏 · 光鸭云盘")
-        with self.assertRaisesRegex(ValueError, "所选媒体库"):
-            self.downloads.submit(source=MAGNET, provider=key, target="/other")
-
     def test_empty_or_removed_library_channel_does_not_choose_a_fixed_provider(self):
         self.downloads.channel_catalog = lambda: {"providers": [], "problems": []}
         state = self.service.settings()
-        self.assertEqual((state["provider"], state["providers"], state["active_provider"]), ("", [], "115"))
-        self.assertEqual(self.configure("rotate", "115").status_code, 400)
+        self.assertEqual((state["provider"], state["providers"], state["active_provider"]), ("", [], "qbittorrent"))
+        self.assertEqual(self.configure("rotate", "qbittorrent").status_code, 400)
 
     def test_product_identity_uses_the_registered_domains_and_detail_pattern(self):
         dmm = dict(next(site for site in source_sites() if site["id"] == "dmm"))
@@ -1770,9 +1588,9 @@ class BrowserTests(unittest.TestCase):
     def test_queue_rows_saved_under_a_store_prefix_move_to_the_plain_release(self):
         self.service.path.parent.mkdir(parents=True, exist_ok=True)
         self.service.path.write_text(json.dumps({
-            "107STZY-019": {"state": "no_match", "provider": "115", "source_url": ""},
-            "107STARS-325": {"state": "no_match", "provider": "115", "source_url": ""},
-            "STARS-325": {"state": "queued", "provider": "115", "source_url": ""}}), encoding="utf-8")
+            "107STZY-019": {"state": "no_match", "provider": "qbittorrent", "source_url": ""},
+            "107STARS-325": {"state": "no_match", "provider": "qbittorrent", "source_url": ""},
+            "STARS-325": {"state": "queued", "provider": "qbittorrent", "source_url": ""}}), encoding="utf-8")
         restored = JavBrowser(self.app.state.web_contract, search=self.service.search)
         self.assertEqual({key: row["state"] for key, row in restored.rows.items()},
                          {"STZY-019": "no_match", "STARS-325": "queued"})
@@ -1908,7 +1726,7 @@ class BrowserTests(unittest.TestCase):
         worker.start()
         try:
             self.assertTrue(checked.wait(5))
-            submitted = dl.submit_offline_download(self.downloads, magnet=MAGNET, provider="115", code="abc123")
+            submitted = dl.submit_offline_download(self.downloads, magnet=MAGNET, provider="qbittorrent", code="abc123")
         finally:
             proceed.set()
             worker.join(5)
@@ -1952,14 +1770,14 @@ class BrowserTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     source_page("https://www.javlibrary.com/cn/?" + query)
 
-    def test_javdb_addition_uses_the_same_cloud_pipeline(self):
+    def test_javdb_addition_uses_the_same_local_pipeline(self):
         self.assertEqual(self.add(source_url="https://javdb.com/v/AbCd12").json()["state"], "queued")
         self.service.process_one()
         task = self.downloads.store.get(self.status().json()["task_id"])
         self.assertEqual(task.origin, "browser:https://javdb.com/v/AbCd12")
         self.remote.submit.assert_called_once()
 
-    def test_registered_mirror_and_online_source_use_the_cloud_pipeline(self):
+    def test_registered_mirror_and_online_source_use_the_local_pipeline(self):
         for page in ("https://missav123.com/cn/abc-123", "https://www.busfan.casa/ABC-123",
                      "https://javgo.to/zh/v/abc-123", "https://netflav5.com/video/abc-123",
                      "https://www.av01.media/video/abc-123"):

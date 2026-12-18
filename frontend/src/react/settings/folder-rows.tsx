@@ -15,9 +15,9 @@ import { Label } from '@/components/base/input/label';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { cx } from '@/utils/cx';
 
-import { ErrorText, Help, SourceMark } from './section';
+import { ErrorText, SourceMark } from './section';
 import { busyProps } from './busy-props';
-import { CLOUD_LOCATIONS, MEDIA_SOURCE_OPTIONS, type SourceCost } from '../../core/media-sources';
+import { MEDIA_SOURCE_OPTIONS, type SourceCost } from '../../core/media-sources';
 import { t } from '../../i18n';
 
 /** 「选择文件夹」弹系统对话框去挑，全站用雪碧图的 `folder-search`；`folder-open` 归「打开位置」，
@@ -36,7 +36,6 @@ export type SourceOption = readonly [kind: string, name: string];
 export const MEDIA_SOURCES: readonly SourceOption[] = MEDIA_SOURCE_OPTIONS;
 
 export const sourceMark = (location: string) => MEDIA_SOURCE_ICONS[location] || 'database';
-export const isCloudSource = (location: string) => CLOUD_LOCATIONS.includes(location);
 
 /** 行内一格：上方块级标签，下面是控件。标签只写给看的人；控件的无障碍名由各自带序号的
  *  `aria-label` 给，标签文字是它的一段，读屏与语音输入按看到的字也找得到。 */
@@ -67,10 +66,6 @@ export function MediaReadPolicy({ index, cost, error, onChange }: {
     </Select>
     {error ? <ErrorText>{error}</ErrorText> : null}
   </div>;
-}
-
-export function MediaReadPolicyHelp() {
-  return <Help>{t('settings:folderRow.readPolicyHelp')}</Help>;
 }
 
 export interface FolderRowValue { path: string; location: string }

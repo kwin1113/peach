@@ -1,4 +1,4 @@
-/* 活动页云下载段的行为：任务卡给哪些键、没有任务时整段不画、只读端不给写操作。 */
+/* 活动页下载段的行为：任务卡给哪些键、没有任务时整段不画、只读端不给写操作。 */
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -16,9 +16,9 @@ afterEach(() => queryClient.clear());
 beforeEach(() => { registerNameWritings([]); setNameLanguage('zh-CN') });
 
 const task = (patch: Partial<DownloadTask> = {}): DownloadTask => ({
-  id: 1, info_hash: 'a'.repeat(40), provider: '115', provider_label: '115', source_uri: 'magnet:?xt=urn:btih:' + 'a'.repeat(40),
-  display_name: 'ABC-123.mp4', target: '/115/云下载', code: 'ABC-123', title: null, origin: 'paste',
-  state: 'remote_running', state_label: '网盘下载中', failure: null, failure_label: null, failure_detail: null,
+  id: 1, info_hash: 'a'.repeat(40), provider: 'qbittorrent', provider_label: 'qBittorrent', source_uri: 'magnet:?xt=urn:btih:' + 'a'.repeat(40),
+  display_name: 'ABC-123.mp4', target: '/data/qb', code: 'ABC-123', title: null, origin: 'paste',
+  state: 'remote_running', state_label: '下载中', failure: null, failure_label: null, failure_detail: null,
   progress: 0.42, remote_name: null, ledger_path: null, asset_id: null, submitted_at: '2026-10-01T08:00:00Z',
   updated_at: '2026-10-01T08:01:00Z', finished_at: null, blocked: false, cancellable: true, resubmittable: false,
   postprocess_state: 'not_requested', postprocess_label: '整理未开始', postprocess_detail: null,
@@ -29,8 +29,8 @@ const task = (patch: Partial<DownloadTask> = {}): DownloadTask => ({
 const snapshot = (patch: Partial<DownloadsSnapshot> = {}): DownloadsSnapshot => ({
   available: true,
   providers: [
-    { key: '115', label: '115', configured: true, target: '/115/云下载' },
-    { key: 'pikpak', label: 'PikPak', configured: true, target: '/云下载' },
+    { key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/data/qb' },
+    { key: 'transmission', label: 'Transmission', configured: true, target: '/data/tr' },
   ],
   tasks: [],
   ...patch,
@@ -56,7 +56,7 @@ const show = async () => {
   // 首屏取数要走完 fetch、json 与 Query 派发三段，等到这一段画出内容为止。
   await vi.waitFor(async () => {
     await settle();
-    if (!host.childElementCount) throw new Error('云下载段还没画出来');
+    if (!host.childElementCount) throw new Error('下载段还没画出来');
   });
   return host;
 };
@@ -84,7 +84,7 @@ it.each([
   [{ title: 'ABC-123', display_title: '作品资料中的标题' }, 'ABC-123 · 作品资料中的标题'],
   [{ code: null, display_code: 'XYZ-456', display_title: '制作花絮' }, 'XYZ-456 · 制作花絮'],
   [{ code: null, title: '制作记录', display_name: '' }, '制作记录'],
-] as [Partial<DownloadTask>, string][])('云下载卡片用番号和标题标识作品：%j', async (patch, expected) => {
+] as [Partial<DownloadTask>, string][])('下载卡片用番号和标题标识作品：%j', async (patch, expected) => {
   serve(snapshot({ tasks: [task(patch)] }));
   const host = await show();
   expect(host.querySelector('strong')?.textContent).toBe(expected);
@@ -94,7 +94,7 @@ it.each([
 
 it('从对账告警进入时只请求受影响的下载，无法取消的任务也显示恢复原因', async () => {
   const before = location.href;
-  history.replaceState(null, '', '/tasks?downloads=reconciliation&edit#cloudDownloads');
+  history.replaceState(null, '', '/tasks?downloads=reconciliation&edit#downloads');
   try {
     const { calls } = serve(snapshot({ tasks: [task({ cancellable: false, failure_detail: '等待服务恢复' })] }));
     const host = await show();
@@ -104,7 +104,7 @@ it('从对账告警进入时只请求受影响的下载，无法取消的任务�
       await settle();
       expect(host.textContent).toContain('等待服务恢复');
     });
-    const all = host.querySelector<HTMLAnchorElement>('a[href*="cloudDownloads"]')!;
+    const all = host.querySelector<HTMLAnchorElement>('a[href*="downloads"]')!;
     expect(new URL(all.href).searchParams.has('edit')).toBe(true);
     expect(new URL(all.href).searchParams.has('downloads')).toBe(false);
   } finally {
@@ -148,7 +148,7 @@ it('远端在跑的任务给进度与取消键，取消发到取消接口', asyn
   const host = await show();
   const card = host.querySelector('[data-download-state=remote_running]')!;
   expect(card.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('42');
-  expect(card.textContent).toContain('网盘下载中');
+  expect(card.textContent).toContain('下载中');
   expect(buttonNamed('重新提交', card)).toBeNull();
   // 辅助的两个在前，改动任务的取消排在最后。
   expect([...card.querySelectorAll('[data-download-actions] button')].map((node) => node.textContent))
@@ -162,49 +162,49 @@ it('失败的任务写中文原因，可以重新提交；被判违规的只剩�
   const failed = task({ id: 2, state: 'failed', state_label: '失败', failure: 'no_source', cancellable: false,
     resubmittable: true, failure_label: '没有可用下载源或进度长时间未更新', failure_detail: '远端任务列表里找不到它' });
   const blocked = task({ id: 3, state: 'failed', state_label: '失败', failure: 'rejected', cancellable: false,
-    blocked: true, failure_label: '网盘拒绝下载该资源', failure_detail: '50038' });
+    blocked: true, failure_label: '下载器拒绝下载该资源', failure_detail: '50038' });
   const { posts } = serve(snapshot({ tasks: [failed, blocked] }),
     { '/api/downloads': { ok: true, outcome: 'submitted', task: failed } });
   const host = await show();
   const [first, second] = [...host.querySelectorAll('[data-download-state=failed]')];
   expect(first?.textContent).toContain('没有可用下载源或进度长时间未更新：远端任务列表里找不到它');
-  expect(second?.textContent).toContain('网盘拒绝下载该资源');
+  expect(second?.textContent).toContain('下载器拒绝下载该资源');
   expect([buttonNamed('取消', second!), buttonNamed('重新提交', second!)]).toEqual([null, null]);
   expect(buttonNamed('复制磁力', second!)).not.toBeNull();
   await click(buttonNamed('重新提交', first!));
   await settle();
   expect(posts()).toEqual([['/api/downloads', {
-    magnet: failed.source_uri, provider: '115', target: '/115/云下载', code: 'ABC-123', title: null, origin: 'paste',
+    magnet: failed.source_uri, provider: 'qbittorrent', target: '/data/qb', code: 'ABC-123', title: null, origin: 'paste',
   }]]);
 });
 
-it('网盘空间不足时整段顶部给一条渠道提示，说明浏览器添加已暂停', async () => {
+it('磁盘空间不足时整段顶部给一条渠道提示，说明浏览器添加已暂停', async () => {
   const failed = task({ id: 4, state: 'failed', state_label: '失败', failure: 'storage', cancellable: false,
-    resubmittable: true, failure_label: '网盘空间不足', failure_detail: '扩容或清理网盘空间后再提交' });
-  serve(snapshot({ tasks: [failed], channel_alerts: [{ provider: '115', provider_label: '115', failure: 'storage',
-    message: '扩容或清理网盘空间后再提交', message_code: 'errors.downloads.remoteStorageFull', message_params: {},
+    resubmittable: true, failure_label: '磁盘空间不足', failure_detail: '扩容或清理磁盘空间后再提交' });
+  serve(snapshot({ tasks: [failed], channel_alerts: [{ provider: 'qbittorrent', provider_label: 'qBittorrent', failure: 'storage',
+    message: '扩容或清理磁盘空间后再提交', message_code: 'errors.downloads.remoteStorageFull', message_params: {},
     since: '2026-11-13T00:00:00+00:00' }] }));
   const host = await show();
   const note = host.querySelector('[role=note]');
-  expect(note?.textContent).toBe('115：网盘空间不足扩容或清理网盘空间后再提交。浏览器添加已暂停，恢复后自动继续');
-  expect(host.querySelector('[data-download-state=failed]')?.textContent).toContain('网盘空间不足：扩容或清理网盘空间后再提交');
+  expect(note?.textContent).toBe('qBittorrent：磁盘空间不足下载目录空间不足，请清理后再提交。浏览器添加已暂停，恢复后自动继续');
+  expect(host.querySelector('[data-download-state=failed]')?.textContent).toContain('磁盘空间不足：扩容或清理磁盘空间后再提交');
 });
 
 it('没有下载记录时也显示配置失效的渠道错误', async () => {
   serve(snapshot({ tasks: [],
-  channel_alerts: [{ provider: '115', provider_label: '115', failure: 'config', message: '还没有填 CloudDrive2 的 API 令牌',
-    message_code: 'errors.downloadsClouddrive.tokenMissing', message_params: {}, since: '2026-11-13T00:00:00+00:00' }] }));
+  channel_alerts: [{ provider: 'qbittorrent', provider_label: 'qBittorrent', failure: 'config', message: '还没有填下载器地址',
+    message_code: '', message_params: {}, since: '2026-11-13T00:00:00+00:00' }] }));
   const host = await show();
-  expect(host.querySelector('#cloudDownloads')).not.toBeNull();
+  expect(host.querySelector('#downloads')).not.toBeNull();
   expect(host.querySelector('[role=note]')).toBeNull();
-  expect(host.querySelector('[role=alert]')?.textContent).toContain('115：配置或登录有误');
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('qBittorrent：配置或登录有误');
 });
 
 it('对账遇到暂时性故障退避重排时，底栏写出原因，卡片不算失败', async () => {
-  serve(snapshot({ tasks: [task({ failure_detail: '查询进度时连不上 CloudDrive2：timeout' })] }));
+  serve(snapshot({ tasks: [task({ failure_detail: '查询进度时连不上 qBittorrent：timeout' })] }));
   const host = await show();
   const card = host.querySelector<HTMLElement>('[data-download-state=remote_running]')!;
-  expect(card.textContent).toContain('稍后自动重试 · 查询进度时连不上 CloudDrive2：timeout');
+  expect(card.textContent).toContain('稍后自动重试 · 查询进度时连不上 qBittorrent：timeout');
   expect(card.className).not.toContain('border-border-error-default');
   expect(buttonNamed('重新提交', card)).toBeNull();
   expect(buttonNamed('取消', card)).not.toBeNull();
@@ -253,7 +253,7 @@ it('有任务还在跟进时五秒查一次，全是终态三十秒一次', () =
   expect(downloadPollInterval(undefined)).toBe(30_000);
 });
 
-it('云下载分页失败保留列表，重试替换当前页并支持返回', async () => {
+it('下载分页失败保留列表，重试替换当前页并支持返回', async () => {
   let fail = true;
   vi.stubGlobal('fetch', vi.fn(async (input: string) => {
     const current = input.includes('page=2') ? 2 : 1;
@@ -285,4 +285,15 @@ it('复制磁力成功显示 toast，按钮保留操作名称', async () => {
   expect(writeText).toHaveBeenCalledWith(task().source_uri);
   expect(showToast).toHaveBeenCalledWith('download-copy-1', expect.objectContaining({ html: '已复制磁力', alert: false }));
   expect(buttonNamed('复制磁力', host)).not.toBeNull();
+});
+
+it('下载任务与渠道告警忽略旧渠道，保留本地下载器任务', async () => {
+  // 新旧响应混用时，旧任务也不能提供重新提交入口。
+  const old = task({ id: 2, provider: 'retired' as DownloadTask['provider'], provider_label: '已移除渠道' });
+  serve(snapshot({ tasks: [old, task()], channel_alerts: [{ provider: old.provider, provider_label: old.provider_label,
+    failure: 'config', message: '旧配置失效', message_code: '', message_params: {}, since: '2026-11-13T00:00:00Z' }] }));
+  const host = await show();
+  expect(host.textContent).toContain('qBittorrent');
+  expect(host.textContent).not.toContain('已移除渠道');
+  expect(host.querySelector('[role=alert]')).toBeNull();
 });

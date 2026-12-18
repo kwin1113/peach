@@ -15,7 +15,7 @@ const METRICS = {
 
 function unavailable(metric: TaskResourceMetric) {
   if (metric.state === 'sampling') return t('manage:taskResources.sampling');
-  return metric.via === 'cloud' ? t('manage:taskResources.viaCloudDrive') : t('manage:taskResources.unavailable');
+  return t('manage:taskResources.unavailable');
 }
 
 /* 读数为 0 说的是这一轮没占用这项资源，直接写「未使用」，不让人去读一个 0。 */
@@ -40,7 +40,7 @@ export function TaskResources({ run, active = isActive(run) || Boolean(run.contr
       const explanation = [metric.reason ? codedText(metric, 'reason') : '', high ? t('manage:taskResources.highUsage') : ''].filter(Boolean).join('\n');
       return <ResourceChip key={key} color={appearance.color} high={high}
         tabIndex={explanation ? 0 : undefined} title={explanation || undefined}
-        data-task-resource={key} data-resource-state={metric.state} data-resource-via={metric.via} data-resource-high={high || undefined}
+        data-task-resource={key} data-resource-state={metric.state} data-resource-high={high || undefined}
         data-resource-idle={ready && value === 0 || undefined} data-copy-ignore="">
         <span className="inline-flex items-baseline gap-1">
           <span>{appearance.name}</span>{' '}

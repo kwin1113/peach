@@ -57,12 +57,13 @@ export function hasLocalDownloader(address: string) {
   return hostname === 'localhost' || hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(hostname);
 }
 
-export function normaliseCloudPrefix(raw: string) {
+/** 统一路径分隔符，供下载目录校验使用。 */
+function normaliseDownloadPath(raw: string) {
   return '/' + raw.trim().replaceAll('\\', '/').split('/').filter(Boolean).join('/');
 }
 
 export function invalidDownloadPath(raw: string) {
   if (!raw.trim()) return false;
-  const path = normaliseCloudPrefix(raw);
+  const path = normaliseDownloadPath(raw);
   return path === '/' || path.split('/').some(part => part === '.' || part === '..');
 }

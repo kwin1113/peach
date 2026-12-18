@@ -89,10 +89,10 @@ export interface StorageState {
   budget?: { policy: StoragePolicy | null; error: string; error_code?: string; error_params?: Record<string, unknown>;
     recommendation_state?: string; last_check: {
     checked_at: number; paused: boolean; reasons: string[]; reason_codes?: CodedPhrase[]; freed_bytes: number;
-    cache_bytes: number | null; data_bytes: number | null; external_cache_bytes: number | null;
+    cache_bytes: number | null; data_bytes: number | null;
   } | null };
   usage: { measured_at: number; total_bytes: number; total_files: number; categories: StorageCategory[];
-    allocated_bytes?: number | null; managed_cache_bytes?: number | null; external_cache_bytes?: number | null;
+    allocated_bytes?: number | null; managed_cache_bytes?: number | null;
     capacity_error?: string } | null;
   job: { state: 'idle' | 'measuring' | 'cleaning'; category?: string; categories?: string[]; message: string; error?: boolean;
     message_code?: string | null; message_params?: Record<string, unknown>;
@@ -109,8 +109,6 @@ export interface StoragePolicy {
   data_max_gib: number;
   cache_max_gib: number;
   auto_clean: boolean;
-  external_cache_path: string;
-  external_cache_max_gib: number;
 }
 
 export interface PeachProxyState { mode: string; proxy_saved: boolean; needs_selection: boolean }
@@ -125,9 +123,6 @@ export interface EntryLinkSite {
 
 export interface EntryLinksState { sites: EntryLinkSite[] }
 
-/** 一条「CloudDrive2 里的路径前缀 → 哪个媒体根」的对应。 */
-export interface PushDiscoveryPrefix { prefix: string; root: string }
-
 export interface PushDiscoveryQueue {
   pending: number; submitted: number; ingested: number; missing: number;
   dropped: number; timed_out: number; failed: number;
@@ -137,39 +132,24 @@ export interface PushDiscoveryQueue {
 export interface PushDiscoveryState {
   enabled: boolean;
   watch_local: boolean;
-  cloud: boolean;
-  prefixes: PushDiscoveryPrefix[];
   /** 这台机器是数据库写入端才为真；只读端不起任何监听。 */
   available: boolean;
-  secret: string;
-  secret_set: boolean;
-  endpoint: string;
   local_running: boolean;
   local_message: string;
   local_message_code?: string;
   local_message_params?: Record<string, unknown>;
   local_roots: string[];
   queue: PushDiscoveryQueue;
-  /** 可选的媒体根，前缀表里的下拉就从这里取。 */
-  media_roots: string[];
-  /** CloudDrive2 该往哪个地址推。没开 TLS 或这台机器不知道自己的地址时是空串。 */
-  origin: string;
-  /** 整段抄进 CloudDrive2「配置内容」的 TOML；地址或密钥缺一样就是空串。 */
-  config_toml: string;
 }
 
 export interface AutomaticUpdateState {
   mode: string; interval_hours: number; available: boolean; download_available: boolean; error?: string;
 }
 
-/** 媒体库中可用的直连渠道与 CloudDrive2 路径渠道。 */
-export type DownloadProviderKey = '115' | 'pikpak' | 'qbittorrent' | 'transmission' | 'aria2' | `clouddrive:${string}:${string}`;
+/** 接受磁链或种子的本地下载器。 */
+export type DownloadProviderKey = 'qbittorrent' | 'transmission' | 'aria2';
 
 export interface DownloadConfig {
-  clouddrive_address: string;
-  targets: Record<string, string>;
-  /** PikPak 根目录对应的数据库路径前缀，空串表示还没选。 */
-  pikpak_root: string;
   wait_hours: number;
   edition_preferences?: string[];
   /** 本地 qBittorrent：地址、下载器保存目录、对应媒体库根目录。 */
@@ -178,9 +158,6 @@ export interface DownloadConfig {
   qbittorrent_media_root?: string;
 }
 
-export type PikPakBrowserState = 'idle' | 'waiting' | 'done' | 'cancelled' | 'timeout' | 'failed';
-
-/** 设置页的云下载块。凭据只报存没存过，不回值。 */
 /** 服务端一句话的 code 与参数（ADR-0159）；与原句一一对应，code 为空串时照原句。 */
 export interface CodedLine { code: string; params?: Record<string, unknown> }
 
@@ -188,16 +165,8 @@ export interface DownloadSettingsState {
   problems?: string[];
   /** 与 `problems` 一一对应。 */
   problem_codes?: CodedLine[];
-  media_sources: string[];
   available: boolean;
   config: DownloadConfig;
-  token_set: boolean;
-  /** `method`：`browser` 是浏览器登录取来的网页端会话，`password` 是账号密码换的令牌。 */
-  pikpak: { logged_in: boolean; username: string; remember: boolean; method: 'browser' | 'password' };
-  /** 浏览器登录（ADR-0093）：这台电脑有没有 Chrome 或 Edge，登录窗口此刻在哪一步。 */
-  pikpak_browser: { available: boolean; state: PikPakBrowserState; message: string;
-                    message_code?: string; message_params?: Record<string, unknown> };
-  pikpak_roots: string[];
   /** 可作为本地下载目标的媒体根；`root` 是账本路径，`label` 是媒体库名。 */
   local_roots: { root: string; label: string }[];
   /** 本地 qBittorrent 设置；密码只报存没存过。 */
@@ -210,9 +179,8 @@ export interface DownloadSettingsState {
   max_wait_hours: number;
 }
 
-/** 「保存配置」的响应：设置块加一份按已保存配置做的检查报告，没有令牌时为 null。 */
+/** 保存配置后返回本地下载器的检查结果。 */
 export interface DownloadSaveResult extends DownloadSettingsState {
-  report?: DownloadCheckReport | null;
   qbittorrent_report?: QbittorrentCheckReport | null;
 }
 
@@ -228,38 +196,6 @@ export interface QbittorrentCheckReport {
   media_root: string;
   problems: string[];
   problem_codes?: CodedLine[];
-}
-
-/** 检查的结果：每一项各自报，一项失败不挡住其余几项。 */
-export interface DownloadCheckReport {
-  ok: boolean;
-  /** 实际查的 CloudDrive2 地址。表单留空时是探测到的本机地址，探测不到时为空串。 */
-  address: string;
-  permissions: { name: string; label: string; label_code?: string; granted: boolean }[];
-  missing: string[];
-  /** 与 `missing` 一一对应。 */
-  missing_codes?: string[];
-  root: string;
-  folder: { path: string; can_offline: boolean; cloud: string } | null;
-  quota: { total: number; used: number; left: number } | null;
-  /** 115 目标目录留空时按推送发现推的目录；`exists` 为假时 CloudDrive2 里还没有它。 */
-  suggested_target: { path: string; exists: boolean } | null;
-  target_choices?: string[];
-  /** 未选择 PikPak 对应目录时，按推送发现的配置建议数据库路径前缀；无法确定时为空串。 */
-  suggested_pikpak_root: string;
-  problems: string[];
-  /** 与 `problems` 一一对应。 */
-  problem_codes?: CodedLine[];
-}
-
-export interface PikPakLoginResult {
-  ok: boolean;
-  /** 要人机验证时给验证页地址，用户在浏览器里完成后再登录一次。 */
-  captcha_url?: string;
-  message?: string;
-  message_code?: string;
-  message_params?: Record<string, unknown>;
-  settings: DownloadSettingsState;
 }
 
 export interface DownloadTask {
@@ -318,7 +254,7 @@ export interface DownloadsSnapshot {
   tasks: DownloadTask[];
   has_more?: boolean;
   next_before_id?: number | null;
-  /** 渠道级失败（额度用完、网盘空间不足、配置失效、CloudDrive2 连不上）：这个渠道下一次提交成功前一直列着。 */
+  /** 渠道级失败（下载器连接失败、配置失效等），下一次提交成功后清除。 */
   channel_alerts?: DownloadChannelAlert[];
 }
 
@@ -440,7 +376,6 @@ export interface ConfigurationData {
     editable: boolean; host: string; mdns_name: string; scope: 'local' | 'lan';
     local_url: string; lan_url: string; ip_url: string;
   };
-  mount_dependencies?: { name: string; available: boolean; download_url: string }[];
   facts: ConfigurationFact[];
 }
 

@@ -14,7 +14,8 @@ import { Input } from '@/components/base/input/input';
 import { apiGet } from '../../api';
 import { javContentSkeleton } from '../../jav-skeleton';
 import type { DownloadsSnapshot } from '../bundle';
-import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
+import { DownloadDialog, type DownloadPrefill } from '../activity/download-dialog';
+import { configuredClients } from '../activity/tasks';
 import { DOWNLOADS_KEY, DOWNLOADS_URL } from '../activity/downloads-panel';
 import type { BulkAction, Receipt } from '../components/bulk-action';
 import { cardClass } from '../components/card';
@@ -66,9 +67,9 @@ function Cover({ want }: { want: Want }) {
   );
 }
 
-function WantRow({ want, readOnly, busy, onReset, onRemove, onCloudDownload, downloads, provider, toast, picked }: {
+function WantRow({ want, readOnly, busy, onReset, onRemove, onDownload, downloads, provider, toast, picked }: {
   want: Want; readOnly: boolean; busy: string; downloads?: DownloadsSnapshot; provider: string; toast(message: string): void;
-  onReset(): void; onRemove(): void; onCloudDownload(): void;
+  onReset(): void; onRemove(): void; onDownload(): void;
   /** 多选模式下这一条的勾选；不在多选模式时为空，不画勾选框。 */
   picked?: { on: boolean; toggle(on: boolean): void };
 }) {
@@ -85,7 +86,7 @@ function WantRow({ want, readOnly, busy, onReset, onRemove, onCloudDownload, dow
   const operations: WorkContextOperation[] = pages.map(page => ({ id: `source:${page.source}`, label: page.label, icon: RiExternalLinkLine,
     run: () => { window.open(page.url, '_blank', 'noopener,noreferrer') } }));
   if (want.phase === 'searching' || want.phase === 'given_up') operations.push({ id: 'resource', label: t('catalog:shared.searchTorrents'),
-    icon: RiSearchLine, run: onCloudDownload });
+    icon: RiSearchLine, run: onDownload });
   if (want.phase === 'given_up') operations.push({ id: 'reset', label: t('catalog:wants.searchAgain'), icon: RiRestartLine,
     disabled: readOnly || !!busy, run: onReset });
   if (picked) operations.push({ id: 'select', label: t(picked.on ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'),
@@ -119,9 +120,9 @@ function WantRow({ want, readOnly, busy, onReset, onRemove, onCloudDownload, dow
             <Button variant="secondary" size="small" disabled={readOnly} {...busyProps(busy === `reset:${want.id}`)}
               onClick={onReset}>{t('catalog:wants.searchAgain')}</Button>
           ) : null}
-          {/* 还在找的两段才给云下载：未发售的没有资源可下，已入库的已经到手。 */}
+          {/* 还在找的两段才给下载：未发售的没有资源可下，已入库的已经到手。 */}
           {want.phase === 'searching' || want.phase === 'given_up' ? (
-            <Button variant="primary" size="small" leadingIcon={RiSearchLine} onClick={onCloudDownload}>{t('catalog:shared.searchTorrents')}</Button>
+            <Button variant="primary" size="small" leadingIcon={RiSearchLine} onClick={onDownload}>{t('catalog:shared.searchTorrents')}</Button>
           ) : null}
           <Button variant="secondary" size="small" leadingIcon={DeleteIcon} disabled={readOnly} {...busyProps(busy === `remove:${want.id}`)}
             onClick={onRemove}>{t('catalog:shared.remove')}</Button>
@@ -258,7 +259,7 @@ export function WantList({ readOnly, toast, query = '', clearQuery }: WantListPr
     queryFn: ({ signal }) => apiGet<DownloadsSnapshot>(`${DOWNLOADS_URL}?limit=100`, signal),
     enabled: items.some((want) => want.code && (want.phase === 'searching' || want.phase === 'given_up')),
   });
-  const configured = downloads.data?.providers.filter((row) => row.configured) || [];
+  const configured = configuredClients(downloads.data);
   const selected = configured[0]?.key || '';
   return (
     <div aria-busy={wants.isPending} className="flex flex-col gap-8">
@@ -281,7 +282,7 @@ export function WantList({ readOnly, toast, query = '', clearQuery }: WantListPr
       {data?.searching ? <TaskProgress embedded kind={activityKind('want-search')} label={t('catalog:wants.searchingResources')} /> : null}
       {downloads.error ? <QueryErrorNote titleKey="catalog:wants.downloadSettingsFailed" query={downloads} /> : null}
       {downloads.data && !configured.length ? <Note tone="neutral">{t('shell:downloadChannels.notConfigured')}{t('shell:format.sentenceGap')}<a href="/settings/downloads">{t('shell:downloadChannels.settingsLink')}</a></Note> : null}
-      {downloads.data && !downloads.data.available ? <Note tone="neutral">{t('catalog:wants.cloudPrimaryOnly')}</Note> : null}
+      {downloads.data && !downloads.data.available ? <Note tone="neutral">{t('catalog:wants.primaryOnly')}</Note> : null}
 
       {data && !items.length ? (
         <EmptyState size="compact" icon={RiStarLine} title={query ? t('catalog:wants.noSearchMatches') : t('catalog:wants.empty')}
@@ -306,14 +307,14 @@ export function WantList({ readOnly, toast, query = '', clearQuery }: WantListPr
                 return next;
               }) } : undefined}
               onReset={() => reset(want)} onRemove={() => remove(want)}
-              onCloudDownload={() => setDownload({
+              onDownload={() => setDownload({
                 code: want.code || '', title: want.title || '', origin: `wishlist:${want.id}`,
                 cover: want.cover || '', performers: want.performers || '', release_date: want.release_date || '', studio: want.studio || '',
               })} />
           )} />
         );
       })}
-      <CloudDownloadDialog prefill={download} close={() => setDownload(null)} receipt={toast} provider={selected} />
+      <DownloadDialog prefill={download} close={() => setDownload(null)} receipt={toast} provider={selected} />
       <SelectionDock visible={selecting} label={t('catalog:wants.dockLabel')} count={t('catalog:javSelection.selectedCount', { count: chosen.length })}
         actions={[
           { action: resetMany, items: chosen.filter((want) => want.phase === 'given_up'), host, disabled: readOnly, done: () => setPicked(new Set()) },

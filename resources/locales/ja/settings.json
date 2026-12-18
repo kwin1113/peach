@@ -1,1 +1,17 @@
-{}
+{
+  "peachProxy": {},
+  "localDownload": {
+    "preferencesTitle": "Download preferences"
+  },
+  "browserAdd": {
+    "needsLocalClient": "Configure a local downloader first."
+  },
+  "configurationPage": {
+    "descriptions": {
+      "downloads": "Configure local downloaders and download preferences."
+    }
+  },
+  "fileDiscovery": {
+    "autoImportHelp": "Import files found by local monitoring."
+  }
+}

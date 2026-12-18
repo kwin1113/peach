@@ -37,16 +37,11 @@ dependencies = [
   "pyahocorasick==2.3.1",
   "curl_cffi==0.17.0",
   "fastapi==0.165.2",
-  # grpcio 与 protobuf 给云下载调 CloudDrive2 的 gRPC 接口（`downloads_clouddrive.py`）。
-  # 消息代码由 grpcio-tools 1.84.0 生成后提交，它自带的 protoc 对应 protobuf 7.35.1，
-  # 运行时 protobuf 必须同一大版本且不低于它。
-  "grpcio==1.86.0",
   "httpx==0.29.0",
   # 读网卡上的 IPv6 前缀与地址；zeroconf 本身也用它枚举网卡，版本与锁里的传递依赖一致。
   "ifaddr==0.2.0",
   "m3u8==6.0.0",
   "pillow==13.0.0",
-  "protobuf==7.36.2",
   "psutil==7.2.2",
   "pystray==0.19.5",
   # 配置页让手机扫码下载本机 CA（`routes_configuration.certificate_payload`）；只取模块矩阵，不走 Pillow 出图。
@@ -95,7 +90,6 @@ vision = [
     "opencv-python-headless==5.1.0.95", "numpy==2.5.5",
     "pyobjc-framework-Vision==13.1; sys_platform == 'darwin'",
 ]
-maintenance-115 = ["p115client==0.0.9.7.9.13"]
 # 字形复核与英文媒体文件名分词工具。
 naming = [
     "opencc==1.4.2",
@@ -120,7 +114,6 @@ where = ["src"]
 
 [tool.ruff]
 target-version = "py314"
-extend-exclude = ["src/peach/downloads_clouddrive_pb2.py"]
 
 [tool.ruff.lint]
 select = ["F", "PLE", "B006", "B012", "B018", "B023", "W605"]

@@ -8,7 +8,6 @@
 """
 from __future__ import annotations
 
-import base64
 import html
 import hashlib
 import json
@@ -30,7 +29,6 @@ from .follow import (
     plain_text, stable_id,
 )
 from .follow_secrets import Credential, CredentialError
-from .follow_gofile import GofileExpander, folder_labels
 from .follow_image_dims import positive_dims
 from .http import CurlCffiTransport, HttpRequest, HttpResponse, HttpTransport, HttpxTransport
 from .mp4index import movie_seconds
@@ -42,14 +40,8 @@ from .user_agent import USER_AGENT
 #: 单次抓取的条目上限。追更只关心增量，不做全站归档。
 DEFAULT_MAX_ITEMS = 100
 
-#: 网盘与文件分发站。**判「这一帖有没有交付资源」只认这张表，不认「有外链」**——
-#: 投票链接（`forms.gle`）、社交主页、打赏页都是外链，把它们算成资源会让每一帖都算
-#: release，过滤就等于没做。
-#:
-#: 这张表注定不全，作者换网盘就得往里加。加的时候只加**分发文件**的域名：
-#: 判据是点进去拿到的是文件，不是一个页面。
-_FILE_HOST_DOMAINS = frozenset({
-    "downloads.fanbox.cc",
+# 历史条目可能还保存着第三方文件地址。该列表仅用于拒绝旧记录，不从正文提取链接。
+_RETIRED_FILE_HOSTS = frozenset({
     "gofile.io", "mega.nz", "mega.io", "mediafire.com", "pixeldrain.com",
     "workupload.com", "catbox.moe", "1fichier.com", "dropbox.com",
     "drive.google.com", "docs.google.com", "1drv.ms", "onedrive.live.com",
@@ -63,7 +55,6 @@ _FILE_HOST_DOMAINS = frozenset({
     "disk.yandex.com", "fileditch.com",
 })
 
-_LINK_RE = re.compile(r"https?://[^\s\"'<>)\]]+", re.IGNORECASE)
 #: URL 看起来指向一张图片。不只 f95 在用：归档站推导旧行缩略图时也要这个判据。
 _IMAGE_URL_RE = re.compile(
     r"\.(?:avif|bmp|gif|jpe?g|png|webp)(?:$|[?#])", re.IGNORECASE)
@@ -78,20 +69,6 @@ def _status_text_pattern() -> re.Pattern[str]:
 
 
 _HTTP_STATUS_TEXT = _status_text_pattern()
-
-
-def resource_links(text: str | None) -> list[str]:
-    """文本里指向网盘 / 文件站的链接。
-
-    只按域名判，不按「看起来像下载」判。匹配到注册域边界：`gofile.io` 命中
-    `https://gofile.io/d/x` 和 `https://www.gofile.io/d/x`，但**不**命中
-    `https://gofile.io.evil.example/`——那个的注册域根本不是 gofile。
-    """
-    found = []
-    for link in _LINK_RE.findall(text or ""):
-        if _is_resource_url(link) and link not in found:
-            found.append(link)
-    return found
 
 
 # 用户逐张确认的讨论表情附件；按附件身份判断，不按 GIF 格式排除作品。
@@ -120,7 +97,8 @@ def simpcity_image_media_items(metadata: Mapping[str, object]) -> list[dict[str,
     images = metadata.get("images")
     if not isinstance(images, list):
         return []
-    urls = [url for value in images if (url := str(value or "")).startswith("https://")]
+    urls = [url for value in images if (url := str(value or "")).startswith("https://")
+            and not is_retired_resource_url(url)]
     if len(urls) < 2:
         return []
     result: list[dict[str, object]] = []
@@ -170,17 +148,33 @@ def f95_attachment_media_items(metadata: Mapping[str, object]) -> list[dict[str,
     return result
 
 
-def _is_resource_url(url: str) -> bool:
+def is_retired_resource_url(url: str) -> bool:
+    """按域名边界过滤旧文件分发地址和站内转发页，不访问目标网址。"""
     try:
-        parsed = urllib.parse.urlsplit(url)
+        parsed = urllib.parse.urlsplit(str(url or ""))
+        host = (parsed.hostname or "").casefold().rstrip(".")
     except ValueError:
         return False
-    host = (parsed.hostname or "").lower()
-    host = host[4:] if host.startswith("www.") else host
-    return parsed.scheme == "https" and any(
-        host == domain or host.endswith("." + domain)
-        for domain in _FILE_HOST_DOMAINS
-    )
+    if host == "f95zone.to" or host.endswith(".f95zone.to"):
+        return parsed.path.casefold().startswith("/masked/")
+    return any(host == domain or host.endswith("." + domain) for domain in _RETIRED_FILE_HOSTS)
+
+
+def is_retired_media(media: Mapping[str, object]) -> bool:
+    """仅按主链接与旧渠道标记淘汰媒体，缩略图由调用处单独过滤。"""
+    return (media.get("resource_provider") == "gofile"
+            or str(media.get("resource_group") or "").startswith("gofile:")
+            or is_retired_resource_url(str(media.get("url") or "")))
+
+
+def _fanbox_attachment(url: str) -> bool:
+    """只保留原站提供的 HTTPS 附件，正文中的普通链接不转成媒体。"""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        return (parsed.scheme == "https" and parsed.hostname == "downloads.fanbox.cc"
+                and parsed.username is None and parsed.password is None)
+    except ValueError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -495,7 +489,6 @@ class _BaseConnector:
                  max_items: int = DEFAULT_MAX_ITEMS,
                  transport: HttpTransport | None = None,
                  credential: Credential | None = None,
-                 gofile_credential: Credential | None = None,
                  enrich_skip: Iterable[str] = (),
                  enrich_budget: int | None = None,
                  sleeper: Callable[[float], None] = time.sleep):
@@ -504,7 +497,6 @@ class _BaseConnector:
         self.max_items = max_items
         self.transport = transport or HttpxTransport()
         self.credential = credential
-        self.gofile_credential = gofile_credential
         #: 细节已经补齐过的站内 id，第二阶段直接跳过。由调用方按 ledger 现状算出。
         self.enrich_skip = frozenset(str(value) for value in enrich_skip)
         self.enrich_budget = (self.DEFAULT_ENRICH_BUDGET if enrich_budget is None
@@ -583,8 +575,7 @@ class _BaseConnector:
             conditional["If-None-Match"] = etag
         if last_modified:
             conditional["If-Modified-Since"] = last_modified
-        # 跨站资源 API 不能继承来源站的 Cookie。Gofile 只拿自己的 Bearer token；
-        # FANBOX/F95 的会话不得跟着资源链接发到第三方主机。
+        # 跨站请求不继承来源站的 Cookie。
         base = self._headers() if connector_headers else {"User-Agent": USER_AGENT}
         return self._send("GET", url, None, headers=conditional, base=base)
 
@@ -806,17 +797,6 @@ class _BaseConnector:
         self._check_status(response)
         return self.parse_json(response)
 
-    def _gofile_media(self, links: list[str], *, labels=None) -> tuple[dict[str, object], ...]:
-        """把帖子里的 Gofile 链接展开成媒体条目；实现见 `follow_gofile`。
-
-        留一个薄委托而不是让连接器直接构造展开器：调用点（f95zone / fanbox）不必知道
-        展开器怎么造，而 Gofile 的 HTTP 细节也不再摊在站点基类里。
-        """
-        return GofileExpander(
-            self.transport, credential=self.gofile_credential,
-            timeout=self.timeout, max_bytes=self.max_bytes, max_items=self.max_items,
-        ).expand(links, labels=labels)
-
 
 class IwaraConnector(_BaseConnector):
     """Iwara 作者视频列表及播放格式；协议依据见 THIRD_PARTY_NOTICES.md 的 yt-dlp、gallery-dl 两行。"""
@@ -1033,9 +1013,7 @@ class KemonoConnector(_BaseConnector):
     _SERVICE_RE = re.compile(r"^[a-z0-9_\-]{1,32}$")
     _USER_RE = re.compile(r"^[A-Za-z0-9_\-.]{1,64}$")
 
-    #: 一次抓取最多为「判不出来」的帖子额外打几次详情页。这是唯一会让请求数随条目数
-    #: 增长的路径：一个从不贴附件、只发网盘链接的作者会让每一帖都触发一次。上限用完
-    #: 之后剩下的判不出来的帖子一律保留——宁可多留卡片，不能因为额度用完就删更新。
+    #: 限制列表中未给出附件信息时的详情请求数，避免每条都发起额外请求。
     DEFAULT_MAX_PROBES = 12
     ENRICHED_MARK = "kept"
 
@@ -1150,30 +1128,13 @@ class KemonoConnector(_BaseConnector):
 
     @staticmethod
     def _delivers_resource(post: dict) -> bool | None:
-        """这一帖交付了资源没有。`None` 表示**列表接口判不出来**，要去抓详情。
-
-        用户定的判据是「真正的资源贴要么贴附件，要么附上网盘链接」，而且
-        **有些作者只做图**——所以一张图片附件就足够算数，不要求是压缩包或视频。
-
-        三态而不是布尔，是因为列表接口只给 `substring`（正文摘要），网盘链接常常在
-        摘要之外。判不出来时直接当成「不是 release」会删掉真东西，当成「是」又等于
-        没过滤；只有第三种答案「不知道」才允许下一步去抓详情。
-
-        **按标题关键词判投票贴是错的，不要再加回来。** 2026-08-27 拿
-        LazyProcrastinator 的真实 50 条跑过一版 `poll|vote|survey|…` 正则，丢掉 18 条，
-        其中有 `Public Poll Release + Littlest Ramble`、`October Poll Animations
-        Released`——这位作者的正片就是按投票结果命名的。同一份数据里，
-        那条「February Poll + Animations」的详情页 `poll` 字段是 `null`、正文里挂着
-        gofile 链接，按资源判就是 release，按标题判就被删了。
-        """
+        """只以原站文件或附件为发布依据，列表缺少附件信息时再查详情。"""
         has_file = bool((post.get("file") or {}).get("path")
                         if isinstance(post.get("file"), dict) else None)
         has_attachment = any(
             isinstance(item, dict) and item.get("path")
             for item in (post.get("attachments") or []))
         if has_file or has_attachment:
-            return True
-        if resource_links(post.get("substring")):
             return True
         return None
 
@@ -1201,11 +1162,11 @@ class KemonoConnector(_BaseConnector):
         if not isinstance(payload, dict):
             return True
         detail = payload.get("post") if isinstance(payload.get("post"), dict) else payload
-        for key in ("attachments", "videos", "previews"):
-            if any(isinstance(item, dict) and item.get("path")
-                   for item in (payload.get(key) or [])):
-                return True
-        return bool(resource_links(str(detail.get("content") or "")))
+        # 不同归档源把附件放在 post 内或顶层，正文和摘要中的链接不参与判定。
+        return any(self._delivers_resource(row) or any(
+            isinstance(item, dict) and item.get("path")
+            for key in ("videos", "previews") for item in (row.get(key) or []))
+            for row in (payload, detail))
 
     #: 缩略图能直接当封面用的扩展名。视频和压缩包没有缩略图，给了也是 404，
     #: 那会让卡片显示一个碎图而不是干净的占位。
@@ -2275,15 +2236,7 @@ def _xenforo_posts(soup, limit: int):
         time_node = article.select_one("time")
         body = article.select_one(".bbWrapper")
         if body is not None:
-            # 链接预览卡（unfurl）是楼主贴的一条裸链接被站点渲染成的卡片：卡片上的标题
-            # 和摘要不是楼主写的，链接却是。先把它换回一个指向 `data-url` 的普通链接，
-            # 再剥块级引用，否则网盘链接会连同预览一起被当成引用剥掉（2026-09-08 实测
-            # simpcity 一楼的 Gofile 链接就只存在于预览卡里）。
-            for unfurl in body.select(".bbCodeBlock--unfurl[data-url]"):
-                target = str(unfurl.get("data-url") or "")
-                link = soup.new_tag("a", href=target)
-                link.string = target
-                unfurl.replace_with(link)
+            # 引用和站点自动生成的预览卡不属于楼主的正文。
             for quote in body.select("blockquote, .bbCodeBlock, .js-expandWatch"):
                 quote.extract()
         yield article, post_id, time_node, body
@@ -2444,11 +2397,7 @@ class F95ZoneConnector(_BaseConnector):
     主贴的版本号更新常常滞后于回复——真正的新链接先出现在楼下——所以这里读的是
     线程的 `/latest` 页而不是主贴；`latest_data.php` 另给线程当前的 `version` 与时间戳。
 
-    **发现不需要登录，解析 masked 链接需要。** 2026-08-28 实测 `/latest` 页在无
-    cookie 下完整返回回复正文与 `/masked/...`；配置 cookie 后向同一路径 POST
-    `xhr=1&download=1` 才返回真实网盘 URL。cookie 只发回 f95zone.to，绝不跟着
-    真实链接送到 Gofile / Pixeldrain。
-
+    回复只收录站内附件，无需额外请求外部链接。
     `ref` 是线程 id，例如 `50685`。
     """
 
@@ -2456,10 +2405,7 @@ class F95ZoneConnector(_BaseConnector):
     _THREAD_RE = re.compile(r"^\d{1,12}$")
     #: latest_data.php 按分类分库，线程不在哪个分类里事先不知道，只能逐个试。
     CATEGORIES = ("games", "animations", "comics", "assets", "mods")
-    _MASKED_PATH_RE = re.compile(r"^/masked/", re.IGNORECASE)
     _ATTACHMENT_PATH_RE = re.compile(r"^/attachments/\d+/?$", re.IGNORECASE)
-    _INLINE_IMAGE_RE = re.compile(
-        r"\.(?:avif|bmp|gif|jpe?g|png|webp)(?:$|[?#])", re.IGNORECASE)
 
     @classmethod
     def parse_url(cls, provider: str, parsed: urllib.parse.SplitResult,
@@ -2503,14 +2449,10 @@ class F95ZoneConnector(_BaseConnector):
         for candidate in candidates:
             if not self.within_history(candidate):
                 continue
-            links = [str(value) for value in candidate.extra.get("links", [])]
-            image_items = f95_attachment_media_items(candidate.extra)
-            media_items = tuple(image_items) + self._gofile_media(links)
+            media_items = tuple(f95_attachment_media_items(candidate.extra))
             enriched.append(replace(
                 candidate,
-                extra={**dict(candidate.extra), "media_items": media_items,
-                       "gofile_video_count": sum(
-                           item.get("media_kind") == "video" for item in media_items)},
+                extra={**dict(candidate.extra), "media_items": media_items},
             ))
             self.publish_candidate(enriched[-1])
         return SourceFetch(candidates=tuple(enriched), skipped=skipped,
@@ -2522,41 +2464,28 @@ class F95ZoneConnector(_BaseConnector):
         skipped = 0
         for article, post_id, time_node, body in _xenforo_posts(soup, self.max_items):
             parsed += 1
-            links = [
-                str(node.get("href")) for node in (body.select("a[href]") if body else [])
-                if str(node.get("href", "")).startswith("http")
-            ]
-            media_links, needs_credential = self._media_links(links)
             attachment_urls = [url for url in self._attachment_urls(body)
                                if not f95_discussion_image(url)]
-            # F95 会把正文里粘贴的 GIF / meme 也存到 attachments.f95zone.to。
-            # 它们只是讨论插图，不是作者交付的资源；单凭一张内嵌图片不能让楼层
-            # 进入追更。非图片附件仍保留，正文图片按已确认的讨论附件身份过滤。
-            downloadable_attachments = [
-                url for url in attachment_urls if not self._INLINE_IMAGE_RE.search(url)
-            ]
-            if not media_links and not downloadable_attachments:
+            if not attachment_urls:
                 skipped += 1
                 continue
             direct_attachment = next((url for url in attachment_urls
                                       if urllib.parse.urlsplit(url).hostname
-                                      == "attachments.f95zone.to"), None)
+                                      == "attachments.f95zone.to" and _IMAGE_URL_RE.search(url)), None)
             candidates.append(FollowCandidate(
                 provider=self.provider,
                 external_id=post_id,
                 title=thread_title,
                 url=f"https://f95zone.to/threads/{thread}/post-{post_id}",
-                media_url=media_links[0] if media_links else None,
+                media_url=direct_attachment,
                 thumb_url=direct_attachment,
                 published_at=_iso_from_text(time_node.get("datetime"))
                 if time_node is not None else None,
                 author=plain_text(str(article.get("data-author") or "")) or None,
                 summary=plain_text(body.get_text(" ")) if body else None,
-                extra={"thread_id": thread, "link_count": len(media_links),
-                       "links": media_links[:8],
+                extra={"thread_id": thread,
                        "attachment_count": len(attachment_urls),
-                       "attachments": attachment_urls[:8],
-                       "media_needs_credential": needs_credential},
+                       "attachments": attachment_urls[:8]},
             ))
         return tuple(candidates), parsed, skipped
 
@@ -2586,60 +2515,6 @@ class F95ZoneConnector(_BaseConnector):
                         pages.append(value)
         # 同一附件通常同时有直链和详情页；优先保留可直接预览的直链，避免重复计数。
         return direct or pages
-
-    def _media_links(self, links: list[str]) -> tuple[list[str], bool]:
-        """只保留文件分发链接，并用本机 F95 会话解开 masked URL。"""
-        cookie = str(self.credential.values.get("cookie") or "") \
-            if self.credential else ""
-        media: list[str] = []
-        needs_credential = False
-        for link in links:
-            if self._is_masked(link):
-                target = self._resolve_masked(link, cookie) if cookie else None
-                if target is None:
-                    needs_credential = True
-                    media.append(link)
-                elif target not in media:
-                    media.append(target)
-                continue
-            if _is_resource_url(link) and link not in media:
-                media.append(link)
-        return media, needs_credential
-
-    @classmethod
-    def _is_masked(cls, url: str) -> bool:
-        try:
-            parsed = urllib.parse.urlsplit(url)
-        except ValueError:
-            return False
-        host = (parsed.hostname or "").casefold()
-        return (parsed.scheme == "https"
-                and (host == "f95zone.to" or host.endswith(".f95zone.to"))
-                and bool(cls._MASKED_PATH_RE.match(parsed.path)))
-
-    def _resolve_masked(self, url: str, cookie: str) -> str | None:
-        # masked.js 使用同路径 XHR POST。失败只让这一条维持「需会话」，不能让整个
-        # 线程的公开发现一起失败。
-        try:
-            response = self._post(
-                url,
-                b"xhr=1&download=1",
-                headers={
-                    "Accept": "application/json",
-                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                    "Cookie": cookie,
-                    "X-Requested-With": "XMLHttpRequest",
-                },
-            )
-            if response.status != 200:
-                return None
-            payload = self.parse_json(response)
-        except FollowSourceError:
-            return None
-        if not isinstance(payload, dict):
-            return None
-        target = str(payload.get("msg") or "")
-        return target if payload.get("status") == "ok" and _is_resource_url(target) else None
 
     def thread_index(self, category: str, query: str) -> tuple[dict, ...]:
         """在 `latest_data.php` 里按名字查线程；用于登记订阅时确认 id 与版本。"""
@@ -2788,7 +2663,7 @@ class FanboxConnector(_BaseConnector):
                 skipped += 1
                 continue
             listed.append(self._listed(post, creator))
-        # 第二阶段：正文外链、按正文顺序排列的多图和正文类型都只有 post.info 给。
+        # 第二阶段通过详情接口补齐正文、附件和媒体顺序。
         candidates, probed = self.enrich(listed)
         return SourceFetch(candidates=candidates, skipped=skipped,
                            probed=probed, raw_body=response.body, **common)
@@ -2850,11 +2725,7 @@ class FanboxConnector(_BaseConnector):
             # 再试——不能让一篇详情失败拖垮整个作者来源，也不能就此当作已补齐。
             return replace(candidate, extra={**candidate.extra,
                                              "media_error": str(error)})
-        links = detail["links"]
         direct_media = detail["media_items"]
-        gofile_media = self._gofile_media(
-            links, labels=folder_labels(str(detail.get("summary") or "")))
-        media_items = tuple(direct_media) + gofile_media
         return replace(
             candidate,
             partial=False,
@@ -2865,19 +2736,17 @@ class FanboxConnector(_BaseConnector):
                        or candidate.thumb_url
                        if direct_media else candidate.thumb_url),
             summary=detail["summary"] or candidate.summary,
-            extra={**candidate.extra, "links": links, "media_items": media_items,
+            extra={**candidate.extra, "attachments": detail["attachments"], "media_items": direct_media,
                    "media_error": None,
                    "media_dims": True,
                    "post_type": detail.get("post_type"),
                    "image_count": detail.get("image_count", 0),
                    "video_count": detail.get("video_count", 0),
-                   "file_count": detail.get("file_count", 0),
-                   "gofile_video_count": sum(
-                       item.get("media_kind") == "video" for item in gofile_media)},
+                   "file_count": detail.get("file_count", 0)},
         )
 
     def _post_detail(self, post_id: str, creator: str) -> dict[str, object]:
-        """公开详情补全正文外链和按正文顺序排列的多图。"""
+        """公开详情补全正文及按正文顺序排列的原站媒体。"""
         url = "https://api.fanbox.cc/post.info?" + urllib.parse.urlencode({"postId": post_id})
         headers = self._headers()
         headers["Referer"] = f"https://www.fanbox.cc/@{creator}/posts/{post_id}"
@@ -2903,11 +2772,19 @@ class FanboxConnector(_BaseConnector):
             content = normalize_fanbox_post(post)
         except FanboxContentError as exc:
             raise FollowSourceError(exc.code, exc.params) from exc
-        links = resource_links("\n".join((content.summary, *content.links)))
+        attachments = [url for url in content.links if _fanbox_attachment(url)]
+        media_items = []
+        for item in content.media_items:
+            if is_retired_media(item):
+                continue
+            # 缩略图和原文件可能来自不同站点，仅移除失效的缩略图。
+            if is_retired_resource_url(str(item.get("thumb_url") or "")):
+                item = {**item, "thumb_url": None}
+            media_items.append(item)
         return {
             "summary": plain_text(content.summary),
-            "links": links,
-            "media_items": content.media_items,
+            "attachments": attachments,
+            "media_items": tuple(media_items),
             "post_type": content.post_type,
             "image_count": content.image_count,
             "video_count": content.video_count,
@@ -3115,7 +2992,7 @@ class SimpCityConnector(_BaseConnector):
     到达就是 403（2026-09-08 实测）。所以末页由自己算——先读第一页的分页导航取末页号，
     末页不是第一页时再读 `page-N`；一次检查最多两个请求。
 
-    cookie 只发回 simpcity.cr。帖子里的图站与网盘链接只记录，不在这里去取。
+    cookie 只发回 simpcity.cr。仅记录帖子中的图片、附件和播放器地址，不请求站外资源。
     `ref` 是线程 id，例如 `21229`。
     """
 
@@ -3220,21 +3097,14 @@ class SimpCityConnector(_BaseConnector):
         for article, post_id, time_node, body in _xenforo_posts(soup, self.max_items):
             parsed += 1
             images = self._images(body)
-            file_links: list[str] = []
-            for node in (body.select("a[href]") if body else []):
-                link = self._external_href(str(node.get("href") or ""))
-                if _is_resource_url(link) and link not in file_links:
-                    file_links.append(link)
             attachments = self._attachments(body)
             embeds = len(body.select("[data-s9e-mediaembed], .bbMediaWrapper iframe")) \
                 if body else 0
-            # 图、网盘、附件、嵌入播放器四样都没有的楼层是纯讨论，不进追更。
-            if not (images or file_links or attachments or embeds):
+            # 仅含站外链接或没有附件、图像和播放器的讨论不算发布。
+            if not (images or attachments or embeds):
                 skipped += 1
                 continue
-            # 图片才是能在详情页看的媒体；网盘链接只做资源按钮，没有图时才顶上来
-            # 当外链媒体，免得一条网盘链接把整层的图挤成缩略图。
-            media_url = images[0][0] if images else (file_links[0] if file_links else None)
+            media_url = images[0][0] if images else None
             candidates.append(FollowCandidate(
                 provider=self.provider,
                 external_id=post_id,
@@ -3249,38 +3119,11 @@ class SimpCityConnector(_BaseConnector):
                 extra={"thread_id": thread, "page": page_number,
                        "images": [full for full, _ in images[:40]],
                        "image_count": len(images),
-                       "links": file_links[:8], "link_count": len(file_links),
                        "attachments": attachments[:8],
                        "attachment_count": len(attachments),
                        "embed_count": embeds},
             ))
         return candidates, parsed, skipped
-
-    @classmethod
-    def _external_href(cls, href: str) -> str:
-        """把站点的跳转链接还原成真实外链。
-
-        simpcity 给每个外链套一层 `/redirect/?to=<base64url>&e=1&m=b64`（2026-09-08 实测
-        `aHR0cHM6Ly9waXhlbGRyYWluLmNvbS91L3pGM1BxVEpG` 即 `https://pixeldrain.com/u/zF3PqTJF`）。
-        不还原的话网盘链接一个都认不出来。只接受解出来是 http(s) 地址的；解不开就原样
-        返回，让后面的域名判定自己拒掉。
-        """
-        try:
-            parsed = urllib.parse.urlsplit(href)
-        except ValueError:
-            return href
-        if parsed.path.rstrip("/") != "/redirect" or (parsed.netloc and parsed.netloc != cls.HOST):
-            return href
-        query = urllib.parse.parse_qs(parsed.query)
-        encoded = (query.get("to") or [""])[0]
-        if not encoded:
-            return href
-        try:
-            decoded = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)) \
-                .decode("utf-8")
-        except (ValueError, UnicodeDecodeError):
-            return href
-        return decoded if decoded.startswith(("https://", "http://")) else href
 
     @classmethod
     def _images(cls, body) -> list[tuple[str, str]]:
@@ -3296,13 +3139,13 @@ class SimpCityConnector(_BaseConnector):
         for node in body.select("img.bbImage"):
             full = str(node.get("data-url") or node.get("data-src") or node.get("src") or "")
             thumb = str(node.get("src") or full)
-            if not full.startswith("https://") or full in seen:
+            if not full.startswith("https://") or full in seen or is_retired_resource_url(full):
                 continue
             host = (urllib.parse.urlsplit(full).hostname or "").casefold()
             if host == cls.HOST or host.endswith("." + cls.HOST):
                 continue
             seen.add(full)
-            result.append((full, thumb if thumb.startswith("https://") else full))
+            result.append((full, thumb if thumb.startswith("https://") and not is_retired_resource_url(thumb) else full))
         return result
 
     @classmethod

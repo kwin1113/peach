@@ -202,7 +202,7 @@ function ClientSettings({ active, state, settle, receipt, client, select }: Loca
     if (!validate(event.currentTarget, false)) return;
     void action.run('save', (signal) => apiSend<DownloadSaveResult>(
       saveUrl, body, 'POST', signal), (next) => {
-      const { report: _cloud, qbittorrent_report: checked, ...settings } = next;
+      const { qbittorrent_report: checked, ...settings } = next;
       settle(settings);
       setPassword('');
       setReport(checked || null);
@@ -213,7 +213,7 @@ function ClientSettings({ active, state, settle, receipt, client, select }: Loca
 
   const problems = clientProblems(state, name);
   return (
-    <Section title={t('settings:localDownload.title')} onSubmit={submit}>
+    <Section guide="download" title={t('settings:localDownload.title')} onSubmit={submit}>
       {problems.length ? (
         <Stack><Note tone="error" title={t('settings:localDownload.needsAttention')}>{problems.join('\n')}</Note></Stack>
       ) : null}
@@ -288,13 +288,13 @@ function ClientSettings({ active, state, settle, receipt, client, select }: Loca
           ) : null}
         </Stack>
       ) : null}
-      <Footer status={state.available ? undefined : t('settings:cloudDownload.primaryOnly')}>
+      <Footer status={state.available ? undefined : t('settings:localDownload.primaryOnly')}>
         <Button type="button" variant="secondary" disabled={!state.available || Boolean(action.busy)} onClick={reread}>
           {t('settings:localDownload.reread')}
         </Button>
         <Button type="button" variant="secondary" disabled={!state.available || action.busy === 'save'}
           {...busyProps(action.busy === 'check')} leadingIcon={action.busy === 'check' ? ActionSpinner : undefined} onClick={check}>
-          {t('settings:cloudDownload.testConnection')}
+          {t('settings:localDownload.testConnection')}
         </Button>
         <Button type="submit" disabled={!state.available || action.busy === 'check'} {...busyProps(action.busy === 'save')}
           leadingIcon={action.busy === 'save' ? ActionSpinner : undefined}>

@@ -117,7 +117,7 @@ describe('扫描与采集控制', () => {
   it('手机：任务卡、下角小窗与回执装不下时先收起任务明细，点展开仍照办', async () => {
     const viewport = VIEWPORTS.find(entry => entry.mobile)!;
     const state = { status: 'failed', job_id: 'crowded-preview', checked: 3, total: 9, completed_at: Date.now() / 1000,
-      error: '115 挂载读取超时，3 个文件未完成扫描',
+      error: 'NAS 挂载读取超时，3 个文件未完成扫描',
       steps: [{ id: 'scan', label: '扫描文件', status: 'complete' }, { id: 'metadata', label: '采集影片资料', status: 'current' },
         { id: 'preview', label: '生成预览与封面', status: 'pending' }] };
     // 小窗挂在舞台里：进一次详情，那块节点才在。
@@ -192,7 +192,7 @@ describe('扫描与采集控制', () => {
         current_asset_name: '', current_action: '', stage: '',
         stalled: false, waited_seconds: 0,
         traffic: { used_bytes: 0, estimated_min_bytes: 1048576, estimated_max_bytes: 8388608,
-          disk: { estimated_bytes: 2097152, temporary_bytes: 1048576, can_fit: false, cache_unknown: true,
+          disk: { estimated_bytes: 2097152, temporary_bytes: 1048576, can_fit: false,
             volumes: [{ path:'C:\\', labels:['预览与封面','影片资料','临时文件'], free_bytes:1048576,
               estimated_bytes:2097152, temporary_bytes:1048576, reserve_bytes:1073741824,
               required_bytes:1076887552, shortfall_bytes:1075838976, can_fit:false }] },
@@ -200,9 +200,9 @@ describe('扫描与采集控制', () => {
           estimated_bytes: 6291456, metered_estimated_bytes: 3145728,
           metered_used_bytes: 0, metered_estimated_min_bytes: 0, metered_estimated_max_bytes: 4194304,
           partial: true, unknown_files: true,
-          sources: [{ key: 'drive-a', label: '示例网盘 A', root: 'A:\\Media', location: '115', metered: true,
+          sources: [{ key: 'drive-a', label: '示例挂载盘 A', root: 'A:\\Media', location: 'smb', metered: true,
             used_bytes: 0, estimated_bytes: 3145728, estimated_min_bytes: 0, estimated_max_bytes: 4194304, unobserved: ['挂载缓存与预读未观测'] },
-          { key: 'drive-b', label: '示例网盘 B', root: 'B:\\Media', location: 'pikpak', metered: false,
+          { key: 'drive-b', label: '示例挂载盘 B', root: 'B:\\Media', location: 'local', metered: false,
             used_bytes: 0, estimated_bytes: 3145728, estimated_min_bytes: 1048576, estimated_max_bytes: 4194304, unobserved: ['挂载缓存与预读未观测'] }] },
         eta_kind: 'historical', eta_initial: true, eta_seconds_min: 1200, eta_seconds_max: 2400 };
       const writes: Record<string, unknown>[] = [];
@@ -264,7 +264,6 @@ describe('扫描与采集控制', () => {
         assert.equal(columns.length, 2);
         assert.ok(Math.abs(columns[0].top - columns[1].top) < 1, JSON.stringify(columns));
         assert.ok(columns[1].left >= columns[0].right, JSON.stringify(columns));
-        await dialog.getByText('网盘缓存占用待确认', { exact: true }).waitFor();
         assert.match(await dialog.innerText(), /空间不足，还差/);
         assert.match(await dialog.innerText(), /可能让电脑变慢/);
         assert.equal(writes.length, 0);
@@ -312,8 +311,8 @@ describe('扫描与采集控制', () => {
         await dialog.getByText('查看明细', { exact: true }).click();
         assert.equal(await disclosure.getAttribute('aria-expanded'), 'true');
         const sources = dialog.locator('[data-processing-traffic] li');
-        assert.match(await sources.nth(0).innerText(), /示例网盘 A[\s\S]*代理/);
-        assert.match(await sources.nth(1).innerText(), /示例网盘 B[\s\S]*直连/);
+        assert.match(await sources.nth(0).innerText(), /示例挂载盘 A[\s\S]*代理/);
+        assert.match(await sources.nth(1).innerText(), /示例挂载盘 B[\s\S]*直连/);
         assert.equal(await sources.locator('svg, img').count(), 2);
         const modalBody = dialog.locator('[data-modal-body]');
         assert.equal(await modalBody.getAttribute('data-overlay-scrollbar'), 'true');

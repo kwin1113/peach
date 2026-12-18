@@ -1,1 +1,9 @@
-{}
+{
+  "stats": {
+    "bySource": "Media sources"
+  },
+  "downloadDialog": {
+    "deferred": "Check the task status before submitting again.",
+    "targetPlaceholder": "/downloads/complete"
+  }
+}

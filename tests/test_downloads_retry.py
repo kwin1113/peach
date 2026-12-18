@@ -76,7 +76,7 @@ class RetryUpgradeTests(unittest.TestCase):
                 connection.row_factory = sqlite3.Row
                 connection.execute("INSERT INTO download_task(provider,source_uri,target,state,updated_at,remote_id,"
                     "ledger_path,postprocess_state,postprocess_detail) VALUES(?,?,?,?,?,?,?,?,?)",
-                    ('115', 'test-magnet', '/Movies', 'ingested', '2026-01-01T00:00:00Z', 'remote-1',
+                    ('qbittorrent', 'test-magnet', '/Movies', 'ingested', '2026-01-01T00:00:00Z', 'remote-1',
                      r'C:\Media\film.mp4', 'failed', '需要检查挂载'))
                 connection.commit()
                 before = dict(connection.execute('SELECT * FROM download_task').fetchone())

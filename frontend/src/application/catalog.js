@@ -422,7 +422,7 @@ export function emptyTrash(){
   return confirmModal({title:tr('shell:trash.empty'),body:confirmBody(tr('shell:trash.emptyConfirm',{count}),'irreversible'),confirmLabel:tr('shell:trash.empty'),danger:true,holdToConfirm:true,onConfirm:async()=>{
     try{
       const r=await api('/api/trash/empty',{method:'POST'});
-      /* 删不掉的文件（占用中、网盘离线）会连同数据库行一起留在回收站，必须说出来，
+      /* 删不掉的文件（占用中、挂载已断开）会连同数据库行一起留在回收站，必须说出来，
          否则用户看到条目还在会以为清空又没生效。 */
       if(r.blocked&&r.blocked.length)throw new Error(`${tr('shell:trash.partlyPurged', { purged: r.purged, count: r.blocked.length })}\n`
         +r.blocked.slice(0,5).map(x=>tr('shell:trash.blockedItem', { path: x.path, reason: x.reason })).join('\n'));

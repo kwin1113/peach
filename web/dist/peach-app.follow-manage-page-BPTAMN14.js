@@ -1,17 +1,17 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "bfcc2487-94fa-4a7a-9e0a-280042dc783e", e._sentryDebugIdIdentifier = "sentry-dbid-bfcc2487-94fa-4a7a-9e0a-280042dc783e");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "ac67fb0d-44c5-4bc8-893b-f02b55f02636", e._sentryDebugIdIdentifier = "sentry-dbid-ac67fb0d-44c5-4bc8-893b-f02b55f02636");
 	} catch {}
 })();
-import { $76d00c5a4edb230a$export$76ccd210b9029917 as e, $76d00c5a4edb230a$export$816b5d811295e6bc as t, $76d00c5a4edb230a$export$b59bdbef9ce70de2 as n, $76d00c5a4edb230a$export$f6f0c3fe4ec306ea as r, $76d00c5a4edb230a$export$f850895b287ef28e as i, $ea3928288112382f$export$439d29a4e110a164 as a, $l as o, ActionSpinner as s, Button as c, ButtonLink as l, Bx as u, COLUMN_SORT as d, Checkbox as f, ChevronSortDown as p, Chip as m, CollapseChevron as h, CollapseRegion as g, ColumnFilterAvatar as _, ColumnFilterChips as v, Ct as y, DataTableFooter as b, DataTableFrame as ee, DataTableSort as x, DeleteIcon as S, EmptyFocusButton as C, EmptyState as te, ErrorText as ne, ExternalLink as w, FEEDS_KEY as re, FEED_SOURCE_CARD as T, FEED_SOURCE_COLUMNS as ie, FEED_SOURCE_COLUMN_LABELS as E, FEED_SOURCE_FOOTER as D, FEED_SOURCE_TABLE as O, FOLLOW_CHECK_KEY as k, FOLLOW_CHECK_TASK as ae, FOLLOW_CREDENTIALS_KEY$1 as A, FOLLOW_MANAGE_KEY as j, FOLLOW_MANAGE_NAV as M, FOLLOW_RESOLVE_KEY as N, FieldLabel as P, FollowSearch as oe, Gg as se, Help as F, IndexSearch as ce, Input as I, LAYOUTS as le, LEGACY_AVATAR_IMG as L, LR as ue, LinkButton as de, ModalFrame as fe, ModalHeader as R, Note as z, OV as pe, P7 as me, QueryErrorNote as B, Rt as V, SORT_DEFAULT_DIR as H, SORT_OPTIONS as he, STAT_STRIP_SIX as ge, Select as _e, SelectItem as ve, SelectItemsIcon as U, SelectionDock as ye, SelectionPopover as be, SiteIcon as W, SiteLabel as xe, SortDirectionIcon as Se, SortableBoardTabs as Ce, StatButton as we, Switch as Te, Table as Ee, TableColumnControls as De, TableColumnResizer as Oe, TableSelectionHeader as ke, TableToolbar as G, TaskProgress as Ae, Un as je, Wt as K, Xf as Me, Xl as Ne, __toESM as Pe, activityKind as Fe, addAlias as Ie, addSource as Le, apiGet as Re, authorGroups as ze, authorName as Be, avatarInner as Ve, busyProps as q, cardClass as He, checkEvidenceGap as Ue, checkFailures as We, checkFeeds as Ge, checkReceipt as Ke, checkSummary as qe, checkedText as Je, clickedBlank as Ye, codedText as Xe, columnOrderingFeature as Ze, columnVisibilityFeature as Qe, confirmModal as $e, createColumnHelper as et, createPaginatedRowModel as tt, createSortedRowModel as J, credentialDone as nt, cx as rt, dZ as it, dropSources as at, du as ot, enterPageSelection as st, errorHeadline as ct, errorMessage as Y, exitPageSelection as lt, feedIntervalText as ut, feedSourcesSkeleton as dt, fetchCheckJob as ft, fetchCredentials as pt, fetchFeeds as mt, fetchFollow as ht, fetchResolveJob as gt, fetchSuggestions as _t, flexRender as vt, followFeedPages as yt, followListSurfaceSkeleton as bt, groupByAuthor as xt, isBroken as St, isLayout as Ct, jf as wt, jobText as Tt, joinList as Et, keepSelected as Dt, localTime as Ot, lookupFeedActor as kt, mapLimit as At, markAllPending as jt, pageSizeOf as Mt, pageWindow as Nt, patchSource as Pt, queryClient as Ft, quoted as It, radioGroupKeys as Lt, radioKey as Rt, reloadFollowManage as zt, removeAlias as Bt, removeFeed as Vt, removeSource as Ht, renameAliasGroup as Ut, require_jsx_runtime as Wt, require_react as Gt, resolveFollowSort as Kt, rowPaginationFeature as qt, rowSelectionFeature as Jt, rowSelectionOperation as Yt, rowSortingFeature as Xt, runBulkAction as Zt, selectionState as Qt, serverLabel as $t, setFeedEnabled as en, setSourceEnabled as tn, sortLabel as nn, startCheck as rn, startResolve as an, statHostClass as on, statSkeletonHtml as sn, statusText as cn, suggestFeedActors as ln, t as X, tableFeatures as un, tableRows as dn, th as fn, toggleGroup as pn, unmarkItems as mn, useAction$1 as hn, useBackgroundJob as gn, useMutation as _n, usePageSelection as vn, useQuery as yn, useRectangleSelection as bn, useRememberedPageSize as xn, useRememberedPagination as Sn, useRowWorkContext as Cn, useTable as wn, useTableFilters as Tn, useTablePreferences as En, useTableSelection as Dn, useWorkContextMenu as On, utcDate as kn, zH as An } from "./peach-app.js";
-import { Page as jn } from "./peach-app.page-QAncjzM1.js";
-import { AuthorAvatar as Mn, ErrorLine as Nn, FeedPageAlias as Pn, SourceIcon as Fn, SourceLink as In, StatusBadge as Ln } from "./peach-app.source-view-Cxwe9GbI.js";
-import { StatusCount as Rn } from "./peach-app.status-count-yvlPnLnE.js";
-import { SnapshotStat as zn } from "./peach-app.snapshot-stat-DUcHhH00.js";
+import { $76d00c5a4edb230a$export$76ccd210b9029917 as e, $76d00c5a4edb230a$export$816b5d811295e6bc as t, $76d00c5a4edb230a$export$b59bdbef9ce70de2 as n, $76d00c5a4edb230a$export$f6f0c3fe4ec306ea as r, $76d00c5a4edb230a$export$f850895b287ef28e as i, $ea3928288112382f$export$439d29a4e110a164 as a, $l as o, ActionSpinner as s, Button as c, ButtonLink as l, Bx as u, COLUMN_SORT as d, Checkbox as f, ChevronSortDown as p, Chip as m, CollapseChevron as h, CollapseRegion as g, ColumnFilterAvatar as _, ColumnFilterChips as v, Ct as y, DataTableFooter as b, DataTableFrame as ee, DataTableSort as x, DeleteIcon as S, EmptyFocusButton as C, EmptyState as te, ErrorText as ne, ExternalLink as w, FEEDS_KEY as re, FEED_SOURCE_CARD as T, FEED_SOURCE_COLUMNS as ie, FEED_SOURCE_COLUMN_LABELS as E, FEED_SOURCE_FOOTER as D, FEED_SOURCE_TABLE as O, FOLLOW_CHECK_KEY as k, FOLLOW_CHECK_TASK as ae, FOLLOW_CREDENTIALS_KEY$1 as A, FOLLOW_MANAGE_KEY as j, FOLLOW_MANAGE_NAV as M, FOLLOW_RESOLVE_KEY as N, FieldLabel as P, FollowSearch as oe, Gg as se, Help as F, IndexSearch as ce, Input as I, LAYOUTS as le, LEGACY_AVATAR_IMG as L, LR as ue, LinkButton as de, ModalFrame as fe, ModalHeader as R, Note as z, OV as pe, P7 as me, QueryErrorNote as B, Rt as V, SORT_DEFAULT_DIR as H, SORT_OPTIONS as he, STAT_STRIP_SIX as ge, Select as _e, SelectItem as ve, SelectItemsIcon as U, SelectionDock as ye, SelectionPopover as be, SiteIcon as W, SiteLabel as xe, SortDirectionIcon as Se, SortableBoardTabs as Ce, StatButton as we, Switch as Te, Table as Ee, TableColumnControls as De, TableColumnResizer as Oe, TableSelectionHeader as ke, TableToolbar as G, TaskProgress as Ae, Un as je, Wt as Me, Xf as Ne, Xl as Pe, __toESM as Fe, activeCredentialRows as Ie, activityKind as Le, addAlias as Re, addSource as ze, apiGet as Be, authorGroups as Ve, authorName as He, avatarInner as Ue, busyProps as K, cardClass as q, checkEvidenceGap as We, checkFailures as Ge, checkFeeds as Ke, checkReceipt as qe, checkSummary as Je, checkedText as Ye, clickedBlank as Xe, codedText as Ze, columnOrderingFeature as Qe, columnVisibilityFeature as $e, confirmModal as et, createColumnHelper as tt, createPaginatedRowModel as J, createSortedRowModel as nt, credentialDone as rt, cx as it, dZ as at, dropSources as ot, du as st, enterPageSelection as ct, errorHeadline as lt, errorMessage as Y, exitPageSelection as ut, feedIntervalText as dt, feedSourcesSkeleton as ft, fetchCheckJob as pt, fetchCredentials as mt, fetchFeeds as ht, fetchFollow as gt, fetchResolveJob as _t, fetchSuggestions as vt, flexRender as yt, followFeedPages as bt, followListSurfaceSkeleton as xt, groupByAuthor as St, isBroken as Ct, isLayout as wt, jf as Tt, jobText as Et, joinList as Dt, keepSelected as Ot, localTime as kt, lookupFeedActor as At, mapLimit as jt, markAllPending as Mt, pageSizeOf as Nt, pageWindow as Pt, patchSource as Ft, queryClient as It, quoted as Lt, radioGroupKeys as Rt, radioKey as zt, reloadFollowManage as Bt, removeAlias as Vt, removeFeed as Ht, removeSource as Ut, renameAliasGroup as Wt, require_jsx_runtime as Gt, require_react as Kt, resolveFollowSort as qt, rowPaginationFeature as Jt, rowSelectionFeature as Yt, rowSelectionOperation as Xt, rowSortingFeature as Zt, runBulkAction as Qt, selectionState as $t, serverLabel as en, setFeedEnabled as tn, setSourceEnabled as nn, sortLabel as rn, startCheck as an, startResolve as on, statHostClass as sn, statSkeletonHtml as cn, statusText as ln, suggestFeedActors as un, t as X, tableFeatures as dn, tableRows as fn, th as pn, toggleGroup as mn, unmarkItems as hn, useAction$1 as gn, useBackgroundJob as _n, useMutation as vn, usePageSelection as yn, useQuery as bn, useRectangleSelection as xn, useRememberedPageSize as Sn, useRememberedPagination as Cn, useRowWorkContext as wn, useTable as Tn, useTableFilters as En, useTablePreferences as Dn, useTableSelection as On, useWorkContextMenu as kn, utcDate as An, zH as jn } from "./peach-app.js";
+import { Page as Mn } from "./peach-app.page-QAncjzM1.js";
+import { AuthorAvatar as Nn, ErrorLine as Pn, FeedPageAlias as Fn, SourceIcon as In, SourceLink as Ln, StatusBadge as Rn } from "./peach-app.source-view-Cxwe9GbI.js";
+import { StatusCount as zn } from "./peach-app.status-count-yvlPnLnE.js";
+import { SnapshotStat as Bn } from "./peach-app.snapshot-stat-DUcHhH00.js";
 // src/react/follow-manage/search-results.tsx
-var Z = /* @__PURE__ */ Pe(Gt(), 1), Q = Wt(), Bn = un({ rowSelectionFeature: Jt }), Vn = et(), Hn = Vn.columns([
-	Vn.display({
+var Z = /* @__PURE__ */ Fe(Kt(), 1), Q = Gt(), Vn = dn({ rowSelectionFeature: Yt }), Hn = tt(), Un = Hn.columns([
+	Hn.display({
 		id: "select",
 		cell: ({ row: e }) => /* @__PURE__ */ (0, Q.jsx)(f, {
 			"data-table-selection": "",
@@ -22,7 +22,7 @@ var Z = /* @__PURE__ */ Pe(Gt(), 1), Q = Wt(), Bn = un({ rowSelectionFeature: Jt
 			onChange: (t) => e.toggleSelected(t)
 		})
 	}),
-	Vn.display({
+	Hn.display({
 		id: "name",
 		header: () => X("follow:searchResults.name"),
 		cell: ({ row: { original: e } }) => /* @__PURE__ */ (0, Q.jsxs)("div", {
@@ -46,15 +46,15 @@ var Z = /* @__PURE__ */ Pe(Gt(), 1), Q = Wt(), Bn = un({ rowSelectionFeature: Jt
 			})]
 		})
 	}),
-	Vn.display({
+	Hn.display({
 		id: "provider",
 		header: () => X("follow:searchResults.source"),
 		cell: ({ row: { original: e } }) => /* @__PURE__ */ (0, Q.jsxs)("span", {
 			className: "inline-flex items-center gap-1.5 whitespace-nowrap",
-			children: [e.provider === "javdb" || e.provider === "dmm" ? /* @__PURE__ */ (0, Q.jsx)(W, { site: e.provider }) : /* @__PURE__ */ (0, Q.jsx)(Fn, { provider: e.provider }), e.providerLabel]
+			children: [e.provider === "javdb" || e.provider === "dmm" ? /* @__PURE__ */ (0, Q.jsx)(W, { site: e.provider }) : /* @__PURE__ */ (0, Q.jsx)(In, { provider: e.provider }), e.providerLabel]
 		})
 	}),
-	Vn.display({
+	Hn.display({
 		id: "address",
 		header: () => X("follow:searchResults.address"),
 		cell: ({ row: { original: { url: e } } }) => /* @__PURE__ */ (0, Q.jsx)(de, {
@@ -62,7 +62,7 @@ var Z = /* @__PURE__ */ Pe(Gt(), 1), Q = Wt(), Bn = un({ rowSelectionFeature: Jt
 			target: "_blank",
 			rel: "noopener noreferrer",
 			size: "small",
-			trailingIcon: K,
+			trailingIcon: Me,
 			title: e,
 			"aria-label": e,
 			className: "min-w-0 justify-start [&>span]:min-w-0",
@@ -75,16 +75,16 @@ var Z = /* @__PURE__ */ Pe(Gt(), 1), Q = Wt(), Bn = un({ rowSelectionFeature: Jt
 		})
 	})
 ]);
-function Un({ label: a, items: o, onPick: s }) {
+function Wn({ label: a, items: o, onPick: s }) {
 	let [c, l] = (0, Z.useState)(""), u = c.trim().normalize("NFKC").toLocaleLowerCase(), d = u ? o.filter((e) => [
 		e.name,
 		e.selectionName,
 		e.providerLabel,
 		e.url
-	].join(" ").normalize("NFKC").toLocaleLowerCase().includes(u)) : o, f = Object.fromEntries(o.filter((e) => e.picked).map((e) => [e.id, !0])), p = wn({
-		features: Bn,
+	].join(" ").normalize("NFKC").toLocaleLowerCase().includes(u)) : o, f = Object.fromEntries(o.filter((e) => e.picked).map((e) => [e.id, !0])), p = Tn({
+		features: Vn,
 		data: d,
-		columns: Hn,
+		columns: Un,
 		getRowId: (e) => e.id,
 		state: { rowSelection: f },
 		enableRowSelection: (e) => e.original.selectable !== !1,
@@ -129,7 +129,7 @@ function Un({ label: a, items: o, onPick: s }) {
 						disabled: !m
 					}) : /* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "text-body-2-medium",
-						children: vt(e.column.columnDef.header, e.getContext())
+						children: yt(e.column.columnDef.header, e.getContext())
 					})
 				}, e.id)) }), /* @__PURE__ */ (0, Q.jsx)(e, {
 					renderEmptyState: () => X("shell:dataTable.noMatch"),
@@ -137,7 +137,7 @@ function Un({ label: a, items: o, onPick: s }) {
 						id: e.id,
 						"data-board-selected": e.getIsSelected() || void 0,
 						"data-rectangle-disabled": !e.getCanSelect() || void 0,
-						children: e.getAllCells().filter((e) => s || e.column.id !== "select").map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: vt(e.column.columnDef.cell, e.getContext()) }, e.id))
+						children: e.getAllCells().filter((e) => s || e.column.id !== "select").map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: yt(e.column.columnDef.cell, e.getContext()) }, e.id))
 					}, e.id))
 				})]
 			})
@@ -145,18 +145,18 @@ function Un({ label: a, items: o, onPick: s }) {
 	});
 }
 // src/react/follow-manage/add-source.tsx
-var Wn = X("follow:addCreatorSource.placeholder"), Gn = X("follow:addCreatorSource.title"), Kn = X("follow:addCreatorSource.searchingByName"), qn = X("follow:addCreatorSource.recognizing"), Jn = X("follow:addCreatorSource.noSourceFound"), Yn = "/settings/subscriptions", Xn = (e, t) => `${e}:${t.url}`;
-async function Zn(e, t) {
-	let { groups: n } = await _t(e, t);
+var Gn = X("follow:addCreatorSource.placeholder"), Kn = X("follow:addCreatorSource.title"), qn = X("follow:addCreatorSource.searchingByName"), Jn = X("follow:addCreatorSource.recognizing"), Yn = X("follow:addCreatorSource.noSourceFound"), Xn = "/settings/subscriptions", Zn = (e, t) => `${e}:${t.url}`;
+async function Qn(e, t) {
+	let { groups: n } = await vt(e, t);
 	return n.flatMap((e) => e.items.map((t) => ({
 		value: t.value,
-		matched: $t(t.matched_code ?? "", t.matched || ""),
+		matched: en(t.matched_code ?? "", t.matched || ""),
 		n: t.n,
-		group: $t(e.label_code ?? "", e.label),
+		group: en(e.label_code ?? "", e.label),
 		portrait: e.kind === "tag" ? void 0 : { source_avatar_url: t.avatar_url ?? void 0 }
 	})));
 }
-function Qn({ credentials: e, hidden: t, onHidden: n }) {
+function $n({ credentials: e, hidden: t, onHidden: n }) {
 	let r = (e.providers || []).filter((e) => e.followable), i = r.filter((e) => !t.has(e.provider)).length, a = i === r.length ? X("follow:addCreatorSource.allSources") : X("follow:addCreatorSource.shownSources", {
 		shown: i,
 		count: r.length
@@ -171,7 +171,7 @@ function Qn({ credentials: e, hidden: t, onHidden: n }) {
 			selected: !t.has(e.provider),
 			label: /* @__PURE__ */ (0, Q.jsxs)("span", {
 				className: "flex min-w-0 items-center gap-1.5",
-				children: [/* @__PURE__ */ (0, Q.jsx)(Fn, { provider: e.provider }), e.provider_label]
+				children: [/* @__PURE__ */ (0, Q.jsx)(In, { provider: e.provider }), e.provider_label]
 			})
 		})),
 		onChange: (e, r) => {
@@ -191,18 +191,18 @@ function Qn({ credentials: e, hidden: t, onHidden: n }) {
 			},
 			{
 				label: X("follow:addCreatorSource.credentialSettings"),
-				href: Yn
+				href: Xn
 			}
 		]
 	});
 }
-function $n({ row: e, at: t, hidden: n, unpicked: r, onPick: i }) {
+function er({ row: e, at: t, hidden: n, unpicked: r, onPick: i }) {
 	if (e.kind === "error") return /* @__PURE__ */ (0, Q.jsx)(z, {
 		tone: "error",
 		title: e.line,
-		children: Tt(e, "error") || X("follow:addCreatorSource.searchFailed")
+		children: Et(e, "error") || X("follow:addCreatorSource.searchFailed")
 	});
-	let a = (e.candidates || []).filter((e) => !n.has(e.provider)), o = (e.external_searches || []).filter((e) => !n.has(e.provider)), s = Object.entries(e.failures || {}), c = s.filter(([e]) => !n.has(e) && !o.some((t) => t.provider === e)), l = e.candidates?.length || e.external_searches?.length || s.length, u = (t, n) => $t(e.failure_codes?.[t]?.code ?? "", n, e.failure_codes?.[t]?.params);
+	let a = (e.candidates || []).filter((e) => !n.has(e.provider)), o = (e.external_searches || []).filter((e) => !n.has(e.provider)), s = Object.entries(e.failures || {}), c = s.filter(([e]) => !n.has(e) && !o.some((t) => t.provider === e)), l = e.candidates?.length || e.external_searches?.length || s.length, u = (t, n) => en(e.failure_codes?.[t]?.code ?? "", n, e.failure_codes?.[t]?.params);
 	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "flex min-w-0 flex-col gap-2",
 		children: [
@@ -211,33 +211,33 @@ function $n({ row: e, at: t, hidden: n, unpicked: r, onPick: i }) {
 				className: "text-body-medium text-text-primary",
 				children: e.line
 			}),
-			a.length ? /* @__PURE__ */ (0, Q.jsx)(Un, {
+			a.length ? /* @__PURE__ */ (0, Q.jsx)(Wn, {
 				label: e.line,
 				items: a.map((e) => {
-					let n = Xn(t, e);
+					let n = Zn(t, e);
 					return {
 						id: n,
-						name: Xe(e, "label"),
+						name: Ze(e, "label"),
 						provider: e.provider,
 						providerLabel: e.provider_label,
 						url: e.url,
 						avatar: e.avatar_url,
 						selectable: !e.known,
 						picked: !e.known && !r.has(n),
-						details: e.known ? X("follow:addCreatorSource.alreadyFollowing") : Xe(e, "evidence")
+						details: e.known ? X("follow:addCreatorSource.alreadyFollowing") : Ze(e, "evidence")
 					};
 				}),
 				onPick: i
 			}) : null,
-			!a.length && !o.length && !c.length ? /* @__PURE__ */ (0, Q.jsx)(F, { children: l ? X("follow:searchResults.hiddenByFilter") : Jn }) : null,
+			!a.length && !o.length && !c.length ? /* @__PURE__ */ (0, Q.jsx)(F, { children: l ? X("follow:searchResults.hiddenByFilter") : Yn }) : null,
 			o.map((t) => {
 				let n = e.failures?.[t.provider];
 				return /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2",
-					children: [/* @__PURE__ */ (0, Q.jsx)(F, { children: n ? u(t.provider, n) : Xe(t, "evidence") }), /* @__PURE__ */ (0, Q.jsx)(w, {
+					children: [/* @__PURE__ */ (0, Q.jsx)(F, { children: n ? u(t.provider, n) : Ze(t, "evidence") }), /* @__PURE__ */ (0, Q.jsx)(w, {
 						href: t.url,
 						children: X("follow:shared.labeled", {
-							label: Xe(t, "label"),
+							label: Ze(t, "label"),
 							value: t.query
 						})
 					})]
@@ -250,28 +250,28 @@ function $n({ row: e, at: t, hidden: n, unpicked: r, onPick: i }) {
 		]
 	});
 }
-function er({ data: e, credentials: t, readOnly: n, toast: r }) {
-	let [i, a] = (0, Z.useState)(""), [o, s] = (0, Z.useState)(""), [l, u] = (0, Z.useState)(/* @__PURE__ */ new Set()), [d, f] = (0, Z.useState)(/* @__PURE__ */ new Set()), [p, m] = (0, Z.useState)(""), [h, g] = (0, Z.useState)(0), { job: _, running: v, outcome: y, start: b, dismiss: ee } = gn({
+function tr({ data: e, credentials: t, readOnly: n, toast: r }) {
+	let [i, a] = (0, Z.useState)(""), [o, s] = (0, Z.useState)(""), [l, u] = (0, Z.useState)(/* @__PURE__ */ new Set()), [d, f] = (0, Z.useState)(/* @__PURE__ */ new Set()), [p, m] = (0, Z.useState)(""), [h, g] = (0, Z.useState)(0), { job: _, running: v, outcome: y, start: b, dismiss: ee } = _n({
 		queryKey: N,
-		queryFn: ({ signal: e }) => gt(e),
-		start: (e) => an([e]),
+		queryFn: ({ signal: e }) => _t(e),
+		start: (e) => on([e]),
 		onStarted: () => f(/* @__PURE__ */ new Set()),
 		onError: (e) => m(Y(e)),
 		onFinish: (e) => {
-			e.status === "failed" && m(Tt(e, "error") || X("follow:addCreatorSource.searchFailed"));
+			e.status === "failed" && m(Et(e, "error") || X("follow:addCreatorSource.searchFailed"));
 		}
 	}), x = (e) => {
 		n || v || b.isPending || (m(""), s(e), a(e), b.mutate(e));
 	}, S = y?.results || [], C = S.flatMap((e, t) => (e.candidates || []).filter((e) => !e.known && !l.has(e.provider)).map((e) => ({
 		candidate: e,
-		key: Xn(t, e)
-	})).filter((e) => !d.has(e.key))), te = _n({
+		key: Zn(t, e)
+	})).filter((e) => !d.has(e.key))), te = vn({
 		mutationFn: async (e) => {
 			let t = [], n = [];
 			g(0);
 			for (let r of e) {
 				try {
-					let e = await Le(r.candidate);
+					let e = await ze(r.candidate);
 					n.push(e.source);
 				} catch (e) {
 					t.push(X("follow:shared.labeled", {
@@ -282,7 +282,7 @@ function er({ data: e, credentials: t, readOnly: n, toast: r }) {
 				g((e) => e + 1);
 			}
 			if (n.length) try {
-				await rn(n);
+				await an(n);
 			} catch (e) {
 				t.push(Y(e));
 			}
@@ -292,33 +292,33 @@ function er({ data: e, credentials: t, readOnly: n, toast: r }) {
 			};
 		},
 		onSuccess: (e) => {
-			zt(), e.failures.length ? m(Et(e.failures)) : (m(""), ee(), r(X("follow:addCreatorSource.sourcesAdded", { count: e.sources.length })));
+			Bt(), e.failures.length ? m(Dt(e.failures)) : (m(""), ee(), r(X("follow:addCreatorSource.sourcesAdded", { count: e.sources.length })));
 		},
 		onError: (e) => m(Y(e))
 	}), ne = e.suggestions || [], w = !o.includes("/");
 	return /* @__PURE__ */ (0, Q.jsxs)("section", {
-		"aria-label": Gn,
-		className: He({
+		"aria-label": Kn,
+		className: q({
 			padding: "none",
 			className: "flex flex-col gap-4 px-6 py-5 max-sm:px-4"
 		}),
 		children: [
 			/* @__PURE__ */ (0, Q.jsx)("h3", {
 				className: "text-title-2-medium text-text-primary",
-				children: Gn
+				children: Kn
 			}),
 			/* @__PURE__ */ (0, Q.jsx)(oe, {
 				label: X("follow:addCreatorSource.inputLabel"),
-				placeholder: Wn,
+				placeholder: Gn,
 				suggestionsLabel: X("follow:addCreatorSource.suggestions"),
 				value: i,
 				setValue: a,
 				search: x,
 				kind: "creator",
-				suggest: Zn,
+				suggest: Qn,
 				readOnly: n,
 				busy: v || b.isPending,
-				actions: /* @__PURE__ */ (0, Q.jsx)(Qn, {
+				actions: /* @__PURE__ */ (0, Q.jsx)($n, {
 					credentials: t,
 					hidden: l,
 					onHidden: u
@@ -329,11 +329,11 @@ function er({ data: e, credentials: t, readOnly: n, toast: r }) {
 				className: "flex flex-col gap-3 empty:hidden",
 				children: [v || b.isPending ? /* @__PURE__ */ (0, Q.jsx)(Ae, {
 					embedded: !0,
-					kind: Fe("follow-resolve"),
-					label: Tt(_) || (_?.total ? X("follow:addCreatorSource.searchProgress", {
+					kind: Le("follow-resolve"),
+					label: Et(_) || (_?.total ? X("follow:addCreatorSource.searchProgress", {
 						checked: _.checked || 0,
 						count: _.total
-					}) : w ? Kn : qn),
+					}) : w ? qn : Jn),
 					value: _?.checked,
 					total: _?.total
 				}) : null, p ? /* @__PURE__ */ (0, Q.jsx)(z, {
@@ -346,7 +346,7 @@ function er({ data: e, credentials: t, readOnly: n, toast: r }) {
 				className: "flex flex-col gap-3",
 				children: [
 					/* @__PURE__ */ (0, Q.jsx)(P, { children: X("follow:addCreatorSource.results") }),
-					S.map((e, t) => /* @__PURE__ */ (0, Q.jsx)($n, {
+					S.map((e, t) => /* @__PURE__ */ (0, Q.jsx)(er, {
 						row: e,
 						at: t,
 						hidden: l,
@@ -369,7 +369,7 @@ function er({ data: e, credentials: t, readOnly: n, toast: r }) {
 								variant: "primary",
 								size: "small",
 								disabled: n || !C.length,
-								...q(te.isPending),
+								...K(te.isPending),
 								onClick: () => te.mutate(C),
 								children: X("follow:addCreatorSource.addSelected", { count: C.length })
 							}),
@@ -406,12 +406,12 @@ function er({ data: e, credentials: t, readOnly: n, toast: r }) {
 	});
 }
 // src/react/follow-manage/add-feed.tsx
-var tr = X("follow:addJavFeed.placeholder"), nr = X("follow:addJavFeed.title");
-function rr(e, t) {
+var nr = X("follow:addJavFeed.placeholder"), rr = X("follow:addJavFeed.title");
+function ir(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let { owner: e } of t) e && n.set(e.id, e.name);
 	if (n.size > 1) return {
-		text: X("follow:addJavFeed.cardsSplitAcrossPeople", { names: Et([...n.values()]) }),
+		text: X("follow:addJavFeed.cardsSplitAcrossPeople", { names: Dt([...n.values()]) }),
 		blocked: !0
 	};
 	let [r] = n.values();
@@ -426,12 +426,12 @@ function rr(e, t) {
 		blocked: !1
 	};
 }
-async function ir(e, t) {
+async function ar(e, t) {
 	let n = new URLSearchParams({
 		q: e,
 		kind: "performer",
 		limit: "8"
-	}), { groups: r } = await Re(`/api/suggest?${n}`, t);
+	}), { groups: r } = await Be(`/api/suggest?${n}`, t);
 	return r.flatMap((e) => e.items.map((e) => ({
 		group: X("follow:addJavFeed.librarySuggestions"),
 		value: e.value,
@@ -442,8 +442,8 @@ async function ir(e, t) {
 		}
 	})));
 }
-async function ar(e, t) {
-	let { items: n } = await ln(e, t);
+async function or(e, t) {
+	let { items: n } = await un(e, t);
 	return n.map((e) => ({
 		group: X("follow:addJavFeed.onlineSuggestions"),
 		value: e.name,
@@ -454,12 +454,12 @@ async function ar(e, t) {
 		}
 	}));
 }
-function or({ name: e, names: t, record: n, subscription: r }) {
+function sr({ name: e, names: t, record: n, subscription: r }) {
 	let i = t.filter((t) => t !== e), a = X(r === "enabled" ? "follow:addJavFeed.sourceSubscribed" : r === "paused" ? "follow:shared.paused" : "follow:addJavFeed.sourceNotSubscribed");
 	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "flex flex-wrap items-center gap-x-2 gap-y-1",
 		children: [
-			i.length ? /* @__PURE__ */ (0, Q.jsx)(Pn, { name: Et(i) }) : null,
+			i.length ? /* @__PURE__ */ (0, Q.jsx)(Fn, { name: Dt(i) }) : null,
 			n ? /* @__PURE__ */ (0, Q.jsx)(m, {
 				variant: "caption",
 				color: "neutral",
@@ -473,7 +473,7 @@ function or({ name: e, names: t, record: n, subscription: r }) {
 		]
 	});
 }
-function sr(e, t) {
+function cr(e, t) {
 	let n = e.known, r = new Map((n?.sources || []).map((e) => [e.url, e])), i = [], a = [], o = [...e.candidates.map((e) => ({
 		...e,
 		provider: "javdb",
@@ -499,7 +499,7 @@ function sr(e, t) {
 			portrait: e.portrait ?? void 0,
 			selectable: e.subscription !== "enabled",
 			picked: e.subscription === "enabled" || t.has(o),
-			details: /* @__PURE__ */ (0, Q.jsx)(or, {
+			details: /* @__PURE__ */ (0, Q.jsx)(sr, {
 				name: s,
 				names: c,
 				record: e.record,
@@ -520,7 +520,7 @@ function sr(e, t) {
 			providerLabel: e.provider === "dmm" ? "DMM" : "JavDB",
 			selectable: e.subscription !== "enabled",
 			picked: e.subscription === "enabled" || t.has(r),
-			details: /* @__PURE__ */ (0, Q.jsx)(or, {
+			details: /* @__PURE__ */ (0, Q.jsx)(sr, {
 				name: n.name,
 				names: e.names,
 				subscription: e.subscription
@@ -529,9 +529,9 @@ function sr(e, t) {
 	}
 	return [...i, ...a];
 }
-function cr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
-	let [i, a] = (0, Z.useState)(r), [o, l] = (0, Z.useState)(null), [u, d] = (0, Z.useState)(/* @__PURE__ */ new Set()), f = hn(), p = (0, Z.useRef)(null), m = (0, Z.useRef)(""), h = (e) => {
-		l(null), d(/* @__PURE__ */ new Set()), f.run("lookup", (t) => kt(e, t), (e) => {
+function lr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
+	let [i, a] = (0, Z.useState)(r), [o, l] = (0, Z.useState)(null), [u, d] = (0, Z.useState)(/* @__PURE__ */ new Set()), f = gn(), p = (0, Z.useRef)(null), m = (0, Z.useRef)(""), h = (e) => {
+		l(null), d(/* @__PURE__ */ new Set()), f.run("lookup", (t) => At(e, t), (e) => {
 			l(e);
 			let t = new Set(e.suggested), n = e.known?.sources.filter((e) => e.provider === "javdb") ?? [];
 			d(new Set(e.candidates.filter((r) => r.subscription !== "enabled" && t.has(r.id) && (!n.length || r.held_by?.id === e.known?.id || n.some((e) => e.url === r.url))).map((e) => `javdb:${e.id}`)));
@@ -545,15 +545,15 @@ function cr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
 	let _ = () => {
 		if (!o || !b || b.blocked) return;
 		let e = y.filter((e) => e.provider === "javdb").map((e) => e.sourceId), r = y.filter((e) => e.provider === "dmm").map((e) => e.sourceId);
-		f.run("follow", (t) => yt(o.q, e, r, o.dmm_selection, t), (e) => {
+		f.run("follow", (t) => bt(o.q, e, r, o.dmm_selection, t), (e) => {
 			t(e.created ? X("follow:addJavFeed.createdAndSubscribed", { name: e.entity_name }) : X("follow:addJavFeed.subscribed", { name: e.entity_name })), a(""), g(), n();
 		});
-	}, v = o ? sr(o, u) : [], y = v.filter((e) => e.selectable && e.picked), b = o && y.length ? rr(o, y) : null, ee = v.some((e) => e.selectable), x = f.busy === "follow";
+	}, v = o ? cr(o, u) : [], y = v.filter((e) => e.selectable && e.picked), b = o && y.length ? ir(o, y) : null, ee = v.some((e) => e.selectable), x = f.busy === "follow";
 	return /* @__PURE__ */ (0, Q.jsxs)("section", {
 		id: "add-jav-subscription",
 		ref: p,
-		"aria-label": nr,
-		className: He({
+		"aria-label": rr,
+		className: q({
 			padding: "none",
 			className: "flex scroll-mt-24 flex-col gap-4 px-6 py-5 max-sm:px-4"
 		}),
@@ -562,19 +562,19 @@ function cr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
 				className: "text-title-2-medium text-text-primary",
 				children: /* @__PURE__ */ (0, Q.jsx)("span", {
 					"data-copy-key": "follow.addJavFeed.title",
-					children: nr
+					children: rr
 				})
 			}),
 			/* @__PURE__ */ (0, Q.jsx)(oe, {
 				label: X("follow:addJavFeed.actressName"),
-				placeholder: tr,
+				placeholder: nr,
 				suggestionsLabel: X("follow:addJavFeed.suggestions"),
 				value: i,
 				setValue: a,
 				search: h,
 				kind: "performer",
-				suggest: ir,
-				suggestOnline: ar,
+				suggest: ar,
+				suggestOnline: or,
 				readOnly: e,
 				busy: !!f.busy,
 				lookup: { pending: f.busy === "lookup" }
@@ -594,14 +594,14 @@ function cr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
 					o.unavailable ? /* @__PURE__ */ (0, Q.jsx)(z, {
 						tone: "warning",
 						title: X("follow:addJavFeed.javdbSearchFailed"),
-						children: $t(o.unavailable_code ?? "", o.unavailable, o.unavailable_params)
+						children: en(o.unavailable_code ?? "", o.unavailable, o.unavailable_params)
 					}) : null,
 					o.dmm_unavailable ? /* @__PURE__ */ (0, Q.jsx)(z, {
 						tone: "warning",
 						title: X("follow:addJavFeed.dmmSearchFailed"),
-						children: $t(o.dmm_unavailable.error_code ?? "", o.dmm_unavailable.error, o.dmm_unavailable.error_params)
+						children: en(o.dmm_unavailable.error_code ?? "", o.dmm_unavailable.error, o.dmm_unavailable.error_params)
 					}) : null,
-					v.length ? /* @__PURE__ */ (0, Q.jsx)(Q.Fragment, { children: /* @__PURE__ */ (0, Q.jsx)(Un, {
+					v.length ? /* @__PURE__ */ (0, Q.jsx)(Q.Fragment, { children: /* @__PURE__ */ (0, Q.jsx)(Wn, {
 						label: X("follow:addJavFeed.searchResults"),
 						items: x ? v.map((e) => ({
 							...e,
@@ -629,7 +629,7 @@ function cr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
 							size: "small",
 							disabled: e || !b || b.blocked,
 							leadingIcon: x ? s : void 0,
-							...q(x),
+							...K(x),
 							onClick: _,
 							children: X("follow:addJavFeed.subscribePicked", { count: y.length })
 						}) : null]
@@ -640,7 +640,7 @@ function cr({ readOnly: e, toast: t, onAdded: n, initialName: r = "" }) {
 	});
 }
 // src/react/follow-manage/alias-rename-dialog.tsx
-function lr({ group: e, close: t, receipt: n }) {
+function ur({ group: e, close: t, receipt: n }) {
 	return /* @__PURE__ */ (0, Q.jsx)(fe, {
 		isOpen: !!e,
 		onOpenChange: (e) => {
@@ -648,19 +648,19 @@ function lr({ group: e, close: t, receipt: n }) {
 		},
 		width: "form",
 		label: X("follow:creatorAliases.rename"),
-		children: e ? /* @__PURE__ */ (0, Q.jsx)(ur, {
+		children: e ? /* @__PURE__ */ (0, Q.jsx)(dr, {
 			group: e,
 			close: t,
 			receipt: n
 		}, e.canonical_key) : null
 	});
 }
-function ur({ group: e, close: t, receipt: n }) {
-	let [r, i] = (0, Z.useState)(e.canonical_name), a = hn();
+function dr({ group: e, close: t, receipt: n }) {
+	let [r, i] = (0, Z.useState)(e.canonical_name), a = gn();
 	return /* @__PURE__ */ (0, Q.jsxs)("form", {
 		onSubmit: (i) => {
-			i.preventDefault(), r.trim() && r.trim() !== e.canonical_name && a.run("rename", (t) => Ut(e.canonical_key, r.trim(), t), () => {
-				zt(), n(X("follow:creatorAliases.renamed", { name: r.trim() })), t();
+			i.preventDefault(), r.trim() && r.trim() !== e.canonical_name && a.run("rename", (t) => Wt(e.canonical_key, r.trim(), t), () => {
+				Bt(), n(X("follow:creatorAliases.renamed", { name: r.trim() })), t();
 			});
 		},
 		className: "flex min-h-0 flex-col",
@@ -716,7 +716,7 @@ function ur({ group: e, close: t, receipt: n }) {
 					type: "submit",
 					variant: "primary",
 					disabled: !r.trim() || r.trim() === e.canonical_name,
-					...q(!!a.busy),
+					...K(!!a.busy),
 					children: X("follow:creatorAliases.rename")
 				})]
 			})
@@ -724,31 +724,31 @@ function ur({ group: e, close: t, receipt: n }) {
 	});
 }
 // src/react/follow-manage/alias-manager.tsx
-var dr = (e) => X("follow:creatorAliases.removeBody", { alias: e }), fr = un({
-	rowSelectionFeature: Jt,
-	rowSortingFeature: Xt,
-	rowPaginationFeature: qt,
-	columnVisibilityFeature: Qe,
-	columnOrderingFeature: Ze,
-	sortedRowModel: J(),
-	paginatedRowModel: tt()
-}), pr = fr, mr = {
+var fr = (e) => X("follow:creatorAliases.removeBody", { alias: e }), pr = dn({
+	rowSelectionFeature: Yt,
+	rowSortingFeature: Zt,
+	rowPaginationFeature: Jt,
+	columnVisibilityFeature: $e,
+	columnOrderingFeature: Qe,
+	sortedRowModel: nt(),
+	paginatedRowModel: J()
+}), mr = pr, hr = {
 	id: "select",
 	label: X("follow:shared.select"),
 	width: 48,
 	min: 48,
 	max: 48,
 	required: !0
-}, hr = {
+}, gr = {
 	id: "canonical",
 	label: X("follow:creatorAliases.displayName"),
 	width: 280,
 	min: 240,
 	required: !0,
 	flex: !0
-}, gr = [
-	mr,
+}, _r = [
 	hr,
+	gr,
 	{
 		id: "alias",
 		label: X("follow:creatorAliases.platformAlias"),
@@ -764,9 +764,9 @@ var dr = (e) => X("follow:creatorAliases.removeBody", { alias: e }), fr = un({
 		label: X("follow:shared.actions"),
 		width: 112
 	}
-], _r = [
-	mr,
+], vr = [
 	hr,
+	gr,
 	{
 		id: "aliases",
 		label: X("follow:creatorAliases.platformAlias"),
@@ -778,16 +778,16 @@ var dr = (e) => X("follow:creatorAliases.removeBody", { alias: e }), fr = un({
 		width: 184,
 		min: 168
 	}
-], vr = (e) => e.alias;
-function yr(e, t, n) {
+], yr = (e) => e.alias;
+function br(e, t, n) {
 	let r = n ? `name:${n}` : "", i = r && e.find((e) => e.author_key === r) || e.find((e) => e.author_name === t || e.entity_name === t);
 	return i ? e.filter((e) => e.author_key === i.author_key) : [];
 }
-function br({ sources: e, name: t, canonicalKey: n }) {
+function xr({ sources: e, name: t, canonicalKey: n }) {
 	return /* @__PURE__ */ (0, Q.jsxs)("span", {
 		className: "flex items-center gap-2",
-		children: [/* @__PURE__ */ (0, Q.jsx)(Mn, {
-			group: yr(e, t, n),
+		children: [/* @__PURE__ */ (0, Q.jsx)(Nn, {
+			group: br(e, t, n),
 			name: t
 		}), /* @__PURE__ */ (0, Q.jsx)("b", {
 			className: "text-body-medium",
@@ -795,47 +795,47 @@ function br({ sources: e, name: t, canonicalKey: n }) {
 		})]
 	});
 }
-function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u }) {
-	let d = En("alias-suggestions", gr), m = En("alias-saved", _r), [h, g] = (0, Z.useState)(null), [_, v] = (0, Z.useState)({}), [w, re] = (0, Z.useState)({}), T = vn(() => {
+function Sr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u }) {
+	let d = Dn("alias-suggestions", _r), m = Dn("alias-saved", vr), [h, g] = (0, Z.useState)(null), [_, v] = (0, Z.useState)({}), [w, re] = (0, Z.useState)({}), T = yn(() => {
 		v({}), re({});
 	});
 	(0, Z.useEffect)(() => {
-		(Object.values(_).some(Boolean) || Object.values(w).some(Boolean)) && st();
+		(Object.values(_).some(Boolean) || Object.values(w).some(Boolean)) && ct();
 	}, [_, w]);
-	let ie = Dn(() => v({})), E = Dn(() => re({})), [D, O] = (0, Z.useState)([]), [k, ae] = (0, Z.useState)([]), [A, j] = Sn("alias-suggestions"), [M, N] = Sn("alias-saved"), oe = (0, Z.useRef)(null), se = (0, Z.useRef)(null), [F, le] = (0, Z.useState)(""), [L, ue] = (0, Z.useState)(""), de = F.trim().toLocaleLowerCase(), fe = L.trim().toLocaleLowerCase(), R = Tn(de ? o.filter((e) => [e.canonical, e.alias].some((e) => e.toLocaleLowerCase().includes(de))) : o, {
+	let ie = On(() => v({})), E = On(() => re({})), [D, O] = (0, Z.useState)([]), [k, ae] = (0, Z.useState)([]), [A, j] = Cn("alias-suggestions"), [M, N] = Cn("alias-saved"), oe = (0, Z.useRef)(null), se = (0, Z.useRef)(null), [F, le] = (0, Z.useState)(""), [L, ue] = (0, Z.useState)(""), de = F.trim().toLocaleLowerCase(), fe = L.trim().toLocaleLowerCase(), R = En(de ? o.filter((e) => [e.canonical, e.alias].some((e) => e.toLocaleLowerCase().includes(de))) : o, {
 		canonical: {
 			values: (e) => e.canonical,
-			option: (e) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Mn, {
-				group: yr(s, e),
+			option: (e) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Nn, {
+				group: br(s, e),
 				name: e,
 				small: !0
 			}) })
 		},
 		alias: {
 			values: (e) => e.alias,
-			option: (e, t) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Mn, {
-				group: yr(s, t?.canonical ?? e),
+			option: (e, t) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Nn, {
+				group: br(s, t?.canonical ?? e),
 				name: e,
 				small: !0
 			}) })
 		},
-		evidence: { values: (e) => $t(e.evidence_code ?? "", e.evidence, e.evidence_params) }
+		evidence: { values: (e) => en(e.evidence_code ?? "", e.evidence, e.evidence_params) }
 	}, () => j((e) => ({
 		...e,
 		pageIndex: 0
-	}))), z = Tn(fe ? a.filter((e) => [e.canonical_name, ...e.aliases.map((e) => e.name)].some((e) => e.toLocaleLowerCase().includes(fe))) : a, {
+	}))), z = En(fe ? a.filter((e) => [e.canonical_name, ...e.aliases.map((e) => e.name)].some((e) => e.toLocaleLowerCase().includes(fe))) : a, {
 		canonical: {
 			values: (e) => e.canonical_name,
-			option: (e, t) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Mn, {
-				group: yr(s, e, t?.canonical_key),
+			option: (e, t) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Nn, {
+				group: br(s, e, t?.canonical_key),
 				name: e,
 				small: !0
 			}) })
 		},
 		aliases: {
 			values: (e) => e.aliases.map((e) => e.name),
-			option: (e, t) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Mn, {
-				group: yr(s, t?.canonical_name ?? e, t?.canonical_key),
+			option: (e, t) => ({ leading: () => /* @__PURE__ */ (0, Q.jsx)(Nn, {
+				group: br(s, t?.canonical_name ?? e, t?.canonical_key),
 				name: e,
 				small: !0
 			}) })
@@ -849,14 +849,14 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 	}, B = {
 		...M,
 		pageIndex: Math.min(M.pageIndex, Math.max(0, Math.ceil(z.items.length / M.pageSize) - 1))
-	}, [V, H] = (0, Z.useState)(""), [he, ge] = (0, Z.useState)(""), [_e, ve] = (0, Z.useState)(""), U = _n({
+	}, [V, H] = (0, Z.useState)(""), [he, ge] = (0, Z.useState)(""), [_e, ve] = (0, Z.useState)(""), U = vn({
 		mutationFn: async (e) => {
 			let t = 0;
 			for (let n of e) {
 				try {
-					await Ie(n.canonical, n.alias);
+					await Re(n.canonical, n.alias);
 				} catch (n) {
-					throw t && zt(), Error(X("follow:creatorAliases.mergePartialError", {
+					throw t && Bt(), Error(X("follow:creatorAliases.mergePartialError", {
 						error: Y(n),
 						count: e.length - t
 					}));
@@ -869,20 +869,20 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			};
 		},
 		onSuccess: () => {
-			H(""), v({}), zt();
+			H(""), v({}), Bt();
 		},
 		onError: (e) => H(Y(e))
-	}), be = _n({
-		mutationFn: (e) => Ie(e.canonical, e.alias),
+	}), be = vn({
+		mutationFn: (e) => Re(e.canonical, e.alias),
 		onSuccess: () => {
-			H(""), ge(""), ve(""), zt(), u(X("follow:creatorAliases.saved"));
+			H(""), ge(""), ve(""), Bt(), u(X("follow:creatorAliases.saved"));
 		},
 		onError: (e) => H(Y(e))
-	}), W = _n({
+	}), W = vn({
 		mutationFn: async (e) => {
 			let t = typeof e == "string" ? [e] : e, n = 0;
 			try {
-				for (let e of t) await Bt(e), n += 1;
+				for (let e of t) await Vt(e), n += 1;
 			} catch (e) {
 				throw Error(X("follow:creatorAliases.removePartialError", {
 					error: Y(e),
@@ -890,7 +890,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 					count: t.length - n
 				}));
 			} finally {
-				zt();
+				Bt();
 			}
 		},
 		onSuccess: (e, t) => {
@@ -908,9 +908,9 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			title: X(e ? "follow:creatorAliases.mergeAllTitle" : "follow:creatorAliases.mergeSelectedTitle"),
 			body: X("follow:creatorAliases.mergeBody", {
 				count: t.length,
-				pairs: Et(t.map((e) => X("follow:creatorAliases.mergePair", {
-					alias: It(e.alias),
-					canonical: It(e.canonical)
+				pairs: Dt(t.map((e) => X("follow:creatorAliases.mergePair", {
+					alias: Lt(e.alias),
+					canonical: Lt(e.canonical)
 				})))
 			}),
 			confirmLabel: X(e ? "follow:creatorAliases.mergeAllConfirm" : "follow:creatorAliases.mergeSelectedConfirm")
@@ -918,13 +918,13 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 		run: async (e) => {
 			let { done: t } = await U.mutateAsync([...e]);
 			return async () => {
-				for (let n of e.slice(0, t)) await Bt(n.alias);
-				await zt();
+				for (let n of e.slice(0, t)) await Vt(n.alias);
+				await Bt();
 			};
 		},
 		receipt: (e) => X("follow:creatorAliases.merged", { count: e.length })
 	}), Ce = (e, t) => {
-		e.length && Zt(Se(t, e.length), e, xe).catch(xe.failure);
+		e.length && Qt(Se(t, e.length), e, xe).catch(xe.failure);
 	}, we = {
 		key: "remove",
 		reversal: "undo",
@@ -936,13 +936,13 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			confirmLabel: X("follow:creatorAliases.removeSelectedConfirm")
 		}),
 		run: async (e) => (await W.mutateAsync(e.map((e) => e.name)), async () => {
-			for (let t of e) await Ie(t.canonical, t.name);
-			await zt();
+			for (let t of e) await Re(t.canonical, t.name);
+			await Bt();
 		}),
 		receipt: () => X("follow:creatorAliases.removed")
-	}, Te = (e) => void $e({
+	}, Te = (e) => void et({
 		title: X("follow:creatorAliases.removeTitle"),
-		body: dr(e),
+		body: fr(e),
 		confirmLabel: X("follow:creatorAliases.removeTitle"),
 		onConfirm: () => W.mutateAsync(e)
 	}), G = (0, Z.useRef)({
@@ -964,7 +964,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 		rename: g
 	};
 	let Ae = (0, Z.useMemo)(() => {
-		let e = et();
+		let e = tt();
 		return e.columns([
 			e.display({
 				id: "select",
@@ -985,7 +985,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			}),
 			e.accessor("canonical", {
 				header: X("follow:creatorAliases.displayName"),
-				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(br, {
+				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(xr, {
 					sources: G.current.sources,
 					name: e.getValue()
 				})
@@ -994,7 +994,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 				header: X("follow:creatorAliases.platformAlias"),
 				cell: (e) => e.getValue()
 			}),
-			e.accessor((e) => $t(e.evidence_code ?? "", e.evidence, e.evidence_params), {
+			e.accessor((e) => en(e.evidence_code ?? "", e.evidence, e.evidence_params), {
 				id: "evidence",
 				header: X("follow:creatorAliases.evidence"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsx)("span", {
@@ -1009,14 +1009,14 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 					variant: "secondary",
 					size: "small",
 					disabled: G.current.readOnly,
-					...q(G.current.merging),
+					...K(G.current.merging),
 					onClick: () => G.current.merge([e.row.original], !1),
 					children: X("follow:shared.merge")
 				})
 			})
 		]);
 	}, []), je = (0, Z.useMemo)(() => {
-		let e = et();
+		let e = tt();
 		return e.columns([
 			e.display({
 				id: "select",
@@ -1035,7 +1035,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			e.accessor("canonical_name", {
 				id: "canonical",
 				header: X("follow:creatorAliases.displayName"),
-				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(br, {
+				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(xr, {
 					sources: G.current.sources,
 					name: e.getValue(),
 					canonicalKey: e.row.original.canonical_key
@@ -1055,7 +1055,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 							leadingIcon: me,
 							"aria-label": X("follow:creatorAliases.removeAliasNamed", { name: e.name }),
 							disabled: G.current.readOnly,
-							...q(G.current.removing),
+							...K(G.current.removing),
 							onClick: () => G.current.remove(e.name)
 						})]
 					}, e.key))
@@ -1074,11 +1074,11 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 				})
 			})
 		]);
-	}, []), K = wn({
-		features: fr,
+	}, []), Me = Tn({
+		features: pr,
 		data: R.items,
 		columns: Ae,
-		getRowId: vr,
+		getRowId: yr,
 		state: {
 			rowSelection: _,
 			sorting: D,
@@ -1098,8 +1098,8 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 		},
 		onPaginationChange: j,
 		enableRowSelection: !0
-	}), Ne = wn({
-		features: pr,
+	}), Pe = Tn({
+		features: mr,
 		data: z.items,
 		columns: je,
 		getRowId: (e) => e.canonical_key,
@@ -1122,20 +1122,20 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			}));
 		},
 		onPaginationChange: N
-	}), Pe = o.filter((e) => _[vr(e)]), Fe = a.filter((e) => w[e.canonical_key]).flatMap((e) => e.aliases.map((t) => ({
+	}), Fe = o.filter((e) => _[yr(e)]), Ie = a.filter((e) => w[e.canonical_key]).flatMap((e) => e.aliases.map((t) => ({
 		name: t.name,
 		canonical: e.canonical_name
-	}))), Le = Cn((e) => o.find((t) => vr(t) === e), (e) => {
-		let t = K.getRow(vr(e));
-		return [Yt(t.getIsSelected(), () => t.toggleSelected()), {
+	}))), Le = wn((e) => o.find((t) => yr(t) === e), (e) => {
+		let t = Me.getRow(yr(e));
+		return [Xt(t.getIsSelected(), () => t.toggleSelected()), {
 			id: "merge",
 			label: X("follow:shared.merge"),
-			icon: fn,
+			icon: pn,
 			disabled: l || U.isPending,
 			run: () => Ce([e], !1)
 		}];
-	}), Re = Cn((e) => a.find((t) => t.canonical_key === e), (e) => {
-		let t = Ne.getRow(e.canonical_key), n = e.aliases.map((t) => ({
+	}), ze = wn((e) => a.find((t) => t.canonical_key === e), (e) => {
+		let t = Pe.getRow(e.canonical_key), n = e.aliases.map((t) => ({
 			name: t.name,
 			canonical: e.canonical_name
 		}));
@@ -1147,7 +1147,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 				disabled: l,
 				run: () => g(e)
 			},
-			Yt(t.getIsSelected(), () => t.toggleSelected()),
+			Xt(t.getIsSelected(), () => t.toggleSelected()),
 			{
 				id: "remove",
 				label: X("follow:creatorAliases.removeRowAliases", { count: n.length }),
@@ -1155,13 +1155,13 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 				danger: !0,
 				disabled: l || W.isPending || !n.length,
 				run: async () => {
-					await Zt(we, n, xe);
+					await Qt(we, n, xe);
 				}
 			}
 		];
-	}), ze = q(U.isPending);
+	}), Be = K(U.isPending);
 	return /* @__PURE__ */ (0, Q.jsxs)("div", {
-		className: He({
+		className: q({
 			padding: "none",
 			className: "flex flex-col gap-4 px-6 py-5 max-sm:px-4"
 		}),
@@ -1194,7 +1194,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 						/* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "primary",
 							disabled: l || !he.trim() || !_e.trim(),
-							...q(be.isPending),
+							...K(be.isPending),
 							onClick: () => be.mutate({
 								canonical: he.trim(),
 								alias: _e.trim()
@@ -1242,7 +1242,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 										variant: "primary",
 										size: "small",
 										disabled: l || !R.items.length,
-										...ze,
+										...Be,
 										onClick: () => Ce(R.items, !0),
 										children: X("follow:creatorAliases.mergeAllCount", { count: R.items.length })
 									}),
@@ -1280,18 +1280,18 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 					}),
 					/* @__PURE__ */ (0, Q.jsx)(ye, {
 						label: X("follow:creatorAliases.pendingBulkActions"),
-						visible: Pe.length > 0,
-						count: X("follow:creatorAliases.groupsSelected", { count: Pe.length }),
+						visible: Fe.length > 0,
+						count: X("follow:creatorAliases.groupsSelected", { count: Fe.length }),
 						actions: [{
-							action: Se(!1, Pe.length),
-							items: Pe,
+							action: Se(!1, Fe.length),
+							items: Fe,
 							host: xe,
 							disabled: l || U.isPending
 						}],
 						children: /* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "ghost",
 							size: "small",
-							onClick: lt,
+							onClick: ut,
 							children: X("follow:shared.clearSelection")
 						})
 					}),
@@ -1299,9 +1299,9 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 						ref: oe,
 						follow: !0,
 						preferences: d,
-						onRowClick: (e) => K.getRow(e)?.toggleSelected(),
+						onRowClick: (e) => Me.getRow(e)?.toggleSelected(),
 						rectangleSelecting: T,
-						onRectangle: U.isPending ? void 0 : (e, t) => K.setRowSelection({
+						onRectangle: U.isPending ? void 0 : (e, t) => Me.setRowSelection({
 							...t ? _ : {},
 							...Object.fromEntries(e.map((e) => [e, !0]))
 						}),
@@ -1311,15 +1311,15 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 								column: D[0].id,
 								direction: D[0].desc ? "descending" : "ascending"
 							} : void 0,
-							onSortChange: (e) => K.getColumn(String(e.column))?.toggleSorting(e.direction === "descending"),
-							children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [K.getHeaderGroups()[0].headers.map((e) => /* @__PURE__ */ (0, Q.jsx)(t, {
+							onSortChange: (e) => Me.getColumn(String(e.column))?.toggleSorting(e.direction === "descending"),
+							children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [Me.getHeaderGroups()[0].headers.map((e) => /* @__PURE__ */ (0, Q.jsx)(t, {
 								id: e.id,
 								isRowHeader: e.column.id === "canonical",
 								allowsSorting: e.column.getCanSort(),
 								...d.columnProps(e.id),
 								children: ({ sortDirection: t }) => /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "flex items-center gap-0.5",
-									children: [R.header(e.id, String(e.column.columnDef.header)) ?? vt(e.column.columnDef.header, e.getContext()), e.column.getCanSort() ? /* @__PURE__ */ (0, Q.jsx)("span", {
+									children: [R.header(e.id, String(e.column.columnDef.header)) ?? yt(e.column.columnDef.header, e.getContext()), e.column.getCanSort() ? /* @__PURE__ */ (0, Q.jsx)("span", {
 										"data-sort-indicator": !0,
 										"data-direction": t || void 0,
 										children: /* @__PURE__ */ (0, Q.jsx)(p, {})
@@ -1336,12 +1336,12 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 								minWidth: 0
 							})] }), /* @__PURE__ */ (0, Q.jsx)(e, {
 								renderEmptyState: () => X("shell:dataTable.empty"),
-								children: K.getRowModel().rows.map((e) => /* @__PURE__ */ (0, Q.jsxs)(n, {
+								children: Me.getRowModel().rows.map((e) => /* @__PURE__ */ (0, Q.jsxs)(n, {
 									id: e.id,
 									"data-board-selected": e.getIsSelected() || void 0,
 									"data-work-context-row": e.id,
 									onContextMenu: (t) => Le.onContextMenu?.(t, e.original, e.id),
-									children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: vt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
+									children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: yt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
 								}, e.id))
 							})]
 						})
@@ -1359,9 +1359,9 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				"data-table-surface": "",
 				className: "flex flex-col gap-2",
-				onKeyDown: Re.onKeyDown,
+				onKeyDown: ze.onKeyDown,
 				children: [
-					Re.menu,
+					ze.menu,
 					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						"data-responsive-toolbar": "",
 						children: [
@@ -1413,21 +1413,21 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 					}),
 					/* @__PURE__ */ (0, Q.jsx)(ye, {
 						label: X("follow:creatorAliases.savedBulkActions"),
-						visible: Fe.length > 0,
-						count: X("follow:creatorAliases.aliasesSelected", { count: Fe.length }),
+						visible: Ie.length > 0,
+						count: X("follow:creatorAliases.aliasesSelected", { count: Ie.length }),
 						actions: [{
 							action: {
 								...we,
-								label: X("follow:creatorAliases.removeSelectedCount", { count: Fe.length })
+								label: X("follow:creatorAliases.removeSelectedCount", { count: Ie.length })
 							},
-							items: Fe,
+							items: Ie,
 							host: xe,
 							disabled: l || W.isPending
 						}],
 						children: /* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "ghost",
 							size: "small",
-							onClick: lt,
+							onClick: ut,
 							children: X("follow:shared.clearSelection")
 						})
 					}),
@@ -1435,9 +1435,9 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 						ref: se,
 						follow: !0,
 						preferences: m,
-						onRowClick: (e) => Ne.getRow(e)?.toggleSelected(),
+						onRowClick: (e) => Pe.getRow(e)?.toggleSelected(),
 						rectangleSelecting: T,
-						onRectangle: W.isPending ? void 0 : (e, t) => Ne.setRowSelection({
+						onRectangle: W.isPending ? void 0 : (e, t) => Pe.setRowSelection({
 							...t ? w : {},
 							...Object.fromEntries(e.map((e) => [e, !0]))
 						}),
@@ -1447,15 +1447,15 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 								column: k[0].id,
 								direction: k[0].desc ? "descending" : "ascending"
 							} : void 0,
-							onSortChange: (e) => Ne.getColumn(String(e.column))?.toggleSorting(e.direction === "descending"),
-							children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [Ne.getHeaderGroups()[0].headers.map((e) => /* @__PURE__ */ (0, Q.jsx)(t, {
+							onSortChange: (e) => Pe.getColumn(String(e.column))?.toggleSorting(e.direction === "descending"),
+							children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [Pe.getHeaderGroups()[0].headers.map((e) => /* @__PURE__ */ (0, Q.jsx)(t, {
 								id: e.id,
 								isRowHeader: e.column.id === "canonical",
 								allowsSorting: e.column.getCanSort(),
 								...m.columnProps(e.id),
 								children: ({ sortDirection: t }) => /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "flex items-center gap-0.5",
-									children: [z.header(e.id, String(e.column.columnDef.header)) ?? vt(e.column.columnDef.header, e.getContext()), e.column.getCanSort() ? /* @__PURE__ */ (0, Q.jsx)("span", {
+									children: [z.header(e.id, String(e.column.columnDef.header)) ?? yt(e.column.columnDef.header, e.getContext()), e.column.getCanSort() ? /* @__PURE__ */ (0, Q.jsx)("span", {
 										"data-sort-indicator": !0,
 										"data-direction": t || void 0,
 										children: /* @__PURE__ */ (0, Q.jsx)(p, {})
@@ -1472,12 +1472,12 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 								minWidth: 0
 							})] }), /* @__PURE__ */ (0, Q.jsx)(e, {
 								renderEmptyState: () => X("shell:dataTable.empty"),
-								children: Ne.getRowModel().rows.map((e) => /* @__PURE__ */ (0, Q.jsxs)(n, {
+								children: Pe.getRowModel().rows.map((e) => /* @__PURE__ */ (0, Q.jsxs)(n, {
 									id: e.id,
 									"data-board-selected": e.getIsSelected() || void 0,
 									"data-work-context-row": e.id,
-									onContextMenu: (t) => Re.onContextMenu?.(t, e.original, e.id),
-									children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: vt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
+									onContextMenu: (t) => ze.onContextMenu?.(t, e.original, e.id),
+									children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: yt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
 								}, e.id))
 							})]
 						})
@@ -1490,7 +1490,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 						scrollTarget: se
 					})] }) : /* @__PURE__ */ (0, Q.jsx)(te, {
 						size: "compact",
-						icon: Me,
+						icon: Ne,
 						title: X("follow:creatorAliases.emptyTitle"),
 						actions: l ? void 0 : /* @__PURE__ */ (0, Q.jsx)(C, {
 							target: `input[aria-label="${X("follow:creatorAliases.displayName")}"]`,
@@ -1500,7 +1500,7 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, Q.jsx)(lr, {
+			/* @__PURE__ */ (0, Q.jsx)(ur, {
 				group: h,
 				close: () => g(null),
 				receipt: u
@@ -1509,26 +1509,26 @@ function xr({ groups: a, suggestions: o, sources: s = [], readOnly: l, toast: u 
 	});
 }
 // src/react/follow-manage/feed-sources.tsx
-var Sr = un({
-	rowPaginationFeature: qt,
-	rowSelectionFeature: Jt,
-	rowSortingFeature: Xt,
-	columnVisibilityFeature: Qe,
-	columnOrderingFeature: Ze,
-	sortedRowModel: J(),
-	paginatedRowModel: tt()
-}), Cr = () => Ft.invalidateQueries({
+var Cr = dn({
+	rowPaginationFeature: Jt,
+	rowSelectionFeature: Yt,
+	rowSortingFeature: Zt,
+	columnVisibilityFeature: $e,
+	columnOrderingFeature: Qe,
+	sortedRowModel: nt(),
+	paginatedRowModel: J()
+}), wr = () => It.invalidateQueries({
 	queryKey: re,
 	exact: !0
-}), $ = (e) => e.name || e.url, wr = (e) => e.kind.startsWith("javdb") ? "javdb" : e.kind.startsWith("dmm") ? "dmm" : Tr(e.url);
-function Tr(e) {
+}), $ = (e) => e.name || e.url, Tr = (e) => e.kind.startsWith("javdb") ? "javdb" : e.kind.startsWith("dmm") ? "dmm" : Er(e.url);
+function Er(e) {
 	try {
 		return new URL(e).hostname.replace(/^www\./, "");
 	} catch {
 		return e;
 	}
 }
-function Er({ source: e }) {
+function Dr({ source: e }) {
 	return e.enabled ? e.last_error ? /* @__PURE__ */ (0, Q.jsx)(m, {
 		variant: "caption",
 		color: "rose",
@@ -1547,7 +1547,7 @@ function Er({ source: e }) {
 		children: X("follow:shared.paused")
 	});
 }
-function Dr({ source: e }) {
+function Or({ source: e }) {
 	let t = e.entity_id ? {
 		id: e.entity_id,
 		has_image: !!e.has_image,
@@ -1556,19 +1556,19 @@ function Dr({ source: e }) {
 	} : null;
 	return /* @__PURE__ */ (0, Q.jsx)("span", {
 		"aria-hidden": !0,
-		className: rt("relative inline-grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-media-placeholder text-caption-1-semibold text-text-secondary", L),
-		dangerouslySetInnerHTML: { __html: Ve($(e), t, null, "performer") }
+		className: it("relative inline-grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-media-placeholder text-caption-1-semibold text-text-secondary", L),
+		dangerouslySetInnerHTML: { __html: Ue($(e), t, null, "performer") }
 	});
 }
-var Or = (e, t) => e.entity_id !== null && t.has(e.entity_id) && e.page_name && e.page_name !== e.name ? e.page_name : "";
-function kr(e) {
+var kr = (e, t) => e.entity_id !== null && t.has(e.entity_id) && e.page_name && e.page_name !== e.name ? e.page_name : "";
+function Ar(e) {
 	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set();
 	for (let { entity_id: r } of e) r !== null && (t.has(r) ? n.add(r) : t.add(r));
 	return n;
 }
-function Ar(e, t) {
+function jr(e, t) {
 	let n = e.length === 1 ? e[0] : null;
-	return $e({
+	return et({
 		title: n ? X("follow:feedSources.removeOne") : X("follow:feedSources.removeMany", { count: e.length }),
 		body: n ? X("follow:feedSources.removeOneBody", { name: $(n) }) : X("follow:feedSources.removeManyBody"),
 		confirmLabel: X(n ? "follow:feedSources.removeOne" : "follow:feedSources.removeSelected"),
@@ -1577,11 +1577,11 @@ function Ar(e, t) {
 		onConfirm: t
 	});
 }
-function jr({ readOnly: a, toast: o, selection: s }) {
-	let l = yn({
+function Mr({ readOnly: a, toast: o, selection: s }) {
+	let l = bn({
 		queryKey: re,
-		queryFn: ({ signal: e }) => mt(e)
-	}), u = hn(), d = En(O, ie), m = l.data, h = (0, Z.useMemo)(() => m?.sources ?? [], [m]), [g, v] = (0, Z.useState)(/* @__PURE__ */ new Set()), y = s?.ids ?? g, C = s?.onChange ?? v, [te, w] = (0, Z.useState)(1), [k, ae] = xn(O), [A, j] = (0, Z.useState)([]), [M, N] = (0, Z.useState)(""), P = (0, Z.useMemo)(() => {
+		queryFn: ({ signal: e }) => ht(e)
+	}), u = gn(), d = Dn(O, ie), m = l.data, h = (0, Z.useMemo)(() => m?.sources ?? [], [m]), [g, v] = (0, Z.useState)(/* @__PURE__ */ new Set()), y = s?.ids ?? g, C = s?.onChange ?? v, [te, w] = (0, Z.useState)(1), [k, ae] = Sn(O), [A, j] = (0, Z.useState)([]), [M, N] = (0, Z.useState)(""), P = (0, Z.useMemo)(() => {
 		let e = M.toLocaleLowerCase();
 		return e ? h.filter((t) => [
 			$(t),
@@ -1590,7 +1590,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 			t.entity_name || "",
 			t.url
 		].join(" ").toLocaleLowerCase().includes(e)) : h;
-	}, [h, M]), oe = Tn(P, {
+	}, [h, M]), oe = En(P, {
 		name: {
 			values: $,
 			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(_, { person: {
@@ -1600,24 +1600,24 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 			} }) })
 		},
 		kind: {
-			values: (e) => Xe(e, "kind_label"),
-			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(W, { site: wr(t) }) })
+			values: (e) => Ze(e, "kind_label"),
+			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(W, { site: Tr(t) }) })
 		},
 		origin: {
-			values: (e) => Tr(e.url),
-			option: (e, t) => ({ leading: /* @__PURE__ */ (0, Q.jsx)(W, { site: t ? wr(t) : e }) })
+			values: (e) => Er(e.url),
+			option: (e, t) => ({ leading: /* @__PURE__ */ (0, Q.jsx)(W, { site: t ? Tr(t) : e }) })
 		},
 		status: { values: (e) => e.enabled ? e.last_error ? X("follow:feedSources.fetchFailed") : e.last_fetched_at ? X("follow:shared.ok") : X("follow:feedSources.notChecked") : X("follow:shared.paused") },
-		interval: { values: (e) => ut(e.interval_minutes) },
+		interval: { values: (e) => dt(e.interval_minutes) },
 		fetched: {
 			range: "timestamp",
-			value: (e) => e.last_fetched_at ? kn(e.last_fetched_at).getTime() / 1e3 : null
+			value: (e) => e.last_fetched_at ? An(e.last_fetched_at).getTime() / 1e3 : null
 		},
 		fresh: {
 			range: "count",
 			value: (e) => e.last_new_count
 		}
-	}, () => w(1)), F = Nt(oe.items.length, k, te);
+	}, () => w(1)), F = Pt(oe.items.length, k, te);
 	(0, Z.useEffect)(() => {
 		w((e) => Math.min(e, F.pages));
 	}, [F.pages]), (0, Z.useEffect)(() => {
@@ -1626,10 +1626,10 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 			return n.size === e.size ? e : n;
 		});
 	}, [h, C]);
-	let I = _n({
+	let I = vn({
 		mutationFn: async (e) => {
-			let t = await At(e.ids, 4, async (t) => {
-				e.action === "remove" ? await Vt(t) : await en(t, e.action === "enabled");
+			let t = await jt(e.ids, 4, async (t) => {
+				e.action === "remove" ? await Ht(t) : await tn(t, e.action === "enabled");
 			});
 			return {
 				...e,
@@ -1638,7 +1638,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 		},
 		onSuccess: (e) => {
 			let t = e.results.filter((e) => !e.ok);
-			if (C(/* @__PURE__ */ new Set()), Cr(), t.length) {
+			if (C(/* @__PURE__ */ new Set()), wr(), t.length) {
 				let e = t[0];
 				u.setError(X("follow:feedSources.writeFailed", {
 					count: t.length,
@@ -1664,7 +1664,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 				action: e ? "enabled" : "paused"
 			}), i = n.filter((e, t) => r[t]?.ok);
 			return async () => {
-				await At(i.map((e) => e.id), 4, (t) => en(t, !e)), await Cr();
+				await jt(i.map((e) => e.id), 4, (t) => tn(t, !e)), await wr();
 			};
 		},
 		receipt: (t) => X(e ? "follow:feedSources.enabledMany" : "follow:feedSources.pausedMany", { count: t.length })
@@ -1687,7 +1687,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 			});
 		},
 		receipt: (e) => X("follow:feedSources.removedMany", { count: e.length })
-	}, de = (0, Z.useMemo)(() => kr(h), [h]), fe = (0, Z.useRef)(null), R = (0, Z.useRef)({
+	}, de = (0, Z.useMemo)(() => Ar(h), [h]), fe = (0, Z.useRef)(null), R = (0, Z.useRef)({
 		readOnly: a,
 		shared: de,
 		busy: null,
@@ -1699,14 +1699,14 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 		readOnly: a,
 		shared: de,
 		busy: u.busy,
-		toggle: (e, t) => void u.run(`enabled-${e.id}`, (n) => en(e.id, t, n), () => void Cr()),
-		fetch: (e) => void u.run(`check-${e.id}`, (t) => Ge(t, [e.id]), () => void Cr()),
-		remove: (e) => void Ar([e], async () => {
-			await Vt(e.id), o(X("follow:feedSources.removedOne", { name: $(e) })), Cr();
+		toggle: (e, t) => void u.run(`enabled-${e.id}`, (n) => tn(e.id, t, n), () => void wr()),
+		fetch: (e) => void u.run(`check-${e.id}`, (t) => Ke(t, [e.id]), () => void wr()),
+		remove: (e) => void jr([e], async () => {
+			await Ht(e.id), o(X("follow:feedSources.removedOne", { name: $(e) })), wr();
 		})
 	};
 	let me = (0, Z.useMemo)(() => {
-		let e = et(), t = (e) => () => E[e] || e;
+		let e = tt(), t = (e) => () => E[e] || e;
 		return e.columns([
 			e.display({
 				id: "select",
@@ -1727,18 +1727,18 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 				id: "name",
 				header: t("name"),
 				cell: (e) => {
-					let t = Or(e.row.original, R.current.shared);
+					let t = kr(e.row.original, R.current.shared);
 					return /* @__PURE__ */ (0, Q.jsxs)("span", {
 						className: "flex items-center gap-2 whitespace-nowrap text-body-medium text-text-primary",
 						children: [
-							/* @__PURE__ */ (0, Q.jsx)(Dr, { source: e.row.original }),
+							/* @__PURE__ */ (0, Q.jsx)(Or, { source: e.row.original }),
 							e.getValue(),
-							t ? /* @__PURE__ */ (0, Q.jsx)(Pn, { name: t }) : null
+							t ? /* @__PURE__ */ (0, Q.jsx)(Fn, { name: t }) : null
 						]
 					});
 				}
 			}),
-			e.accessor((e) => Xe(e, "kind_label"), {
+			e.accessor((e) => Ze(e, "kind_label"), {
 				id: "kind",
 				header: t("kind"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsx)("span", {
@@ -1756,9 +1756,9 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 					title: X("follow:followDetail.viewOnSite"),
 					className: "max-w-full text-text-primary underline-offset-2 hover:underline",
 					children: [/* @__PURE__ */ (0, Q.jsx)(xe, {
-						site: wr(e.row.original),
-						label: Tr(e.getValue())
-					}), /* @__PURE__ */ (0, Q.jsx)(K, {
+						site: Tr(e.row.original),
+						label: Er(e.getValue())
+					}), /* @__PURE__ */ (0, Q.jsx)(Me, {
 						"aria-hidden": !0,
 						className: "size-(--icon-inline) shrink-0"
 					})]
@@ -1767,14 +1767,14 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 			e.accessor((e) => e.last_error ? X("follow:feedSources.fetchFailed") : e.enabled ? X("follow:shared.enabled") : X("follow:shared.paused"), {
 				id: "status",
 				header: t("status"),
-				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(Er, { source: e.row.original })
+				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(Dr, { source: e.row.original })
 			}),
 			e.accessor((e) => e.interval_minutes, {
 				id: "interval",
 				header: t("interval"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "whitespace-nowrap",
-					children: ut(e.getValue())
+					children: dt(e.getValue())
 				})
 			}),
 			e.accessor((e) => e.last_fetched_at && Date.parse(e.last_fetched_at) || 0, {
@@ -1782,7 +1782,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 				header: t("fetched"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "whitespace-nowrap tabular-nums",
-					children: e.row.original.last_fetched_at ? Ot(e.row.original.last_fetched_at) : X("follow:feedSources.neverFetched")
+					children: e.row.original.last_fetched_at ? kt(e.row.original.last_fetched_at) : X("follow:feedSources.neverFetched")
 				})
 			}),
 			e.accessor((e) => e.last_new_count, {
@@ -1809,10 +1809,10 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 							variant: "secondary",
 							size: "small",
 							iconOnly: !0,
-							leadingIcon: it,
+							leadingIcon: at,
 							"aria-label": X("follow:feedSources.fetchNamed", { name: $(e.row.original) }),
 							disabled: R.current.readOnly,
-							...q(R.current.busy === `check-${e.row.original.id}`),
+							...K(R.current.busy === `check-${e.row.original.id}`),
 							onClick: () => R.current.fetch(e.row.original)
 						}),
 						/* @__PURE__ */ (0, Q.jsx)(c, {
@@ -1828,8 +1828,8 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 				})
 			})
 		]);
-	}, []), V = (0, Z.useMemo)(() => Object.fromEntries([...y].map((e) => [String(e), !0])), [y]), H = wn({
-		features: Sr,
+	}, []), V = (0, Z.useMemo)(() => Object.fromEntries([...y].map((e) => [String(e), !0])), [y]), H = Tn({
+		features: Cr,
 		data: oe.items,
 		columns: me,
 		getRowId: (e) => String(e.id),
@@ -1852,12 +1852,12 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 			let t = typeof e == "function" ? e(V) : e, n = new Set(Object.entries(t).filter(([, e]) => e).map(([e]) => Number(e)));
 			n.size && s?.onActivate(), C(n);
 		}
-	}), he = () => void u.run("check", (e) => Ge(e), () => void Cr()), ge = (e) => {
+	}), he = () => void u.run("check", (e) => Ke(e), () => void wr()), ge = (e) => {
 		s?.onActivate(), C((t) => {
 			let n = new Set(t);
 			return n.has(e) ? n.delete(e) : n.add(e), n;
 		});
-	}, _e = h.filter((e) => y.has(e.id)), ve = h.filter((e) => e.last_error), be = Cn((e) => h.find((t) => String(t.id) === e), (e) => {
+	}, _e = h.filter((e) => y.has(e.id)), ve = h.filter((e) => e.last_error), be = wn((e) => h.find((t) => String(t.id) === e), (e) => {
 		let t = [{
 			id: "select",
 			label: X(y.has(e.id) ? "follow:shared.clearSelection" : "follow:shared.selectNamed", { name: $(e) }),
@@ -1867,14 +1867,14 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 		return e.url && t.unshift({
 			id: "open",
 			label: X("follow:sourceView.openSource"),
-			icon: K,
+			icon: Me,
 			run: () => {
 				window.open(e.url, "_blank", "noopener,noreferrer");
 			}
 		}), a || t.push({
 			id: "fetch",
 			label: X("follow:feedSources.fetchNamed", { name: $(e) }),
-			icon: it,
+			icon: at,
 			disabled: !!u.busy,
 			run: () => R.current.fetch(e)
 		}, {
@@ -1896,7 +1896,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 		children: /* @__PURE__ */ (0, Q.jsxs)("section", {
 			"data-table-surface": "",
 			"aria-label": X("follow:feedSources.listLabel"),
-			className: He({
+			className: q({
 				padding: "none",
 				className: T
 			}),
@@ -1936,7 +1936,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 								/* @__PURE__ */ (0, Q.jsx)(c, {
 									onClick: he,
 									disabled: a,
-									...q(u.busy === "check"),
+									...K(u.busy === "check"),
 									children: X("follow:feedSources.fetchNow")
 								}),
 								/* @__PURE__ */ (0, Q.jsx)(De, {
@@ -1976,10 +1976,10 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 							className: "flex flex-col gap-0.5 text-body-2-regular",
 							children: ve.map((e) => /* @__PURE__ */ (0, Q.jsx)("li", {
 								className: "min-w-0 truncate",
-								title: Xe(e, "last_error"),
+								title: Ze(e, "last_error"),
 								children: X("follow:shared.labeled", {
 									label: $(e),
-									value: ct(Xe(e, "last_error")) || X("follow:shared.noReason")
+									value: lt(Ze(e, "last_error")) || X("follow:shared.noReason")
 								})
 							}, e.id))
 						}),
@@ -2003,7 +2003,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 					children: /* @__PURE__ */ (0, Q.jsx)(c, {
 						variant: "ghost",
 						size: "small",
-						onClick: lt,
+						onClick: ut,
 						children: X("follow:shared.clearSelection")
 					})
 				}),
@@ -2025,7 +2025,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 						} : void 0,
 						onSortChange: (e) => H.getColumn(String(e.column))?.toggleSorting(e.direction === "descending"),
 						children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [H.getHeaderGroups()[0].headers.map((e) => {
-							let n = vt(e.column.columnDef.header, e.getContext());
+							let n = yt(e.column.columnDef.header, e.getContext());
 							return /* @__PURE__ */ (0, Q.jsx)(t, {
 								id: e.id,
 								isRowHeader: e.column.id === "name",
@@ -2056,7 +2056,7 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 								"data-follow-selected": e.getIsSelected() || void 0,
 								"data-work-context-row": e.id,
 								onContextMenu: (t) => be.onContextMenu?.(t, e.original, e.id),
-								children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: vt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
+								children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: yt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
 							}, e.id))
 						})]
 					})
@@ -2098,31 +2098,31 @@ function jr({ readOnly: a, toast: o, selection: s }) {
 		children: /* @__PURE__ */ (0, Q.jsx)("div", {
 			"aria-hidden": "true",
 			inert: !0,
-			dangerouslySetInnerHTML: { __html: dt() }
+			dangerouslySetInnerHTML: { __html: ft() }
 		})
 	});
 }
 // src/react/follow-manage/source-list.tsx
-var Mr = un({
-	rowPaginationFeature: qt,
-	rowSelectionFeature: Jt,
-	rowSortingFeature: Xt,
-	columnVisibilityFeature: Qe,
-	columnOrderingFeature: Ze,
-	paginatedRowModel: tt()
-}), Nr = Object.fromEntries(Object.entries(d).map(([e, t]) => [t, e])), Pr = 740;
-function Fr() {
+var Nr = dn({
+	rowPaginationFeature: Jt,
+	rowSelectionFeature: Yt,
+	rowSortingFeature: Zt,
+	columnVisibilityFeature: $e,
+	columnOrderingFeature: Qe,
+	paginatedRowModel: J()
+}), Pr = Object.fromEntries(Object.entries(d).map(([e, t]) => [t, e])), Fr = 740;
+function Ir() {
 	let [e, t] = (0, Z.useState)(!1), n = (0, Z.useRef)(null), r = (0, Z.useCallback)((e) => {
 		if (n.current?.disconnect(), !e) {
 			n.current = null;
 			return;
 		}
-		let r = new ResizeObserver(() => t(e.clientWidth < Pr));
-		r.observe(e), n.current = r, t(e.clientWidth < Pr);
+		let r = new ResizeObserver(() => t(e.clientWidth < Fr));
+		r.observe(e), n.current = r, t(e.clientWidth < Fr);
 	}, []);
 	return (0, Z.useEffect)(() => () => n.current?.disconnect(), []), [r, e];
 }
-var Ir = {
+var Lr = {
 	select: X("follow:shared.select"),
 	author: X("follow:shared.creator"),
 	source: X("follow:followFeed.filterKindSource"),
@@ -2130,7 +2130,7 @@ var Ir = {
 	status: X("follow:shared.status"),
 	checked: X("follow:sourceList.colLastChecked"),
 	actions: X("follow:shared.actions")
-}, Lr = Object.entries(Ir).map(([e, t]) => ({
+}, Rr = Object.entries(Lr).map(([e, t]) => ({
 	id: e,
 	label: t,
 	width: e === "select" ? 48 : e === "source" ? 320 : e === "author" ? 240 : e === "actions" ? 208 : 184,
@@ -2138,12 +2138,12 @@ var Ir = {
 	max: e === "select" ? 48 : e === "source" ? 2e3 : 800,
 	flex: e === "source",
 	required: e === "select" || e === "source"
-})), Rr = "timestamp", zr = Object.entries(Ir).map(([e, t]) => ({
+})), zr = "timestamp", Br = Object.entries(Lr).map(([e, t]) => ({
 	id: e,
 	label: t,
-	range: e === "checked" ? Rr : void 0
+	range: e === "checked" ? zr : void 0
 }));
-function Br(e, t, n, r) {
+function Vr(e, t, n, r) {
 	let i = [{
 		id: "select",
 		label: X(t ? "follow:shared.clearSelection" : "follow:shared.selectNamed", { name: e.label }),
@@ -2153,14 +2153,14 @@ function Br(e, t, n, r) {
 	return e.url && i.unshift({
 		id: "open",
 		label: X("follow:sourceView.openSource"),
-		icon: K,
+		icon: Me,
 		run: () => {
 			window.open(e.url, "_blank", "noopener,noreferrer");
 		}
 	}), r.readOnly || i.push({
 		id: "check",
 		label: X("follow:sourceList.checkNamed", { name: e.label }),
-		icon: it,
+		icon: at,
 		disabled: !e.enabled || r.busy,
 		run: () => r.check([e.id])
 	}, {
@@ -2176,10 +2176,10 @@ function Br(e, t, n, r) {
 		run: () => r.remove(e)
 	}), i;
 }
-function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
-	let i = On(), o = () => ({
+function Hr({ source: e, selected: t, onToggle: n, handlers: r }) {
+	let i = kn(), o = () => ({
 		key: e.id,
-		operations: Br(e, t, n, r)
+		operations: Vr(e, t, n, r)
 	});
 	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		"data-selected": t || void 0,
@@ -2191,7 +2191,7 @@ function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
 			(e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && i.onKeyDown(e, o());
 		},
 		onClick: (e) => {
-			Ye(e, e.currentTarget) && n(!t);
+			Xe(e, e.currentTarget) && n(!t);
 		},
 		children: [
 			i.menu,
@@ -2205,11 +2205,11 @@ function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
 				children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 					"data-follow-source-site": "",
 					className: "flex shrink-0 items-center text-body-medium",
-					children: /* @__PURE__ */ (0, Q.jsx)(Fn, { provider: e.provider })
-				}), /* @__PURE__ */ (0, Q.jsx)(In, { source: e })]
+					children: /* @__PURE__ */ (0, Q.jsx)(In, { provider: e.provider })
+				}), /* @__PURE__ */ (0, Q.jsx)(Ln, { source: e })]
 			}),
 			/* @__PURE__ */ (0, Q.jsx)(a, { children: e.provider_label }),
-			/* @__PURE__ */ (0, Q.jsx)(Ln, { source: e }),
+			/* @__PURE__ */ (0, Q.jsx)(Rn, { source: e }),
 			e.last_error ? /* @__PURE__ */ (0, Q.jsxs)("span", {
 				"data-follow-source-error": "",
 				className: "flex min-w-0 basis-full gap-3 max-sm:gap-x-2 sm:order-last",
@@ -2223,7 +2223,7 @@ function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
 						className: "w-(--icon-inline) shrink-0 text-body-medium"
 					}), /* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "min-w-0 grow",
-						children: /* @__PURE__ */ (0, Q.jsx)(Nn, { text: Xe(e, "last_error") })
+						children: /* @__PURE__ */ (0, Q.jsx)(Pn, { text: Ze(e, "last_error") })
 					})]
 				})]
 			}) : null,
@@ -2233,7 +2233,7 @@ function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
 				children: [
 					/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "shrink-0 text-body-2-regular whitespace-nowrap text-text-secondary max-sm:mr-auto max-sm:text-caption-1-regular",
-						children: Je(e)
+						children: Ye(e)
 					}),
 					/* @__PURE__ */ (0, Q.jsx)(Te, {
 						"aria-label": X("follow:shared.enableNamed", { name: e.label }),
@@ -2247,10 +2247,10 @@ function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
 							variant: "secondary",
 							size: "small",
 							iconOnly: !0,
-							leadingIcon: it,
+							leadingIcon: at,
 							"aria-label": X("follow:sourceList.checkNamed", { name: e.label }),
 							disabled: !e.enabled || r.readOnly,
-							...q(r.busy),
+							...K(r.busy),
 							onClick: () => r.check([e.id])
 						}), /* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "secondary",
@@ -2267,8 +2267,8 @@ function Vr({ source: e, selected: t, onToggle: n, handlers: r }) {
 		]
 	});
 }
-function Hr({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, onToggleGroup: s, onToggle: l }) {
-	let u = e.map((e) => e.id), d = e.filter((e) => e.enabled).map((e) => e.id), p = e.filter(St).length, m = Et([...new Set(e.map((e) => e.provider_label || e.provider))]), _ = `follow-author-${e[0].id}`, v = Qt(r, u);
+function Ur({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, onToggleGroup: s, onToggle: l }) {
+	let u = e.map((e) => e.id), d = e.filter((e) => e.enabled).map((e) => e.id), p = e.filter(Ct).length, m = Dt([...new Set(e.map((e) => e.provider_label || e.provider))]), _ = `follow-author-${e[0].id}`, v = $t(r, u);
 	return /* @__PURE__ */ (0, Q.jsxs)("section", {
 		"aria-label": X("follow:sourceList.groupLabel", { name: t }),
 		"data-follow-author": "",
@@ -2284,7 +2284,7 @@ function Hr({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, o
 					onChange: s,
 					"aria-label": X(v.all ? "follow:sourceList.deselectGroup" : "follow:sourceList.selectGroup", { name: t })
 				}),
-				/* @__PURE__ */ (0, Q.jsx)(Mn, {
+				/* @__PURE__ */ (0, Q.jsx)(Nn, {
 					group: e,
 					name: t
 				}),
@@ -2298,9 +2298,9 @@ function Hr({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, o
 						className: "flex min-w-0 flex-wrap items-center gap-1 text-body-2-regular",
 						title: m,
 						children: [
-							e.map((e) => /* @__PURE__ */ (0, Q.jsx)(Fn, { provider: e.provider }, e.id)),
+							e.map((e) => /* @__PURE__ */ (0, Q.jsx)(In, { provider: e.provider }, e.id)),
 							/* @__PURE__ */ (0, Q.jsx)(a, { children: X("follow:sourceList.providers", { providers: m }) }),
-							p ? /* @__PURE__ */ (0, Q.jsx)(Rn, {
+							p ? /* @__PURE__ */ (0, Q.jsx)(zn, {
 								controls: _,
 								onPress: () => o(!0),
 								className: "ml-1",
@@ -2320,10 +2320,10 @@ function Hr({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, o
 						variant: "secondary",
 						size: "small",
 						iconOnly: !0,
-						leadingIcon: it,
+						leadingIcon: at,
 						"aria-label": X("follow:sourceList.checkGroup", { name: t }),
 						disabled: !d.length || i.readOnly,
-						...q(i.busy),
+						...K(i.busy),
 						onClick: () => i.check(d)
 					}), /* @__PURE__ */ (0, Q.jsx)(c, {
 						variant: "secondary",
@@ -2341,7 +2341,7 @@ function Hr({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, o
 			id: _,
 			open: n,
 			"data-source-divider": !0,
-			children: e.map((e) => /* @__PURE__ */ (0, Q.jsx)(Vr, {
+			children: e.map((e) => /* @__PURE__ */ (0, Q.jsx)(Hr, {
 				source: e,
 				handlers: i,
 				selected: r.has(e.id),
@@ -2350,16 +2350,16 @@ function Hr({ group: e, name: t, open: n, selected: r, handlers: i, onOpen: o, o
 		})]
 	});
 }
-function Ur(a) {
-	let { data: o, sort: s, dir: l, page: m, layout: g, pageSize: _, selected: y, readOnly: x, onSort: C, onPage: ne, onLayout: w, onPageSize: re, onSelected: T, toast: ie, openFollow: E } = a, D = (e, t) => T(/* @__PURE__ */ new Set([...t ? y : [], ...e.map(Number)])), O = bn(D, {
+function Wr(a) {
+	let { data: o, sort: s, dir: l, page: m, layout: g, pageSize: _, selected: y, readOnly: x, onSort: C, onPage: ne, onLayout: w, onPageSize: re, onSelected: T, toast: ie, openFollow: E } = a, D = (e, t) => T(/* @__PURE__ */ new Set([...t ? y : [], ...e.map(Number)])), O = xn(D, {
 		selecting: a.selecting,
 		start: "[data-source-divider]"
-	}), A = o.sources, j = (0, Z.useMemo)(() => o.author_aliases || [], [o.author_aliases]), M = o.counts || {}, [N, P] = (0, Z.useState)(/* @__PURE__ */ new Set()), oe = (0, Z.useRef)(null), [se, F] = Fr(), [I, L] = (0, Z.useState)(""), ue = (0, Z.useMemo)(() => ze(A, s, l, j), [
+	}), A = o.sources, j = (0, Z.useMemo)(() => o.author_aliases || [], [o.author_aliases]), M = o.counts || {}, [N, P] = (0, Z.useState)(/* @__PURE__ */ new Set()), oe = (0, Z.useRef)(null), [se, F] = Ir(), [I, L] = (0, Z.useState)(""), ue = (0, Z.useMemo)(() => Ve(A, s, l, j), [
 		A,
 		s,
 		l,
 		j
-	]), de = (0, Z.useMemo)(() => dn(ue, s, l, j), [
+	]), de = (0, Z.useMemo)(() => fn(ue, s, l, j), [
 		ue,
 		s,
 		l,
@@ -2372,10 +2372,10 @@ function Ur(a) {
 			t.source.provider_label,
 			t.source.url || ""
 		].join(" ").toLocaleLowerCase().includes(e)) : de;
-	}, [de, fe]), me = Tn(pe, {
+	}, [de, fe]), me = En(pe, {
 		author: {
 			values: (e) => e.author,
-			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(Mn, {
+			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(Nn, {
 				group: t.group,
 				name: e,
 				small: !0
@@ -2383,16 +2383,16 @@ function Ur(a) {
 		},
 		source: {
 			values: (e) => e.source.label,
-			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(Fn, { provider: t.source.provider }) })
+			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(In, { provider: t.source.provider }) })
 		},
 		provider: {
 			values: (e) => e.source.provider_label,
-			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(Fn, { provider: t.source.provider }) })
+			option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, Q.jsx)(In, { provider: t.source.provider }) })
 		},
-		status: { values: (e) => cn(e.source) },
+		status: { values: (e) => ln(e.source) },
 		checked: {
-			range: Rr,
-			value: (e) => e.source.last_checked_at ? kn(e.source.last_checked_at).getTime() / 1e3 : null
+			range: zr,
+			value: (e) => e.source.last_checked_at ? An(e.source.last_checked_at).getTime() / 1e3 : null
 		}
 	}, () => ne(1)), B = (0, Z.useMemo)(() => {
 		let e = new Set(me.items.map((e) => e.source.id));
@@ -2400,7 +2400,7 @@ function Ur(a) {
 			let n = t.filter((t) => e.has(t.id));
 			return n.length ? [{
 				key: String(t[0].author_key || t[0].id),
-				name: Be(t, j),
+				name: He(t, j),
 				sources: n
 			}] : [];
 		});
@@ -2408,40 +2408,40 @@ function Ur(a) {
 		j,
 		me.items,
 		ue
-	]), { job: V, running: ge, outcome: U, start: be } = gn({
+	]), { job: V, running: ge, outcome: U, start: be } = _n({
 		queryKey: k,
 		taskKey: ae,
-		queryFn: ({ signal: e }) => ft(e),
-		start: (e) => rn(e),
+		queryFn: ({ signal: e }) => pt(e),
+		start: (e) => an(e),
 		onError: (e) => L(Y(e)),
 		onFinish: (e) => {
-			zt(), ie(e.status === "failed" ? Tt(e, "error") || X("follow:followCheck.checkFailed") : Ke(e));
+			Bt(), ie(e.status === "failed" ? Et(e, "error") || X("follow:followCheck.checkFailed") : qe(e));
 		}
 	}), W = (e) => {
 		ge || be.isPending || (L(""), be.mutate(e));
-	}, xe = (e, t) => T(pn(y, [e], t)), Ce = (e, t) => T(pn(y, e, t)), we = _n({
-		mutationFn: (e) => Ht(e),
+	}, xe = (e, t) => T(mn(y, [e], t)), Ce = (e, t) => T(mn(y, e, t)), we = vn({
+		mutationFn: (e) => Ut(e),
 		onSuccess: (e, t) => {
-			at([t]), T(pn(y, [t], !1)), ie(X("follow:sourceList.unfollowed"));
+			ot([t]), T(mn(y, [t], !1)), ie(X("follow:sourceList.unfollowed"));
 		},
 		onError: (e) => L(Y(e))
-	}), G = _n({
-		mutationFn: (e) => tn(e.id, e.enabled),
+	}), G = vn({
+		mutationFn: (e) => nn(e.id, e.enabled),
 		onSuccess: (e, t) => {
-			Pt(t.id, { enabled: t.enabled }), L("");
+			Ft(t.id, { enabled: t.enabled }), L("");
 		},
 		onError: (e) => L(Y(e))
-	}), K = (e) => void $e({
+	}), Me = (e) => void et({
 		title: X("follow:sourceList.unfollow"),
 		body: X("follow:sourceList.unfollowBody"),
 		confirmLabel: X("follow:sourceList.unfollow"),
 		danger: !0,
 		holdToConfirm: !0,
 		onConfirm: () => we.mutateAsync(e.id)
-	}), Me = _n({
+	}), Ne = vn({
 		mutationFn: async (e) => {
-			let t = await At(e.ids, 4, async (t) => {
-				e.action === "remove" ? await Ht(t) : await tn(t, e.action === "enabled");
+			let t = await jt(e.ids, 4, async (t) => {
+				e.action === "remove" ? await Ut(t) : await nn(t, e.action === "enabled");
 			});
 			return {
 				...e,
@@ -2450,9 +2450,9 @@ function Ur(a) {
 			};
 		},
 		onSuccess: (e) => {
-			if (e.action === "remove") at(e.done);
-			else for (let t of e.done) Pt(t, { enabled: e.action === "enabled" });
-			T(pn(y, e.done, !1));
+			if (e.action === "remove") ot(e.done);
+			else for (let t of e.done) Ft(t, { enabled: e.action === "enabled" });
+			T(mn(y, e.done, !1));
 			let t = e.results.filter((e) => !e.ok);
 			t.length ? L(X("follow:sourceList.bulkPartialFail", {
 				failed: t.length,
@@ -2461,17 +2461,17 @@ function Ur(a) {
 			})) : L("");
 		},
 		onError: (e) => L(Y(e))
-	}), Ne = _n({
-		mutationFn: jt,
+	}), Pe = vn({
+		mutationFn: Mt,
 		onSuccess: (e) => {
-			zt(), e.failed ? L(X("follow:sourceList.bulkMarkFailed", {
+			Bt(), e.failed ? L(X("follow:sourceList.bulkMarkFailed", {
 				failed: e.failed,
 				total: e.total,
 				error: Y(e.error)
 			})) : L("");
 		},
 		onError: (e) => L(Y(e))
-	}), Pe = {
+	}), Fe = {
 		receipt: ie,
 		failure: (e) => L(Y(e))
 	}, Ie = (e) => ({
@@ -2483,17 +2483,17 @@ function Ur(a) {
 			body: X(e ? "follow:sourceList.enableManyBody" : "follow:sourceList.pauseManyBody", { count: t.length })
 		}),
 		run: async (t) => {
-			let n = t.filter((t) => A.find((e) => e.id === t)?.enabled !== e), { done: r } = await Me.mutateAsync({
+			let n = t.filter((t) => A.find((e) => e.id === t)?.enabled !== e), { done: r } = await Ne.mutateAsync({
 				ids: n,
 				action: e ? "enabled" : "paused"
 			});
 			return async () => {
-				await At(r, 4, (t) => tn(t, !e));
-				for (let t of r) Pt(t, { enabled: !e });
+				await jt(r, 4, (t) => nn(t, !e));
+				for (let t of r) Ft(t, { enabled: !e });
 			};
 		},
 		receipt: (t) => X(e ? "follow:sourceList.bulkEnabled" : "follow:sourceList.bulkPaused", { count: t.length })
-	}), Le = {
+	}), Re = {
 		key: "delete",
 		label: X("follow:shared.delete"),
 		reversal: "irreversible",
@@ -2506,13 +2506,13 @@ function Ur(a) {
 			confirmLabel: X("follow:sourceList.deleteSelected")
 		}),
 		run: async (e) => {
-			await Me.mutateAsync({
+			await Ne.mutateAsync({
 				ids: [...e],
 				action: "remove"
 			});
 		},
 		receipt: (e) => X("follow:sourceList.bulkDeleted", { count: e.length })
-	}, Re = (e) => {
+	}, ze = (e) => {
 		let t = [];
 		return {
 			key: `mark-${e}`,
@@ -2526,30 +2526,30 @@ function Ur(a) {
 				body: X("follow:sourceList.markIgnoredBody", { count: t }),
 				recovery: X("shell:batchFollow.ignoreRecovery")
 			},
-			run: async () => (t = (await Ne.mutateAsync(e)).marked, async () => {
-				await mn(t), await zt();
+			run: async () => (t = (await Pe.mutateAsync(e)).marked, async () => {
+				await hn(t), await Bt();
 			}),
 			receipt: () => X("follow:sourceList.bulkMarked", { count: t.length })
 		};
-	}, Ve = (e, t) => G.mutate({
+	}, Be = (e, t) => G.mutate({
 		id: e.id,
 		enabled: t
-	}), He = (0, Z.useRef)({
+	}), Ue = (0, Z.useRef)({
 		check: W,
-		toggle: Ve,
-		remove: K,
+		toggle: Be,
+		remove: Me,
 		busy: !1,
 		readOnly: x
 	});
-	He.current = {
+	Ue.current = {
 		check: W,
-		toggle: Ve,
-		remove: K,
+		toggle: Be,
+		remove: Me,
 		busy: ge || be.isPending,
 		readOnly: x
 	};
-	let Ge = He.current, Ye = Cn((e) => A.find((t) => String(t.id) === e), (e) => Br(e, y.has(e.id), (t) => xe(e.id, t), Ge)), Ze = (0, Z.useMemo)(() => {
-		let e = et(), t = (e) => () => Ir[e] || e;
+	let q = Ue.current, Ke = wn((e) => A.find((t) => String(t.id) === e), (e) => Vr(e, y.has(e.id), (t) => xe(e.id, t), q)), Xe = (0, Z.useMemo)(() => {
+		let e = tt(), t = (e) => () => Lr[e] || e;
 		return e.columns([
 			e.display({
 				id: "select",
@@ -2571,7 +2571,7 @@ function Ur(a) {
 				header: t("author"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "flex min-w-0 items-center gap-2",
-					children: [/* @__PURE__ */ (0, Q.jsx)(Mn, {
+					children: [/* @__PURE__ */ (0, Q.jsx)(Nn, {
 						group: e.row.original.group,
 						name: e.row.original.author
 					}), /* @__PURE__ */ (0, Q.jsx)("span", {
@@ -2585,7 +2585,7 @@ function Ur(a) {
 				header: t("source"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "flex min-w-0 flex-col gap-0.5",
-					children: [/* @__PURE__ */ (0, Q.jsx)(In, { source: e.row.original.source }), e.row.original.source.last_error ? /* @__PURE__ */ (0, Q.jsx)(Nn, { text: Xe(e.row.original.source, "last_error") }) : null]
+					children: [/* @__PURE__ */ (0, Q.jsx)(Ln, { source: e.row.original.source }), e.row.original.source.last_error ? /* @__PURE__ */ (0, Q.jsx)(Pn, { text: Ze(e.row.original.source, "last_error") }) : null]
 				})
 			}),
 			e.accessor((e) => e.source.provider_label, {
@@ -2593,18 +2593,18 @@ function Ur(a) {
 				header: t("provider"),
 				cell: (e) => /* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "flex items-center gap-1.5",
-					children: [/* @__PURE__ */ (0, Q.jsx)(Fn, { provider: e.row.original.source.provider }), e.row.original.source.provider_label]
+					children: [/* @__PURE__ */ (0, Q.jsx)(In, { provider: e.row.original.source.provider }), e.row.original.source.provider_label]
 				})
 			}),
 			e.display({
 				id: "status",
 				header: t("status"),
-				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(Ln, { source: e.row.original.source })
+				cell: (e) => /* @__PURE__ */ (0, Q.jsx)(Rn, { source: e.row.original.source })
 			}),
 			e.accessor((e) => e.source.last_checked_at || "", {
 				id: "checked",
 				header: t("checked"),
-				cell: (e) => Je(e.row.original.source)
+				cell: (e) => Ye(e.row.original.source)
 			}),
 			e.display({
 				id: "actions",
@@ -2615,18 +2615,18 @@ function Ur(a) {
 						/* @__PURE__ */ (0, Q.jsx)(Te, {
 							"aria-label": X("follow:shared.enableNamed", { name: e.row.original.source.label }),
 							isSelected: e.row.original.source.enabled,
-							isDisabled: Ge.readOnly,
-							onChange: (t) => He.current.toggle(e.row.original.source, t)
+							isDisabled: q.readOnly,
+							onChange: (t) => Ue.current.toggle(e.row.original.source, t)
 						}),
 						/* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "secondary",
 							size: "small",
 							iconOnly: !0,
-							leadingIcon: it,
+							leadingIcon: at,
 							"aria-label": X("follow:sourceList.checkNamed", { name: e.row.original.source.label }),
-							disabled: !e.row.original.source.enabled || Ge.readOnly,
-							...q(Ge.busy),
-							onClick: () => He.current.check([e.row.original.source.id])
+							disabled: !e.row.original.source.enabled || q.readOnly,
+							...K(q.busy),
+							onClick: () => Ue.current.check([e.row.original.source.id])
 						}),
 						/* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "secondary",
@@ -2634,27 +2634,27 @@ function Ur(a) {
 							iconOnly: !0,
 							leadingIcon: S,
 							"aria-label": X("follow:shared.removeNamed", { name: e.row.original.source.label }),
-							disabled: Ge.readOnly,
-							onClick: () => He.current.remove(e.row.original.source)
+							disabled: q.readOnly,
+							onClick: () => Ue.current.remove(e.row.original.source)
 						})
 					]
 				})
 			})
 		]);
-	}, [Ge]), Qe = (0, Z.useMemo)(() => {
-		let e = Nr[s];
+	}, [q]), Qe = (0, Z.useMemo)(() => {
+		let e = Pr[s];
 		return e ? [{
 			id: e,
 			desc: l === "desc"
 		}] : [];
-	}, [s, l]), tt = (0, Z.useMemo)(() => Object.fromEntries([...y].map((e) => [String(e), !0])), [y]), J = g === "table", nt = En("follow-sources", Lr), rt = Nt(J ? me.items.length : B.length, _, m), st = wn({
-		features: Mr,
+	}, [s, l]), $e = (0, Z.useMemo)(() => Object.fromEntries([...y].map((e) => [String(e), !0])), [y]), J = g === "table", nt = Dn("follow-sources", Rr), rt = Pt(J ? me.items.length : B.length, _, m), it = Tn({
+		features: Nr,
 		data: me.items,
-		columns: Ze,
+		columns: Xe,
 		getRowId: (e) => String(e.source.id),
 		state: {
 			sorting: Qe,
-			rowSelection: tt,
+			rowSelection: $e,
 			pagination: {
 				pageIndex: rt.page - 1,
 				pageSize: _
@@ -2672,7 +2672,7 @@ function Ur(a) {
 			n && C(n, t.desc ? "desc" : "asc");
 		},
 		onRowSelectionChange: (e) => {
-			let t = typeof e == "function" ? e(tt) : e;
+			let t = typeof e == "function" ? e($e) : e;
 			T(new Set(Object.entries(t).filter(([, e]) => e).map(([e]) => Number(e))));
 		},
 		onPaginationChange: (e) => {
@@ -2682,18 +2682,18 @@ function Ur(a) {
 			}, n = typeof e == "function" ? e(t) : e;
 			n.pageSize === _ ? n.pageIndex !== t.pageIndex && ne(n.pageIndex + 1) : re(n.pageSize);
 		}
-	}), ut = st.getRowModel().rows, dt = J ? ut.map((e) => e.original.source.id) : B.slice(rt.start, rt.end).flatMap(({ sources: e }) => e.map((e) => e.id)), pt = Qt(y, dt), mt = (e) => {
+	}), ct = it.getRowModel().rows, dt = J ? ct.map((e) => e.original.source.id) : B.slice(rt.start, rt.end).flatMap(({ sources: e }) => e.map((e) => e.id)), ft = $t(y, dt), mt = (e) => {
 		if (e === "table" === J) return;
 		let t = dt[0], n = t === void 0 ? -1 : e === "table" ? me.items.findIndex((e) => e.source.id === t) : B.findIndex((e) => e.sources.some((e) => e.id === t));
 		w(e, n < 0 ? 1 : Math.floor(n / _) + 1);
-	}, ht = [...y], gt = We(U), _t = A.filter((e) => e.enabled && (e.last_status === "error" || e.last_status === "unauthorized")).map((e) => e.id), yt = Ue(U), bt = B.length > 0 && B.every(({ key: e }) => N.has(e));
+	}, ht = [...y], gt = Ge(U), _t = A.filter((e) => e.enabled && (e.last_status === "error" || e.last_status === "unauthorized")).map((e) => e.id), vt = We(U), bt = B.length > 0 && B.every(({ key: e }) => N.has(e));
 	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		"data-table-surface": "",
 		"data-follow-layout": J ? "table" : "groups",
 		className: "flex flex-col",
-		onKeyDown: Ye.onKeyDown,
+		onKeyDown: Ke.onKeyDown,
 		children: [
-			Ye.menu,
+			Ke.menu,
 			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				ref: se,
 				"data-follow-toolbar": "",
@@ -2731,17 +2731,17 @@ function Ur(a) {
 							_t.length ? /* @__PURE__ */ (0, Q.jsx)(c, {
 								variant: "secondary",
 								disabled: x,
-								...q(Ge.busy),
+								...K(q.busy),
 								onClick: () => W(_t),
 								children: X("follow:sourceList.checkFailed")
 							}) : null,
 							/* @__PURE__ */ (0, Q.jsx)(c, {
 								variant: "primary",
-								leadingIcon: it,
+								leadingIcon: at,
 								disabled: x,
 								"aria-label": X("follow:sourceList.checkAll"),
 								iconOnly: F,
-								...q(Ge.busy),
+								...K(q.busy),
 								onClick: () => W([]),
 								children: X("follow:sourceList.checkAll")
 							}),
@@ -2753,20 +2753,20 @@ function Ur(a) {
 										"data-button-group": !0,
 										role: "radiogroup",
 										"aria-label": X("follow:sourceList.layout"),
-										onKeyDown: Lt,
+										onKeyDown: Rt,
 										children: [/* @__PURE__ */ (0, Q.jsx)(c, {
 											variant: "ghost",
 											iconOnly: !0,
 											leadingIcon: je,
 											"aria-label": le[0][1],
-											...Rt(!J),
+											...zt(!J),
 											onClick: () => mt("default")
 										}), /* @__PURE__ */ (0, Q.jsx)(c, {
 											variant: "ghost",
 											iconOnly: !0,
-											leadingIcon: ot,
+											leadingIcon: st,
 											"aria-label": le[1][1],
-											...Rt(J),
+											...zt(J),
 											onClick: () => mt("table")
 										})]
 									}),
@@ -2794,7 +2794,7 @@ function Ur(a) {
 											iconOnly: !0,
 											leadingIcon: Se,
 											"data-icon-state": l === "asc" ? "a" : "b",
-											"aria-label": nn(s, l),
+											"aria-label": rn(s, l),
 											onClick: () => C(s, l === "asc" ? "desc" : "asc")
 										})]
 									}),
@@ -2820,8 +2820,8 @@ function Ur(a) {
 				children: [
 					ge ? /* @__PURE__ */ (0, Q.jsx)(Ae, {
 						embedded: !0,
-						kind: V?.older ? Fe("feed-scrape") : Fe("follow-check"),
-						label: Tt(V) || (V?.total ? X(V.older ? "follow:sourceList.backfillProgress" : "follow:sourceList.checkProgress", {
+						kind: V?.older ? Le("feed-scrape") : Le("follow-check"),
+						label: Et(V) || (V?.total ? X(V.older ? "follow:sourceList.backfillProgress" : "follow:sourceList.checkProgress", {
 							checked: V.checked || 0,
 							count: V.total
 						}) : X("follow:sourceList.preparingCheck")),
@@ -2836,7 +2836,7 @@ function Ur(a) {
 					!ge && U?.results?.length ? /* @__PURE__ */ (0, Q.jsx)(z, {
 						tone: "neutral",
 						title: X("follow:followFeed.checkResults"),
-						children: qe(U)
+						children: Je(U)
 					}) : null,
 					gt.length ? /* @__PURE__ */ (0, Q.jsx)(z, {
 						tone: "error",
@@ -2845,14 +2845,14 @@ function Ur(a) {
 							className: "flex flex-col gap-0.5 text-body-2-regular",
 							children: gt.map((e, t) => /* @__PURE__ */ (0, Q.jsx)("li", { children: X("follow:shared.labeled", {
 								label: `${e.provider_label || e.provider || ""} ${e.author || e.label || e.ref || ""}`.trim(),
-								value: ct(e.error || "") || X("follow:shared.noReason")
+								value: lt(e.error || "") || X("follow:shared.noReason")
 							}) }, `${e.provider || ""}-${e.ref || t}`))
 						}),
 						children: X("follow:sourceList.failedBody")
 					}) : null,
-					yt ? /* @__PURE__ */ (0, Q.jsx)(z, {
+					vt ? /* @__PURE__ */ (0, Q.jsx)(z, {
 						tone: "warning",
-						children: X("follow:sourceList.evidenceGap", { error: yt })
+						children: X("follow:sourceList.evidenceGap", { error: vt })
 					}) : null
 				]
 			}),
@@ -2863,25 +2863,25 @@ function Ur(a) {
 				actions: [
 					Ie(!0),
 					Ie(!1),
-					Le
+					Re
 				].map((e) => ({
 					action: e,
 					items: ht,
-					host: Pe,
-					disabled: x || Me.isPending
+					host: Fe,
+					disabled: x || Ne.isPending
 				})),
 				leading: /* @__PURE__ */ (0, Q.jsx)(c, {
 					variant: "secondary",
 					size: "small",
 					disabled: x,
-					...q(Ge.busy),
+					...K(q.busy),
 					onClick: () => W(ht),
 					children: X("follow:sourceList.checkSelected")
 				}),
 				children: /* @__PURE__ */ (0, Q.jsx)(c, {
 					variant: "ghost",
 					size: "small",
-					onClick: lt,
+					onClick: ut,
 					children: X("follow:shared.clearSelection")
 				})
 			}),
@@ -2898,12 +2898,12 @@ function Ur(a) {
 						column: Qe[0].id,
 						direction: Qe[0].desc ? "descending" : "ascending"
 					} : void 0,
-					onSortChange: (e) => st.setSorting([{
+					onSortChange: (e) => it.setSorting([{
 						id: String(e.column),
 						desc: e.direction === "descending"
 					}]),
-					children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [st.getHeaderGroups()[0].headers.map((e) => {
-						let n = e.column.id in d, r = vt(e.column.columnDef.header, e.getContext());
+					children: [/* @__PURE__ */ (0, Q.jsxs)(i, { children: [it.getHeaderGroups()[0].headers.map((e) => {
+						let n = e.column.id in d, r = yt(e.column.columnDef.header, e.getContext());
 						return /* @__PURE__ */ (0, Q.jsx)(t, {
 							id: e.id,
 							allowsSorting: n,
@@ -2911,12 +2911,12 @@ function Ur(a) {
 							...nt.columnProps(e.id),
 							children: ({ sortDirection: t }) => /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [e.id === "select" ? r : n ? /* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "flex items-center gap-0.5",
-								children: [me.header(e.id, Ir[e.id] || e.id) ?? r, /* @__PURE__ */ (0, Q.jsx)("span", {
+								children: [me.header(e.id, Lr[e.id] || e.id) ?? r, /* @__PURE__ */ (0, Q.jsx)("span", {
 									"data-sort-indicator": !0,
 									"data-direction": t || void 0,
 									children: /* @__PURE__ */ (0, Q.jsx)(p, {})
 								})]
-							}) : me.header(e.id, Ir[e.id] || e.id) ?? r, /* @__PURE__ */ (0, Q.jsx)(Oe, {
+							}) : me.header(e.id, Lr[e.id] || e.id) ?? r, /* @__PURE__ */ (0, Q.jsx)(Oe, {
 								preferences: nt,
 								id: e.id
 							})] })
@@ -2929,12 +2929,12 @@ function Ur(a) {
 						minWidth: 0
 					})] }), /* @__PURE__ */ (0, Q.jsx)(e, {
 						renderEmptyState: () => X("follow:sourceList.pageEmpty"),
-						children: ut.map((e) => /* @__PURE__ */ (0, Q.jsxs)(n, {
+						children: ct.map((e) => /* @__PURE__ */ (0, Q.jsxs)(n, {
 							id: e.id,
 							"data-follow-selected": e.getIsSelected() || void 0,
 							"data-work-context-row": e.original.source.id,
-							onContextMenu: (t) => Ye.onContextMenu?.(t, e.original.source, String(e.original.source.id)),
-							children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: vt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
+							onContextMenu: (t) => Ke.onContextMenu?.(t, e.original.source, String(e.original.source.id)),
+							children: [e.getVisibleCells().map((e) => /* @__PURE__ */ (0, Q.jsx)(r, { children: yt(e.column.columnDef.cell, e.getContext()) }, e.id)), /* @__PURE__ */ (0, Q.jsx)(r, { "data-table-space": "" })]
 						}, e.id))
 					})]
 				})
@@ -2943,7 +2943,7 @@ function Ur(a) {
 					className: "px-3 empty:hidden",
 					children: /* @__PURE__ */ (0, Q.jsx)(v, {
 						filters: me.values,
-						columns: zr,
+						columns: Br,
 						onRemove: me.clear,
 						valueLabel: (e, t) => t || X("cleanup:shared.none")
 					})
@@ -2952,8 +2952,8 @@ function Ur(a) {
 					"data-follow-groups-head": "",
 					className: "flex items-center gap-3 border-y border-separator-border bg-background-secondary-default px-3 py-2.5 min-h-11.25 text-body-medium text-text-tertiary",
 					children: [/* @__PURE__ */ (0, Q.jsx)(f, {
-						isSelected: pt.all,
-						isIndeterminate: pt.some && !pt.all,
+						isSelected: ft.all,
+						isIndeterminate: ft.some && !ft.all,
 						isDisabled: !dt.length,
 						onChange: (e) => Ce(dt, e),
 						"aria-label": X("follow:sourceList.selectPage")
@@ -2969,10 +2969,10 @@ function Ur(a) {
 					"data-rectangle-gutter": B.length ? "" : void 0,
 					className: "flex flex-col",
 					...O,
-					children: B.slice(rt.start, rt.end).map(({ key: e, name: t, sources: n }) => /* @__PURE__ */ (0, Q.jsx)(Hr, {
+					children: B.slice(rt.start, rt.end).map(({ key: e, name: t, sources: n }) => /* @__PURE__ */ (0, Q.jsx)(Ur, {
 						group: n,
 						name: t,
-						handlers: Ge,
+						handlers: q,
 						selected: y,
 						open: !N.has(e),
 						onOpen: (t) => {
@@ -2995,7 +2995,7 @@ function Ur(a) {
 				unit: X(J ? "follow:followOverview.sourceUnit" : "follow:sourceList.creatorUnit"),
 				pageUnit: X(J ? "follow:followOverview.itemUnit" : "follow:followOverview.creatorUnit"),
 				onChange: (e) => {
-					e.pageSize === _ ? st.setPageIndex(e.pageIndex) : st.setPageSize(e.pageSize);
+					e.pageSize === _ ? it.setPageIndex(e.pageIndex) : it.setPageSize(e.pageSize);
 				}
 			}),
 			M.new ? /* @__PURE__ */ (0, Q.jsxs)("div", {
@@ -3018,13 +3018,13 @@ function Ur(a) {
 						children: X("follow:sourceList.seeUpdates")
 					}),
 					["seen", "ignored"].map((e) => {
-						let t = Re(e);
+						let t = ze(e);
 						return /* @__PURE__ */ (0, Q.jsx)(c, {
 							variant: "secondary",
 							size: "small",
 							disabled: x,
-							...q(Ne.isPending),
-							onClick: () => void Zt(t, [Number(M.new) || 0], Pe).catch(Pe.failure),
+							...K(Pe.isPending),
+							onClick: () => void Qt(t, [Number(M.new) || 0], Fe).catch(Fe.failure),
 							children: t.label
 						}, e);
 					})
@@ -3034,7 +3034,7 @@ function Ur(a) {
 	});
 }
 // src/react/follow-manage/measured-reading.tsx
-var Wr = {
+var Gr = {
 	creators: [
 		X("follow:followOverview.creators"),
 		X("follow:followOverview.creatorUnit"),
@@ -3053,21 +3053,21 @@ var Wr = {
 	updates: [
 		X("follow:followOverview.unwatchedUpdates"),
 		X("follow:followOverview.itemUnit"),
-		An
+		jn
 	],
 	subscriptions: [
 		X("follow:feedSources.footerLabel"),
 		X("follow:followOverview.actressUnit"),
-		wt
+		Tt
 	],
 	releases: [
 		X("follow:followOverview.unwatchedReleases"),
 		X("follow:followOverview.itemUnit"),
-		Ne
+		Pe
 	]
-}, Gr = (e) => `<span class="skeleton skeleton-text" style="width:${e}"></span>`;
-function Kr({ field: e, figure: t, total: n, failed: r = !1, accent: i, href: a, onOpen: o }) {
-	let [s, c, l] = Wr[e];
+}, Kr = (e) => `<span class="skeleton skeleton-text" style="width:${e}"></span>`;
+function qr({ field: e, figure: t, total: n, failed: r = !1, accent: i, href: a, onOpen: o }) {
+	let [s, c, l] = Gr[e];
 	if (t === void 0 && !r) return /* @__PURE__ */ (0, Q.jsx)("div", {
 		"data-measured-reading": e,
 		role: "status",
@@ -3076,10 +3076,10 @@ function Kr({ field: e, figure: t, total: n, failed: r = !1, accent: i, href: a,
 		children: /* @__PURE__ */ (0, Q.jsx)("div", {
 			"aria-hidden": "true",
 			inert: !0,
-			dangerouslySetInnerHTML: { __html: sn(s, Gr, !1, !1) }
+			dangerouslySetInnerHTML: { __html: cn(s, Kr, !1, !1) }
 		})
 	});
-	let u = t === void 0 ? X("follow:shared.notFound") : e === "enabled" ? `${t.toLocaleString()} / ${(n ?? 0).toLocaleString()}` : `${t.toLocaleString()} ${c}`, d = /* @__PURE__ */ (0, Q.jsx)(zn, {
+	let u = t === void 0 ? X("follow:shared.notFound") : e === "enabled" ? `${t.toLocaleString()} / ${(n ?? 0).toLocaleString()}` : `${t.toLocaleString()} ${c}`, d = /* @__PURE__ */ (0, Q.jsx)(Bn, {
 		label: s,
 		icon: l,
 		accent: i,
@@ -3089,7 +3089,7 @@ function Kr({ field: e, figure: t, total: n, failed: r = !1, accent: i, href: a,
 		href: a,
 		"data-measured-reading": e,
 		"data-stat-host": "",
-		className: on(),
+		className: sn(),
 		children: d
 	}) : o ? /* @__PURE__ */ (0, Q.jsx)(we, {
 		onPress: o,
@@ -3101,30 +3101,30 @@ function Kr({ field: e, figure: t, total: n, failed: r = !1, accent: i, href: a,
 	});
 }
 // src/react/follow-manage/follow-manage-page.tsx
-var qr = (e) => M.some(([t]) => t === e);
-function Jr(e) {
-	let { route: t, savePreference: n, toast: r, openFollow: i, readOnly: a, readOnlyMessage: o, writerUrl: s } = e, [d, f] = (0, Z.useState)(qr(e.tab) ? e.tab : "list"), [p, m] = (0, Z.useState)(Math.max(1, Math.floor(e.page) || 1)), [h, g] = (0, Z.useState)(() => Kt(e.sort, e.dir).sort), [_, v] = (0, Z.useState)(() => Kt(e.sort, e.dir).dir), [y, b] = (0, Z.useState)(Ct(e.layout) ? e.layout : "default"), [ee, x] = (0, Z.useState)(Mt(e.pageSize)), [S, C] = (0, Z.useState)(/* @__PURE__ */ new Set()), [ne, T] = (0, Z.useState)(/* @__PURE__ */ new Set()), ie = vn(() => {
+var Jr = (e) => M.some(([t]) => t === e);
+function Yr(e) {
+	let { route: t, savePreference: n, toast: r, openFollow: i, readOnly: a, readOnlyMessage: o, writerUrl: s } = e, [d, f] = (0, Z.useState)(Jr(e.tab) ? e.tab : "list"), [p, m] = (0, Z.useState)(Math.max(1, Math.floor(e.page) || 1)), [h, g] = (0, Z.useState)(() => qt(e.sort, e.dir).sort), [_, v] = (0, Z.useState)(() => qt(e.sort, e.dir).dir), [y, b] = (0, Z.useState)(wt(e.layout) ? e.layout : "default"), [ee, x] = (0, Z.useState)(Nt(e.pageSize)), [S, C] = (0, Z.useState)(/* @__PURE__ */ new Set()), [ne, T] = (0, Z.useState)(/* @__PURE__ */ new Set()), ie = yn(() => {
 		C(/* @__PURE__ */ new Set()), T(/* @__PURE__ */ new Set());
 	});
 	(0, Z.useEffect)(() => {
-		(S.size || ne.size) && st();
+		(S.size || ne.size) && ct();
 	}, [S, ne]);
-	let E = yn({
+	let E = bn({
 		queryKey: j,
-		queryFn: ({ signal: e }) => ht(e)
-	}), D = yn({
+		queryFn: ({ signal: e }) => gt(e)
+	}), D = bn({
 		queryKey: A,
-		queryFn: ({ signal: e }) => pt(e)
-	}), O = yn({
-		queryKey: re,
 		queryFn: ({ signal: e }) => mt(e)
-	}), k = E.data || { sources: [] }, ae = D.data || {
-		root: "",
-		providers: []
+	}), O = bn({
+		queryKey: re,
+		queryFn: ({ signal: e }) => ht(e)
+	}), k = E.data || { sources: [] }, ae = {
+		root: D.data?.root || "",
+		providers: Ie(D.data?.providers)
 	}, N = k.sources;
 	(0, Z.useEffect)(() => {
 		C((e) => {
-			let t = Dt(e, N);
+			let t = Ot(e, N);
 			return t.size === e.size ? e : t;
 		});
 	}, [N]);
@@ -3136,7 +3136,7 @@ function Jr(e) {
 			sort: n === "checked" ? "" : n,
 			dir: r === H[n] ? "" : r
 		});
-	}, oe = xt(N), se = N.filter(St).length, F = N.filter((e) => e.enabled).length, ce = (ae.providers || []).filter((e) => e.requirement === "required" && !nt(e)).length, I = new Set((O.data?.sources || []).map((e) => e.entity_id ?? `source-${e.id}`)).size, le = !(!E.data || !O.data || N.length || I), L = (e) => {
+	}, oe = St(N), se = N.filter(Ct).length, F = N.filter((e) => e.enabled).length, ce = (ae.providers || []).filter((e) => e.requirement === "required" && !rt(e)).length, I = new Set((O.data?.sources || []).map((e) => e.entity_id ?? `source-${e.id}`)).size, le = !(!E.data || !O.data || N.length || I), L = (e) => {
 		d !== "list" && (f("list"), P({ tab: "list" })), requestAnimationFrame(() => {
 			let t = document.getElementById(e);
 			if (!t) return;
@@ -3147,7 +3147,7 @@ function Jr(e) {
 			}), t.focus({ preventScroll: !0 });
 		});
 	};
-	return /* @__PURE__ */ (0, Q.jsxs)(jn, { children: [
+	return /* @__PURE__ */ (0, Q.jsxs)(Mn, { children: [
 		a ? /* @__PURE__ */ (0, Q.jsx)(z, {
 			tone: "warning",
 			title: X("follow:followManagePage.readOnly"),
@@ -3164,14 +3164,14 @@ function Jr(e) {
 			className: ge,
 			"aria-label": X("follow:followManagePage.overview"),
 			children: [
-				/* @__PURE__ */ (0, Q.jsx)(Kr, {
+				/* @__PURE__ */ (0, Q.jsx)(qr, {
 					field: "creators",
 					accent: 0,
 					figure: E.data ? oe.length : void 0,
 					failed: E.isError,
 					onOpen: () => L("follow-source-list")
 				}),
-				/* @__PURE__ */ (0, Q.jsx)(Kr, {
+				/* @__PURE__ */ (0, Q.jsx)(qr, {
 					field: "enabled",
 					accent: 1,
 					figure: E.data ? F : void 0,
@@ -3179,28 +3179,28 @@ function Jr(e) {
 					failed: E.isError,
 					onOpen: () => L("follow-source-list")
 				}),
-				/* @__PURE__ */ (0, Q.jsx)(Kr, {
+				/* @__PURE__ */ (0, Q.jsx)(qr, {
 					field: "failed",
 					accent: 3,
 					figure: E.data ? se : void 0,
 					failed: E.isError,
 					onOpen: () => L("follow-source-list")
 				}),
-				/* @__PURE__ */ (0, Q.jsx)(Kr, {
+				/* @__PURE__ */ (0, Q.jsx)(qr, {
 					field: "updates",
 					accent: 2,
 					figure: E.data ? k.counts?.new || 0 : void 0,
 					failed: E.isError,
 					href: "/follow"
 				}),
-				/* @__PURE__ */ (0, Q.jsx)(Kr, {
+				/* @__PURE__ */ (0, Q.jsx)(qr, {
 					field: "subscriptions",
 					accent: 4,
 					figure: O.data ? I : void 0,
 					failed: O.isError,
 					onOpen: () => L("follow-feed-list")
 				}),
-				/* @__PURE__ */ (0, Q.jsx)(Kr, {
+				/* @__PURE__ */ (0, Q.jsx)(qr, {
 					field: "releases",
 					accent: 0,
 					figure: O.data ? O.data.unread || 0 : void 0,
@@ -3254,7 +3254,7 @@ function Jr(e) {
 							id: "follow-feed-list",
 							tabIndex: -1,
 							className: "scroll-mt-20 outline-none",
-							children: /* @__PURE__ */ (0, Q.jsx)(jr, {
+							children: /* @__PURE__ */ (0, Q.jsx)(Mr, {
 								readOnly: a,
 								toast: r,
 								selection: {
@@ -3268,7 +3268,7 @@ function Jr(e) {
 							id: "follow-source-list",
 							tabIndex: -1,
 							className: "scroll-mt-20 outline-none",
-							children: E.data ? N.length > 0 && /* @__PURE__ */ (0, Q.jsx)(Ur, {
+							children: E.data ? N.length > 0 && /* @__PURE__ */ (0, Q.jsx)(Wr, {
 								data: k,
 								sort: h,
 								dir: _,
@@ -3316,7 +3316,7 @@ function Jr(e) {
 								children: /* @__PURE__ */ (0, Q.jsx)("div", {
 									"aria-hidden": "true",
 									inert: !0,
-									dangerouslySetInnerHTML: { __html: bt({
+									dangerouslySetInnerHTML: { __html: xt({
 										followLayout: y,
 										followSort: h,
 										followDir: _,
@@ -3333,7 +3333,7 @@ function Jr(e) {
 					"aria-labelledby": "follow-tab-add",
 					className: "flex flex-col gap-8",
 					children: [
-						D.data && E.data ? /* @__PURE__ */ (0, Q.jsx)(er, {
+						D.data && E.data ? /* @__PURE__ */ (0, Q.jsx)(tr, {
 							data: k,
 							credentials: ae,
 							readOnly: a,
@@ -3364,7 +3364,7 @@ function Jr(e) {
 							"data-skeleton": "",
 							className: "skeleton-sheen h-32 rounded-lg"
 						}),
-						/* @__PURE__ */ (0, Q.jsx)(cr, {
+						/* @__PURE__ */ (0, Q.jsx)(lr, {
 							readOnly: a,
 							toast: r,
 							initialName: new URLSearchParams(location.search).get("performer") || "",
@@ -3372,7 +3372,7 @@ function Jr(e) {
 								O.refetch(), f("list"), P({ tab: "list" });
 							}
 						}),
-						E.data ? /* @__PURE__ */ (0, Q.jsx)(xr, {
+						E.data ? /* @__PURE__ */ (0, Q.jsx)(Sr, {
 							groups: k.author_aliases || [],
 							readOnly: a,
 							toast: r,
@@ -3390,6 +3390,6 @@ function Jr(e) {
 		}) })
 	] });
 }
-export { Jr as FollowManagePage };
+export { Yr as FollowManagePage };
 
-//# debugId=bfcc2487-94fa-4a7a-9e0a-280042dc783e
+//# debugId=ac67fb0d-44c5-4bc8-893b-f02b55f02636

@@ -381,8 +381,8 @@ def w_search_history(contract: WebContract, body):
 
 #: 有显示名的存储卷种类：`taste.volume.<种类>.name`，一个来源有几个根时用 `.numbered` 带序号。
 #: 不在这里的来源代号原样显示。
-STORAGE_KINDS = ("system", "local", "115", "pikpak")
-#: 每个根的在线与容量探测期限（秒）；网盘挂载卡住时这一行按离线显示。
+STORAGE_KINDS = ("system", "local")
+#: 每个根的在线与容量探测期限（秒）；共享目录挂载卡住时这一行按离线显示。
 VOLUME_PROBE_SECONDS = 10.0
 REFRESH_WARNING_CODE = "taste.refreshWarning"
 #: 书签来源的资料名：「资料名 · 书签」，按界面语言写。
@@ -401,7 +401,7 @@ def _volume_label(kind: str, index: int | None = None) -> dict:
 def _volume_key(root, device) -> tuple[object, ...]:
     """根目录所在的那块卷：同一块卷上的几个根读到的是同一份容量，汇总时只算一次。
 
-    `device` 是 `st_dev`：Windows 上是卷序列号，网盘挂载没有卷 GUID 也有它；POSIX 上是设备号。
+    `device` 是 `st_dev`：Windows 上是卷序列号，共享目录挂载没有卷 GUID 也有它；POSIX 上是设备号。
     读不到或为 0（有的挂载不报序列号）就认不出是哪块卷，按根各算一卷。
     """
     return ("device", device) if device else ("root", os.path.normcase(str(root)))
@@ -416,7 +416,7 @@ def _probe_volume(root, is_system: bool) -> dict:
 
 
 def _storage_volumes() -> list[dict[str, object]]:
-    """返回当前主机可验证的系统卷、资源盘和网盘容量。
+    """返回当前主机可验证的系统卷、资源盘和共享目录容量。
 
     一个根一行；取得容量的行带私有的 `_volume`，供 `_storage_stats` 按卷汇总，输出前去掉。
     """

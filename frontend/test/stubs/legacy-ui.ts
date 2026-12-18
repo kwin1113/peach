@@ -27,7 +27,7 @@ export const dismissMenu = (menu: HTMLElement, finish?: () => void): void => {
   finish?.();
 };
 
-export const MEDIA_SOURCE_ICONS: Record<string,string> = {local:'hard-drive','115':'fixture-115',pikpak:'fixture-pikpak'};
+export const MEDIA_SOURCE_ICONS: Record<string,string> = {local:'hard-drive',smb:'network'};
 export const selectOptionIconHtml = (mark?: string): string => mark ? `<i data-source-icon="${mark}"></i>` : '';
 
 // 设置面板的选项、change 与持久化回归使用正式下拉控件。

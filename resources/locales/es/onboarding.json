@@ -1,1 +1,22 @@
-{}
+{
+  "gettingStarted": {
+    "downloadsTitle": "Local downloaders"
+  },
+  "guideDownloads": {
+    "browserBody": "Connect your browser to check the library and select a configured downloader.",
+    "downloadTitle": "Local downloaders",
+    "downloadBody": "Connect a downloader and make sure Peach can read completed files.",
+    "mediaMappingBody": "Map the completed download folder to a folder Peach can access.",
+    "summary": "Set up a downloader, save paths and browser integration."
+  },
+  "guideExternal": {
+    "downloadsBody": "Connect a local downloader and configure its completed folder.",
+    "summary": "Configure indexers, downloaders and external services."
+  },
+  "guideLibrary": {
+    "discoveryBody": "Monitor local folders or scan network shares for new files.",
+    "mediaBody": "A library can contain local folders and network shares.",
+    "mountsBody": "Use the path inside the container or connect a share over SMB.",
+    "storageBody": "Make sure Peach can read your media folders."
+  }
+}

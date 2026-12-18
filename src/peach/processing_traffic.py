@@ -10,7 +10,7 @@ from contextvars import ContextVar
 from pathlib import PureWindowsPath
 
 from . import interface_text
-from .media_sources import CLOUD_LOCATIONS, cost_for
+from .media_sources import cost_for
 
 #: 资料来源那几行的显示名（ADR-0159），与媒体库行的库名并列。
 METADATA_LABEL = 'labels.processingTraffic.metadata'
@@ -86,17 +86,15 @@ class ProcessingTraffic:
         self.published_at = 0
         self.owner = threading.get_ident()
         self.rows = {}
-        from .clouddrive_proxy import connections
-        routes = connections(config)
         for location, roots in config.locations.items():
             for root in roots:
                 remote = any(value.get('transport') == 'smb' and _key(value['root']) == _key(root)
                              for value in config.storage_roots.values())
-                network = remote or location in CLOUD_LOCATIONS or cost_for(location, root, config) == 'metered'
-                connection = routes.get(_key(root), 'unknown') if network and not remote else 'direct'
+                network = remote or cost_for(location, root, config) == 'metered'
+                connection = 'direct'
                 self.rows[f'{location}:{_key(root)}'] = dict(
                     label=config.library_names.get(root) or root, root=root, location=location,
-                    metered=connection == 'proxy', connection=connection, network=network,
+                    metered=cost_for(location, root, config) == 'metered', connection=connection, network=network,
                     used_bytes=0, remaining_min=0, remaining_max=0, unobserved=[])
         for key, metered in [('metadata', True), ('metadata-proxy', True), ('metadata-direct', False)]:
             self.rows[key] = dict(label=interface_text.text(f'server:{METADATA_LABEL}'), label_code=METADATA_LABEL,

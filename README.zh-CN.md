@@ -44,10 +44,10 @@
 ## 能做什么
 
 - **影片刮削**：识别影片编号，读取 NFO，多来源补齐标题、演员、厂牌和封面，保留人工修改。
-- **本地与网盘**：统一浏览本地硬盘、SMB、已挂载网盘和 PikPak 媒体库，也可以按文件夹浏览，搜索、重命名和移动文件。
+- **本地与局域网** 支持本机、NAS 挂载目录与 SMB 共享，可按文件夹浏览、搜索、重命名和移动文件。
 - **播放与记录**：网页与外部播放器、字幕、倍速、旋转、续播、画中画和时间轴预览。
 - **关注与发现**：订阅人物与创作者更新，发现作品，管理「想要」清单。
-- **云下载与本地下载**：按影片编号查找或提交磁力，可交给 115、PikPak 或 qBittorrent，下载完成后整理入库。
+- **本地下载** 支持 PT 站搜索和下载器对接，下载完成后可硬链接入库，保留原文件做种。
 - **馆藏管理**：新建人物、厂牌、系列和标签并批量归类影片；管理重复文件、多版本与分卷；按女优批量永久删除影片，保留人物档案和照片。资料和观看记录保存在本机。
 - **作品 AI 工具**可用自己的模型服务翻译标题和简介，或根据文字和画面生成待复核的标签建议。
 - **任务中心**：暂停、继续或取消本机后台任务，查看可取得的各任务 CPU、GPU 与下载活动。
@@ -65,7 +65,7 @@
 
 ## 文档
 
-- [使用帮助](https://peach.video/help/)按任务查找安装、网络访问、存储、网盘和排障说明。
+- [使用帮助](https://peach.video/help/)按任务查找安装、网络访问、存储和排障说明。
 - [文档地图](docs/zh-CN/README.md)按读者列出仓库里的全部文档。
 - [日常使用与维护](docs/zh-CN/deploy/OPERATIONS.md)涵盖首次设置、扫描、播放、备份和升级，[配置参考](docs/zh-CN/deploy/CONFIGURATION.md)和[网络访问](docs/zh-CN/deploy/NETWORK_ACCESS.md)说明设置项与访问方式。
 - [支持的来源](docs/zh-CN/guide/SOURCES.md)、[本地下载](docs/zh-CN/guide/LOCAL_DOWNLOAD.md)、[作品 AI 工具](docs/zh-CN/guide/AI.md)和[外部播放器](docs/zh-CN/guide/EXTERNAL_PLAYERS.md)说明各项功能的用法。
@@ -87,7 +87,6 @@ Peach 直接配合这些项目使用：
 
 - [amane](https://github.com/sqzw-x/amane)：抓取厂牌站与镜像站，作为独立子进程运行
 - [Gfriends](https://github.com/gfriends/gfriends)：女优头像候选
-- [CloudDrive2](https://www.clouddrive2.com/)：网盘挂载与云下载
 
 实现时参考过 [MDCx](https://github.com/sqzw-x/mdcx)、[Javinizer-Go](https://github.com/javinizer/javinizer-go)、[MetaTube](https://github.com/metatube-community/metatube-sdk-go)、[OpenAver](https://github.com/slive777/OpenAver) 等同类项目，感谢这些作者。全部第三方组件、参考项目与许可见[第三方声明](THIRD_PARTY_NOTICES.zh-CN.md)。
 

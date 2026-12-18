@@ -1,7 +1,6 @@
 import { notifyManager, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-vi.mock('../../src/react/settings/cloud-proxy-settings', () => ({ CloudProxySettings: () => null }));
 import { CONFIGURATION_URL } from '../../src/configuration-endpoints';
 import type { ConfigurationData, DownloadSettingsState } from '../../src/react/bundle';
 import { queryClient } from '../../src/react/query';
@@ -17,13 +16,10 @@ const data = (over: Partial<ConfigurationData> = {}): ConfigurationData => ({
   port: 9123, facts: [], ...over,
 });
 const downloads: DownloadSettingsState = {
-  media_sources: ['115', 'pikpak'],
-  available: true, config: { clouddrive_address: '', targets: {}, pikpak_root: '', wait_hours: 168 },
-  token_set: false, pikpak: { logged_in: false, username: '', remember: false, method: 'password' },
-  pikpak_browser: { available: true, state: 'idle', message: '' }, pikpak_roots: [],
+  available: true, config: { wait_hours: 168 },
   local_roots: [],
   qbittorrent: { address: '', save_path: '', media_root: '', username: '', password_set: false },
-  providers: [{ key: '115', label: '115' }, { key: 'pikpak', label: 'PikPak' }], max_wait_hours: 1440,
+  providers: [{ key: 'qbittorrent', label: 'qBittorrent' }], max_wait_hours: 1440,
 };
 const startup = {
   available: true, enabled: false, silent: true, desktop: false, desktop_message: '', message: '',
@@ -38,8 +34,8 @@ function serve(config: ConfigurationData, credentials: CredentialData = { root: 
     if (url === '/api/configuration/startup') return startup;
     if (url === '/api/configuration/seed-sharing') return { enabled: false, available: false, schema: 1, last_attempt: {} };
     if (url === '/api/configuration/indexers') return { indexers: [], max_indexers: 4 };
-    if (url === '/api/configuration/jav-browser') return { enabled: false, provider: '115', available: true,
-      providers: [{ key: '115', label: '115', configured: true, target: '/115/Movies' }] };
+    if (url === '/api/configuration/jav-browser') return { enabled: false, provider: 'qbittorrent', available: true,
+      providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/media/Movies' }] };
     if (url === '/api/follow/credentials') return credentials;
     if (url === '/api/settings') return { followInitialDays: 30, metadataRefreshDays: 30 };
     if (url === '/api/follow/schedule') return { enabled: false, available: true, interval_minutes: 60 };
@@ -119,7 +115,7 @@ it('分区深链打开来源与订阅，切换分类保留未保存字段', asyn
 });
 it.each([false, true])('来源凭据依据数据库只读状态 %s 控制写入', async (readOnly) => {
   const host = await open(data({ ledger_read_only: readOnly }), '来源与订阅', { root: '', providers: [{
-    provider: 'test', provider_label: '测试来源', followable: true, requirement: 'required',
+    provider: 'fanbox', provider_label: '测试来源', followable: true, requirement: 'required',
     needs: ['cookie'], fields: [], missing: ['cookie'],
   }] });
   await settle();
@@ -141,14 +137,14 @@ it('配置读取失败显示服务端原因', async () => {
   expect(host.querySelector('[role="tablist"]')).toBeNull();
 });
 it('挂载状态只跟随已保存路径，修改文件夹时撤下读数', async () => {
-  const host = await open(data({ windows: true, media_sources: [{ location: '115', path: 'B:/', root: 'B:/', online: false }] }));
+  const host = await open(data({ windows: true, media_sources: [{ location: 'local', path: 'B:/', root: 'B:/', online: false }] }));
   const row = host.querySelector('[data-folder-row]')!;
   expect(row.querySelector('[data-mount="offline"]')?.textContent).toBe('离线');
   await type(row.querySelector<HTMLInputElement>('input[aria-label^="媒体目录 "]'), 'B:/Movies');
   expect(row.querySelector('[data-mount]')).toBeNull();
 });
-it('网盘检测超时的挂载（快照里是 null）显示未检测，不当离线', async () => {
-  const host = await open(data({ windows: true, media_sources: [{ location: '115', path: 'B:/', root: 'B:/', online: null }] }));
+it('本地目录检测超时的挂载（快照里是 null）显示未检测，不当离线', async () => {
+  const host = await open(data({ windows: true, media_sources: [{ location: 'local', path: 'B:/', root: 'B:/', online: null }] }));
   const badge = host.querySelector('[data-folder-row] [data-mount]');
   expect([badge?.getAttribute('data-mount'), badge?.textContent]).toEqual(['unknown', '未检测']);
 });
@@ -162,7 +158,7 @@ it('非 Windows 文件夹只展示媒体目录，提交时保留已有路径对�
   await click(buttonNamed('保存配置', row.closest('form')!));
 });
 it('只读媒体配置可刷新挂载状态，更新共用配置快照', async () => {
-  const offline = { location: '115', path: 'B:/', root: 'B:/', online: false };
+  const offline = { location: 'local', path: 'B:/', root: 'B:/', online: false };
   const host = await open(data({ editable: false, notice: '只在本机可改', media_sources: [offline] }));
   serve(data({ editable: false, notice: '只在本机可改', media_sources: [{ ...offline, online: true }], revision: 'rev-2' }));
   await click(buttonNamed('刷新挂载状态', host));
@@ -184,7 +180,7 @@ it('无法读取下载设置时保留分区与健康表单，并可重试恢复'
   await click(buttonNamed('重新读取', host.querySelector('.ui-board-group-active')!));
   await settle();
   expect(host.textContent).not.toContain('无法读取下载设置');
-  expect(section(host, '云下载')).not.toBeNull();
+  expect(section(host, '本地下载')).not.toBeNull();
 });
 
 it('局部配置错误出现在对应分区且不替换其他未保存输入', async () => {

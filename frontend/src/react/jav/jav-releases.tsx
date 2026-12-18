@@ -9,7 +9,7 @@ import { appSettingsStore, javLayout, storeJavLayout, JAV_LAYOUTS, cardRatio, gr
 import { wireHorizontalScroller } from '../../ui-kit/scroll';
 import { javContentSkeleton, javTagPlaceholdersHtml, JAV_CATALOG_TIERS, JAV_RECOMMENDATION_GRID, JAV_TAG_STRIP_SKELETON } from '../../jav-skeleton';
 import { tierPlaceholdersHtml } from '../../catalog-filter-skeleton';
-import type { DownloadPrefill } from '../activity/cloud-download-dialog';
+import type { DownloadPrefill } from '../activity/download-dialog';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
 import { CoverQueue } from '../components/cover-queue';

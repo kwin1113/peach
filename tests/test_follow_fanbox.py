@@ -2,7 +2,6 @@
 import unittest
 
 from peach.fanbox import FanboxContentError, normalize_fanbox_post
-from peach.follow_sources import resource_links
 
 
 class FanboxNormalizerTests(unittest.TestCase):
@@ -10,8 +9,8 @@ class FanboxNormalizerTests(unittest.TestCase):
         post = {"type": "article", "body": {
             "blocks": [
                 {"type": "header", "text": "Release"},
-                {"type": "p", "text": "Gofile", "links": [
-                    {"offset": 0, "length": 6, "url": "https://gofile.io/d/abc"},
+                {"type": "p", "text": "Author", "links": [
+                    {"offset": 0, "length": 6, "url": "https://example.com/author"},
                 ]},
                 {"type": "image", "imageId": "one"},
                 {"type": "file", "fileId": "movie"},
@@ -33,13 +32,13 @@ class FanboxNormalizerTests(unittest.TestCase):
             "embedMap": {"youtube": {"serviceProvider": "youtube",
                                         "videoId": "video-id"}},
             "urlEmbedMap": {"card": {"type": "html.card", "html":
-                                        '<a href="https://pixeldrain.com/u/card">card</a>'}},
+                                        '<a href="https://example.com/card">card</a>'}},
         }}
 
         content = normalize_fanbox_post(post)
 
         self.assertEqual(content.post_type, "article")
-        self.assertEqual(content.summary, "Release\nGofile")
+        self.assertEqual(content.summary, "Release\nAuthor")
         self.assertEqual(
             [item["url"] for item in content.media_items],
             ["https://downloads.fanbox.cc/one.jpg",
@@ -49,12 +48,9 @@ class FanboxNormalizerTests(unittest.TestCase):
         self.assertEqual((content.image_count, content.video_count, content.file_count),
                          (2, 1, 2))
         self.assertIn("https://www.youtube.com/watch?v=video-id", content.links)
-        self.assertEqual(resource_links("\n".join(content.links)), [
-            "https://gofile.io/d/abc",
-            "https://downloads.fanbox.cc/movie.mp4",
-            "https://pixeldrain.com/u/card",
-            "https://downloads.fanbox.cc/source.zip",
-        ])
+        self.assertIn("https://downloads.fanbox.cc/movie.mp4", content.links)
+        self.assertIn("https://downloads.fanbox.cc/source.zip", content.links)
+        self.assertIn("https://example.com/card", content.links)
 
     def test_cover_image_joins_media_after_the_body(self):
         cover = ("https://pixiv.pximg.net/c/1200x630_90_a2_g5/fanbox/public/images/"
@@ -128,21 +124,19 @@ class FanboxNormalizerTests(unittest.TestCase):
                          (1, 1, 3))
         self.assertEqual([item["media_kind"] for item in content.media_items],
                          ["video", "image"])
-        self.assertEqual(resource_links("\n".join(content.links)), [
-            "https://downloads.fanbox.cc/clip.webm",
-            "https://downloads.fanbox.cc/cover",
-            "https://downloads.fanbox.cc/source.zip",
-        ])
+        self.assertIn("https://downloads.fanbox.cc/clip.webm", content.links)
+        self.assertIn("https://downloads.fanbox.cc/cover", content.links)
+        self.assertIn("https://downloads.fanbox.cc/source.zip", content.links)
 
     def test_legacy_html_collects_text_links_and_images(self):
         content = normalize_fanbox_post({"type": "entry", "body": {"html": """
             <h2>Old post</h2>
-            <a href="https://gofile.io/d/old">files</a>
+            <a href="https://example.com/old">files</a>
             <img data-src-original="https://downloads.fanbox.cc/old.jpg">
         """}})
 
         self.assertIn("Old post", content.summary)
-        self.assertIn("https://gofile.io/d/old", content.links)
+        self.assertIn("https://example.com/old", content.links)
         self.assertEqual(content.image_count, 1)
 
     def test_unknown_type_fails_loudly(self):

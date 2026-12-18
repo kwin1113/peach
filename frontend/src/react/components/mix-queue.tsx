@@ -86,8 +86,3 @@ export function MixQueueRow({ current, pic, lead, after, row, children, contextO
     </div>
   );
 }
-
-/** 网盘分组的小标题：组名加条数。 */
-export const MixGroupLabel = ({ label, count }: { label: string; count: number }) => (
-  <h3 data-mix-group-label="">{label} <span>{count}</span></h3>
-);

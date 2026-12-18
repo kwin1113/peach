@@ -34,6 +34,7 @@ from peach.jobs import (
     job_main,
 )
 from peach.platform import system_volume
+from peach.media_sources import SCANNABLE_LOCATIONS
 from peach.media import normalized_path
 
 
@@ -43,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--per", type=int, default=9)
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--from-video", action="store_true")
-    parser.add_argument("--location")
+    parser.add_argument("--location", choices=SCANNABLE_LOCATIONS)
     parser.add_argument("--allow-metered", action="store_true")
     parser.add_argument("--min-free", type=float, default=40.0)
     parser.add_argument(
@@ -159,7 +160,7 @@ def build_from_videos(args: argparse.Namespace, ffmpeg: str, ffprobe: str) -> in
     frame_cache.mkdir(parents=True, exist_ok=True)
     connection = open_readonly(args.db)
     rows = connection.execute(
-        "SELECT creator,path,name,duration FROM asset WHERE medium='video' "
+        "SELECT creator,path,name,duration FROM asset WHERE medium='video' AND location='local' "
         "AND creator IS NOT NULL AND creator<>'' "
         f"AND {ACTIVE_ASSET_SQL} "
         "AND id NOT IN (SELECT asset_id FROM asset_tag)" + source_sql,
@@ -183,7 +184,7 @@ def build_from_videos(args: argparse.Namespace, ffmpeg: str, ffprobe: str) -> in
         jobs.extend(items[:args.per])
     captured: dict[tuple[str, float], Path] = {}
     started = time.time()
-    # 抽帧触发的云盘块缓存落在系统盘，起跑线检查拦不住；边跑边看，触线让未开始的帧直接跳过。
+    # 抽帧期间持续监测系统盘容量，低于阈值时跳过尚未开始的帧。
     guard = DiskGuard(system_volume(), args.min_free, args.disk_check_secs)
     stop = threading.Event()
     stopped_reason = ""
@@ -211,7 +212,7 @@ def build_from_videos(args: argparse.Namespace, ffmpeg: str, ffprobe: str) -> in
                     stop.set()
 
     if stopped_reason:
-        # 已抽到的帧留在缓存里，续跑时不会重复下载；但板子不出，避免用残缺样本代表创作者。
+        # 已抽到的帧留在缓存里，续跑时不会重复抽帧；但板子不出，避免用残缺样本代表创作者。
         print(t("creator_boards.diskStopped", reason=stopped_reason))
         print(t("creator_boards.cachedNoBoards", count=len(captured)))
         return DiskSpaceDenied.exit_code
@@ -234,13 +235,13 @@ def build_from_videos(args: argparse.Namespace, ffmpeg: str, ffprobe: str) -> in
 def build_from_snapshots(args: argparse.Namespace, ffmpeg: str, ffprobe: str) -> int:
     connection = open_readonly(args.db)
     rows = connection.execute(
-        "SELECT creator,name,path,snapshot_path FROM asset WHERE medium='video' "
+        "SELECT creator,name,path,snapshot_path FROM asset WHERE medium='video' AND location='local' "
         "AND creator IS NOT NULL AND creator<>'' AND snapshot_path IS NOT NULL "
         f"AND {ACTIVE_ASSET_SQL} "
         "AND id NOT IN (SELECT asset_id FROM asset_tag)"
     ).fetchall()
     count_rows = connection.execute(
-            "SELECT creator,name,path FROM asset WHERE medium='video' AND creator IS NOT NULL "
+            "SELECT creator,name,path FROM asset WHERE medium='video' AND location='local' AND creator IS NOT NULL "
             f"AND creator<>'' AND {ACTIVE_ASSET_SQL} "
             "AND id NOT IN (SELECT asset_id FROM asset_tag)"
         ).fetchall()

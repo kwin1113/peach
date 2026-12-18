@@ -9,8 +9,8 @@
 备份用 SQLite 备份 API 落盘，写完跑 `integrity_check` 与 `foreign_key_check`。
 
 用法:
-    python scripts/organize_media.py --location 115 --file-template '{number}[ {title}]'
-    python scripts/organize_media.py --location 115 --file-template '…' --apply --backup <落点>
+    python scripts/organize_media.py --location local --file-template '{number}[ {title}]'
+    python scripts/organize_media.py --location local --file-template '…' --apply --backup <落点>
     python scripts/organize_media.py --rollback-last --apply --backup <落点>
 """
 from __future__ import annotations

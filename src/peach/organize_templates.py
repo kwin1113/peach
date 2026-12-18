@@ -49,11 +49,11 @@ def example_values(language: str = interface_text.SOURCE_LANGUAGE) -> dict[str, 
 EXAMPLE_VALUES = example_values()
 
 #: 单个路径组件的长度上限。Windows 的组件上限是 255 个字符，但长名字在资源管理器、
-#: 压缩包和网盘客户端里到处挨截断，所以留一大截余量；超出的从中间截断而不是末尾——
+#: 压缩包和共享目录客户端里到处挨截断，所以留一大截余量；超出的从中间截断而不是末尾——
 #: 末尾往往是分片号和画质这些用来区分的部分。
 MAX_COMPONENT = 120
 #: 整条目标路径的长度上限。Windows 的 `MAX_PATH` 是 260；长路径要注册表开关配合，
-#: 而 115 与 PikPak 的挂载层不保证支持，所以按最保守的那一档拦。
+#: 而 部分共享目录不保证支持，所以按最保守的那一档拦。
 MAX_PATH = 240
 
 #: Windows 不收的字符。POSIX 只禁 `/` 和 NUL，但账本路径一律是 Windows 形态

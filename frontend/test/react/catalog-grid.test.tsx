@@ -94,9 +94,9 @@ describe('目录取数', () => {
     const fetcher = vi.fn(async (_url: string) => ({ ok: true, status: 200,
       json: async () => ({ total: 12, bytes: 240, work_total: 10 }) }));
     vi.stubGlobal('fetch', fetcher);
-    expect(await catalogSummary('loc=115&tag=example', new AbortController().signal)).toEqual({ total: 12, bytes: 240, work_total: 10 });
+    expect(await catalogSummary('loc=smb&tag=example', new AbortController().signal)).toEqual({ total: 12, bytes: 240, work_total: 10 });
     const query = new URL(String(fetcher.mock.calls[0]![0]), 'http://peach.test').searchParams;
-    expect(Object.fromEntries(query)).toEqual({ loc: '115', tag: 'example', summary_only: '1' });
+    expect(Object.fromEntries(query)).toEqual({ loc: 'smb', tag: 'example', summary_only: '1' });
   });
 
   it('下一页从哪儿取：第一页看总数，往后看 has_more', () => {
@@ -283,7 +283,7 @@ describe('续页', () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
     const strip = [
       item(51, { location: 'local', has_thumb: false }),
-      item(52, { location: 'pikpak', cost: 'metered', has_thumb: false }),
+      item(52, { location: 'smb', cost: 'metered', has_thumb: false }),
       item(53, { location: 'local', is_jav: true, code: 'ABC-053', has_cover: true, cover_key: 'ABC-053', has_thumb: false }),
     ];
     const posts: unknown[] = [];
@@ -629,8 +629,8 @@ describe('作品卡', () => {
     [{ is_jav: true, code: 'ABC-001' }, false, '还没取到官方封面', 'cover'],
     [{ is_jav: true, code: 'ABC-001', location: 'local' }, true, '还没抽帧', 'previews'],
     [{ location: 'local', duration: -1 }, false, '探查失败，没能抽帧', 'previews'],
-    [{ location: '115' }, false, '还没抽帧', 'previews'],
-    [{ location: 'pikpak', cost: 'metered' }, false, '流量保护 · 同步时不抽帧', 'previews'],
+    [{ location: 'smb' }, false, '还没抽帧', 'previews'],
+    [{ location: 'smb', cost: 'metered' }, false, '流量保护 · 同步时不抽帧', 'previews'],
     [{ location: 'online' }, false, '在线来源不抽帧', ''],
     [{ location: 'local', name: 'a.strm' }, false, 'STRM 不抽帧', ''],
     [{ location: 'local', name: 'a.ISO' }, false, 'ISO 不抽帧', ''],
@@ -669,7 +669,7 @@ describe('作品卡', () => {
 
   it('取失败后「重试」换一个地址重新取图', async () => {
     vi.stubGlobal('fetch', fetchMock(404, { error: 'unavailable', reason: 'ffmpeg generation failed', reason_code: 'errors.previews.ffmpegFailed' }));
-    const { host } = await render(item(32, { location: '115', has_thumb: true }));
+    const { host } = await render(item(32, { location: 'smb', has_thumb: true }));
     await act(async () => { host.querySelector('[data-media-art] img')!.dispatchEvent(new Event('error')) });
     await settle();
     expect(host.querySelector('[data-artwork-gap]')?.textContent).toContain('生成预览图失败');
@@ -682,7 +682,7 @@ describe('作品卡', () => {
     const fetcher = vi.fn(async (_url: string, init?: RequestInit) => ({ ok: true, status: 200,
       json: async () => init?.method === 'POST' ? { job_id: 'new', status: 'running' } : { job_id: 'old', status: 'complete' } }));
     vi.stubGlobal('fetch', fetcher);
-    const { host } = await render(item(33, { location: 'pikpak', cost: 'metered', has_thumb: false }));
+    const { host } = await render(item(33, { location: 'smb', cost: 'metered', has_thumb: false }));
     await settle();
     expect(host.querySelector('[data-artwork-gap]')?.textContent).toContain('流量保护');
     const posts = () => fetcher.mock.calls.filter(([, init]) => init?.method === 'POST');

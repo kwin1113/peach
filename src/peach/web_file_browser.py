@@ -1,7 +1,7 @@
 """文件浏览器的同根目录操作与可还原回收站。"""
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager
 import json
 import ntpath
 from pathlib import Path, PureWindowsPath
@@ -16,7 +16,6 @@ from . import media_io
 from .discovery_rules import FILE_BROWSER_TRASH, file_browser_trash_path, system_directory
 from .fsutil import atomic_write_text
 from .media_folders import path_predicate
-from .media_sources import CLOUD_LOCATIONS
 from .user_messages import UserFacingError, UserOSError, UserValueError, error_fields, nested_message
 from .web_media_directory import media_roots, relative_parts
 
@@ -124,7 +123,7 @@ def _with_path_change(contract, root, changed, source, target, directory, operat
         before = _rows(connection, root['location'], original, directory)
         if not same_name and _rows(connection, root['location'], destination, directory):
             raise UserValueError('api.fileBrowser.catalogConflict')
-        # 先按账本关联和物理目录子树复核，原生与网盘改名均不能绕过。
+        # 先按账本关联和物理目录子树复核，目录改名不能绕过。
         from .pt_protection import FileProtectionGuard
         guard = FileProtectionGuard(connection)
     guard.require(Path(root['mount']).joinpath(*source), recursive=directory)
@@ -157,42 +156,14 @@ def _with_path_change(contract, root, changed, source, target, directory, operat
 
 @contextmanager
 def _writer(root, sample):
-    cloud = root['location'] in CLOUD_LOCATIONS
-    if root['location'] != 'pikpak':
-        with media_io.MountWorker() as worker, ExitStack() as fallback:
-            remote = None
-
-            def native(action, source, target, directory):
-                nonlocal remote
-                result = worker.call('change_directory', root['mount'], cloud, action, source, target,
-                                     directory, root['location'] == '115', timeout=15)
-                if result == 'clouddrive':
-                    if remote is None:
-                        from .file_browser_clouddrive import mounted_renames
-                        remote = fallback.enter_context(mounted_renames(root))
-                    remote(source, target, directory)
-
-            yield native
-        return
-    from .organize_clouddrive import UnconfirmedMove, pikpak_renames
-    from .platform import location_roots
-    with pikpak_renames(_location(root, sample), location_roots()) as drive:
-        def verified(action, source, target, directory):
-            destination = _location(root, target)
-            parent = str(PureWindowsPath(destination).parent)
-            if action == 'mkdir':
-                status, _reply = drive.request('MKCOL', destination)
-                if status in (405, 409) and any(row['path'] == destination for row in drive.list(parent)):
-                    raise FileExistsError(destination)
-                if status != 201 or not any(row['path'] == destination and row['directory'] for row in drive.refresh(parent)):
-                    raise UserOSError('api.fileBrowser.unverified')
-                return
-            drive.list(parent)
-            try:
-                drive.move(_location(root, source), destination)
-            except UnconfirmedMove as error:
-                raise UserOSError('api.fileBrowser.unverified') from error
-        yield verified
+    """只在经校验的本地根内操作。"""
+    if root['location'] != 'local':
+        raise UserOSError('api.fileBrowser.changed')
+    with media_io.MountWorker() as worker:
+        def native(action, source, target, directory):
+            """由挂载子进程执行有超时保护的文件变更。"""
+            worker.call('change_directory', root['mount'], action, source, target, directory, timeout=15)
+        yield native
 
 
 def _save(folder, identity, record):

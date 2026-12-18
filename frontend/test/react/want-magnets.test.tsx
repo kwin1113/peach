@@ -27,13 +27,13 @@ async function open(items = [candidate], readOnly = false, ok = true, result: Pa
   vi.stubGlobal('fetch', fetcher);
   const host = await mount(<QueryClientProvider client={queryClient}>
     <WantMagnets want={{ id: 1, code: 'DEMO-001', title: '演示作品' } as Want} readOnly={readOnly}
-      downloads={{ available: true, providers: [{ key: '115', label: '115', configured: true, target: '/下载' }], tasks: [] }}
-      provider="115" toast={toast} />
+      downloads={{ available: true, providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/下载' }], tasks: [] }}
+      provider="qbittorrent" toast={toast} />
   </QueryClientProvider>);
   await settle();
   return { host, fetcher, toast };
 }
-it('自动查询，展示来源、大小、日期与属性，直接添加到选定的云下载目录', async () => {
+it('自动查询，展示来源、大小、日期与属性，直接添加到选定的下载目录', async () => {
   const { host, fetcher, toast } = await open();
   expect(fetcher.mock.calls[0]?.[0]).toBe('/api/wants/magnets?id=1');
   for (const text of ['4 GB', '2 个文件', '2026-10-01', '字幕', '中字', 'JavDB']) expect(host.textContent).toContain(text);
@@ -42,7 +42,7 @@ it('自动查询，展示来源、大小、日期与属性，直接添加到选�
   await click(buttonNamed('添加下载', host));
   await settle();
   const writes = fetcher.mock.calls.filter(([, init]) => init?.method === 'POST');
-  expect(JSON.parse(String(writes[0]?.[1]?.body))).toEqual({ magnet: candidate.uri, provider: '115', target: '/下载',
+  expect(JSON.parse(String(writes[0]?.[1]?.body))).toEqual({ magnet: candidate.uri, provider: 'qbittorrent', target: '/下载',
     code: 'DEMO-001', title: '演示作品', origin: 'wishlist:1' });
   expect(buttonNamed('已添加', host)?.disabled).toBe(true);
   expect(toast).toHaveBeenCalledWith('已添加下载：DEMO-001 HD');

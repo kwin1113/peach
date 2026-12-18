@@ -80,7 +80,7 @@ def _downloads(_state, contract, _config) -> list[Issue]:
     issues = []
     if count:
         issues.append(Issue("downloads", "labels.backgroundIssues.downloads.title",
-                            "/tasks?downloads=reconciliation#cloudDownloads",
+                            "/tasks?downloads=reconciliation#downloads",
                             "labels.backgroundIssues.downloads.link", title_params={"count": count}, severity="warning"))
     if pending:
         issues.append(Issue("pt-downloads", "labels.backgroundIssues.ptDownloads.title", "/tasks",

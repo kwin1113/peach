@@ -77,7 +77,7 @@ class FollowBackfillTests(unittest.TestCase):
 
     def center_item(self, backfill: Backfill, item: str) -> tuple[dict | None, dict]:
         with self.database.read_connection() as connection:
-            center = repair_center.snapshot(connection, {}, cloud_pending=0,
+            center = repair_center.snapshot(connection, {},
                                             follow_backfill_status=backfill.snapshot(connection))
         return next((row for row in center["items"] if row["id"] == item), None), center
 
@@ -322,7 +322,7 @@ class FollowBackfillTests(unittest.TestCase):
                               *(job.item for job in follow_backfill.JOBS)}, set(placed))
         modes = {item: mode for item, mode, _ in repair_center.ITEMS}
         self.assertEqual({item for item, mode in modes.items() if mode == "confirm"},
-                         {"display-cloud", "follow-evidence", *(rule.item for rule in legacy_repairs.CONFIRMS)})
+                         {"follow-evidence", *(rule.item for rule in legacy_repairs.CONFIRMS)})
         # 关注组里补填在跑、旧快照等确认、蓝光去重做完：等确认的排最前，做完的垫底；组按登记顺序。
         with self.database.write_transaction() as connection:
             connection.execute("INSERT INTO ledger_upgrade_repair(id,applied_at,result_json) VALUES(?,?,?)",
@@ -331,7 +331,7 @@ class FollowBackfillTests(unittest.TestCase):
                                ("interface-text-codes-1", "1", '{"rows": [1]}'))
         with self.database.read_connection() as connection:
             center = repair_center.snapshot(
-                connection, {}, cloud_pending=0, follow_evidence_status={"phase": "ready", "files": 4, "bytes": 9},
+                connection, {}, follow_evidence_status={"phase": "ready", "files": 4, "bytes": 9},
                 follow_backfill_status={"rule34video-characters": {"phase": "running", "done": 1, "total": 3}})
         self.assertEqual([(row["group"], row["id"], row["state"]) for row in center["items"]], [
             ("follow", "follow-evidence", "waiting"), ("follow", "rule34video-characters", "running"),

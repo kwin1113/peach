@@ -1514,7 +1514,6 @@
     "added": "Added to Wanted: {{name}}",
     "alreadyAdded": "{{name}} is already in Wanted",
     "backToSearching": "{{name}} moved back to Searching",
-    "cloudPrimaryOnly": "Downloads are only available on the primary computer.",
     "codePlaceholder": "Enter a code, e.g. SSIS-950",
     "dockLabel": "Actions for selected wanted videos",
     "downloadSettingsFailed": "Couldn't load download settings",
@@ -1562,7 +1561,8 @@
     "selectAll": "Select all",
     "selectRow": "Select {{name}}",
     "sourcePage": "Source page",
-    "tryOtherSearch": "Try a different code, actress, or title."
+    "tryOtherSearch": "Try a different code, actress, or title.",
+    "primaryOnly": "Downloads are only available on the primary computer."
   },
   "rosterActions": {
     "delete": "Delete",

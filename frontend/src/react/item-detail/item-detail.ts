@@ -45,7 +45,7 @@ type CardFields = { [K in keyof MediaItem as string extends K ? never : K]: Medi
 export interface DetailItem extends Omit<CardFields, 'tags'> {
   [field: string]: unknown;
   error?: string;
-  /** 刚入库还在补资料：扫描与采集或云下载后处理还没走完。 */
+  /** 刚入库还在补资料：扫描与采集或下载后处理还没走完。 */
   pending_work?: PendingWorkItem[];
   network_playback_only?: boolean;
   title?: string;

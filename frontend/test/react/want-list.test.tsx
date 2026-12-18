@@ -125,7 +125,7 @@ it('暂时放弃的条目取得资源后通过写接口结算，并移回待找'
   expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
 });
 
-it('待找与暂时放弃两段每行有查找资源，原地打开带番号与标题的云下载弹层；未发售与已入库没有', async () => {
+it('待找与暂时放弃两段每行有查找资源，原地打开带番号与标题的下载弹层；未发售与已入库没有', async () => {
   serve(listed([
     want(2, { title: '雨の日' }), want(3, { phase: 'given_up', search_count: 3 }),
     want(4, { phase: 'unreleased', release_date: '2026-12-01' }), want(1, { phase: 'acquired' }),

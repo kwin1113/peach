@@ -4,7 +4,7 @@ import type { Browser } from 'playwright-core';
 import { installDesignBrowser, PIXEL, tokenColor } from './design-fixture.ts';
 import { requiredEnv, settle, visit, VIEWPORTS } from './harness.ts';
 
-describe('任务页云下载布局', () => {
+describe('任务页下载布局', () => {
   let browser: Browser;
   installDesignBrowser((next) => { browser = next; });
   it('下载任务查询失败时不显示没有匹配任务', async () => {
@@ -13,7 +13,7 @@ describe('任务页云下载布局', () => {
       await page.route('**/api/downloads?*', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
     });
     try {
-      const panel = opened.page.locator('#cloudDownloads');
+      const panel = opened.page.locator('#downloads');
       await panel.getByRole('alert').waitFor();
       const failedSearch = opened.page.waitForResponse(reply => new URL(reply.url()).searchParams.has('q') && reply.status() === 503);
       await panel.getByRole('searchbox').fill('无结果与失败应分开');
@@ -112,8 +112,8 @@ describe('任务页云下载布局', () => {
           resources: {
             cpu: { state: 'ready', percent: 61.6, high: true },
             gpu: { state: 'ready', percent: 0, high: false },
-            network: { state: 'unavailable', bytes_per_second: null, high: false, via: 'cloud',
-              reason: '网盘挂载的缓存与预读无法按任务取得实际网速' },
+            network: { state: 'unavailable', bytes_per_second: null, high: false,
+              reason: '挂载盘的缓存与预读无法按任务取得实际网速' },
             sampled_at: '2026-11-03T08:02:20Z',
           },
         }],
@@ -126,7 +126,6 @@ describe('任务页云下载布局', () => {
       const idle = await chips.locator('[data-task-resource]').evaluateAll(nodes =>
         Object.fromEntries(nodes.map(node => [(node as HTMLElement).dataset.taskResource, 'resourceIdle' in (node as HTMLElement).dataset])));
       assert.deepEqual(idle, { cpu: false, gpu: true, network: false });
-      assert.equal(await chips.locator('[data-task-resource="network"]').getAttribute('data-resource-via'), 'cloud');
       const link = page.locator('[data-task-subject="7"]');
       assert.equal(await link.getAttribute('href'), '/assets/6297');
       assert.equal(await link.getAttribute('title'), name);
@@ -257,15 +256,15 @@ describe('任务页云下载布局', () => {
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1000"><path fill="#666" d="M0 0h1480v1000H0z"/><path fill="#ddd" d="M776 0h704v1000H776z"/><path fill="#c44" d="M776 0h704v12H776zM776 988h704v12H776z"/></svg>' }));
       await page.route('**/entity-image?*', (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from(PIXEL, 'base64') }));
       await page.route('**/api/downloads?*', (route) => route.fulfill({ json: {
-        available: false, providers: [], tasks: [{ id: 1, title, code: 'ABC-123', provider: '115',
-          provider_label: '115', state: 'ingested', state_label: '已入库',
-          postprocess_state: 'complete', postprocess_label: '整理完成', target: '/云下载',
+        available: false, providers: [], tasks: [{ id: 1, title, code: 'ABC-123', provider: 'qbittorrent',
+          provider_label: 'qBittorrent', state: 'ingested', state_label: '已入库',
+          postprocess_state: 'complete', postprocess_label: '整理完成', target: '/下载',
           source_uri: '', submitted_at: '2026-10-01T00:00:00Z', asset_id: assetId,
           artwork: { id: 10, code: 'ABC-123', has_cover: true, cover_key: 'ABC-123',
             poster_box: { x0: 776, y0: 0, x1: 1480, y1: 1000, px: [1480, 1000], method: 'fold' },
             performer_entities: [{ id: 30, name: '测试女优', has_image: true }] } },
-          { id: 2, title: '另一条下载任务', code: 'XYZ-456', provider: '115', provider_label: '115',
-            state: 'failed', state_label: '失败', target: '/云下载', source_uri: '', submitted_at: '2026-10-01T00:00:00Z' }],
+          { id: 2, title: '另一条下载任务', code: 'XYZ-456', provider: 'qbittorrent', provider_label: 'qBittorrent',
+            state: 'failed', state_label: '失败', target: '/下载', source_uri: '', submitted_at: '2026-10-01T00:00:00Z' }],
       } }));
     });
     try {
@@ -287,7 +286,7 @@ describe('任务页云下载布局', () => {
         const titleContent = heading.querySelector('a') || heading;
         const row = heading.parentElement!;
         const metadata = row.nextElementSibling!;
-        const provider = [...metadata.querySelectorAll('span')].filter((span) => span.textContent === '115').at(-1)!;
+        const provider = [...metadata.querySelectorAll('span')].filter((span) => span.textContent === 'qBittorrent').at(-1)!;
         const detail = metadata.lastElementChild!;
         const cover = card.querySelector('[data-download-cover]')!;
         const detailColumn = cover.nextElementSibling!;

@@ -7,7 +7,6 @@ from .web_state import catalog_connection
 from . import media_io, media_libraries, settings_file
 from .discovery_rules import FILE_BROWSER_TRASH
 from .media_folders import path_predicate
-from .media_sources import CLOUD_LOCATIONS
 from .nas_directories import DIRECTORY_CHOICES, DIRECTORY_RANGES, DIRECTORY_SORTS, is_browsable_root
 from .platform import is_unmapped, translate_ledger_path
 from .user_messages import UserValueError
@@ -20,7 +19,7 @@ def media_roots():
         for root in library['roots']:
             mount = translate_ledger_path(root['root'])
             if not is_unmapped(mount) and is_browsable_root(
-                    mount, allow_cloud_drive_root=root['location'] in CLOUD_LOCATIONS):
+                    mount):
                 roots.append({'id': root['root_id'], 'name': library['name'],
                               'icon': library['icon'],
                               'location': root['location'], 'ledger_root': root['root'],
@@ -65,7 +64,7 @@ def q_media_directory(contract, args):
     target = Path(root['mount']).joinpath(*parts)
     result.update(root=root_id, relative='/'.join(parts), focus_name=focus_name,
                   path=str(target), path_separator=os.sep, state='ready')
-    # 台账只查当前层；目录读取在可终止子进程内执行，离线网盘不占住请求线程。
+    # 台账只查当前层；目录读取在可终止子进程内执行，离线共享目录不占住请求线程。
     ledger_directory = str(PureWindowsPath(root['ledger_root']).joinpath(*parts))
     clause, values = path_predicate(root['location'], ledger_directory, False)
     with catalog_connection(contract) as connection:
@@ -74,7 +73,7 @@ def q_media_directory(contract, args):
                        f'SELECT a.id,a.path,a.duration,a.width,a.height FROM asset a WHERE {clause} '
                        "AND COALESCE(a.disposal,'') NOT IN ('trash','vanished')", values)}
     options = {'allowed': [root['mount']], 'offset': offset, 'include_files': True,
-               'focus_name': focus_name, 'allow_cloud_drive_root': root['location'] in CLOUD_LOCATIONS}
+               'focus_name': focus_name}
     order = directory_order(args, indexed)
     try:
         if order:

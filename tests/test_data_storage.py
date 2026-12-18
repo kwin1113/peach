@@ -14,7 +14,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from peach import data_storage, distribution, settings_file
-from peach.user_messages import UserValueError
 
 
 def write(path: Path, size: int = 10) -> Path:
@@ -531,12 +530,6 @@ class DataStorageTests(unittest.TestCase):
             self.assertEqual(saved.status_code, 200)
             self.assertEqual(saved.json()['budget']['policy']['data_max_gib'], 64)
             self.assertEqual(client.get('/api/configuration/storage').json()['budget']['policy']['data_max_gib'], 64)
-            with patch('peach.storage_external_cache.read', return_value={'path': str(self.base / 'cache')}) as read:
-                detected = client.get('/api/configuration/storage/external-cache')
-                self.assertEqual(detected.json(), {'path': str(self.base / 'cache')})
-                read.assert_called_once_with(config)
-            with patch('peach.storage_external_cache.read', side_effect=UserValueError('errors.storageExternalCache.tokenNeedsPermission')):
-                self.assertEqual(client.get('/api/configuration/storage/external-cache').status_code, 400)
             self.assertEqual(client.post('/api/configuration/storage/policy', json={'cache_max_gib': True}).status_code, 400)
             self.assertEqual(client.post('/api/configuration/storage/policy', json={'data_max_gib': 32},
                                          headers={'origin':'https://other.invalid'}).status_code, 403)
@@ -702,7 +695,7 @@ class CapacityProtectionTests(unittest.TestCase):
     def test_layout_change_during_a_scan_is_not_published_as_a_successful_measurement(self):
         policy = self.budget.StoragePolicy(cache_max_gib=100)
         with patch.object(self.budget, 'cache_usage', return_value={
-                'managed_cache_bytes': 1, 'external_cache_bytes': None}), \
+                'managed_cache_bytes': 1}), \
                 patch.object(self.budget, 'layout', side_effect=[{'mount': 1}, {'mount': 2}]), \
                 self.assertRaisesRegex(OSError, '统计期间发生变化'):
             self.budget._measure_part(self.config, policy, 'cache')
@@ -723,24 +716,13 @@ class CapacityProtectionTests(unittest.TestCase):
         self.assertTrue(alias.is_symlink())
         self.assertFalse((cache / 'segment.ts').exists())
 
-    def test_missing_external_directory_pauses_instead_of_checking_its_parent_volume(self):
-        from peach.jobs import DiskSpaceDenied
-        external = self.root.parent / (self.root.name + '-external')
-        external.mkdir()
-        self.addCleanup(lambda: external.rmdir() if external.exists() else None)
-        self.policy(external_cache_path=str(external))
-        external.rmdir()
-        with patch.object(self.budget, '_disks', side_effect=lambda config, policy, **kw: self.real_disks(config, policy, **kw)), \
-                self.assertRaisesRegex(DiskSpaceDenied, '迁移后请更新'):
-            self.budget.CapacityGuard(self.config).check(force=True)
-
-    def test_foreign_platform_cache_path_remains_editable_and_can_be_disabled_after_migration(self):
+    def test_legacy_cache_path_is_ignored_on_upgrade(self):
         path = 'Z:\\old-cache' if os.name != 'nt' else '/old-cache'
         raw = {'external_cache_path': path, 'external_cache_max_gib': 10}
         (self.root / 'state' / self.budget.POLICY_NAME).write_text(json.dumps(raw), encoding='utf-8')
-        self.assertEqual(self.budget.snapshot(self.config)['policy']['external_cache_path'], path)
-        self.budget.save_policy(self.config, {**raw, 'enabled': False})
-        self.assertFalse(self.budget.load_policy(self.config).enabled)
+        self.assertNotIn('external_cache_path', self.budget.snapshot(self.config)['policy'])
+        with self.assertRaises(ValueError):
+            self.budget.save_policy(self.config, raw)
 
     def test_disabled_protection_preserves_limits_and_skips_disk_scans_and_cleaning(self):
         self.policy(enabled=False, minimum_free_gib=8, data_max_gib=80, cache_max_gib=20)
@@ -752,44 +734,8 @@ class CapacityProtectionTests(unittest.TestCase):
         policy = self.budget.load_policy(self.config)
         self.assertEqual((policy.data_max_gib, policy.cache_max_gib), (80, 20))
         self.assertEqual(self.budget.reserve_bytes(policy, 100 * self.budget.GIB), 0)
-        offline = str(self.root.parent / 'offline-cache')
-        self.policy(enabled=False, external_cache_path=offline)
-        self.assertEqual(self.budget.load_policy(self.config).external_cache_path, offline)
-        with self.assertRaisesRegex(ValueError, '可读取'):
-            self.policy(enabled=True, external_cache_path=offline)
 
-    def test_cloud_cache_discovery_requires_local_service_permission_and_readable_directory(self):
-        from peach import storage_external_cache
-        from peach import downloads_clouddrive_pb2 as pb
-        from peach.downloads import DownloadSettings
-        DownloadSettings(self.config.directory('state')).save({'clouddrive_address': 'http://127.0.0.1:19798'}, {})
-        client = Mock(address='http://127.0.0.1:19798')
-        client.__enter__ = Mock(return_value=client)
-        client.__exit__ = Mock(return_value=False)
-        client.token_info.return_value = pb.TokenInfo(permissions=pb.TokenPermissions(allow_get_system_settings=True))
-        client.call.return_value = pb.SystemSettings(fileBufferDiskCacheLocation=str(self.root))
-        with patch.object(storage_external_cache, 'client_for', return_value=client):
-            self.assertEqual(storage_external_cache.read(self.config), {'path': str(self.root)})
-            client.address = 'http://192.0.2.1:19798'
-            with self.assertRaisesRegex(ValueError, '远程'):
-                storage_external_cache.read(self.config)
-            client.address = 'http://localhost:19798'
-            client.token_info.return_value.permissions.allow_get_system_settings = False
-            with self.assertRaisesRegex(ValueError, '权限'):
-                storage_external_cache.read(self.config)
-            client.token_info.return_value.permissions.allow_get_system_settings = True
-            client.call.return_value = pb.SystemSettings()
-            with self.assertRaisesRegex(ValueError, '未返回'):
-                storage_external_cache.read(self.config)
-            client.call.return_value = pb.SystemSettings(fileBufferDiskCacheLocation=str(self.root / 'missing'))
-            with self.assertRaisesRegex(ValueError, '可读取'):
-                storage_external_cache.read(self.config)
 
-    def test_unconfigured_cloud_cache_discovery_does_not_contact_a_service(self):
-        from peach import storage_external_cache
-        with patch.object(storage_external_cache, 'client_for') as connect:
-            self.assertEqual(storage_external_cache.read(self.config), {'configured': False})
-            connect.assert_not_called()
 
     def test_manual_cache_cleanup_records_allocated_bytes_and_excludes_logs(self):
         from peach.capacity_history import project
@@ -888,23 +834,6 @@ class CapacityProtectionTests(unittest.TestCase):
                     self.assertRaises(DiskSpaceDenied):
                 self.budget.CapacityGuard(self.config).check(force=True)
 
-    def test_external_cache_uses_allocated_bytes_and_never_deletes_external_files(self):
-        from peach.jobs import DiskSpaceDenied
-        external = tempfile.TemporaryDirectory()
-        self.addCleanup(external.cleanup)
-        cache = Path(external.name).resolve()
-        video = write(cache / 'cache', 1024 * 1024)
-        self.policy(external_cache_path=str(cache), external_cache_max_gib=1)
-        with patch.object(self.budget, 'allocated_bytes', return_value=32):
-            self.budget.refresh_usage(self.config)
-            result = self.budget.CapacityGuard(self.config).check(force=True)
-        self.assertEqual(result['external_cache_bytes'], 32)
-        self.budget.invalidate_measurements()
-        with patch.object(self.budget, 'allocated_bytes', return_value=2 * self.budget.GIB):
-            self.budget.refresh_usage(self.config)
-            with self.assertRaisesRegex(DiskSpaceDenied, '外部缓存'):
-                self.budget.CapacityGuard(self.config).check(force=True)
-        self.assertTrue(video.is_file())
 
     def test_cleanup_removes_signed_local_derivatives_and_preserves_every_other_category(self):
         from peach import artifact_rules
@@ -1011,7 +940,7 @@ class CapacityProtectionTests(unittest.TestCase):
         with patch.object(self.budget.time, 'time', side_effect=lambda: clock[0]), \
                 patch.object(self.budget, 'data_usage', return_value=5), \
                 patch.object(self.budget, 'cache_usage',
-                             return_value={'managed_cache_bytes': 3, 'external_cache_bytes': None}):
+                             return_value={'managed_cache_bytes': 3}):
             self.budget.refresh_usage(self.config)
             self.assertEqual(self.budget.latest_usage(self.config, policy)['data_bytes'], 5)
             self.background.assert_not_called()
@@ -1120,13 +1049,8 @@ class CapacityProtectionTests(unittest.TestCase):
         (self.root / 'state' / self.budget.POLICY_NAME).write_text('{broken', encoding='utf-8')
         self.assertIn('error', self.budget.CapacityGuard(self.config, foreground=True).check(force=True))
 
-    def test_playback_guard_still_checks_disks_when_the_external_cache_folder_is_gone(self):
+    def test_playback_guard_still_checks_disks(self):
         from peach.jobs import DiskSpaceDenied
-        external = self.root.parent / (self.root.name + '-gone')
-        external.mkdir()
-        self.addCleanup(lambda: external.rmdir() if external.exists() else None)
-        self.policy(external_cache_path=str(external))
-        external.rmdir()
         low = lambda path: SimpleNamespace(free=1, total=200 * self.budget.GIB)
         with patch.object(self.budget, '_disks', side_effect=lambda config, policy, **kw: self.real_disks(config, policy, **kw)), \
                 patch.object(self.budget.shutil, 'disk_usage', side_effect=low), \
@@ -1173,12 +1097,6 @@ class CapacityProtectionTests(unittest.TestCase):
             with self.assertRaises(DiskSpaceDenied):
                 guard.check()
 
-    def test_external_cache_directory_cannot_overlap_peach_managed_data(self):
-        managed = self.root / 'generated'
-        managed.mkdir()
-        for target in (self.root, self.root.parent, managed):
-            with self.subTest(target=target), self.assertRaisesRegex(ValueError, '独立'):
-                self.policy(external_cache_path=str(target))
 
     def test_default_request_guard_does_not_walk_data_or_cache_for_research_sampling(self):
         with patch.object(self.budget, 'data_roots', side_effect=AssertionError('未设置数据上限')), \
@@ -1188,16 +1106,11 @@ class CapacityProtectionTests(unittest.TestCase):
             result = self.budget.CapacityGuard(self.config).check(force=True)
         self.assertIsNone(result['data_bytes'])
         self.assertIsNone(result['cache_bytes'])
-        self.assertIsNone(result['external_cache_bytes'])
 
-    def test_external_directory_without_a_limit_does_not_trigger_foreground_scan(self):
-        policy = self.budget.StoragePolicy(external_cache_path=str(self.root))
-        with patch.object(self.budget, '_files', side_effect=AssertionError('外部缓存未设置上限')):
-            self.assertIsNone(self.budget._measure_part(self.config, policy, 'cache')['external_cache_bytes'])
 
     def test_only_enabled_limits_select_the_corresponding_roots(self):
         self.assertEqual(self.budget._parts(self.budget.StoragePolicy(data_max_gib=100)), ('data',))
-        self.assertEqual(self.budget._parts(self.budget.StoragePolicy(external_cache_max_gib=1)), ('cache',))
+        self.assertEqual(self.budget._parts(self.budget.StoragePolicy(cache_max_gib=1)), ('cache',))
         self.assertEqual(self.budget._parts(self.budget.StoragePolicy()), ())
         with patch.object(self.budget, 'data_roots', return_value=[]) as data_roots, \
                 patch.object(self.budget, 'cache_roots', side_effect=AssertionError('缓存上限未设置')):

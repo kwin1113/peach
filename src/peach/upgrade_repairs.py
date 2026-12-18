@@ -2484,50 +2484,7 @@ class UpgradeRepairs:
         return {str(row[0]) for row in connection.execute(
             'SELECT asset_id FROM ledger_upgrade_item WHERE rule=?', (ITEM_RULE,))}
 
-    def cloud_display_videos(self) -> int:
-        """网盘里还没加进显示尺寸补测的旧视频数；用户点过「补测网盘视频」就是 0。"""
-        from . import display_dimensions_repair as repair
-        try:
-            display = _read(self.receipt).get(repair.RECEIPT_KEY)
-        except (OSError, ValueError, TypeError):
-            return 0
-        if display is None or display.get('cloud_included_at'):
-            return 0
 
-        def count() -> int:
-            with self.contract.database.read_connection() as connection:
-                known = self._display_targets_known(connection)
-                return sum(asset_id not in known for asset_id in repair.collect(connection, cloud=True))
-        # 「修复与迁移」每次打开、补测在跑时每 2 秒都要问；全部网盘视频与补测名单各扫一遍，
-        # 生产冷时 0.46 秒。两张表不变就用上一次的数。
-        cached = getattr(self.contract, 'cached_until_changed', None)
-        return cached('upgrade-cloud-display-pending', count, tables=('asset', 'ledger_upgrade_item')) \
-            if callable(cached) else count()
-
-    def include_cloud_display_dimensions(self) -> dict:
-        """用户在「自动修复」里点了「补测网盘视频」：把网盘来源的旧视频加进显示尺寸补测。
-
-        升级时自动补测只看本机与局域网的来源（`display_dimensions_repair.collect`）；
-        网盘这一批交给用户决定什么时候做，照样受容量保护和计费来源设置约束。"""
-        if not self.available:
-            raise UserValueError('errors.upgradeRepairs.primaryOnly')
-        from . import display_dimensions_repair as repair
-        self.prepare()
-        with FileLock(str(self.receipt) + '.lock', timeout=0):
-            receipt = _read(self.receipt)
-            display = receipt.get(repair.RECEIPT_KEY)
-            if display is None:
-                raise UserValueError('errors.upgradeRepairs.displayRepairNotReady')
-            with self.contract.database.read_connection() as connection:
-                known = self._display_targets_known(connection)
-                extra = {asset_id: size for asset_id, size in repair.collect(connection, cloud=True).items()
-                         if asset_id not in known}
-                rows = self._display_targets(connection, extra)
-            display['cloud_included_at'] = time.time()
-            receipt['dispatch_complete'] = False
-            self._save_receipt(receipt, [('seed', rows)])
-        self.tick()
-        return self.snapshot()
 
     def retry(self) -> dict:
         """显式重试失败项；用户取消的任务保持取消。"""

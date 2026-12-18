@@ -3,7 +3,7 @@
 账本里的 `asset.path` 一律是 Windows 形态的绝对路径，前缀取自媒体目录配置。
 来源由配置声明，与具体盘符无关；读取时按本机挂载目录转换。
 
-`asset.location` 保存媒体来源的键，例如 local、115、pikpak（见 `media_sources.SOURCE_REGISTRY`）。
+`asset.location` 保存媒体来源的键，例如 local（见 `media_sources.SOURCE_REGISTRY`）。
 `[media.locations]` 保存每个来源在数据库中的目录前缀；`[media.mounts]` 保存本机实际目录。
 Linux 即使没有相同盘符，也需要用这两项配置将数据库路径转换成实际文件路径。
 一个来源有多个目录时，两项均使用数组，数量和顺序相同（ADR-0023 第 2 阶段勘误）。
@@ -36,12 +36,12 @@ MOUNTS_ENV = "PEACH_MEDIA_MOUNTS"
 
 @lru_cache(maxsize=8)
 def _parse_override(raw: str) -> tuple[tuple[str, str], ...]:
-    """`PEACH_MEDIA_MOUNTS=local=/Volumes/Media/media,115=/Volumes/CloudDrive/115` 形式的覆盖。"""
+    """`PEACH_MEDIA_MOUNTS=local=/Volumes/Media/media` 形式的覆盖。"""
     pairs: list[tuple[str, str]] = []
     for chunk in raw.split(","):
         location, separator, mount = chunk.partition("=")
         location = location.strip()
-        if not separator or not location:
+        if not separator or location != "local":
             continue
         pairs.append((location, mount.strip()))
     return tuple(pairs)

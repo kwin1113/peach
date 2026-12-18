@@ -973,7 +973,6 @@ def create_app(
     )
     push_discovery = PushDiscoveryService(
         state_root=settings.follow_state_root,
-        secrets_root=settings.secrets_root,
         db_path=settings.db_path,
         declared_roots=LOCATION_ROOT_DECLARATIONS,
         mounts=location_mount_values(),

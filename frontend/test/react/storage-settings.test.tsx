@@ -167,16 +167,15 @@ it('容器部署不给更改位置，列出在宿主机上迁移的几步', asyn
     .toEqual(['docker compose down', 'docker compose up -d']);
 });
 
-it('容量字段带 GiB 单位，保存整数上限及留空的不设限，并保留占比与分类清理', async () => {
-  const policy = { enabled: true, minimum_free_gib: 0, data_max_gib: 0, cache_max_gib: 0, auto_clean: true,
-    external_cache_path: '/cache', external_cache_max_gib: 0 };
-  const storage = { ...measured, budget: { policy, last_check: null, error: '' } };
+it('容量字段带 GiB 单位，保存本地容量策略时不回写旧版额外字段', async () => {
+  const policy = { enabled: true, minimum_free_gib: 0, data_max_gib: 0, cache_max_gib: 0, auto_clean: true };
+  const storage = { ...measured, budget: { policy: { ...policy, legacy_path: '/retired' }, last_check: null, error: '' } };
   const fetcher = fetchMock(200, storage);
   vi.stubGlobal('fetch', fetcher);
   const host = await mount(<StorageSettings initial={storage} receipt={vi.fn()} />);
   const field = host.querySelector<HTMLInputElement>('input[aria-label="Peach 数据上限（GiB）"]');
   expect(field?.value).toBe('');
-  expect([...host.querySelectorAll('[aria-hidden="true"]')].filter(node => node.textContent === 'GiB')).toHaveLength(4);
+  expect([...host.querySelectorAll('[aria-hidden="true"]')].filter(node => node.textContent === 'GiB')).toHaveLength(3);
   expect(host.querySelector('[data-storage-result]')).not.toBeNull();
   expect(buttonNamed('清理所选', host)).not.toBeNull();
   await type(field, '80');
@@ -188,7 +187,7 @@ it('容量字段带 GiB 单位，保存整数上限及留空的不设限，并�
 
 it('关闭容量保护隐藏限制并保存开关，重新开启保留原设置', async () => {
   const policy = { enabled: true, minimum_free_gib: 8, data_max_gib: 80, cache_max_gib: 20,
-    auto_clean: true, external_cache_path: '/cache', external_cache_max_gib: 100 };
+    auto_clean: true };
   const storage = { ...measured, budget: { policy, last_check: null, error: '' } };
   const fetcher = fetchMock(200, { ...storage, budget: { ...storage.budget, policy: { ...policy, enabled: false } } });
   vi.stubGlobal('fetch', fetcher);
@@ -200,24 +199,6 @@ it('关闭容量保护隐藏限制并保存开关，重新开启保留原设置'
   expect(sentBody(fetcher)).toEqual({ ...policy, enabled: false });
   await click(host.querySelector('[aria-label="启用容量保护"]'));
   expect(host.querySelector<HTMLInputElement>('input[aria-label="Peach 数据上限（GiB）"]')?.value).toBe('80');
-});
-
-it('空目录自动读取 CloudDrive，填入表单后由保存写入设置', async () => {
-  const policy = { enabled: true, minimum_free_gib: 0, data_max_gib: 0, cache_max_gib: 0,
-    auto_clean: true, external_cache_path: '', external_cache_max_gib: 0 };
-  const storage = { ...measured, budget: { policy, last_check: null, error: '' } };
-  const fetcher = vi.fn(async (path: string, _options?: RequestInit) => ({ ok: true, json: async () =>
-    path.endsWith('/external-cache') ? { path: '/detected-cache' } : storage }));
-  vi.stubGlobal('fetch', fetcher);
-  const host = await mount(<StorageSettings initial={storage} receipt={vi.fn()} />);
-  await settle();
-  const directory = [...host.querySelectorAll('input')].find(input =>
-    [...(input.labels ?? [])].some(label => label.textContent === '外部缓存目录'));
-  expect(directory?.value).toBe('/detected-cache');
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  await submit(host.querySelector('#storageBudgetSettings'));
-  await settle();
-  expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body))).toEqual({ ...policy, external_cache_path: '/detected-cache' });
 });
 
 it('服务端迁移选择数据目录，确认前不提交迁移', async () => {

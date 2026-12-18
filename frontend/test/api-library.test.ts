@@ -16,9 +16,9 @@ describe('媒体库查询范围', () => {
       sessionStorage.setItem('peach.library', '本地 & A');
       await get('/api/items?q=影片&offset=48#results');
       expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/items?q=影片&offset=48&library=%E6%9C%AC%E5%9C%B0%20%26%20A#results');
-      sessionStorage.setItem('peach.library', 'cloud');
+      sessionStorage.setItem('peach.library', 'nas');
       await get('/api/facets?');
-      expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/facets?library=cloud');
+      expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/facets?library=nas');
       sessionStorage.removeItem('peach.library');
       await get('/api/items?limit=1');
       expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/items?limit=1');

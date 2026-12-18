@@ -29,8 +29,7 @@ afterEach(() => queryClient.clear());
 notifyManager.setScheduler((notify) => notify());
 
 const payload = (overrides: Partial<StatsData> = {}): StatsData => ({
-  by_loc: [{ k: 'local', n: 3, bytes: 3221225472, videos: 3 },
-    { k: '115', n: 1, bytes: 1073741824, videos: 1 }],
+  by_loc: [{ k: 'local', n: 4, bytes: 4294967296, videos: 4 }],
   by_medium: [{ k: 'video', n: 4, bytes: 4294967296 }, { k: 'image', n: 6, bytes: 1048576 }],
   by_library: [{ k: 'main', name: '主库', icon: 'film', videos: 4, bytes: 4294967296 }],
   by_length: [{ k: 'quick', n: 1 }, { k: 'short', n: 3 }, { k: 'medium', n: 0 }, { k: 'long', n: 0 }],
@@ -121,11 +120,11 @@ const radialCharts = (root: ParentNode) =>
 it('库存那一层每个来源一圈，图例用来源的界面名称', async () => {
   const { host } = await open();
   const charts = radialCharts(host);
-  expect(charts.map((chart) => chart.getAttribute('aria-label'))).toEqual(['网盘与本地', '媒体库']);
+  expect(charts.map((chart) => chart.getAttribute('aria-label'))).toEqual(['媒体来源', '媒体库']);
   const tiles = [...charts[0]!.closest('section')!.querySelectorAll('button')];
-  expect(tiles.map((tile) => tile.querySelector('span')?.textContent)).toEqual(['本地', '115']);
-  expect(tiles.map((tile) => tile.querySelector('b')?.textContent)).toEqual(['3', '1']);
-  expect(tiles[1]!.querySelector('svg use')?.getAttribute('href')).toBe(`#i-${MEDIA_SOURCE_ICONS['115']}`);
+  expect(tiles.map((tile) => tile.querySelector('span')?.textContent)).toEqual(['本地']);
+  expect(tiles.map((tile) => tile.querySelector('b')?.textContent)).toEqual(['4']);
+  expect(tiles[0]!.querySelector('svg use')?.getAttribute('href')).toBe(`#i-${MEDIA_SOURCE_ICONS['local']}`);
   expect(charts[1]!.closest('section')!.querySelector('button svg use')?.getAttribute('href')).toBe('#i-film');
 });
 
@@ -170,23 +169,23 @@ it('指到垫到最小弧长的那一段，浮层读原始数，不读画图用�
 it('点图例把那一段钉住，读数跟着换；再点一次放开', async () => {
   const { host } = await open();
   const card = radialCharts(host)[0]!.closest('section')!;
-  const tile = [...card.querySelectorAll('button')].find((button) => button.textContent?.startsWith('115'))!;
+  const tile = [...card.querySelectorAll('button')].find((button) => button.textContent?.startsWith('本地'))!;
   await click(tile);
   expect(tile.getAttribute('aria-pressed')).toBe('true');
-  expect(card.querySelector('h3')?.textContent).toBe('115');
-  expect(card.querySelector('h3 svg use')?.getAttribute('href')).toBe(`#i-${MEDIA_SOURCE_ICONS['115']}`);
-  expect(card.querySelector('header b')?.textContent).toBe('1');
+  expect(card.querySelector('h3')?.textContent).toBe('本地');
+  expect(card.querySelector('h3 svg use')?.getAttribute('href')).toBe(`#i-${MEDIA_SOURCE_ICONS['local']}`);
+  expect(card.querySelector('header b')?.textContent).toBe('4');
   await click(tile);
   expect(tile.getAttribute('aria-pressed')).toBe('false');
-  expect(card.querySelector('h3')?.textContent).toBe('网盘与本地');
+  expect(card.querySelector('h3')?.textContent).toBe('媒体来源');
 });
 
 it('钉住一段才出「在首页查看」，链到首页同一个来源或媒体库的筛选', async () => {
   const { host } = await open();
   const [sources, libraries] = radialCharts(host).map((chart) => chart.closest('section')!);
   expect(sources!.querySelector('[data-radial-open]')).toBeNull();
-  await click([...sources!.querySelectorAll('button')].find((button) => button.textContent?.startsWith('115'))!);
-  expect(sources!.querySelector('[data-radial-open]')?.getAttribute('href')).toBe('/?loc=115&thumb=0');
+  await click([...sources!.querySelectorAll('button')].find((button) => button.textContent?.startsWith('本地'))!);
+  expect(sources!.querySelector('[data-radial-open]')?.getAttribute('href')).toBe('/?loc=local&thumb=0');
   await click(libraries!.querySelector('button'));
   const library = new URL(libraries!.querySelector('[data-radial-open]')!.getAttribute('href')!, 'http://peach.test');
   expect([library.searchParams.get('loc'), JSON.parse(library.searchParams.get('column_filters')!)])

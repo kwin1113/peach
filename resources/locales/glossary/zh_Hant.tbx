@@ -132,7 +132,7 @@
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
             <termEntry id="concept.folder" weblate-flags="terminology">
-                <descrip>磁盘或网盘上的文件夹：媒体目录、数据目录、目标目录、缓存目录都是它。全量文案里出现约 400 次。</descrip>
+                <descrip>磁盘或共享目录上的文件夹：媒体目录、数据目录、目标目录、缓存目录都是它。全量文案里出现约 400 次。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>目录</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
@@ -214,11 +214,6 @@
                 <langSet xml:lang="zh_Hans"><tig><term>标签</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
-            <termEntry id="concept.cloudDownload" weblate-flags="terminology">
-                <descrip>提交到 115、PikPak 等网盘的离线下载。</descrip>
-                <langSet xml:lang="zh_Hans"><tig><term>云下载</term></tig></langSet>
-                <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
-            </termEntry>
             <termEntry id="concept.thisComputer.0" weblate-flags="terminology">
                 <descrip>运行 Peach 服务的那台电脑。和它相对的是连上来的浏览器、手机，统称「设备」。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>本机</term></tig></langSet>
@@ -240,7 +235,7 @@
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
             <termEntry id="concept.library" weblate-flags="terminology">
-                <descrip>用户配置的一组媒体目录，有自己的名字，侧栏可以切换，一个实例可以有多个。目录各自存放在哪种位置（本地磁盘、115、PikPak）是下面的“媒体来源”。</descrip>
+                <descrip>用户配置的一组媒体目录，有自己的名字，侧栏可以切换，一个实例可以有多个。目录各自存放在哪种位置（本机、NAS 或局域网共享）是下面的“媒体来源”。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>媒体库</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
@@ -265,12 +260,12 @@
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
             <termEntry id="concept.file" weblate-flags="terminology">
-                <descrip>磁盘或网盘上的一个具体文件。一部作品可以对应多个文件。</descrip>
+                <descrip>磁盘或共享目录上的一个具体文件。一部作品可以对应多个文件。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>文件</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
             <termEntry id="concept.findDownloads" weblate-flags="terminology">
-                <descrip>用配置的索引器搜这部作品的下载资源（磁力、网盘）。找到后由你选择下载。</descrip>
+                <descrip>用配置的索引器搜这部作品的下载资源（磁力、种子）。找到后由你选择下载。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>查找资源</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
@@ -350,7 +345,7 @@
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
             <termEntry id="concept.storage" weblate-flags="terminology">
-                <descrip>一个目录存放在哪种位置：本地磁盘、115、PikPak。媒体库设置里每个目录旁边那个“来源”下拉选的就是它；资源同步结果按它分卡。</descrip>
+                <descrip>媒体文件所在的磁盘或共享目录。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>媒体来源</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
@@ -734,11 +729,6 @@
             <termEntry id="nav.sources" weblate-flags="terminology">
                 <descrip>页面：采集来源、登录状态与连接检查。</descrip>
                 <langSet xml:lang="zh_Hans"><tig><term>来源和凭证</term></tig></langSet>
-                <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
-            </termEntry>
-            <termEntry id="concept.cloudDrive" weblate-flags="terminology">
-                <descrip>115、PikPak 这类云存储，通常经 CloudDrive2 挂载成本地盘。</descrip>
-                <langSet xml:lang="zh_Hans"><tig><term>网盘</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term/></tig></langSet>
             </termEntry>
             <termEntry id="ref.49" weblate-flags="terminology">

@@ -1,1 +1,19 @@
-{}
+{
+  "errors": {
+    "tasteBrowsers": {
+      "historyExUnsupported": "Select a History file with web visits."
+    },
+    "downloads": {
+      "remoteStorageFull": "Free space in the download folder first."
+    },
+    "organize": {
+      "unverifiedBatch": "Unsupported locations {{locations}}",
+      "unverifiedRename": "Cannot verify renames for {{location}}"
+    }
+  },
+  "api": {
+    "organize": {
+      "legacyRollbackRequired": "An earlier batch needs verification."
+    }
+  }
+}

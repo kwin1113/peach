@@ -97,7 +97,7 @@ const DOWNLOADS = { available: true, providers: [], tasks: [] };
 type Reply = { ok: boolean; status: number; json(): Promise<unknown> };
 const reply = (body: unknown): Reply => ({ ok: true, status: 200, json: async () => body });
 
-/** 活动页的取数：`/api/tasks` 手动兑现（首屏等的就是它），云下载段另取的 `/api/downloads` 当场回空表。 */
+/** 活动页的取数：`/api/tasks` 手动兑现（首屏等的就是它），下载段另取的 `/api/downloads` 当场回空表。 */
 function tasksFetch(body: unknown = tasks(), { deferred = true } = {}) {
   const pending: Array<() => void> = [];
   let signal: AbortSignal | undefined;

@@ -638,7 +638,8 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(result["failures"][0]["reason_code"], organize.SKIP_REASON_CODES[organize.SKIP_CROSS_VOLUME])
         self.assertTrue((self.media / "旧" / "abc123.mp4").is_file())
 
-    def _pikpak_plan(self):
+    def _legacy_plan(self):
+        """模拟升级前残留计划，必须在移动任何文件前拒绝整批操作。"""
         self._file("旧/abc123.mp4")
         _seed(self.db_path, [
             {"id": 1, "path": "A:\\x\\旧\\abc123.mp4", "name": "abc123.mp4", "code": "ABC-123"},
@@ -651,29 +652,11 @@ class ApplyTests(unittest.TestCase):
                           "current_path": "A:\\x\\旧\\abc123.mp4",
                           "target_path": "A:\\x\\旧\\ABC-123.mp4"}]}
 
-    def test_pikpak_batch_without_a_verified_rename_is_refused_whole(self):
-        plan = self._pikpak_plan()
+    def test_legacy_batch_is_refused_before_any_rename(self):
+        plan = self._legacy_plan()
         with self.assertRaisesRegex(organize.OrganizeError, "pikpak"):
             self._apply(plan)
         self.assertTrue((self.media / "旧" / "abc123.mp4").is_file())
-        with self.assertRaises(organize.UnverifiedRename):
-            organize._rename("A:\\x\\旧\\abc123.mp4", "A:\\x\\旧\\ABC-123.mp4")
-        self.assertTrue((self.media / "旧" / "abc123.mp4").is_file())
-
-    def test_injected_verified_rename_carries_pikpak_rows(self):
-        plan = self._pikpak_plan()
-        calls = []
-
-        def verified(source, target):
-            calls.append((source, target))
-            self._translate(source).rename(self._translate(target))
-
-        with organize.verified_renames("pikpak", verified):
-            result = self._apply(plan)
-        self.assertEqual((result["moved"], result["failed"]), (1, 0))
-        self.assertEqual(calls, [("A:\\x\\旧\\abc123.mp4", "A:\\x\\旧\\ABC-123.mp4")])
-        self.assertTrue((self.media / "旧" / "ABC-123.mp4").is_file())
-        self.assertTrue(organize.unverified_location("pikpak"))
 
     def test_missing_source_is_reported_not_raised(self):
         _seed(self.db_path, [
@@ -771,138 +754,26 @@ class EndpointTests(unittest.TestCase):
                     self.assertEqual(response.status_code, 400)
                     self.assertIn("整理路径不在所选来源内", response.json()["error"])
 
-    def test_pikpak_template_apply_and_rollback_use_cloud_confirmation(self):
-        from peach import organize_clouddrive, web_organize
-
-        roots = {'pikpak': (ROOT_DECLARATION,)}
-        old = r'R:\media\旧\abc123.mp4'
-        new = r'R:\media\ABC-123\ABC-123.mp4'
-        files = {old}
-
-        def move(source, target, intent, save, *, verify_only=False):
-            self.assertFalse(verify_only)
-            self.assertIn(source, files)
-            self.assertNotIn(target, files)
-            intent['size'] = 12
-            save()
-            files.remove(source)
-            files.add(target)
-
-        def restore(source, target, intent, save):
-            self.assertEqual(intent['size'], 12)
-            move(target, source, intent, save)
-
-        drive = mock.Mock(settle_file=move, restore_file=restore)
-        @contextmanager
-        def open_drive(sample, declared, **_options):
-            self.assertIn(sample, files)
-            self.assertEqual(declared, roots)
-            self.assertIs(_options['verify_mount'], True)
-            yield drive
-
-        def ledger_path():
-            with self.contract.read_connection() as connection:
-                return connection.execute("SELECT path FROM asset WHERE id=1").fetchone()[0]
-
-        with self.contract.write_transaction() as connection:
-            connection.execute("UPDATE asset SET location='pikpak' WHERE id=1")
-        body = {'location': 'pikpak', 'file_template': '{code}', 'dir_template': '{code}'}
-        with mock.patch.object(organize, 'location_roots', return_value=roots), \
-                mock.patch.object(web_organize, 'location_roots', return_value=roots), \
-                mock.patch.object(organize_clouddrive, 'pikpak_drive', side_effect=open_drive, create=True) as connect:
-            preview = web_organize.w_organize_preview(self.contract, body)
-            self.assertEqual(preview['rows'][0]['target_path'], new)
-            connect.assert_not_called()
-            web_organize.w_organize_apply(self.contract, {**body, 'confirm': True})
-            self.contract.organize_job.thread.join(15)
-            result = self.contract.organize_job.snapshot()
-            self.assertEqual((result['status'], result.get('moved'), ledger_path()), ('complete', 1, new), result)
-            web_organize.w_organize_rollback(self.contract, {'confirm': True})
-            self.contract.organize_job.thread.join(15)
-            result = self.contract.organize_job.snapshot()
-            self.assertEqual((result['status'], result.get('restored'), ledger_path()), ('complete', 1, old), result)
-            self.assertEqual(files, {old})
-
     def test_rollback_without_a_batch_is_refused(self):
         from peach.web_organize import w_organize_rollback
 
         with self.assertRaises(ValueError):
             w_organize_rollback(self.contract, {"confirm": True})
 
-    def test_interrupted_cloud_move_can_be_rolled_back_without_another_apply(self):
-        from peach import organize_clouddrive, web_organize
-
-        roots = {'pikpak': (ROOT_DECLARATION,)}
-        old, new = r'R:\media\旧\abc123.mp4', r'R:\media\ABC-123\ABC-123.mp4'
-        def interrupt(_source, _target, intent, save, *, verify_only):
-            intent['size'] = 12
-            save()
-            raise organize_clouddrive.UnconfirmedMove()
-
-        drive = mock.Mock()
-        drive.settle_file.side_effect = interrupt
-        with self.contract.write_transaction() as connection:
-            connection.execute("UPDATE asset SET location='pikpak' WHERE id=1")
-        body = {'location': 'pikpak', 'file_template': '{code}', 'dir_template': '{code}', 'confirm': True}
-        with mock.patch.object(organize, 'location_roots', return_value=roots), \
-                mock.patch.object(web_organize, 'location_roots', return_value=roots), \
-                mock.patch.object(organize_clouddrive, 'pikpak_drive') as connect:
-            connect.return_value.__enter__.return_value = drive
-            web_organize.w_organize_apply(self.contract, body)
-            self.contract.organize_job.thread.join(15)
-            self.assertEqual(self.contract.organize_job.snapshot()['status'], 'failed')
-            batch = organize.latest_batch(self.holder)
-            receipt = json.loads(batch.read_text(encoding='utf-8'))
-            self.assertEqual(receipt['pending']['1']['cloud'], {'size': 12})
-            with self.contract.read_connection() as connection:
-                self.assertEqual(connection.execute('SELECT path FROM asset WHERE id=1').fetchone()[0], old)
-            with self.assertRaises(organize.OrganizeError):
-                web_organize.w_organize_apply(self.contract, body)
-            drive.settle_file.assert_called_once()
-            newer = batch.with_name('organize-99990101-000000.json')
-            newer.write_text(json.dumps({'entries': []}), encoding='utf-8')
-            self.assertEqual(web_organize.q_organize(self.contract)['last_batch'], batch.name)
-            web_organize.w_organize_rollback(self.contract, {'confirm': True})
-            self.contract.organize_job.thread.join(15)
-            self.assertEqual(self.contract.organize_job.snapshot()['restored'], 1)
-            drive.restore_file.assert_called_once_with(old, new, {'size': 12}, mock.ANY)
-            self.assertFalse(batch.exists())
-            self.assertTrue(newer.exists())
-
-    def test_cloud_configuration_error_precedes_catalog_and_file_changes(self):
-        from peach import organize_clouddrive, web_organize
-        from peach.user_messages import UserValueError
-
-        roots = {'pikpak': (ROOT_DECLARATION,)}
-        with self.contract.write_transaction() as connection:
-            connection.execute("UPDATE asset SET location='pikpak' WHERE id=1")
-        error = UserValueError('errors.organizeClouddrive.prefixNotUnique')
-        with mock.patch.object(organize, 'location_roots', return_value=roots), \
-                mock.patch.object(web_organize, 'location_roots', return_value=roots), \
-                mock.patch.object(organize_clouddrive, 'pikpak_drive', side_effect=error), \
-                mock.patch.object(web_organize.junk, 'isolate') as isolate:
-            web_organize.w_organize_apply(self.contract, {'location': 'pikpak', 'file_template': '{code}',
-                                                         'confirm': True})
-            self.contract.organize_job.thread.join(15)
-            state = self.contract.organize_job.snapshot()
-            self.assertEqual((state['status'], state['error']), ('failed', str(error)))
-            isolate.assert_not_called()
-            self.assertIsNone(organize.latest_batch(self.holder))
-
     def test_templates_round_trip_through_the_ledger(self):
         from peach.web_settings import organize_templates, w_settings
 
         w_settings(self.contract, {"organizeTemplates": {
-            "115": {"file": "{number}[ {title}]", "dir": "{studio}"}}})
+            "local": {"file": "{number}[ {title}]", "dir": "{studio}"}}})
         self.assertEqual(organize_templates(self.contract),
-                         {"115": {"file": "{number}[ {title}]", "dir": "{studio}"}})
+                         {"local": {"file": "{number}[ {title}]", "dir": "{studio}"}})
 
     def test_escaping_template_is_refused_on_save(self):
         from peach.web_settings import w_settings
 
         with self.assertRaises(TemplateError):
             w_settings(self.contract, {"organizeTemplates": {
-                "115": {"file": "{number}", "dir": "../{studio}"}}})
+                "local": {"file": "{number}", "dir": "../{studio}"}}})
 
     def test_status_lists_placeholders_and_presets(self):
         from peach.web_organize import q_organize

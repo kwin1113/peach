@@ -3,7 +3,7 @@
 从 `web_contract` 拆出。这一域自己持有扫描线程状态、目录遍历和孤儿缓存清理，
 和浏览、复核没有共享逻辑，留在契约巨石里只是让那个文件更难读。
 
-用户在网盘客户端里删掉一个目录，本机看到的是三样东西：账本里一批指向不存在文件的
+用户在共享目录客户端里删掉一个目录，本机看到的是三样东西：账本里一批指向不存在文件的
 行、盘上留下的空壳目录、这些行生成过的缓存。一次检查把三样一起报出来，一次执行
 一起清掉（ADR-0036）。指向不存在文件的行分两档：带个人记录的标「已消失」留着，
 其余的永久删除（ADR-0087）。标了已消失的那几行若在库里唯一对得上另一个版本，当场把
@@ -113,7 +113,7 @@ Visited = Callable[[Path, int, int | None], None]
 def _read_directories(paths: Sequence[Path], *, walk: bool = False):
     """依次列出这些目录（`walk` 时连同各级子目录），逐个产出 `(目录, 条目列表或 OSError)`。
 
-    一个可终止的只读子进程连续读一串目录（`media_io.read_directories`）：网盘目录一直不返回
+    一个可终止的只读子进程连续读一串目录（`media_io.read_directories`）：共享目录目录一直不返回
     条目时按期限判超时，只记这一个目录读不了，剩下的换一个子进程接着读。
     """
     return media_io.read_directories(paths, walk=walk)
@@ -209,7 +209,7 @@ def _missing_resource_ids(
     if len(batches) <= 1:
         results = [row for batch in batches for row in scan(batch)]
     else:
-        # CloudDrive directory reads are latency-bound metadata requests.  Keep concurrency
+        # 网络挂载 directory reads are latency-bound metadata requests.  Keep concurrency
         # deliberately small: enough to hide round trips without turning a scan into a media
         # download or overwhelming either mounted provider.
         with ThreadPoolExecutor(
@@ -231,7 +231,7 @@ def vanished_asset_rows(
 ) -> list:
     """这个来源上文件已经不在的行，回收站里的也算，已标「已消失」的不算。
 
-    问的是「账本这一行指的东西还在不在」，与这一行是否在回收站无关：文件已经在网盘那边
+    问的是「账本这一行指的东西还在不在」，与这一行是否在回收站无关：文件已经在共享目录那边
     删掉了，回收站里那一行同样指不到任何东西。已消失的行早就知道文件不在，它们
     留着是为了个人记录，归孤儿记录列表处理，不再进每一轮的候选。
 
@@ -257,7 +257,7 @@ def vanished_asset_rows(
 def _confirm_vanished(rows: Sequence, visited: Visited | None = None) -> list:
     """逐条单独问一次「这个文件在不在」，只留还是答不在的。
 
-    目录枚举在网盘挂载上会静默漏报。
+    目录枚举在共享目录挂载上会静默漏报。
     `scandir` 那一趟成功返回、不抛错，只是少给了几个名字，所以 `unreadable` 也数不到
     它。115 那边稳得多，506 条复核完仍有 475 条——真删掉的确实删了。
 
@@ -298,9 +298,9 @@ def _empty_directories(
 ) -> list[Path]:
     """自底向上找出来源根下的空目录；删掉子目录后会变空的父目录也算，来源根本身不算。
 
-    每个目录只列一次，判空只用列出来的名字：网盘挂载上每列一次就是一次网络往返。整棵树由
+    每个目录只列一次，判空只用列出来的名字：共享目录挂载上每列一次就是一次网络往返。整棵树由
     一个读取子进程连续读（`_read_directories`），读不了或超时的目录记进 `unreadable_dirs`、
-    不算空，它的上级也就不算空。CloudDrive 上列目录报找不到的空目录（错误带 `hollow`）算空。
+    不算空，它的上级也就不算空。网络挂载 上列目录报找不到的空目录（错误带 `hollow`）算空。
     目录链接不跟进，也不算空。每读完一个目录过一次停点，取消在下一个目录前生效。
     """
     from .task_control import checkpoint
@@ -784,7 +784,7 @@ def _unprotected_rows(contract, rows):
 def _recheck_vanished(contract: ResourceSyncContract, asset_ids: Sequence[int]) -> list:
     """检查给的候选逐条重新 `stat`，只留仍在线来源上、这一次仍答不在的行。
 
-    不重跑目录枚举：枚举在网盘上会静默少给名字（`_confirm_vanished`），而这一步之后
+    不重跑目录枚举：枚举在共享目录上会静默少给名字（`_confirm_vanished`），而这一步之后
     就是永久删除。复核前后各判一次在线：复核途中掉线的来源，那一趟 `stat` 全都答不在。
     """
     if not asset_ids:
@@ -802,7 +802,7 @@ def _remove_empty_directories(paths: Sequence[Path], roots: Sequence[Path],
     """按深度从深到浅删检查报出的空目录；来源根和根外的路径一律不碰。
 
     `rmdir` 只删得掉空目录：检查之后又放进东西的目录、目录链接照样留着，不算失败。删除交给
-    可终止的子进程连续做（`media_io.remove_directories`），网盘上卡住的那个只记一次失败，
+    可终止的子进程连续做（`media_io.remove_directories`），共享目录上卡住的那个只记一次失败，
     剩下的照删；每删完一个过一次停点，取消在下一个目录前生效。
     """
     from .task_control import checkpoint
@@ -943,7 +943,7 @@ def w_resource_sync_apply(contract: ResourceSyncContract, body, *, progress=None
 def w_purge_missing(contract: ResourceSyncContract, body):
     """按目录对账：文件已经在磁盘上删掉的在库行，带个人记录的标「已消失」，其余移入回收站。
 
-    这条路径服务的是「我在资源管理器里整理网盘目录」——删掉的就是不要的，所以
+    这条路径服务的是「我在资源管理器里整理共享目录目录」——删掉的就是不要的，所以
     不进复核；两档都撤得回来：回执里的 8 秒撤销走 `/api/batch` 的 `restore`，
     它对回收站与已消失的行都清掉 `disposal`。已经在回收站或已消失的行不再碰，
     撤销因此只还原这一趟改的行。标了已消失、库里唯一对得上另一个版本的，记录当场接过去，
@@ -951,7 +951,7 @@ def w_purge_missing(contract: ResourceSyncContract, body):
 
     真正危险的不是删得太干净，而是把「盘没挂上」误判成「文件没了」：R: 掉线时
     整条来源 2,552 行都会看起来像被删。所以先做来源级在线判定，整源不在线就
-    一行都不碰。CloudDrive 掉线后挂载点目录仍然存在，`root_online` 因此判的是
+    一行都不碰。网络挂载 掉线后挂载点目录仍然存在，`root_online` 因此判的是
     「能否列出一个条目」而不是「目录在不在」。
 
     和全量扫描一样，先枚举目录缩小范围，再逐条核对疑似缺失的文件。

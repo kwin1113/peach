@@ -30,7 +30,7 @@ export interface MediaRepairState {
 export interface RepairLibrary {
   id: string;
   name: string;
-  /** 媒体库图标：来源名（`115`、`pikpak`、`local`）或雪碧图字形名，与侧栏媒体库切换器同一份。 */
+  /** 媒体库图标：来源名或雪碧图字形名，与侧栏媒体库切换器同一份。 */
   icon: string;
   metered: boolean;
 }

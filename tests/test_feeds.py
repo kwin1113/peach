@@ -247,7 +247,7 @@ class HistoricalFeedOverflowRepairTest(unittest.TestCase):
             self._old_batch(connection, source)
             feed_overflow_repair.repair(connection, backup=backup)
         with self.database.read_connection() as connection:
-            history = repair_center.snapshot(connection, {}, cloud_pending=0,
+            history = repair_center.snapshot(connection, {},
                                              backup_directories=[Path(self._tmp.name)])["history"]
         self.assertEqual([(row["title"], row["changed"]) for row in history],
                          [("补回超出单轮上限的新作", 15)])

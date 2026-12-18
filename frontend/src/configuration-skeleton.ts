@@ -4,7 +4,7 @@
  *
  * 行数有两种来路：
  * - 代码里的静态登记决定的（来源凭据的站点清单、各分区固定的设置行与字段名）直接照登记画，名字写真名；
- * - 随这台机器的配置变的（媒体库与文件夹、索引器、网盘账号、下载渠道、访问密码的状态等）照本机上次
+ * - 随这台机器的配置变的（媒体库与文件夹、索引器、下载渠道、访问密码的状态等）照本机上次
  *   画好时记下的结构画：记的是行数与每行是否展开这类结构，不是高度。没有记录时按空集合或一行的最小结构画。 */
 import { esc } from '@peach/legacy/core';
 import { islandButton, islandGlyph, islandSelect } from './island-skeleton';
@@ -18,21 +18,17 @@ import { t } from './i18n';
 import { configurationDescriptionKey, sectionId, sectionTitle } from './history/settings-route';
 import CREDENTIAL_REGISTRY from './react/follow-manage/credential-providers.json' with { type: 'json' };
 
-export const CLOUD_PROXY_HELP = t('settings:cloudProxy.help');
-
 /* ---------- 本机记下的结构 ---------- */
 
-export interface MediaShape { folders: number[]; cloud: boolean }
-export interface DiscoveryShape { enabled: boolean; watchLocal: boolean; cloud: boolean; webhook: boolean; prefixes: number }
+export interface MediaShape { folders: number[] }
+export interface DiscoveryShape { enabled: boolean; watchLocal: boolean }
 export interface CredentialsShape { done: string[]; browserLogin?: string[] }
 /** 每个索引器一项：是否默认展开（还没有地址的那条展开）。 */
 export interface IndexersShape { open: boolean[] }
-export interface JavBrowserShape { enabled: boolean; ready: boolean; display: 'checking' | 'missing' | 'required' | 'available' | 'unsupported' | 'enabled' | 'disabled' | 'unpaired'; hasCloud: boolean }
+export interface JavBrowserShape { enabled: boolean; ready: boolean; display: 'checking' | 'missing' | 'required' | 'available' | 'unsupported' | 'enabled' | 'disabled' | 'unpaired' }
 /** 运行 Peach 的设备上有没有可供采集的浏览器；没有时来源与订阅里不画采集浏览器分区。 */
 export interface ScrapingBrowserShape { available: boolean }
-/** 每个网盘账号一项：[数据代理走代理, API 代理走代理]，走代理时多出地址、端口与认证三行。 */
-export interface CloudProxyShape { configured: boolean; accounts: [boolean, boolean][]; unlinked: number }
-export interface DownloadsShape { cloud: boolean; has115: boolean; pikpak: boolean; pikpakRoots: boolean; pikpakLoggedIn: boolean; browserLogin: boolean; localDownload: boolean; localFolderPicker?: boolean }
+export interface DownloadsShape { localDownload: boolean; localFolderPicker?: boolean }
 export interface NetworkShape { port: boolean; addresses?: number; networkEditable?: boolean; lan?: boolean; proxyAddress: boolean; access: string; apiToken?: boolean; tunnelNamed: boolean; tunnelNamedMode: boolean; tunnelNote: boolean }
 /** 已登录的设备：行数，以及底栏有没有「撤销其他设备」。 */
 export interface DevicesShape { rows: number; manageable: boolean }
@@ -44,7 +40,7 @@ export interface MaintenanceShape {
 }
 export interface ConfigurationShape {
   media: MediaShape; discovery: DiscoveryShape; credentials: CredentialsShape; indexers: IndexersShape;
-  javBrowser: JavBrowserShape; cloudProxy: CloudProxyShape; downloads: DownloadsShape; network: NetworkShape;
+  javBrowser: JavBrowserShape; downloads: DownloadsShape; network: NetworkShape;
   devices: DevicesShape; maintenance: MaintenanceShape; scrapingBrowser: ScrapingBrowserShape;
 }
 type Shapes = { [K in keyof ConfigurationShape]?: Partial<ConfigurationShape[K]> };
@@ -201,26 +197,10 @@ export function javBrowserSkeleton(): string {
     + `<p class="text-caption-1-regular text-text-secondary">${text('70%')}</p>`
     + `<div class="flex flex-wrap items-center gap-2">${action}${button(t('settings:userscriptStatus.checkAgain'), 'secondary')}</div></div>`;
   return section(t('settings:javBrowser.title'), stack(`<div class="flex min-w-0 flex-col gap-4">${status}${help(t('settings:browserAdd.lookupHelp'))}`
-    + (on(shape?.ready) ? selectField(t('settings:browserAdd.channel')) : `<div class="flex flex-col gap-2">${help(t('settings:browserAdd.needsCloudDrive'))}<div class="flex flex-wrap items-center gap-2">`
-      + (on(shape?.hasCloud) ? button(t('settings:cloudDownload.title'), 'secondary', 'small') : '') + button(t('settings:localDownload.title'), 'secondary', 'small') + '</div></div>')
+    + (on(shape?.ready) ? selectField(t('settings:browserAdd.channel')) : `<div class="flex flex-col gap-2">${help(t('settings:browserAdd.needsLocalClient'))}<div class="flex flex-wrap items-center gap-2">`
+      + button(t('settings:localDownload.title'), 'secondary', 'small') + '</div></div>')
     + `<div>${row(t('settings:browserAdd.wantOnNoMatch'), t('settings:browserAdd.wantOnNoMatchHelp'))}</div></div>`),
   enabled ? button(t('settings:javBrowser.disable'), 'secondary') : '');
-}
-
-/* ---------- CloudDrive 代理：账号数随配置 ---------- */
-
-const proxyEditor = (label: string, proxy: boolean) => `<div class="flex min-w-0 flex-col gap-3">${fieldLabel(label)}${islandSelect(text('6em'))}`
-  + (proxy ? `<div class="flex flex-wrap gap-3"><div class="min-w-40 flex-1">${inputField(t('settings:cloudProxy.host', { label }))}</div><div class="w-full sm:w-28">${inputField(t('settings:cloudProxy.port', { label }))}</div></div>${summary(t('settings:cloudProxy.authentication'))}` : '') + '</div>';
-
-export function cloudProxySkeleton(): string {
-  const shape = rememberedShape('cloudProxy');
-  const accounts = list(shape?.accounts, 12, entry => Array.isArray(entry) ? [on(entry[0]), on(entry[1])] as const : [false, false] as const);
-  const unlinked = count(shape?.unlinked, 12);
-  const body = accounts.length || unlinked
-    ? Array.from({ length: unlinked }, () => `<div class="flex min-w-0 flex-col gap-1">${fieldLabel(marked(text('6em')))}${help(text('9em'))}</div>`).join('')
-      + accounts.map(([data, api]) => `<div class="flex min-w-0 flex-col gap-4 border-t border-separator-border pt-4">${fieldLabel(marked(text('8em')))}${help(text('50%'))}${proxyEditor(t('settings:cloudProxy.dataProxy'), data)}${proxyEditor(t('settings:cloudProxy.apiProxy'), api)}<div class="flex justify-end">${button(t('settings:shared.saveSettings'))}</div></div>`).join('')
-    : help(text('60%'));
-  return section(t('settings:cloudProxy.title'), stack(`${help(CLOUD_PROXY_HELP)}<div class="flex min-w-0 flex-col gap-4">${body}</div>`), button(t('settings:shared.reload'), 'secondary'));
 }
 
 /* ---------- 媒体库与入库 ---------- */
@@ -238,30 +218,21 @@ const libraryBlock = (folders: number, libraries: number) => `<div data-library-
 /* 说明区是固定文字：常显那一句照原文写，对比表收着，只画它的展开行。 */
 const legend = `<div data-policy-legend class="flex flex-col gap-1"><p class="text-body-2-regular text-text-secondary">${POLICY_SUMMARY}</p>`
   + `<span class="flex items-center gap-1 text-body-2-medium text-text-secondary">${t('settings:libraryPolicy.compare')}</span></div>`;
-const cloudHelp = `<p class="text-body-2-regular text-text-secondary">${t('settings:folderRow.readPolicyHelp')}</p>`
-  + `<div class="flex flex-col gap-3"><span class="flex items-center gap-1 text-body-2-medium text-text-secondary">${t('settings:cloudDriveGuide.title')}</span></div>`;
 
 /** 每个媒体库几个文件夹：上次的记录，没有时一组一个文件夹。 */
 export function mediaSkeletonShape(shape = rememberedShape('media')): MediaShape {
   const folders = list(shape?.folders, 12, entry => count(entry, 50)).filter(Boolean);
-  return folders.length ? { folders, cloud: on(shape?.cloud) } : { folders: [1], cloud: false };
+  return { folders: folders.length ? folders : [1] };
 }
 
-/** 自动发现新文件：三行开关与路径映射固定，状态和 Webhook 随配置。 */
+/** 自动发现新文件，按已保存状态预留本机监视信息。 */
 export function discoverySkeleton(): string {
   const shape = rememberedShape('discovery');
   const enabled = on(shape?.enabled);
-  const cloud = enabled && on(shape?.cloud);
-  const webhook = cloud && on(shape?.webhook);
-  const prefixRow = `<div class="flex items-start gap-2"><span class="min-w-0 flex-1">${input()}</span>${islandSelect(text('4em'), { prefix: t('settings:pushDiscovery.mapsTo') })}${islandButton({ glyph: 'trash', variant: 'secondary', attrs: wait })}</div>`;
   return section(t('settings:fileDiscovery.title'), stack(`<div class="flex flex-wrap items-center gap-2"><span class="text-body-regular text-text-secondary">${t('settings:pushDiscovery.localMonitoring')}</span>${chip()}</div>`)
     + row(t('settings:fileDiscovery.autoImport'), t('settings:fileDiscovery.autoImportHelp') + (enabled ? `<br>${text('10em')}` : ''))
-    + row(t('settings:fileDiscovery.monitorLocal'), t('settings:fileDiscovery.monitorLocalHelp') + (enabled && on(shape?.watchLocal) ? `<br>${text('12em')}` : ''))
-    + row(t('settings:fileDiscovery.cloudNotify'), t('settings:fileDiscovery.cloudNotifyHelp'))
-    + (cloud ? stack(`<div class="flex flex-col gap-1">${fieldLabel(t('settings:fileDiscovery.webhookConfig'))}${help(text('20em'))}</div>`
-      + (webhook ? summary(t('settings:fileDiscovery.viewConfig')) : ''), true) : '')
-    + stack(`<div class="flex flex-col gap-3">${fieldLabel(t('settings:pushDiscovery.cloudPrefixes'))}${help(t('settings:pushDiscovery.cloudPrefixesHelp'))}<div class="flex flex-col gap-3">${prefixRow.repeat(count(shape?.prefixes, 20))}</div><div>${button(t('settings:pushDiscovery.addPrefix'), 'secondary')}</div></div>`, true),
-  (webhook ? button(t('settings:fileDiscovery.rotateSecret'), 'secondary') : '') + button(t('settings:shared.saveSettings')));
+    + row(t('settings:fileDiscovery.monitorLocal'), t('settings:fileDiscovery.monitorLocalHelp') + (enabled && on(shape?.watchLocal) ? `<br>${text('12em')}` : '')),
+  button(t('settings:shared.saveSettings')));
 }
 
 /** 媒体库与目录：图例、每个媒体库的标题行、文件夹行与它自己的添加键，最下面添加媒体库与底部动作。 */
@@ -276,7 +247,7 @@ const media = () => {
   const folders = section(t('settings:libraryFolders.title'), stack(`${legend}<div class="flex flex-col gap-4">${shape.folders.map(folders => libraryBlock(folders, shape.folders.length)).join('')}</div>
   <div class="self-start">${button(t('settings:mediaLibraries.addLibrary'), 'secondary')}</div>
   <p class="text-body-2-regular text-text-secondary">${LIBRARY_FOLDER_HELP}</p>
-  ${shape.cloud ? cloudHelp : ''}<span class="text-body-medium text-text-primary">${text('15em')}</span>`),
+  <span class="text-body-medium text-text-primary">${text('15em')}</span>`),
   button(t('settings:shared.saveSettings')), { status: t('settings:libraryFolders.restartNotice') });
   const patterns = section(t('settings:codePatterns.title'), stack(`${text('90%')}${text('60%')}<span class="skeleton ui-configuration-skeleton-input" style="width:100%;height:88px"></span>`), button(t('settings:shared.saveSettings')));
   const previews = section(t('settings:videoPreviews.title'), row(t('settings:videoPreviews.generate'), t('settings:videoPreviews.generateHelp'))
@@ -285,7 +256,6 @@ const media = () => {
   const transcode = section(t('settings:transcoding.title'), row(t('settings:transcoding.mode'), '', 'ui-configuration-skeleton-select')
     + row(t('settings:transcoding.quality'), t('settings:transcoding.qualityHelp'), 'ui-configuration-skeleton-select'));
   const groups: [string, string][] = [[t('settings:libraryFolders.title'), folders]];
-  if (shape.cloud) groups.push([t('settings:cloudProxy.title'), cloudProxySkeleton()]);
   groups.push([t('settings:fileDiscovery.title'), discoverySkeleton()], [t('settings:codePatterns.title'), patterns],
     [t('settings:videoPreviews.title'), previews], [t('settings:transcoding.title'), transcode], [t('settings:taskSpeed.title'), '']);
   return configurationGroupsSkeleton(groups);
@@ -311,31 +281,25 @@ const subscriptions = () => configurationGroupsSkeleton([
     + row(t('settings:wantSearch.giveUp'), t('settings:wantSearch.giveUpHelp'), 'ui-configuration-skeleton-select'))],
 ]);
 
-/* ---------- 下载渠道：云下载与 PikPak 两块随媒体库里的网盘出现 ---------- */
+/* ---------- 本地下载渠道 ---------- */
 
 const downloads = () => {
   const shape = rememberedShape('downloads');
-  const pikpak = on(shape?.pikpak);
-  const roots = on(shape?.pikpakRoots) ? selectField(marked(t('settings:cloudDownload.pikpakRootDirectory')), t('settings:cloudDownload.pikpakRootDirectoryHelp'))
-    : `<div class="flex flex-col gap-1">${fieldLabel(marked(t('settings:cloudDownload.pikpakRootDirectory')))}${help(t('settings:cloudDownload.addPikpakMount'))}</div>`;
-  const cloud = on(shape?.cloud) ? section(t('settings:cloudDownload.title'), stack(inputField(t('settings:cloudDownload.cloudDriveUrl'), t('settings:cloudDownload.cloudDriveUrlHelp')) + inputField(t('settings:cloudDownload.apiToken'), t('settings:cloudDownload.apiTokenHelp'))
-    + (on(shape?.has115) ? inputField(marked(t('settings:cloudDownload.target115')), t('settings:cloudDownload.target115Help')) : '')
-    + (pikpak ? inputField(marked(t('settings:cloudDownload.targetPikpak')), t('settings:cloudDownload.targetPikpakHelp')) + roots : '')
-    + inputField(t('settings:cloudDownload.maxWait'), text('14em'))), button(t('settings:cloudDownload.testConnection'), 'secondary') + button(t('settings:shared.saveSettings'))) : '';
-  const loggedIn = on(shape?.pikpakLoggedIn);
-  const account = pikpak ? section(t('settings:pikpakAccount.title'), loggedIn ? facts([t('settings:shared.account'), text('4em')]) : stack(inputField(t('settings:shared.account')) + inputField(t('settings:shared.password')) + check(t('settings:pikpakAccount.rememberPassword'))),
-    loggedIn ? button(t('settings:shared.signOut'), 'secondary') : (on(shape?.browserLogin) ? button(t('settings:pikpakAccount.browserSignIn'), 'secondary') : '') + button(t('settings:shared.signIn')), { aside: chip(), mark: true }) : '';
   const local = on(shape?.localDownload) ? section(t('settings:localDownload.title'), stack(
     selectField(t('settings:localDownload.client')) + help(t('settings:localDownload.help'))
     + inputField(t('settings:localDownload.address', { name: 'qBittorrent' })) + inputField(t('settings:localDownload.username', { name: 'qBittorrent' })) + inputField(t('settings:localDownload.password', { name: 'qBittorrent' }))
     + (shape?.localFolderPicker
       ? `<div class="flex flex-col gap-1">${fieldLabel(t('settings:localDownload.savePath'))}<div class="flex items-center gap-2"><span class="min-w-0 flex-1">${input()}</span>${islandButton({ glyph: 'folder-search', variant: 'secondary', attrs: wait })}</div>${help(t('settings:localDownload.savePathHint', { name: 'qBittorrent' }))}</div>`
       : inputField(t('settings:localDownload.savePath'), t('settings:localDownload.savePathHint', { name: 'qBittorrent' }))) + selectField(marked(t('settings:localDownload.mediaRoot')))),
-  button(t('settings:cloudDownload.testConnection'), 'secondary') + button(t('settings:shared.saveSettings'))) : '';
+  button(t('settings:localDownload.testConnection'), 'secondary') + button(t('settings:shared.saveSettings'))) : '';
   const groups: [string, string][] = [];
-  if (account) groups.push([t('settings:pikpakAccount.title'), account]);
-  if (cloud) groups.push([t('settings:cloudDownload.title'), cloud]);
-  groups.push([t('settings:localDownload.title'), local], [t('settings:javBrowser.title'), javBrowserSkeleton()]);
+  if (local) {
+    groups.push([t('settings:localDownload.title'), local]);
+    groups.push([t('settings:localDownload.preferencesTitle'), section(t('settings:localDownload.preferencesTitle'), stack(
+      inputField(t('settings:localDownload.maxWait'), text('14em')) + fieldLabel(t('settings:localDownload.editionPreferences'))),
+    button(t('settings:shared.saveSettings')))]);
+  }
+  groups.push([t('settings:javBrowser.title'), javBrowserSkeleton()]);
   return configurationGroupsSkeleton(groups);
 };
 

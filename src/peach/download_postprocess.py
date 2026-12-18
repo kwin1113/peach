@@ -1,12 +1,11 @@
-"""云下载落地后的幂等处理：认正片、写番号、隔离广告、采集资料并按模板整理。"""
+"""本地下载落地后的幂等处理：认正片、写番号、隔离广告、采集资料并按模板整理。"""
 from __future__ import annotations
 
 import time
 import json
-from contextlib import closing
 from pathlib import Path
 
-from . import interface_text, junk, ledger_backups, organize, settings_file
+from . import interface_text, junk, settings_file
 from .catalog_rules import same_release_code
 from .coded_text import Said, from_error
 from .downloads import (INGESTED, LOCAL_PROVIDER_LABELS, POSTPROCESS_COMPLETE,
@@ -19,7 +18,6 @@ from .jobs import JobDeferred
 from .library_processing import COLLECT_STAGE, _ffprobe_path, process_library
 from .media_probe import probe_unmeasured
 from .task_runs import declared_rows, item_progress, run_progress
-from .task_control import operation
 from .task_stages import stage_label, stage_progress
 from .task_retry import RELAYED, RetryableTaskError
 from .user_messages import UserRuntimeError, UserValueError
@@ -35,7 +33,7 @@ def followup_key(task_id: int) -> str:
 def _task_id(key: str) -> int:
     prefix, separator, raw = str(key).partition(":")
     if prefix != TASK_KEY or not separator or not raw.isdigit():
-        raise ValueError("invalid cloud download postprocess task key")
+        raise ValueError("invalid download postprocess task key")
     return int(raw)
 
 
@@ -43,7 +41,8 @@ def enqueue(contract, task) -> int | None:
     """由下载对账线程声明一个父任务，再按 ADR-0040 派发持久后继。"""
     store = DownloadStore(contract.database)
     fresh = store.get(task.id)
-    if fresh is None or fresh.state != INGESTED or fresh.postprocess_state != POSTPROCESS_PENDING:
+    if (fresh is None or fresh.provider not in LOCAL_PROVIDER_LABELS or fresh.state != INGESTED
+            or fresh.postprocess_state != POSTPROCESS_PENDING):
         return None
     from .downloads import parse_iso
     if fresh.next_check_at and parse_iso(fresh.next_check_at) > contract.downloads.clock():
@@ -149,7 +148,7 @@ def _collect(contract, main: int, handle) -> dict:
             **(stage_progress(state) if state.get("stage") else item_progress(TASK_KEY))))
     if state.get("status") == "failed":
         # 问题全是来源限流或拒绝访问时，其余资料已经落库，等的是那一站放开；文件照常整理，
-        # 不为一项暂缺的资料把整条下载卡在云下载目录里。
+        # 不为一项暂缺的资料把整条下载卡在本地下载目录里。
         issues, paused = int(state.get("issue_count") or 0), int(state.get("paused_count") or 0)
         if not issues or paused < issues:
             message = str(state.get("error") or "")
@@ -191,65 +190,12 @@ def _collection_retry_delay(state: dict, main: int) -> float | None:
     return max(delays) if delays else None
 
 
-def _organize(contract, task, main: int) -> dict:
-    if task.provider in LOCAL_PROVIDER_LABELS:
-        return {"moved": 0, "skipped": Said("labels.downloadPostprocess.keepTorrentFiles")}
-    templates = contract.download_organize_templates().get(task.location, {})
-    if not templates:
-        return {"moved": 0, "skipped": Said("labels.downloadPostprocess.noTemplate")}
-    if organize.unverified_location(task.location):
-        return {"moved": 0, "skipped": Said("labels.downloadPostprocess.noVerifiedRename", location=task.location)}
-    with contract.database.read_connection() as connection:
-        plan = organize.build_plan(
-            connection, location=task.location, file_template=templates.get("file", ""),
-            dir_template=templates.get("dir", ""), asset_ids=[main])
-    movable = [row for row in plan["rows"] if row.get("action") in {"rename", "move"}]
-    blocked = [row for row in plan['rows'] if row.get('reason') in {
-        organize.SKIP_TARGET_EXISTS, organize.SKIP_OFFLINE, organize.SKIP_TOO_LONG}]
-    if blocked:
-        reasons = [{'code': organize.SKIP_REASON_CODES[reason]}
-                   for reason in dict.fromkeys(str(row['reason']) for row in blocked)]
-        if all(row['reason'] == organize.SKIP_OFFLINE for row in blocked):
-            raise RetryableTaskError('errors.downloadPostprocess.organizeIncomplete', {'reasons': reasons})
-        raise UserRuntimeError('errors.downloadPostprocess.organizeIncomplete', {'reasons': reasons})
-    if not movable:
-        first = next(iter(plan["reasons"]), "")
-        return {"moved": 0, "skipped": Said(organize.SKIP_REASON_CODES[first]) if first in organize.SKIP_REASON_CODES
-                else Said("labels.downloadPostprocess.nothingToOrganize")}
-    name = f"ledger.pre-download-{task.id}-{time.strftime('%Y%m%d-%H%M%S')}.db"
-    # 用自己的连接逐条提交，不进 `write_transaction`：改名要动网盘，网盘一卡，握着的进程写锁
-    # 会让播放计数、评分、任务心跳等全部写入一起停住。`apply_plan` 每动完一个文件就提交一次，
-    # 写锁只在那条 UPDATE 期间占用。
-    with ledger_backups.organize_backup(Path(contract.db_path), contract.candidate_root,
-                                        name) as backup, operation(), \
-            closing(contract.database.connect(write=True)) as connection:
-        integrity = connection.execute('PRAGMA integrity_check').fetchone()[0]
-        if integrity != 'ok':
-            raise UserRuntimeError('errors.downloadPostprocess.integrityBefore', {'integrity': integrity})
-        baseline = {tuple(row) for row in connection.execute('PRAGMA foreign_key_check')}
-        result = organize.apply_plan(connection, movable, generated_root=contract.candidate_root)
-        connection.commit()
-        integrity = connection.execute('PRAGMA integrity_check').fetchone()[0]
-        introduced = {tuple(row) for row in connection.execute('PRAGMA foreign_key_check')} - baseline
-    if result.get('moved'):
-        contract.database.after_commit()
-    if integrity != 'ok' or introduced:
-        raise UserRuntimeError('errors.downloadPostprocess.integrityAfter',
-                               {'integrity': integrity, 'count': len(introduced)})
-    if result.get('failed'):
-        reasons = '；'.join(str(row['reason']) for row in result.get('failures', ()))
-        if all(row.get('retryable') for row in result.get('failures', ())):
-            raise RetryableTaskError('errors.downloadPostprocess.organizeIncomplete', {'reasons': reasons},
-                                     after=max(row.get('retry_after') or 0 for row in result['failures']))
-        raise UserRuntimeError('errors.downloadPostprocess.organizeIncomplete', {'reasons': reasons})
-    return {**result, 'backup': str(backup), 'existing_foreign_keys': len(baseline)}
-
-
 def run(contract, key: str, handle) -> dict:
+    """只处理本地下载，旧队列恢复时也要核对原下载渠道。"""
     task_id = _task_id(key)
     store = DownloadStore(contract.database)
     task = store.get(task_id)
-    if task is None or task.state != INGESTED:
+    if task is None or task.provider not in LOCAL_PROVIDER_LABELS or task.state != INGESTED:
         raise UserValueError("errors.downloadPostprocess.notIngested")
     if task.postprocess_state == POSTPROCESS_COMPLETE:
         return {"task_id": task_id, "already_complete": True}
@@ -269,8 +215,8 @@ def run(contract, key: str, handle) -> dict:
         isolated += int(metadata.get('junk_isolated') or 0)
         isolated += _isolate_ads(contract, main, folder_ids)
         task = store.get(task_id)
-        handle.progress(**stage_label("download.organizeFiles"), throttle=0)
-        organized = _organize(contract, task, main)
+        # 本地下载器仍需做种，旧入口不挪动原件。
+        skipped = Said("labels.downloadPostprocess.keepTorrentFiles")
         rows = declared_rows(metadata.get('followups'))
         if rows and getattr(handle, 'run_id', None) is not None:
             contract.task_runs.enqueue_followups(handle.run_id, rows)
@@ -282,8 +228,7 @@ def run(contract, key: str, handle) -> dict:
         store.fail_postprocess(task_id, error, now=contract.downloads.clock())
         contract.downloads.wake()
         raise
-    detail = (Said("labels.downloadPostprocess.doneSkipped", reason=organized['skipped'])
-              if organized.get('skipped') else Said("labels.downloadPostprocess.done"))
+    detail = Said("labels.downloadPostprocess.doneSkipped", reason=skipped)
     pending = metadata.get('paused_pending')
     if pending:
         detail = Said("labels.downloadPostprocess.donePending", summary=detail,
@@ -294,9 +239,7 @@ def run(contract, key: str, handle) -> dict:
     NOTICES.add("download", int(main), task.code or task.display_name)
     return {"task_id": task_id, "asset_id": main, "ads_isolated": isolated, 'probed': probed,
             "metadata_candidates": int(metadata.get("candidates") or 0),
-            "moved": int(organized.get("moved") or 0),
-            'existing_foreign_keys': int(organized.get('existing_foreign_keys') or 0),
-            "organize_skipped": str(organized.get("skipped") or "")}
+            "moved": 0, "existing_foreign_keys": 0, "organize_skipped": str(skipped)}
 
 
 TYPE = register(FollowupType(task_key=TASK_KEY, label=TASK_LABEL,

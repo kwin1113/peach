@@ -260,7 +260,7 @@ def _attach_library(items: list[dict]) -> None:
 def _restore_staged_media(staged):
     """数据库失败时恢复隔离文件；本地备份带原路径与内容摘要。
 
-    每一项带期限（`media_io.bounded`）：网盘答不上时抛超时，不把请求挂住。
+    每一项带期限（`media_io.bounded`）：共享目录答不上时抛超时，不把请求挂住。
     """
     from . import media_io
     for original, quarantine in reversed(staged):
@@ -286,7 +286,7 @@ def _restore_one(original, quarantine) -> None:
 
 
 def _changed_within_deadline(key, change, undo):
-    """带期限地改一次网盘上的文件（隔离改名、删除），超期抛超时。
+    """带期限地改一次共享目录上的文件（隔离改名、删除），超期抛超时。
 
     卡住的那次改动收不回来，可能过了期限才做成：这时请求已经把这一行记成删不了、账本行留着，
     读取线程做成后自己调 `undo` 撤回（隔离件改名放回原处），文件不会落在隐藏的临时名下。
@@ -366,9 +366,7 @@ def _quarantine_media(original: Path, *, location: str | None = None) -> Path:
     """同目录改名不支持时，小文件先保留本地完整备份再删除原文件。"""
     from .smb_media import SmbResource
     key = uuid.uuid4().hex
-    name = (f'peach-purge-{key}.peach-quarantine'
-            if location == 'pikpak'
-            else f'.{original.name}.peach-purge-{key}.tmp')
+    name = f'.{original.name}.peach-purge-{key}.tmp'
     quarantine = original.with_name(name)
     if isinstance(original, SmbResource):
         original.rename(quarantine)
@@ -449,7 +447,7 @@ def _remove_empty_ancestors(parent: Path, source_roots: Sequence[Path], *, datab
         try:
             current.rmdir()
         except FileNotFoundError:
-            # CloudDrive may collapse an empty layer as soon as its last file vanishes.
+            # 网络挂载 may collapse an empty layer as soon as its last file vanishes.
             current = next_parent
             continue
         except OSError:
@@ -464,7 +462,7 @@ def _remove_empty_ancestors_bounded(parents: Sequence, source_roots: Sequence[Pa
     """`_remove_empty_ancestors` 的同一范围，删除交给可终止的子进程（`media_io.remove_directories`）。
 
     各级上级目录从深到浅一起交出去：`rmdir` 只删得掉空目录，不空的、目录链接照旧留着，
-    下级没删掉时上级自然也不空。网盘上卡住的那个只是没删，剩下的照删。SMB 上的照旧走自己的连接。
+    下级没删掉时上级自然也不空。共享目录上卡住的那个只是没删，剩下的照删。SMB 上的照旧走自己的连接。
     """
     from contextlib import closing
 
@@ -500,7 +498,7 @@ def purge_vanished_rows(contract: WebContract, rows) -> dict:
 
     带个人记录的在库行到不了这里：资源同步先把它们标「已消失」（ADR-0087）。
 
-    `missing_only`：到了删的这一刻文件又在了（复核之后网盘才同步回来），这一行整条
+    `missing_only`：到了删的这一刻文件又在了（复核之后共享目录才同步回来），这一行整条
     跳过进 `blocked`，媒体文件一个字节都不碰。这一批要删的只是账本行。
     """
     contract.cache_bust()
@@ -509,7 +507,7 @@ def purge_vanished_rows(contract: WebContract, rows) -> dict:
 
 def _purge_outside_lock(contract: WebContract, rows, *, missing_only: bool = False,
                         eligible=None, verify=None) -> dict:
-    """网盘上的 stat 与隔离在写事务外做（`stage_purge`），开事务复核后删行（`commit_purge`）。
+    """共享目录上的 stat 与隔离在写事务外做（`stage_purge`），开事务复核后删行（`commit_purge`）。
 
     `verify(connection)` 在同一事务里先跑，用来核对调用方的前提（删除清单的口令）；抛错就整批
     放弃，隔离文件全部放回。返回已提交、尚未 `_finish_purge` 的回执。
@@ -517,7 +515,7 @@ def _purge_outside_lock(contract: WebContract, rows, *, missing_only: bool = Fal
     先删文件、再删行（`peach-ledger-write`「删除」），中间不持写锁。rclone 挂载上文件是直接删的，
     这段时间里被还原出回收站的那一条会留下没有文件的行。所以动文件之前先登记这几部（`purging`），
     还原入口见到就拒绝；再拿一下进程写锁、按最新的行筛一遍：拿到写锁时，登记之前开始的还原
-    都已提交、看得见，登记之后的会被拒绝。只读几行、不碰网盘，写锁只占一瞬。
+    都已提交、看得见，登记之后的会被拒绝。只读几行、不碰共享目录，写锁只占一瞬。
     """
     ids = [row["id"] for row in rows]
     with purging(ids):
@@ -661,7 +659,7 @@ def _inside_declared_root(path: Path) -> bool:
 def purge_assets(connection, rows, *, missing_only: bool = False):
     """删除媒体和账本行，调用方提交后清理隔离文件：`stage_purge` 加 `commit_purge`。
 
-    服务里的删除不走这里：先在写事务外 `stage_purge`，再开事务 `commit_purge`，网盘上逐个
+    服务里的删除不走这里：先在写事务外 `stage_purge`，再开事务 `commit_purge`，共享目录上逐个
     stat、改名不占着写锁（`_purge_outside_lock`）。
     """
     outcome = stage_purge(rows, missing_only=missing_only, database=connection)
@@ -707,7 +705,7 @@ def _stage_checked(rows, missing_only, deferred_direct):
     触发复制；账本事务失败时保留记录供重试，已经删除的远端媒体无法恢复。先删文件再删行
     的次序不变（`peach-ledger-write`「删除」）。
 
-    网盘上每次 stat 和改名都是网络往返，一批几百个能走上几分钟；放在写事务里，期间播放
+    共享目录上每次 stat 和改名都是网络往返，一批几百个能走上几分钟；放在写事务里，期间播放
     计数、评分等所有写入都排在后面。这一步不碰账本，`commit_purge` 在事务里复核后再删行。
 
     ``missing_only`` 删的只是账本行：文件还在（或答不上在不在）的行进 ``blocked``。
@@ -808,8 +806,8 @@ def _bounded_online(root) -> bool:
 def _stage_missing_rows(rows) -> dict:
     """只删账本行的那一批：文件还在、答不上在不在、或问的途中来源掉线的行进 ``blocked``。
 
-    这一批多半来自资源同步的执行，路径都在网盘上。来源在线与文件在不在都交给可终止的读取
-    子进程问（`media_io`）：网盘卡住时只是这几行删不了，整趟照常完成。文件在不在一批一起问，
+    这一批多半来自资源同步的执行，路径都在共享目录上。来源在线与文件在不在都交给可终止的读取
+    子进程问（`media_io`）：共享目录卡住时只是这几行删不了，整趟照常完成。文件在不在一批一起问，
     问前问后各确认一次来源在线：问的途中掉线的盘，答的「不在」不作数。
     """
     from . import media_io
@@ -1191,7 +1189,7 @@ def _write_batch_operation(connection, operation: str, found, valid_ids: list[in
 
 
 def _batch_purge(contract: WebContract, ids: list[int]):
-    """批量永久删除：选中的行先读出来，网盘操作在写事务外做，事务里复核仍在回收站或已消失。"""
+    """批量永久删除：选中的行先读出来，共享目录操作在写事务外做，事务里复核仍在回收站或已消失。"""
     marks = ",".join("?" * len(ids))
     with contract.read_connection() as connection:
         found = connection.execute(

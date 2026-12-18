@@ -26,7 +26,6 @@ from peach.entity_classification import category_predicates
 from peach.jobs import PidFileLock
 from peach.media_sources import SCANNABLE_LOCATIONS
 from peach.migrations import sqlite_backup
-from peach.organize_clouddrive import UnconfirmedMove
 from peach.organize_templates import MAX_PATH, sanitise_component
 from peach.platform import location_roots, resolve_root, root_online, translate_ledger_path
 from peach.review_csv import write_rows
@@ -526,8 +525,8 @@ def restore(pairs):
     return failures
 
 def staging_name(source):
-    prefix = 'peach-organize-' if resolve_root(source, location_roots())[0] == 'pikpak' else '.peach-organize-'
-    return prefix + hashlib.sha256(source.encode()).hexdigest()[:20]
+    """目录折叠和回滚使用相同的本地暂存名。"""
+    return '.peach-organize-' + hashlib.sha256(source.encode()).hexdigest()[:20]
 
 
 def collapse_moves(source, target):
@@ -780,25 +779,6 @@ def cleanup_empty_paths(paths):
             failures.append(dict(path=path, error=str(error), count=len(remaining), remaining=remaining[:10]))
     return failures
 
-def provider_moves(pairs, root, allow_intermediate=True):
-    planned = {str(PureWindowsPath(path)).casefold() for pair in pairs for path in pair}
-    result = []
-    for old, new in pairs:
-        source, target = PureWindowsPath(old), PureWindowsPath(new)
-        if source.parent != target.parent and source.name != target.name:
-            if not allow_intermediate:
-                raise ValueError(t('organize_library_dirs.intermediateNeedsReview'))
-            intermediate = str(source.with_name(target.name))
-            local = translate_ledger_path(intermediate)
-            if not beneath(intermediate, root) or intermediate.casefold() in planned or local.exists() or local.is_symlink():
-                raise FileExistsError(t('organize_library_dirs.intermediateConflict'))
-            planned.add(intermediate.casefold())
-            result.extend(((old, intermediate), (intermediate, new)))
-        else:
-            result.append((old, new))
-    return result
-
-
 def record_cleanup(journal, empty, receipt, receipt_path):
     """账本已提交之后收尾：删不掉的源目录记进本条回执，收尾本身出错也只记录不抛。"""
     try:
@@ -810,15 +790,8 @@ def record_cleanup(journal, empty, receipt, receipt_path):
         save(receipt_path, receipt)
 
 
-def record_unconfirmed(db, op, receipt, receipt_path, error):
-    """状态未知：不猜着搬回，账本事务回滚，意图留在回执里交给续跑的 `recover()` 判定。"""
-    db.rollback()
-    receipt['failures'].append(dict(key=op['key'], source=op['source'], error=str(error), unconfirmed=True))
-    save(receipt_path, receipt)
-
-
-def execute_operation(db, payload, op, stage, receipt, receipt_path, deadline, retry_failed, pikpak_webdav=False):
-    """一条目录操作。确定性失败记入 `failures` 并恢复本条后返回错误；状态未知时记录后停止本批。"""
+def execute_operation(db, payload, op, stage, receipt, receipt_path, deadline, retry_failed):
+    """单条操作失败时回滚未提交的改名，恢复不完整时立即停止整批。"""
     journal, committed = None, False
     try:
         local_source,local_target,root,exclusive = operation_paths(op,payload['roots'])
@@ -826,8 +799,6 @@ def execute_operation(db, payload, op, stage, receipt, receipt_path, deadline, r
         verify_frozen_operation(db,op,stage)
         registered = {row['path'].casefold() for row in (*snapshots(db,op['source']),*subtitles(db,op['source']))}
         pairs,empty,collapse,shared_stage = prepare_moves(op,local_source,local_target,root,exclusive,deadline,registered)
-        if pikpak_webdav:
-            pairs = provider_moves(pairs, root, allow_intermediate=not collapse and not shared_stage)
         journal = dict(key=op['key'],status='intent',source=op['source'],target=op['target'],moves=pairs,empty=empty,
                        assets=len(op['rows']),collapse=collapse,shared_stage=shared_stage,retry_failed=retry_failed)
         receipt['entries'].append(journal)
@@ -839,18 +810,11 @@ def execute_operation(db, payload, op, stage, receipt, receipt_path, deadline, r
         cleanup_collapse(journal)
         save(receipt_path,receipt)
         record_cleanup(journal, empty, receipt, receipt_path)
-    except UnconfirmedMove as error:
-        record_unconfirmed(db, op, receipt, receipt_path, error)
-        raise
     except Exception as error:
         if committed:
             raise RuntimeError(t('organize_library_dirs.receiptSaveFailed')) from error
         db.rollback()
-        try:
-            failures = restore_entry(journal) if journal is not None else []
-        except UnconfirmedMove as unknown:
-            record_unconfirmed(db, op, receipt, receipt_path, unknown)
-            raise
+        failures = restore_entry(journal) if journal is not None else []
         if journal is not None:
             journal['status'] = 'rollback_failed' if failures else 'restored'
         receipt['failures'].append(dict(key=op['key'],source=op['source'],error=str(error),rollback_failures=failures))
@@ -879,7 +843,7 @@ def verify_result(db, assets, subtitle_count, baseline):
         raise RuntimeError(t('organize_library_dirs.verifyFailed'))
     return result
 
-def run_apply(stage, backup, limit, seconds, location=None, retry_failed=False, skip_collapses=False, batch=None, pikpak_webdav=False):
+def run_apply(stage, backup, limit, seconds, location=None, retry_failed=False, skip_collapses=False, batch=None):
     if backup is None:
         raise ValueError(t('organize_library_dirs.applyNeedsBackup'))
     stem = stage + ('-' + batch if batch else '')
@@ -905,22 +869,21 @@ def run_apply(stage, backup, limit, seconds, location=None, retry_failed=False, 
         assets = db.execute('SELECT count(*) FROM asset').fetchone()[0]
         subtitle_count = db.execute('SELECT count(*) FROM asset_subtitle').fetchone()[0]
         deadline,checked = time.monotonic()+seconds,0
-        unavailable,provider_errors = set(),Counter()
+        unavailable,source_errors = set(),Counter()
         for op,owner in pending_operations(payload,receipt,retry_failed,skip_collapses,location):
             if checked>=limit or time.monotonic()>=deadline:
                 break
             if owner in unavailable:
                 continue
             checked += 1
-            provider_options = {'pikpak_webdav': True} if pikpak_webdav else {}
-            error = execute_operation(db,payload,op,stage,receipt,receipt_path,deadline,retry_failed,**provider_options)
+            error = execute_operation(db,payload,op,stage,receipt,receipt_path,deadline,retry_failed)
             if isinstance(error,OfflineSource):
                 unavailable.add(owner)
             if error is None:
-                provider_errors[owner] = 0
+                source_errors[owner] = 0
             if isinstance(error,OSError) and getattr(error,'winerror',None) in {50,1}:
-                provider_errors[owner] += 1
-                if provider_errors[owner]>=3:
+                source_errors[owner] += 1
+                if source_errors[owner]>=3:
                     unavailable.add(owner)
             if checked%10==0:
                 print(json.dumps(dict(checked=checked,committed=sum(r['status']=='committed' for r in receipt['entries']),failed=len(receipt['failures'])),ensure_ascii=False),flush=True)
@@ -978,10 +941,7 @@ def rollback_entry(db, entry, op, root, receipt, receipt_path):
     if changed:
         db.rollback()
         return dict(key=entry['key'], source=op['target'], status='changed', changed=changed)
-    try:
-        failures = restore_entry(entry)
-    except UnconfirmedMove as error:
-        failures = [dict(error=str(error), unconfirmed=True)]
+    failures = restore_entry(entry)
     if failures:
         db.rollback()
         entry['status'] = 'rollback_failed'
@@ -1049,17 +1009,6 @@ def run_rollback(stage, batch=None, backup=None, location=None, apply=False):
             db.close()
         lock.release()
 
-def pikpak_channel(stage, batch):
-    """PikPak 批次的官方核验改名通道。"""
-    from peach.organize_clouddrive import pikpak_renames
-    payload = json.loads((OUT/f'{stage}-{batch}-manifest.json').read_text(encoding='utf-8'))
-    roots = payload['roots'].get('pikpak', ())
-    rows = [row for op in payload['operations'] for row in op['rows']
-            if any(beneath(row['path'], root) for root in roots)]
-    if not rows:
-        raise ValueError(t('organize_library_dirs.noPikpakRows'))
-    return pikpak_renames(rows[0]['path'], payload['roots'])
-
 def self_check():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory).resolve()
@@ -1117,7 +1066,7 @@ def self_check():
         db.execute('CREATE TABLE asset(id INTEGER PRIMARY KEY,path TEXT UNIQUE)')
         db.execute('CREATE TABLE asset_subtitle(id INTEGER PRIMARY KEY,asset_id INTEGER,location TEXT,path TEXT UNIQUE)')
         db.execute('INSERT INTO asset VALUES(1,?)', ('B:\\old\\film.mp4',))
-        db.execute('INSERT INTO asset_subtitle VALUES(1,1,?,?)', ('115','B:\\old\\film.srt'))
+        db.execute('INSERT INTO asset_subtitle VALUES(1,1,?,?)', ('local','B:\\old\\film.srt'))
         db.commit()
         op = dict(source='B:\\old', target='B:\\new', rows=[dict(id=1,path='B:\\old\\film.mp4')], subtitles=subtitles(db,'B:\\old'))
         update_paths(db, op)
@@ -1139,28 +1088,18 @@ if __name__ == '__main__':
     parser.add_argument('--location', choices=SCANNABLE_LOCATIONS)
     parser.add_argument('--retry-failed', action='store_true')
     parser.add_argument('--skip-collapses', action='store_true')
-    parser.add_argument('--pikpak-webdav', action='store_true',
-                        help=t('organize_library_dirs.pikpakWebdavHelp'))
     parser.add_argument('--batch', type=lambda value: value if re.fullmatch(r'[a-zA-Z0-9_-]+', value)
                         else parser.error(t('organize_library_dirs.batchIdInvalid')))
     parser.add_argument('--rollback', action='store_true',
                         help=t('organize_library_dirs.rollbackHelp'))
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    if args.pikpak_webdav and args.apply and (args.location != 'pikpak' or not args.batch):
-        parser.error(t('organize_library_dirs.pikpakWebdavNeeds'))
     if args.self_check:
         self_check()
     elif args.rollback and not args.apply:
         run_rollback(args.stage, args.batch, location=args.location)
-    elif args.rollback and args.pikpak_webdav:
-        with pikpak_channel(args.stage, args.batch):
-            run_rollback(args.stage, args.batch, args.backup, args.location, apply=True)
     elif args.rollback:
         run_rollback(args.stage, args.batch, args.backup, args.location, apply=True)
-    elif args.apply and args.pikpak_webdav:
-        with pikpak_channel(args.stage, args.batch):
-            run_apply(args.stage, args.backup, args.limit, args.seconds, args.location, args.retry_failed, args.skip_collapses, args.batch, pikpak_webdav=True)
     elif args.apply:
         run_apply(args.stage, args.backup, args.limit, args.seconds, args.location, args.retry_failed, args.skip_collapses, args.batch)
     else:

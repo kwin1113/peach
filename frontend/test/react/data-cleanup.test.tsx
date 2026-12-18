@@ -105,7 +105,7 @@ function confirmWith(answer: boolean) {
 const wrap = (element: ReactElement) => mount(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
 
 const withRoots: MediaSourcesData = {
-  sources: [{ location: 'local', online: true, roots: [{ online: true }] }, { location: '115', online: false, roots: [{ online: false }] },
+  sources: [{ location: 'local', online: true, roots: [{ online: true }] }, { location: 'smb', online: false, roots: [{ online: false }] },
     { location: 'online', online: true }],
 };
 const withoutRoots: MediaSourcesData = {
@@ -204,9 +204,9 @@ describe('读数卡', () => {
   });
 
   it('回收站计数跟着侧栏选中的媒体库走', async () => {
-    sessionStorage.setItem('peach.library', '网盘');
-    const { server } = await openPage(withRoots, { '/api/items?state=trash&limit=1&library=%E7%BD%91%E7%9B%98': { total: 1, bytes: 0 } });
-    expect(server.calls.map((call) => call.path)).toContain('/api/items?state=trash&limit=1&library=%E7%BD%91%E7%9B%98');
+    sessionStorage.setItem('peach.library', 'NAS');
+    const { server } = await openPage(withRoots, { '/api/items?state=trash&limit=1&library=NAS': { total: 1, bytes: 0 } });
+    expect(server.calls.map((call) => call.path)).toContain('/api/items?state=trash&limit=1&library=NAS');
     expect(server.calls.map((call) => call.path)).not.toContain('/api/items?state=trash&limit=1');
   });
 });
@@ -235,7 +235,7 @@ describe('资源同步', () => {
     cache: { files: 2, bytes: 1048576 * 5 },
     sources: [
       { location: 'local', online: true, total: 120, missing: 4, empty: 3, unreadable: 0 },
-      { location: '115', online: false, total: 30, missing: 0, empty: 0, unreadable: 0 },
+      { location: 'smb', online: false, total: 30, missing: 0, empty: 0, unreadable: 0 },
     ],
   };
 
@@ -802,7 +802,7 @@ describe('整理', () => {
   });
 
   it('取消目录选择保留输入；切换来源清空路径和预览', async () => {
-    const data = { ...organizeIdle, locations: [...organizeIdle.locations, { location: '115', roots: ['B:\\'] }] };
+    const data = { ...organizeIdle, locations: [...organizeIdle.locations, { location: 'smb', roots: ['B:\\'] }] };
     serve({ '/api/organize': data, '/api/organize/preview': plan, '/api/pick-folder': { path: null } });
     queryClient.setQueryData(['organize'], data);
     const host = await wrap(<OrganizeCard toast={vi.fn()} failure={vi.fn()} />);
@@ -813,7 +813,7 @@ describe('整理', () => {
     expect(path?.value).toBe('R:\\media\\合集');
     await click(buttonNamed('预览', host));
     await settle();
-    await choose(host.querySelector('[aria-label="整理哪个来源"]'), '115');
+    await choose(host.querySelector('[aria-label="整理哪个来源"]'), 'smb');
     expect(path?.value).toBe('');
     expect(buttonNamed('执行整理', host)).toBeNull();
   });

@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 
 import httpx
 
-from . import follow_providers
+from . import follow_providers, follow_sources
 from .follow_sources import USER_AGENT, IwaraConnector, archive_file_url, fallback_media_items
 from .follow import FollowSourceError
 from .follow_secrets import Credential
@@ -98,6 +98,9 @@ def _pick_quality(resolved: ResolvedFollowMedia, height: int | None) -> Resolved
     return resolved
 
 def _allowed(provider: str, url: str) -> bool:
+    """即使当前来源允许公共图床，也要先拒绝已移除的外部文件链接。"""
+    if follow_sources.is_retired_resource_url(url):
+        return False
     try:
         parsed = urllib.parse.urlsplit(url)
     except ValueError:
@@ -283,7 +286,12 @@ class FollowMediaResolver:
     def _resolve_listed(self, item: FollowItemRow, media_items: list,
                         media_index: int | None) -> ResolvedFollowMedia:
         """媒体清单里的第 N 张：按它自己的 `resource_provider` 挑白名单与请求头。"""
-        index = 0 if media_index is None else media_index
+        # 只有未指定序号时才跳过历史空位；显式请求旧编号必须失败，不能播放下一项。
+        index = media_index
+        if index is None:
+            index = next((i for i, entry in enumerate(media_items)
+                          if isinstance(entry, dict) and entry.get("url")
+                          and not follow_sources.is_retired_media(entry)), -1)
         if index < 0 or index >= len(media_items):
             raise FollowMediaUnavailable("errors.followStream.noSuchMedia")
         media = media_items[index]
@@ -291,17 +299,8 @@ class FollowMediaResolver:
             raise FollowMediaUnavailable("errors.followStream.badMediaEntry")
         url = str(media.get("url") or "")
         resource_provider = str(media.get("resource_provider") or "")
-        if resource_provider == "gofile":
-            if not _allowed_resource(url, ("gofile.io",)):
-                raise FollowMediaUnavailable("errors.followStream.gofileUntrustedUrl")
-            loader = getattr(self, "_credential_loader", None)
-            credential = loader("gofile") if loader else None
-            token = str(credential.values.get("api_token") or "") if credential else ""
-            if not token:
-                raise FollowMediaUnavailable("errors.followStream.gofileTokenMissing")
-            return ResolvedFollowMedia(
-                url, item.url, {"Authorization": f"Bearer {token}"},
-                allowed_hosts=("gofile.io",))
+        if follow_sources.is_retired_media(media):
+            raise FollowMediaUnavailable("errors.followStream.mediaUrlUnavailable")
         if resource_provider == "fanbox":
             # 正文图在 downloads.fanbox.cc；封面在 pixiv.pximg.net——pixiv 官方
             # CDN，fanbox 封面都从它出，与 fanbox.cc 同属一个运营方。
@@ -451,6 +450,9 @@ def _hop_allowed(target: ResolvedFollowMedia, url: str) -> bool:
     """代理的每一跳（含第一跳）都过这一关：白名单主机直接放行；公网模式还要域名字面
     像公网、解析出来也全是公网地址。解析放在连接前而不是解析时，是因为存量行的
     地址可能躺了几个月，域名早已换主。"""
+    # 同样限制重定向目标，拒绝后无需查询 DNS 或发送任何凭据。
+    if follow_sources.is_retired_resource_url(url):
+        return False
     if _allowed_resource(url, tuple(target.allowed_hosts)):
         return True
     if not target.public_hosts or not public_https_url(url):

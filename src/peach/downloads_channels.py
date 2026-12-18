@@ -1,127 +1,45 @@
-"""从媒体库路径与网盘能力生成可提交云下载的渠道。
-
-S0 网盘解耦后本模块只保留无 gRPC 依赖的本地部分：本地 RPC 下载器（qBittorrent/
-Transmission/aria2）、渠道行的拼装与缓存。云端目录探测（CloudDrive2 令牌校验、挂载点
-读取、PikPak 根目录）整体放在 `downloads_channels_cloud`，只在云下载启用时惰性导入，
-卸载 `grpcio`/`protobuf` 后这里仍可正常导入与调用。
-"""
+"""根据本地下载器配置与媒体库目录生成可用渠道，不连接下载器。"""
 from __future__ import annotations
 
-import hashlib
-import threading
-import time
 from pathlib import PureWindowsPath
 
 from . import download_profiles
-from .downloads import (
-    PIKPAK_CREDENTIAL, QBITTORRENT_CREDENTIAL, LOCAL_PROVIDER_LABELS, DownloadError, Problem,
-    cloud_downloads_enabled,
-)
+from .downloads import LOCAL_PROVIDER_LABELS, DownloadError, Problem
 from .downloads_rpc_settings import RPC_PROVIDERS, read_client
-from .media_sources import SOURCES
 from .follow_secrets import CredentialError
 
 
 def root_key(value):
+    """用统一的目录格式查找媒体库显示名。"""
     return str(PureWindowsPath(value)).rstrip("\\").casefold()
 
 
 class LibraryChannels:
-    """能力只读探测，缓存随媒体路径、下载设置和凭据变化失效。"""
+    """按本机当前凭据和已保存的目录映射列出下载器。"""
 
-    def __init__(self, service, names, *, client=None, clock=time.monotonic):
-        # `client` 是云端探测用的客户端工厂，仅在云下载启用时由 `downloads_channels_cloud`
-        # 解析默认值；这里保持 None 以免模块导入期引用 gRPC 依赖。
-        self.service, self.names, self.client, self.clock = service, names, client, clock
-        self._lock = threading.Lock()
-        self._cached = None
+    def __init__(self, service, names):
+        self.service, self.names = service, names
 
     def local_snapshot(self):
-        """储存 BT 设置时只重算本地状态，不为响应联系网盘。"""
-        return self.__call__(probe=False)
+        """旧版任务与 PT 设置使用相同的本地渠道。"""
+        return self()
 
-    def __call__(self, *, probe=True):
-        service = self.service
-        config = service.config
-        enabled = cloud_downloads_enabled()
-        roots = {root_key(root): (location, root)
-                 for location, values in service.landing.declared_roots.items() for root in values
-                 if location in SOURCES and SOURCES[location].cloud}
-        prefixes = tuple(getattr(getattr(service.landing.push_discovery, "config", None), "prefixes", ()))
+    def __call__(self):
+        """仅读取本地配置，某个客户端凭据损坏时保留其他可用渠道。"""
+        config = self.service.config
         names = {root_key(root): name for root, name in self.names().items()}
-        problems = []
-        token, owner, logged_in = self._cloud_state(service, config, problems) if enabled else ("", "", False)
-        try:
-            qb = service.credentials.load(QBITTORRENT_CREDENTIAL)
-        except CredentialError:
-            qb = None
-        qb_values = dict(qb.values) if qb else {}
-        qb_secret = (str(qb_values.get("username", "")) + "\0" + str(qb_values.get("password", "")) + "\0" + str(qb_values.get("anonymous", ""))).encode()
-        local_clients = {}
+        problems, rows = [], []
+        if self._qbittorrent(config, problems):
+            rows.append(self._row("qbittorrent", config.qbittorrent_media_root, config.qbittorrent_save_path, names))
         for key in RPC_PROVIDERS:
             try:
-                values = read_client(service.credentials, key)
+                values = read_client(self.service.credentials, key)
             except DownloadError as error:
                 problems.append(Problem.of(error))
                 continue
             if values.get("address") and values.get("save_path") and values.get("media_root"):
-                local_clients[key] = (values["media_root"], values["save_path"])
-        fingerprint = (enabled, tuple(local_clients.items()), repr(config.payload()), repr(roots), repr(prefixes), repr(names),
-                       repr(getattr(service.landing, "mounts", {})), logged_in,
-                       hashlib.sha256(token.encode()).digest(), owner,
-                       hashlib.sha256(qb_secret).digest(), tuple(problems))
-        with self._lock:
-            now = self.clock()
-            if self._cached and self._cached[0] == fingerprint and now - self._cached[1] < 30:
-                return self._cached[2]
-            result = self._discover(config, roots, prefixes, names, token if probe else "", logged_in, owner)
-            if not probe and self._cached:
-                result["providers"].extend(row for row in self._cached[2]["providers"] if row.get("kind") != "local"
-                                           and row["key"] != "pikpak")
-            for key, (root, path) in local_clients.items():
-                result["providers"].append(self._row(key, "local", root, path, names, kind="local", local_root=path))
-            result["problems"] = list(dict.fromkeys((*problems, *result["problems"])))
-            result["cloud_enabled"] = enabled
-            if probe:
-                self._cached = fingerprint, now, result
-            return result
-
-    @staticmethod
-    def _cloud_state(service, config, problems):
-        """云下载启用时的本机凭据快照：CloudDrive2 令牌与 PikPak 登录态，读到什么算什么。"""
-        try:
-            cloud = download_profiles.active(service.credentials, "clouddrive2", config.clouddrive_address)
-        except CredentialError:
-            cloud = None
-            problems.append(Problem("labels.downloadsChannels.clouddriveTokenUnreadable"))
-        token = str(cloud.get("token", "")) if cloud else ""
-        owner = str(cloud.get("username", "")) if cloud else ""
-        try:
-            pikpak = service.credentials.describe(PIKPAK_CREDENTIAL)
-        except CredentialError:
-            pikpak = {"fields": []}
-            problems.append(Problem("labels.downloadsChannels.pikpakSignInUnreadable"))
-        return token, owner, "refresh_token" in pikpak["fields"]
-
-    def _discover(self, config, roots, prefixes, names, token, logged_in, owner=""):
-        """本地行与云行的汇总；云行只在有令牌（即云下载启用且已配置）时惰性探测。"""
-        rows, problems = [], []
-        channel_errors = {}
-        direct_root = roots.get(root_key(config.pikpak_root)) if config.pikpak_root else None
-        if logged_in and direct_root and direct_root[0] == "pikpak" and config.targets.get("pikpak"):
-            rows.append(self._row("pikpak", "pikpak", direct_root[1], config.targets["pikpak"], names))
-        if token:
-            from . import downloads_channels_cloud
-            cloud_rows, cloud_problems, cloud_errors = downloads_channels_cloud.discover(
-                self, config, roots, prefixes, names, token, owner, rows)
-            rows, problems, channel_errors = cloud_rows, cloud_problems, cloud_errors
-        qb = self._qbittorrent(config, problems)
-        if qb is not None:
-            rows.append(self._row(
-                "qbittorrent", "local", config.qbittorrent_media_root,
-                config.qbittorrent_save_path, names, kind="local",
-                local_root=config.qbittorrent_save_path))
-        return {"providers": rows, "problems": list(dict.fromkeys(problems)), "channel_errors": channel_errors}
+                rows.append(self._row(key, values["media_root"], values["save_path"], names))
+        return {"providers": rows, "problems": list(dict.fromkeys(problems)), "channel_errors": {}}
 
     def _qbittorrent(self, config, problems):
         """配置和凭据齐全就给出渠道；不在每次列表轮询里登录。
@@ -143,15 +61,11 @@ class LibraryChannels:
         return True
 
     @staticmethod
-    def _row(key, source, root, target, names, *, cloud_root="", can_cancel=True,
-             kind="cloud", local_root=""):
+    def _row(key, root, target, names):
+        """下载器保存目录映射到本地媒体库，保留媒体库的归属信息。"""
         from . import media_identity, settings_file
         name = names.get(root_key(root)) or PureWindowsPath(root).name or root
-        if key in LOCAL_PROVIDER_LABELS:
-            label = f"{name} · {LOCAL_PROVIDER_LABELS[key]}"
-        else:
-            label = name if name == SOURCES[source].name else f"{name} · {SOURCES[source].name}"
-        return {"key": key, "source": source, "label": label, "configured": True,
-                "target": target, "root": root, "cloud_root": cloud_root,
-                "kind": kind, "local_root": local_root, "can_cancel": can_cancel,
+        return {"key": key, "source": "local", "label": f"{name} · {LOCAL_PROVIDER_LABELS[key]}",
+                "configured": True, "target": target, "root": root,
+                "kind": "local", "local_root": target, "can_cancel": True,
                 **media_identity.ownership(settings_file.active(), root)}

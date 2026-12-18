@@ -171,7 +171,7 @@ body .card:focus-within{background:var(--hover);box-shadow:0 0 0 8px var(--hover
 .src img,.src svg{width:18px;height:18px;border-radius:0;object-fit:contain;display:block;flex:none}
 /* 线条类来源图标（本地盘 / 在线）没有品牌底色，亮封面上会看不见：
    垫一层深色方角底（--badge-radius，与圆形实体头像划清界限）。
-   115 / PikPak 的官方位图 logo 自带完整底色，保持裸图不再叠底。 */
+   位图自带完整底色，保持裸图不再叠底。 */
 .src:has(svg){width:auto;height:auto;padding:3px;border-radius:var(--badge-radius);background:color-mix(in srgb,#080A0D 62%,transparent)}
 .src.free{color:#CFE8CF}.src.metered{color:#FFD9AE}
 .src svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

@@ -36,7 +36,7 @@ afterEach(() => {
 describe('悬停放大设置', () => {
   it('关闭时不启动计时，开启后按延迟放大', () => {
     const el = card();
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     enter(el);
     vi.advanceTimersByTime(10000);
     expect(el.hasAttribute('data-previewing')).toBe(false);
@@ -60,7 +60,7 @@ describe('悬停放大设置', () => {
     el.insertAdjacentHTML('beforeend', '<div data-media-meta><button data-media-who>艺人</button></div>');
     const picture = el.querySelector('[data-media-pic]')!;
     const artist = el.querySelector('[data-media-who]')!;
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     enter(artist);
     expect(el.querySelector('img.ui-hvframes')).toBeNull();
     enter(picture, artist);
@@ -72,7 +72,7 @@ describe('悬停放大设置', () => {
   it('计时中关闭后不进入放大状态：延时到点时再读一次设置', () => {
     settings.hoverDelaySeconds = 3;
     const el = card();
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     enter(el);
     el.querySelector('img.ui-hvframes')!.dispatchEvent(new Event('load'));
     settings.hoverDelaySeconds = 0;
@@ -96,7 +96,7 @@ describe('远端源只扫接触印相', () => {
   it('叠一层扫视图，不碰封面那张图；移开就撤掉', () => {
     const el = card();
     el.querySelector('[data-media-pic]')!.innerHTML = '<img class="poster cover" src="/cover?code=A">';
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     expect(el.dataset.hoverMode).toBe('frames');
     enter(el);
     const layer = el.querySelector<HTMLImageElement>('img.ui-hvframes');
@@ -114,7 +114,7 @@ describe('远端源只扫接触印相', () => {
     const RealImage = globalThis.Image;
     vi.stubGlobal('Image', class { constructor() { const img = new RealImage(); preloads.push(img); return img; } });
     const el = card();
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     enter(el);
     const layer = el.querySelector<HTMLImageElement>('img.ui-hvframes')!;
     vi.advanceTimersByTime(430);
@@ -137,7 +137,7 @@ describe('远端源只扫接触印相', () => {
 
   it('没有接触印相就不挂预览', () => {
     const el = card();
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: false });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: false });
     enter(el);
     expect(el.querySelector('img.ui-hvframes')).toBeNull();
   });
@@ -146,7 +146,7 @@ describe('远端源只扫接触印相', () => {
     settings.hoverDelaySeconds = 3;
     const el = card();
     el.querySelector('[data-media-pic]')!.innerHTML = '<img class="cover" src="/cover?id=7">';
-    wireHover(el, { id: 7, location: '115', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     enter(el);
     el.querySelector('img.ui-hvframes')!.dispatchEvent(new Event('error'));
     vi.advanceTimersByTime(5000);
@@ -161,15 +161,15 @@ describe('远端源只扫接触印相', () => {
   it('卡片换资源后撤掉旧图层、计时与监听，只请求当前资源', () => {
     settings.hoverDelaySeconds = 3;
     const el = card();
-    wireHover(el, { id: 7, location: '115', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     enter(el);
     const old = el.querySelector('img.ui-hvframes')!;
-    wireHover(el, { id: 8, location: '115', has_thumb: false });
+    wireHover(el, { id: 8, location: 'smb', has_thumb: false });
     old.dispatchEvent(new Event('load'));
     enter(el); vi.advanceTimersByTime(5000);
     expect(el.querySelector('img.ui-hvframes')).toBeNull();
     expect(el.hasAttribute('data-longhover')).toBe(false);
-    wireHover(el, { id: 9, location: '115', has_thumb: true });
+    wireHover(el, { id: 9, location: 'smb', has_thumb: true });
     enter(el);
     expect(el.querySelectorAll('img.ui-hvframes')).toHaveLength(1);
     expect(el.querySelector('img.ui-hvframes')?.getAttribute('src')).toBe('/poster?id=9&c=4');
@@ -177,7 +177,7 @@ describe('远端源只扫接触印相', () => {
 
   it('多选或遮挡时不起', () => {
     const el = card();
-    wireHover(el, { id: 7, location: 'pikpak', has_thumb: true });
+    wireHover(el, { id: 7, location: 'smb', has_thumb: true });
     settings.selecting = true;
     enter(el);
     expect(el.querySelector('img.ui-hvframes')).toBeNull();
@@ -247,7 +247,7 @@ describe('本地文件拉真视频', () => {
     settings.hoverDelaySeconds = 3;
     const local = card(), remote = card();
     wireHover(local, { id: 1, location: 'local' });
-    wireHover(remote, { id: 2, location: 'pikpak', has_thumb: true });
+    wireHover(remote, { id: 2, location: 'smb', has_thumb: true });
     enter(local); enter(remote);
     vi.advanceTimersByTime(5000);
     expect(local.querySelector('video')).toBeNull();
@@ -275,8 +275,8 @@ describe('收掉预览', () => {
   it('releaseHover 收掉这张卡自己的预览；releaseHoverPreviews 留下 except 那张', () => {
     const kept = card();
     const dropped = card();
-    wireHover(kept, { id: 1, location: 'pikpak', has_thumb: true });
-    wireHover(dropped, { id: 2, location: 'pikpak', has_thumb: true });
+    wireHover(kept, { id: 1, location: 'smb', has_thumb: true });
+    wireHover(dropped, { id: 2, location: 'smb', has_thumb: true });
     enter(kept);
     enter(dropped);
     releaseHoverPreviews(document, kept);

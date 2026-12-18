@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "6bcdb5c3-3a3f-402f-9025-01e10ab13104", e._sentryDebugIdIdentifier = "sentry-dbid-6bcdb5c3-3a3f-402f-9025-01e10ab13104");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "5f7e6c81-6209-4590-9cdf-3e2a71046583", e._sentryDebugIdIdentifier = "sentry-dbid-5f7e6c81-6209-4590-9cdf-3e2a71046583");
 	} catch {}
 })();
 import { API as e, ActionSpinner as t, AnimatedNumber as n, BackgroundIssues as r, Button as i, CATALOG_VISIBILITY_QUERIES as a, Checkbox as o, Chip as s, Choice as c, CodeBlock as l, DataTableFooter as u, Disclosure as d, DownloadsPanel as f, EmptyState as p, Gg as m, HN as h, IndexSearch as g, IntentRow as _, IssueRow as v, LinkButton as y, NameLink as b, Note as x, OV as S, Problem as C, ProcessingMode as w, PtLineage as T, PtSearch as E, QueryErrorNote as D, RUNNING_POLL_MS as O, States as k, TASKS_KEY as A, TRIGGER_LABELS as j, TaskIcon as M, TaskProgress as ee, TaskStage as te, V1ApiError as ne, __toESM as re, activityKind as ie, apiGet as ae, block as N, busyProps as oe, card as se, cardClass as ce, codedText as le, confirmModal as ue, controlTask as de, cx as fe, date as P, elapsedText as pe, enc as F, errorMessage as me, fetchTasks as he, fmtSize as I, foldByKind as ge, foldRoutine as _e, followupDetail as ve, followupTally as L, groupFollowups as ye, hasResultProblems as be, i2 as xe, interfaceLanguage as Se, isActive as R, isRoutine as Ce, label as z, latestOfKind as we, momentText as B, note as V, pollInterval as Te, problemDestination as Ee, progressLabel as De, progressText as Oe, pt as H, queryClient as ke, readableErrorHeadline as Ae, refreshPt as U, requestKey as je, require_jsx_runtime as Me, require_react as Ne, row as W, runError as Pe, setTaskSpeed as Fe, stack as Ie, statusLabel as Le, summaryItems as Re, t as G, taskIssues as ze, taskName as K, taskRunSectionsSkeleton as Be, taskSubject as Ve, uo as He, useAction as q, useInfiniteQuery as Ue, useMutation as We, useMutationState as Ge, useQuery as J, useQueryClient as Ke, useRead as Y, v1Get as X, v1Send as qe, withBackoff as Je, write as Z } from "./peach-app.js";
@@ -1250,7 +1250,7 @@ var jt = {
 	}
 };
 function Mt(e) {
-	return e.state === "sampling" ? G("manage:taskResources.sampling") : e.via === "cloud" ? G("manage:taskResources.viaCloudDrive") : G("manage:taskResources.unavailable");
+	return e.state === "sampling" ? G("manage:taskResources.sampling") : G("manage:taskResources.unavailable");
 }
 function Nt(e, t) {
 	return t === 0 ? G("manage:taskResources.idle") : e === "network" ? `${I(t)}/s` : `${t.toLocaleString(Se, { maximumFractionDigits: 1 })}%`;
@@ -1274,7 +1274,6 @@ function Pt({ run: e, active: t = R(e) || !!e.control }) {
 				title: l || void 0,
 				"data-task-resource": e,
 				"data-resource-state": t.state,
-				"data-resource-via": t.via,
 				"data-resource-high": s || void 0,
 				"data-resource-idle": o && a === 0 || void 0,
 				"data-copy-ignore": "",
@@ -1837,4 +1836,4 @@ function Zt() {
 }
 export { Xt as ActivityPage };
 
-//# debugId=6bcdb5c3-3a3f-402f-9025-01e10ab13104
+//# debugId=5f7e6c81-6209-4590-9cdf-3e2a71046583

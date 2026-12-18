@@ -1,12 +1,12 @@
 """「设置 › 修复与迁移」：升级后的各项修复做了什么、改了多少、何时做的，以及等用户确认的项。
 
 开销小、只改自动写入的值（用户手改的不动）的修复在升级后自动执行，这里只列结果；开销大或
-可能改错的（例如逐部读取网盘视频）不自动做，在这里等用户确认后才执行。
+可能改错的不自动做，在这里等用户确认后才执行。
 数据只读本机升级回执（`upgrade-repairs/receipt.json`）与账本的 `ledger_upgrade_repair`；
 关注快照清理的估算与进度由 `follow_evidence.Reclaim` 在后台算好交进来，rule34 补填的待问条数与进度由
 `follow_backfill.Backfill` 交进来。
 
-只列这台机器真碰到的项：馆藏里没有网盘视频、没有 NAS 系统目录、没有乱码人物的，对应那项不出现；
+只列这台机器真碰到的项：馆藏里没有 NAS 系统目录、没有乱码人物的，对应那项不出现；
 历史里没改动的那几次也不列。平台、媒体来源与馆藏的差别都落在这些读数上，不另按系统判断。
 """
 from __future__ import annotations
@@ -15,12 +15,11 @@ import json
 from pathlib import Path
 
 from . import cover_repair, follow_backfill, follow_evidence, interface_text, legacy_repairs, system_file_repair
-from .media_sources import CLOUD_LOCATIONS
 
 #: 页面上的分组与组内顺序：按改动落在哪类数据上分，组名在 `settings:repairCenter.groups.<组>`。
 #: 每一项的标题与一句说明在 `server:repairCenter.items.<id>`（ADR-0159），响应里同层的中文按 zh-CN 渲染。
 GROUPS = (
-    ('files', ('display-local', 'display-cloud', 'video-medium', 'quality-bands', 'system-files', 'sidecar-assets',
+    ('files', ('display-local', 'video-medium', 'quality-bands', 'system-files', 'sidecar-assets',
                'case-duplicates')),
     ('catalog', ('catalog', 'scrape-mark-titles', 'fc2-studios', 'resolution-tags', 'tag-vocabulary',
                  'dangling-candidates', 'cover-artwork')),
@@ -29,9 +28,9 @@ GROUPS = (
     ('follow', ('rule34video-characters', 'rule34-details', 'bluray-duplicates', 'want-acquired', 'follow-evidence')),
     ('records', ('download-text', 'interface-text')),
 )
-#: 等用户确认才做的项：要读网盘（流量与网盘缓存）、删了不能恢复，或判据不是百分之百、要解除关联或合并实体
+#: 等用户确认才做的项：删了不能恢复，或判据不是百分之百、要解除关联或合并实体
 #: （`legacy_repairs.CONFIRMS`）。其余判据确定、只改自动写入的值、回执记着原值，升级后自动做。
-CONFIRM = frozenset({'display-cloud', 'follow-evidence', *(rule.item for rule in legacy_repairs.CONFIRMS)})
+CONFIRM = frozenset({'follow-evidence', *(rule.item for rule in legacy_repairs.CONFIRMS)})
 #: `(id, 模式, 组)`，顺序就是页面的默认顺序。
 ITEMS = tuple((item, 'confirm' if item in CONFIRM else 'auto', group) for group, items in GROUPS for item in items)
 #: 组内先列要用户处理或正在进行的：等确认、在跑、要重试、排队、延后，然后才是做完的。
@@ -165,38 +164,28 @@ def _cover_artwork(status: dict | None, rows) -> dict:
             if last else {'state': 'none'})
 
 
-def _display_progress(connection) -> dict[bool, dict]:
-    """显示尺寸补测按来源拆开的进度：`{是否网盘: {done, total, failed, deferred: {原因码: 部数}}}`。
-
-    补测名单与完成状态都在 `ledger_upgrade_item`（迁移 0053），网盘补测确认后网盘视频并进同一条规则，
-    表里不记哪部来自网盘，所以按资产现在的 `location` 分：本地那项只数本机与局域网，网盘那项只数网盘。
-    资产已删除的按本地算。没有状态表的旧账本（读取端尚未同步迁移）按都没有算。
-    延后的按处理器记下的原因码（`upgrade_repairs.DEFER_*`）分开数，旧版写下、没有原因的记在 `''` 下。
-    延后到期重派出去的行（`queued`，原因码还在）照旧算延后：整盘掉线时每 30 分钟就要重派一轮，
-    不这么算页面会在「进行中」和「已延后」之间来回跳；重派后读到了，处理器写完成时摘掉原因码。
-    `failed` 只数等用户点重试的失败，退避中的失败到时间会自己重派，和待办一起算在进行中。"""
+def _display_progress(connection) -> dict:
+    """统计本地视频补测进度，重试中的记录仍列入待办。"""
     import sqlite3
     from .display_dimensions_repair import ITEM_RULE
-    cloud = f"a.location IN ({','.join('?' * len(CLOUD_LOCATIONS))})" if CLOUD_LOCATIONS else '0'
-    split = {flag: {'done': 0, 'total': 0, 'failed': 0, 'deferred': {}} for flag in (False, True)}
+    part = {'done': 0, 'total': 0, 'failed': 0, 'deferred': {}}
     reason = "json_extract(i.result_json, '$.deferred')"
     try:
         rows = connection.execute(
-            f"SELECT coalesce({cloud}, 0), CASE WHEN i.state='failed' AND i.retry_at IS NOT NULL THEN 'retry'"
+            "SELECT CASE WHEN i.state='failed' AND i.retry_at IS NOT NULL THEN 'retry'"
             f" WHEN i.state='queued' AND {reason} IS NOT NULL THEN 'deferred' ELSE i.state END,"
             f" CASE WHEN i.state IN ('deferred', 'queued') THEN coalesce({reason}, '') END, count(*)"
             " FROM ledger_upgrade_item i LEFT JOIN asset a ON a.id=i.asset_id WHERE i.rule=?"
-            " GROUP BY 1, 2, 3", (*CLOUD_LOCATIONS, ITEM_RULE)).fetchall()
+            " AND (a.location='local' OR a.id IS NULL) GROUP BY 1, 2", (ITEM_RULE,)).fetchall()
     except sqlite3.OperationalError:
-        return split
-    for is_cloud, state, reason, count in rows:
-        part = split[bool(is_cloud)]
+        return part
+    for state, reason, count in rows:
         part['total'] += count
         if state in ('done', 'failed'):
             part[state] += count
         elif state == 'deferred':
             part['deferred'][reason] = part['deferred'].get(reason, 0) + count
-    return split
+    return part
 
 
 def _display_state(progress: dict) -> dict:
@@ -211,18 +200,6 @@ def _display_state(progress: dict) -> dict:
             **({'deferred': deferred} if deferred else {}), **({'failed': failed} if failed else {})}
 
 
-def _display_cloud(pending: int, included: bool, progress: dict) -> dict:
-    """网盘补测：确认前等确认，不画进度；确认后报这一批做到哪里。
-
-    待补测数连同名单里还没测的网盘片：早期版本准备名单时没排除网盘，那批片子在名单里却没有确认记录，
-    在用户看来同样还没开始。"""
-    if not included:
-        waiting = pending + progress['total'] - progress['done']
-        return {'state': 'waiting' if waiting else 'none', 'pending': waiting, 'included': False}
-    fact = _display_state(progress)
-    if not fact['total']:
-        fact = {'state': 'done'}
-    return {**fact, 'pending': 0, 'included': True}
 
 
 def _backfill(status: dict | None, rows, prefix: str) -> dict:
@@ -246,23 +223,20 @@ def _confirmed(rows, prefix: str, pending: int) -> dict:
     return last
 
 
-def snapshot(connection, receipt: dict, *, cloud_pending: int, backup_directories=(),
+def snapshot(connection, receipt: dict, *, backup_directories=(),
              follow_evidence_status: dict | None = None, confirm_pending: dict | None = None,
              follow_backfill_status: dict | None = None, cover_repair_status: dict | None = None) -> dict:
     rows = sorted(((row[0], float(row[1] or 0), json.loads(row[2] or '{}')) for row in connection.execute(
         'SELECT id, applied_at, result_json FROM ledger_upgrade_repair')), key=lambda row: row[1], reverse=True)
     local = receipt.get('local', {})
-    display = receipt.get('display_dimensions_v2', {})
     progress = _display_progress(connection)
-    included = bool(display.get('cloud_included_at'))
     isolated = _latest(rows, system_file_repair.RULE) or {}
     garbled = _latest(rows, 'garbled_people') or {}
     facts = {
         'catalog': {'state': local.get('state') or ('done' if local else 'none'),
                     'changed': _count({key: value for key, value in local.get('changed', {}).items()
                                        if key not in _NOT_CHANGES})},
-        'display-local': _display_state(progress[False]),
-        'display-cloud': _display_cloud(cloud_pending, included, progress[True]),
+        'display-local': _display_state(progress),
         'system-files': {'state': 'done' if isolated else 'none', 'changed': _count(isolated.get('isolated'))},
         'garbled-people': {'state': 'done' if garbled else 'none', 'changed': _count(garbled.get('links'))},
         'dangling-candidates': _receipt_fact(rows, 'dangling-candidates-', 'repinned', 'withdrawn'),

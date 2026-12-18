@@ -155,7 +155,7 @@ class ProtectionTests(unittest.TestCase):
                 self.assertFalse(result['items'][0]['ok'])
                 self.assertEqual(result['items'][0]['message_code'], pt.PROTECTED)
         with self.assertRaises(PermissionError):
-            file_browser_io.change_directory(str(self.root), False, 'move', ('library',), ('renamed',), True)
+            file_browser_io.change_directory(str(self.root), 'move', ('library',), ('renamed',), True)
         self.assertEqual(self.copy.read_bytes(), b'other')
 
     def test_organize_does_not_rename(self):

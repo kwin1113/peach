@@ -175,7 +175,7 @@ const fmtDur:(seconds:number|null|undefined)=>string=(s:any)=>{s=realDuration(s)
 /** 秒数格式化成播放器时钟 `h:mm:ss`／`m:ss`；非数值当 0。 */
 const fmtClock:(seconds:unknown)=>string=(s:any)=>{s=Math.max(0,Math.floor(Number(s)||0));const h=s/3600|0,m=(s%3600)/60|0,x=s%60;
   return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
-/* 网盘报的容量可以到 PB：PikPak 报 10 PiB，写成 TB 是「10240.00 TB」。不到 1 MB 写 KB，
+/* 大容量磁盘按 PB 分级显示。不到 1 MB 写 KB，
    非零的最少写 1 KB，免得 1 字节读成「0」。缺值、NaN 与负数是「大小未知」；0 是真的 0——
    可回收空间、已下载量这类读数会是 0，单个文件的 0 字节由调用方判成未知。 */
 const fmtSize:(bytes:number|null|undefined)=>string=(value:any)=>{
@@ -207,7 +207,7 @@ const clipGraphemes=(value:unknown,max:number)=>{
   const parts=graphemesOf(String(value??''));
   return parts.length>max?`${parts.slice(0,Math.max(0,max-1)).join('')}…`:parts.join('');
 };
-/** 来源代号到界面名称：`local`→`本地`、`115`→`115`、`pikpak`→`PikPak`、`online`→`在线`。 */
+/** 将本地和在线来源代号映射为界面名称。 */
 const LOC:Record<string,string>={...SOURCE_LABELS,pt_staging:t('shell:storageLabel.ptStaging'),local:t('shell:storageLabel.localLabel'),online:t('shell:storageLabel.online')};
 /* 种子随机：FNV-1a 把「种子 + 键」压成一个 32 位数当排序键。同一个种子下顺序稳定，
    换种子就是另一套顺序，客户端不必存 PRNG 状态，也不必让后端多带一个参数。首页的

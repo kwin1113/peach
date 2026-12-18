@@ -394,7 +394,7 @@ def complete_first_run(opener, base: str, media: Path, port: int, password: str,
     for path in ("/dist/peach-pages.js", "/dist/peach-pages.css", "/api/setup/questions"):
         with opener.open(base + path, timeout=5) as response:
             assert response.status == 200, path
-    answers = {"media_dir": [{"path": str(media), "location": "115"}], "host": "2",
+    answers = {"media_dir": [{"path": str(media), "location": "local"}], "host": "2",
                "port": str(port), "mdns_name": "peach", "access_enabled": True,
                "access_password": password, "access_confirm": password,
                "remote_reporting": {"usage": False, "errors": False}}
@@ -499,11 +499,11 @@ def main() -> int:
                 with opener.open(base + "/api/configuration", timeout=5) as response:
                     configuration = json.load(response)
                 assert not any(row["term"] in ("FFmpeg", "untrunc") for row in configuration["facts"]), configuration["facts"]
-                assert configuration['media_sources'][0]['location'] == '115'
+                assert configuration['media_sources'][0]['location'] == 'local'
                 assert_standalone_tunnel(configuration)
-                second = root / 'pikpak'
+                second = root / 'second-media'
                 second.mkdir()
-                sources = configuration['media_sources'] + [{'location': 'pikpak', 'path': str(second)}]
+                sources = configuration['media_sources'] + [{'location': 'local', 'path': str(second)}]
                 request = urllib.request.Request(base + "/api/configuration",
                     data=json.dumps({'media_sources': sources, 'port': port,
                                      'revision': configuration['revision']}).encode(),
@@ -512,11 +512,11 @@ def main() -> int:
                     assert json.load(response)['saved']
                 with opener.open(base + '/api/configuration', timeout=5) as response:
                     saved = json.load(response)
-                assert [row['location'] for row in saved['media_sources']] == ['115', 'pikpak']
+                assert [row['location'] for row in saved['media_sources']] == ['local', 'local']
                 assert (data / "config.previous.toml").is_file()
                 assert (data / "state" / "configuration-reload.request").is_file()
                 print(json.dumps({"ok": True, "version": health.get("version"),
-                                  "checks": ["oobe", "migrations", "lan-bind", "mdns", "password-login", "unauthenticated-api", "pages", "island", "items", "clouddrive-configuration", "cloudflared-sidecar", "bundled-media-tools", "bundled-amane-runtime", "public-resources"]}))
+                                  "checks": ["oobe", "migrations", "lan-bind", "mdns", "password-login", "unauthenticated-api", "pages", "island", "items", "local-media-configuration", "cloudflared-sidecar", "bundled-media-tools", "bundled-amane-runtime", "public-resources"]}))
             finally:
                 process.terminate()
                 process.wait(timeout=15)

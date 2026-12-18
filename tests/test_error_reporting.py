@@ -834,10 +834,10 @@ class ErrorReportingTests(unittest.TestCase):
         from peach.routes_media import _report_follow_media_failure
 
         item = SimpleNamespace(provider="fanbox", source_id=3, id=7,
-                               metadata={"media_items": [{"resource_provider": "gofile"}]})
+                               metadata={"media_items": [{"resource_provider": "fanbox"}]})
         try:
             raise FollowProxyError(
-                "upstream https://media.gofile.io/private-file?token=private-token "
+                "upstream https://media.example.org/private-file?token=private-token "
                 "Cookie: private-cookie", status_code=403)
         except FollowProxyError as error:
             _report_follow_media_failure(item, error, operation="stream", phase="upstream",
@@ -850,11 +850,11 @@ class ErrorReportingTests(unittest.TestCase):
         self.assertEqual({key: row[key] for key in (
             "provider", "source_id", "item_id", "resource_provider", "operation", "phase",
             "media_index", "upstream_status")}, {
-                "provider": "fanbox", "source_id": 3, "item_id": 7, "resource_provider": "gofile",
+                "provider": "fanbox", "source_id": 3, "item_id": 7, "resource_provider": "fanbox",
                 "operation": "stream", "phase": "upstream", "media_index": 0, "upstream_status": 403})
         self.assertEqual(row["exception"][0]["type"], "FollowProxyError")
         self.assertTrue(row["frames"])
-        for secret in ("private-file", "private-token", "private-cookie", "media.gofile.io"):
+        for secret in ("private-file", "private-token", "private-cookie", "media.example.org"):
             self.assertNotIn(secret, payload)
 
     def test_follow_media_report_handles_invalid_media_without_masking_the_failure(self):

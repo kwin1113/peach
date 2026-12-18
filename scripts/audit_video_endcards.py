@@ -3,7 +3,7 @@
 r"""只读抽取视频首尾帧并生成片尾出处/不完整版候选。
 
 帧和 OCR sidecar 只写 generated/endcard-evidence；ledger、媒体文件、quality goal 与复核决定
-都不写。默认必须点名 --asset 或给正数 --limit，避免无意启动全库云盘批处理。
+都不写。默认必须点名 --asset 或给正数 --limit，避免无意启动全库批处理。
 """
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ from peach.jobs import (
 )
 from peach.media import resolve_case_insensitive
 from peach.platform import system_volume
+from peach.media_sources import SCANNABLE_LOCATIONS
 from peach.review_csv import write_rows
 
 
@@ -58,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=t("audit_video_endcards.description"))
     parser.add_argument("--db", type=Path, default=DATABASE_PATH)
     parser.add_argument("--asset", type=int, action="append")
-    parser.add_argument("--location")
+    parser.add_argument("--location", choices=SCANNABLE_LOCATIONS)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--allow-metered", action="store_true")
     parser.add_argument("--head-offsets", default="0.5,2,5")
@@ -117,7 +118,7 @@ def load_assets(args: argparse.Namespace) -> list[dict]:
     )
     sql = (
         "SELECT id,location,path,name,code,duration,size FROM asset "
-        "WHERE medium='video' AND location<>'online' AND duration>2"
+        "WHERE medium='video' AND location='local' AND duration>2"
         + source_sql
     )
     parameters: tuple[object, ...] = source_parameters

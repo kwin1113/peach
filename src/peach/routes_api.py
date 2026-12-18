@@ -32,7 +32,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, ai_usage, interface_text, push_discovery, web_contract, web_tasks
+from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, ai_usage, interface_text, web_contract, web_tasks
 from . import chatgpt_transfer, distribution, web_ai_attachment
 from .field_owners import RevisionConflict
 from .folder_rules import FolderRuleConflict
@@ -426,8 +426,7 @@ def _own_data_path(raw: str) -> Path | None:
 def reveal(request: Request, body: dict[str, Any] = Body(default_factory=dict), args: dict[str, str] = Depends(require_auth)):
     """定位文件；无桌面时返回服务端路径。媒体按 `id`，应用数据按 `path`。
 
-    媒体那条用于「跳过去自己整理网盘目录」：A:/B: 是 CloudDrive 挂上来的盘符，在
-    资源管理器里和本地目录没有区别。它的路径一律由服务端按 asset id 查出来——
+    媒体路径一律由服务端按资产 ID 查询。
     `q_item` 刻意不把 `path` 发给前端，这里不能反过来让前端把路径传进来，所以
     `id` 在场时 `path` 连看都不看。
 
@@ -477,7 +476,7 @@ def reveal(request: Request, body: dict[str, Any] = Body(default_factory=dict), 
     try:
         present = media_io.bounded(media_io.mount_key(target), target.exists)
     except OSError:
-        # 网盘在期限内答不上：说明是盘没响应，不当成文件已删去提示对账。
+        # 挂载目录在期限内答不上：说明是盘没响应，不当成文件已删去提示对账。
         return JSONResponse({"error": "source unreachable", "location": asset.location,
                              **message_fields("api.routes.revealUnreachable")}, status_code=503)
     if not present:
@@ -665,43 +664,6 @@ def task_run_control(request: Request, run_id: int, body: dict = Body(default_fa
         return JSONResponse({'error': str(exc)}, status_code=403)
     except ValueError as exc:
         return JSONResponse(error_fields(exc), status_code=409)
-
-
-@router.post(push_discovery.WEBHOOK_PATH, status_code=204)
-def clouddrive_inbox(request: Request, body: dict[str, Any] = Body(default_factory=dict)):
-    """CloudDrive2 的文件变更通知。
-
-    这条路不走 `require_auth`：推送方是一台服务，不是带着会话 cookie 的浏览器。三道门
-    换成各自更硬的判据——来源必须是回环或局域网，请求头里的共享密钥必须对上，云端路径
-    必须落在已配置的前缀表内。前两道不成立时回 404 而不是 401：这个端点对外不必承认
-    自己存在。
-
-    云下载停用（S0 安装级开关）时同样回 404，正文带停用 code：CloudDrive2 的推送不再
-    被接收，也不触发任何云侧操作。
-
-    收下就返回，映射与登记都交给去抖队列。上游会等这个响应，在这里做任何遍历都可能把
-    它堵住（见 `docs/reference-snapshots/amane-watcher.md`）。
-    """
-    from .downloads import cloud_downloads_enabled
-    if not cloud_downloads_enabled():
-        raise HTTPException(404, message_fields("errors.cloud.disabled"))
-    service = request.app.state.push_discovery
-    if not (service.available and service.config.enabled and service.config.cloud):
-        raise HTTPException(404, message_fields("http.notFound"))
-    host = request.client.host if request.client else ""
-    if not push_discovery.allowed_source(host):
-        LOGGER.warning("Push discovery rejected a request from %s", host or "an unknown address")
-        raise HTTPException(404, message_fields("http.notFound"))
-    if not service.secret.matches(request.headers.get(push_discovery.SECRET_HEADER, "")):
-        LOGGER.warning("Push discovery rejected a request with a mismatched key")
-        raise HTTPException(404, message_fields("http.notFound"))
-    for cloud_path in push_discovery.parse_notification(body):
-        try:
-            service.submit_cloud(cloud_path)
-        except push_discovery.CloudPathError as exc:
-            # 一条路径映射不出来，同一批里的其余条目照常登记。
-            LOGGER.info("Push discovery skipped a cloud path: %s", exc)
-    return Response(status_code=204)
 
 
 @router.get("/api/background-issues")

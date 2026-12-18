@@ -54,8 +54,8 @@ _INVALIDATED = [0.0]
 _CLEANING = threading.Lock()
 _CLEAN_EXHAUSTED = [0.0]
 _LAST_STATUS: list = [None, 0.0]
-_UNKNOWN = {'cache_bytes': None, 'data_bytes': None, 'external_cache_bytes': None}
-_FIELDS = {'cache': ('cache_bytes', 'external_cache_bytes'), 'data': ('data_bytes',)}
+_UNKNOWN = {'cache_bytes': None, 'data_bytes': None}
+_FIELDS = {'cache': ('cache_bytes',), 'data': ('data_bytes',)}
 
 
 @dataclass(frozen=True)
@@ -65,15 +65,13 @@ class StoragePolicy:
     data_max_gib: int = 0
     cache_max_gib: int = 0
     auto_clean: bool = True
-    external_cache_path: str = ''
-    external_cache_max_gib: int = 0
 
 
-def validate(raw: object, *, check_path=True) -> StoragePolicy:
+def validate(raw: object) -> StoragePolicy:
     if not isinstance(raw, dict) or set(raw) - set(asdict(StoragePolicy())):
         raise UserValueError('errors.storageBudget.unsupportedField')
     values = {**asdict(StoragePolicy()), **raw}
-    for key in ('minimum_free_gib', 'data_max_gib', 'cache_max_gib', 'external_cache_max_gib'):
+    for key in ('minimum_free_gib', 'data_max_gib', 'cache_max_gib'):
         value = values[key]
         minimum = 0
         if type(value) is not int or not minimum <= value <= 1_048_576:
@@ -81,15 +79,6 @@ def validate(raw: object, *, check_path=True) -> StoragePolicy:
     for key in ('enabled', 'auto_clean'):
         if type(values[key]) is not bool:
             raise UserValueError('errors.storageBudget.switchRequired', {'key': key})
-    raw_path = values['external_cache_path']
-    if not isinstance(raw_path, str):
-        raise UserValueError('errors.storageBudget.externalPathNotString')
-    if raw_path:
-        path = Path(raw_path)
-        if check_path and values['enabled'] and (not path.is_absolute() or not path.is_dir()):
-            raise UserValueError('errors.storageBudget.externalPathNotAbsoluteDirectory')
-        if check_path and path.is_absolute():
-            values['external_cache_path'] = str(path.absolute())
     return StoragePolicy(**values)
 
 
@@ -100,18 +89,15 @@ def load_policy(config) -> StoragePolicy:
         return StoragePolicy()
     except (OSError, ValueError) as error:
         raise UserValueError('errors.storageBudget.policyUnreadable', {'error': str(error)}) from error
-    return validate(raw, check_path=False)
+    # 只在升级读取时忽略已废弃的外部路径，不解析、探测或删除该路径。
+    if isinstance(raw, dict):
+        raw.pop('external_cache_path', None)
+        raw.pop('external_cache_max_gib', None)
+    return validate(raw)
 
 
 def save_policy(config, raw) -> StoragePolicy:
     policy = validate(raw)
-    if policy.external_cache_path:
-        external = Path(policy.external_cache_path).resolve()
-        from .settings_file import DIRECTORY_KEYS
-        for managed in (config.data_root, *(config.directory(name) for name in DIRECTORY_KEYS)):
-            managed = managed.resolve()
-            if external.is_relative_to(managed) or managed.is_relative_to(external):
-                raise UserValueError('errors.storageBudget.externalPathOverlaps')
     path = config.directory('state') / POLICY_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
     with FileLock(str(path) + '.lock'):
@@ -137,7 +123,7 @@ def invalidate_measurements(config=None):
 def _parts(policy) -> tuple[str, ...]:
     """设了哪类上限才统计哪类：缓存与外部缓存同一轮，数据目录单独一轮。"""
     parts = []
-    if policy.cache_max_gib or policy.external_cache_max_gib:
+    if policy.cache_max_gib:
         parts.append('cache')
     if policy.data_max_gib:
         parts.append('data')
@@ -153,7 +139,7 @@ def _identity(config) -> dict:
 
 def _reading_key(config, policy, part, identity=None) -> str:
     """统计范围的身份：目录、类别，以及缓存一类实际统计了哪些目录；与上限数值无关。"""
-    scope = ([bool(policy.cache_max_gib), policy.external_cache_path if policy.external_cache_max_gib else '']
+    scope = ([bool(policy.cache_max_gib)]
              if part == 'cache' else [])
     return json.dumps([part, identity or _identity(config), scope], sort_keys=True)
 
@@ -464,8 +450,6 @@ def layout(config, policy=None):
     from .settings_file import DIRECTORY_KEYS
     paths = {'data': config.data_root, **{name: config.directory(name) for name in DIRECTORY_KEYS},
              'temporary': Path(tempfile.gettempdir())}
-    if policy is not None and policy.external_cache_path:
-        paths['external'] = Path(policy.external_cache_path)
     result = {'version': 1, 'paths': {}}
     for name, raw in paths.items():
         path = Path(raw).resolve()
@@ -493,24 +477,16 @@ def file_stat(entry):
     return os.stat(entry.path, follow_symlinks=False) if os.name == 'nt' else entry.stat(follow_symlinks=False)
 
 
-def cache_usage(config, policy=None, *, managed=True, external=True, check=lambda: None):
+def cache_usage(config, policy=None, *, managed=True, check=lambda: None):
     policy = policy or load_policy(config)
     binding = layout(config, policy)
-    key = ('cache', json.dumps(binding, sort_keys=True), managed, external)
+    key = ('cache', json.dumps(binding, sort_keys=True), managed)
     cached = _SCANS.get(key)
     if cached and time.monotonic() - cached[0] < SCAN_SECONDS:
         return dict(cached[1])
-    result = {'managed_cache_bytes': None, 'external_cache_bytes': None}
+    result = {'managed_cache_bytes': None}
     if managed:
         result['managed_cache_bytes'] = _allocated(cache_roots(config), check)
-    if external and policy.external_cache_path:
-        root = Path(policy.external_cache_path)
-        if not root.is_absolute():
-            raise UserOSError('errors.storageBudget.externalPathForeign')
-        root = root.resolve()
-        if not root.is_dir():
-            raise UserOSError('errors.storageBudget.externalDirectoryInaccessible')
-        result['external_cache_bytes'] = _allocated((root,), check)
     if layout(config, policy) != binding:
         raise UserOSError('errors.storageBudget.cacheLayoutChanged')
     _SCANS[key] = (time.monotonic(), result)
@@ -565,8 +541,8 @@ def _measure_part(config, policy, part) -> dict:
         usage = {'data_bytes': data_usage(config, check=check_free)}
     else:
         cache = cache_usage(config, policy, managed=bool(policy.cache_max_gib),
-                            external=bool(policy.external_cache_max_gib), check=check_free)
-        usage = {'cache_bytes': cache['managed_cache_bytes'], 'external_cache_bytes': cache['external_cache_bytes']}
+                            check=check_free)
+        usage = {'cache_bytes': cache['managed_cache_bytes']}
     if layout(config, policy) != binding:
         raise UserOSError('errors.storageBudget.capacityLayoutChanged')
     # 容量历史按天记：数据每天统计一次照记；缓存每 5 分钟一次，只记当天第一份，
@@ -589,8 +565,7 @@ def _exceeded(policy, usage, disks):
                            'reserve': f'{reserve_bytes(policy, total) / GIB:.2f}'}}
                for path, free, total in disks if free < reserve_bytes(policy, total)]
     for name, key, limit in (('labels.storageBudget.part.data', 'data_bytes', policy.data_max_gib),
-                             ('labels.storageBudget.part.cache', 'cache_bytes', policy.cache_max_gib),
-                             ('labels.storageBudget.part.external', 'external_cache_bytes', policy.external_cache_max_gib)):
+                             ('labels.storageBudget.part.cache', 'cache_bytes', policy.cache_max_gib)):
         amount = usage[key]
         if limit and amount is not None and amount >= limit * GIB:
             reasons.append({'code': 'labels.storageBudget.reason.limitReached',
@@ -618,8 +593,8 @@ def _reason_fields(reasons) -> dict:
 def _disks(config, policy, *, strict=True, playback=False):
     """各写入目录所在卷的余量。
 
-    `playback=True` 只看播放缓存实际会写的卷：系统盘（08-15 事故里 CloudDrive 把它写满）、
-    `generated` 与临时目录；别的卷快满不该挡播放。`strict=False` 时跳过不可访问的外部缓存目录。
+    播放时只看播放缓存实际会写的卷，包括系统盘、生成目录和临时目录。
+    其他卷的空间不足不应阻止播放。
     """
     from .settings_file import DIRECTORY_KEYS
     if playback:
@@ -627,12 +602,6 @@ def _disks(config, policy, *, strict=True, playback=False):
     else:
         paths = [system_volume(), config.data_root, *(config.directory(name) for name in DIRECTORY_KEYS),
                  Path(tempfile.gettempdir())]
-    if policy.external_cache_path and not playback:
-        external = Path(policy.external_cache_path)
-        if external.is_absolute() and external.is_dir():
-            paths.append(external)
-        elif strict:
-            raise UserOSError('errors.storageBudget.externalDirectoryMoved')
     devices, result = set(), []
     for path in dict.fromkeys(paths):
         target = _existing(path)
@@ -818,7 +787,7 @@ class CapacityGuard:
             if not policy.enabled:
                 self._denied = None
                 return {'enabled': False, 'paused': False, 'reasons': [], 'freed_bytes': 0,
-                        'data_bytes': None, 'cache_bytes': None, 'external_cache_bytes': None,
+                        'data_bytes': None, 'cache_bytes': None,
                         'checked_at': time.time()}
             disks = _disks(self.config, policy, strict=not self.foreground, playback=self.foreground)
             usage = self._usage(policy, disks)

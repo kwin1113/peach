@@ -14,7 +14,7 @@ describe('浏览器添加 JAV 设置', () => {
   before(async () => { browser = await launch(); });
   after(async () => { await browser?.close(); });
   for (const viewport of VIEWPORTS) {
-    it(`${viewport.name}：连接此浏览器并独立更改下载到网盘或本地的目标`, async () => {
+    it(`${viewport.name}：连接此浏览器并独立更改本地下载目标`, async () => {
       const opened = await visit(browser, '/settings/downloads', viewport);
       const { page } = opened;
       try {
@@ -38,7 +38,7 @@ describe('浏览器添加 JAV 设置', () => {
           }
           await route.fulfill({ json:{ enabled, provider, active_provider:provider, available:true,
             userscript:USERSCRIPT, sites:SITES, want_on_no_match:true, providers:[
-              { key:'pikpak', label:'PikPak', configured:true, target:'/Movies' },
+              { key:'transmission', label:'Transmission', configured:true, target:'/Movies' },
               { key:'qbittorrent', label:'qBittorrent', configured:true, target:'/local/videos' },
             ] } });
         });
@@ -57,7 +57,7 @@ describe('浏览器添加 JAV 设置', () => {
         assert.equal(await region.locator('a[href="#downloads-local"]').count(), 0);
         assert.deepEqual(posted, ['pair', 'pair', 'confirm', 'activate']);
         const channel = region.locator('button[aria-haspopup="listbox"]');
-        for (const [option, path] of [['网盘 · PikPak','/Movies'], ['本地 · qBittorrent','/local/videos']] as const) {
+        for (const [option, path] of [['本地 · Transmission','/Movies'], ['本地 · qBittorrent','/local/videos']] as const) {
           await channel.click();
           assert.equal(await page.getByRole('option').count(), 2);
           const target = page.getByRole('option', { name:option, exact:true });
@@ -85,8 +85,8 @@ describe('浏览器添加 JAV 设置', () => {
     const { page } = opened;
     try {
       await page.route('**/api/configuration/jav-browser', route => route.fulfill({ json: {
-        enabled: true, provider: '115', available: true, userscript: USERSCRIPT, want_on_no_match: true,
-        providers: [{ key: '115', label: '115', configured: true, target: '/Movies' }],
+        enabled: true, provider: 'qbittorrent', available: true, userscript: USERSCRIPT, want_on_no_match: true,
+        providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/Movies' }],
       } }));
       const posted: unknown[] = [];
       let failing = false;
@@ -119,8 +119,8 @@ describe('浏览器添加 JAV 设置', () => {
     const { page } = opened;
     try {
       await page.route('**/api/configuration/jav-browser', route => route.fulfill({ json: {
-        enabled: true, provider: '115', available: true, userscript: USERSCRIPT,
-        providers: [{ key: '115', label: '115', configured: true, target: '/Movies' }],
+        enabled: true, provider: 'qbittorrent', available: true, userscript: USERSCRIPT,
+        providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/Movies' }],
       } }));
       let installed = true;
       await page.route('**/api/configuration/jav-browser/release', route => route.fulfill({ json:{ version:RELEASE.version } }));

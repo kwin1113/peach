@@ -110,9 +110,9 @@ class BackgroundIssueTests(unittest.TestCase):
     def test_downloads_count_tracked_tasks_waiting_out_a_transient_failure(self):
         connection = sqlite3.connect(":memory:")
         self.addCleanup(connection.close)
-        connection.execute("CREATE TABLE download_task(state TEXT, failure_detail TEXT)")
-        connection.executemany("INSERT INTO download_task VALUES(?, ?)", [
-            ("remote_running", "查询进度时连不上 CloudDrive2：timeout"), ("submitted", "连不上 PikPak"),
+        connection.execute("CREATE TABLE download_task(state TEXT, failure_detail TEXT, provider TEXT DEFAULT 'qbittorrent')")
+        connection.executemany("INSERT INTO download_task(state, failure_detail) VALUES(?, ?)", [
+            ("remote_running", "查询进度时连不上 qBittorrent：timeout"), ("submitted", "连不上 Transmission"),
             ("remote_running", None), ("failed", "远端拒收")])
 
         @contextmanager
@@ -122,13 +122,13 @@ class BackgroundIssueTests(unittest.TestCase):
         self.contract.downloads = SimpleNamespace(available=True, store=DownloadStore(SimpleNamespace(read_connection=read_connection)))
         [row] = self.collect()
         self.assertEqual((row["key"], row["title"], row["href"]),
-                         ("downloads", "暂时无法更新 2 个云下载任务的状态", "/tasks?downloads=reconciliation#cloudDownloads"))
+                         ("downloads", "暂时无法更新 2 个下载任务的状态", "/tasks?downloads=reconciliation#downloads"))
         self.assertEqual(row["severity"], "warning")
         # 界面按 code 取当前语言：英文界面拿到的是英文。
         from peach import interface_text
         self.assertEqual(interface_text.text(f"server:{row['title_code']}", row["title_params"], "en"),
-                         "Couldn't update the status of 2 cloud downloads")
-        self.assertEqual(interface_text.text(f"server:{row['link_label_code']}", None, "en"), "View cloud downloads")
+                         "Couldn't update the status of 2 downloads")
+        self.assertEqual(interface_text.text(f"server:{row['link_label_code']}", None, "en"), "View downloads")
         self.contract.downloads.available = False
         self.assertEqual(self.collect(), [])
 

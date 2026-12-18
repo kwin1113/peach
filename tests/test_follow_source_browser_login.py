@@ -24,7 +24,7 @@ from peach.source_browser_login import SourceBrowserLogin
 from peach.web_follow import q_follow_credentials, w_follow_credential
 import test_follow_sources as follow_fixtures
 from test_follow_sources import (
-    F95_HTML, FANBOX_DETAIL_JSON, FANBOX_JSON, GOFILE_JSON, SIMPCITY_FIRST_HTML, SIMPCITY_LAST_HTML,
+    F95_HTML, FANBOX_DETAIL_JSON, FANBOX_JSON, SIMPCITY_FIRST_HTML, SIMPCITY_LAST_HTML,
 )
 
 
@@ -174,8 +174,6 @@ class SourceBrowserLoginTests(unittest.TestCase):
 
         def transport(request, *_):
             seen.append(request)
-            if "api.gofile.io" in request.url:
-                return HttpResponse(200, {}, GOFILE_JSON)
             return HttpResponse(200, {}, FANBOX_DETAIL_JSON if "post.info" in request.url else FANBOX_JSON)
 
         result = FanboxConnector(credential=self.store.load("fanbox"), transport=transport).fetch("ffxivinitiala")

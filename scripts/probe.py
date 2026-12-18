@@ -33,6 +33,7 @@ from peach.jobs import (
     job_main,
 )
 from peach.platform import system_volume
+from peach.media_sources import SCANNABLE_LOCATIONS
 from peach.media import resolve_case_insensitive
 from peach.media_probe import UPDATE, context_fields, probe_file
 
@@ -40,7 +41,7 @@ from peach.media_probe import UPDATE, context_fields, probe_file
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=t("probe.description"))
     parser.add_argument("--workers", type=int, default=6)
-    parser.add_argument("--location")
+    parser.add_argument("--location", choices=SCANNABLE_LOCATIONS)
     parser.add_argument("--interval", type=float, default=0.15)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--min-free", type=float, default=40.0)
@@ -118,14 +119,14 @@ def run(args: argparse.Namespace) -> int:
             placeholders = ",".join("?" for _ in args.asset)
             sql = (
                 f"SELECT id,path FROM asset WHERE medium='video' AND id IN ({placeholders})"
-                " AND location != 'online'" + source_sql + " ORDER BY size ASC"
+                " AND location = 'local'" + source_sql + " ORDER BY size ASC"
             )
             parameters: tuple[object, ...] = tuple(args.asset) + source_parameters
         else:
             sql = (
                 "SELECT id,path FROM asset WHERE medium='video' AND "
                 + duration_selection(args.redo)
-                + f" AND location != 'online' AND {ACTIVE_ASSET_SQL}"
+                + f" AND location = 'local' AND {ACTIVE_ASSET_SQL}"
                 + source_sql + " ORDER BY size ASC"
             )
             parameters = source_parameters
@@ -149,7 +150,7 @@ def run(args: argparse.Namespace) -> int:
         counters = {"done": 0, "failed": 0}
         measured_ids = []
         started = time.time()
-        # 探测本身产物很小，但它触发的云盘块缓存会落在系统盘；边跑边看，不只查起跑线。
+        # 探测期间其他任务也会占用系统盘，运行中仍需检查剩余容量。
         guard = DiskGuard(system_volume(), args.min_free, args.disk_check_secs)
         stop = threading.Event()
         stop_reason: list[str] = []

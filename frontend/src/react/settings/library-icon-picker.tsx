@@ -13,8 +13,7 @@ import { MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
 import { SourceMark } from './section';
 import { t } from '../../i18n';
 
-/* 一行七枚、六行排完。第一枚是「不另选」：网盘库自动用网盘标识，本地路径没有可识别的
-   来源，就是默认那枚磁盘。其余按题材成组：身体与情欲、身份与装扮、场景与情境、媒介与归档。 */
+/* 首项跟随存储位置，其余图标按题材分组。 */
 export const LIBRARY_ICON_CHOICES = [
   ['', t('settings:libraryIcons.auto')], ['hard-drive', t('settings:libraryIcons.hardDrive')], ['database', t('settings:libraryIcons.database')], ['heart', t('settings:libraryIcons.crush')], ['heart-hand', t('settings:libraryIcons.intimate')], ['flame', t('settings:libraryIcons.passion')], ['cherry', t('settings:libraryIcons.cherry')],
   ['lollipop', t('settings:libraryIcons.sweetie')], ['candy', t('settings:libraryIcons.candy')], ['banana', t('settings:libraryIcons.banana')], ['droplets', t('settings:libraryIcons.wet')], ['venus', t('settings:libraryIcons.female')], ['mars', t('settings:libraryIcons.male')], ['venus-and-mars', t('settings:libraryIcons.couple')],
@@ -24,7 +23,7 @@ export const LIBRARY_ICON_CHOICES = [
   ['camera', t('settings:libraryIcons.photoShoot')], ['video', t('settings:libraryIcons.videos')], ['film', t('settings:libraryIcons.movies')], ['image', t('settings:libraryIcons.imageSets')], ['gamepad-2', t('settings:libraryIcons.games')], ['star', t('settings:libraryIcons.favorites')], ['tags', t('settings:libraryIcons.topics')],
 ] as const;
 
-/** 不另选时的字形与说法：网盘库跟着来源走（115、PikPak 的站标），本地路径没有什么可识别，就是默认磁盘。 */
+/** 本地目录默认显示磁盘，SMB 共享显示网络图标。 */
 export function libraryAutoChoice(kind: string): [string, string] {
   const mark = kind !== 'local' ? MEDIA_SOURCE_ICONS[kind] : '';
   return mark ? [mark, t('settings:libraryIcons.auto')] : ['hard-drive', t('settings:libraryIcons.default')];

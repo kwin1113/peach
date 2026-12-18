@@ -23,7 +23,7 @@
    按钮保持 70–186px 的内容宽度，没有一个铺满）。 */
 .geist-fieldset-footer>p,.geist-fieldset-footer>span{min-width:0;margin-right:auto}
 .cleanupfieldset>.geist-fieldset-footer>p{margin:0 auto 0 0;text-align:left}
-/* 没有 min-height：卡片高度由内容决定，和同页的「网盘与账本」一致。三列时那条
+/* 没有 min-height：卡片高度由内容决定，和同页的「媒体库」一致。三列时那条
    176px 地板是用来对齐同一行的，改成单列后它只是把每张卡都撑出一段空白。 */
 .cleanupfieldset{display:flex;flex-direction:column;min-width:0;margin:0;padding:0;overflow:hidden;
   border:1px solid var(--field-ring);border-radius:var(--floating-radius);background:var(--ground)}

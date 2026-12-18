@@ -16,18 +16,13 @@ from .platform import (
     translate_ledger_path,
     within_root,
 )
-from .media_sources import CLOUD_LOCATIONS
 from .repository import LedgerRepository, MediaAsset
-from .segments import HLS_SEGMENT_SECONDS
 
 
 def normalized_path(path: Path | str) -> Path:
     """账本路径翻译成本机可开的绝对路径，越界判断以它为准。
 
-    Windows 只做 `abspath`，不做 `resolve()`：PikPak 的 A: 是 WinFsp 映射的网络驱动器，
-    `resolve()` 会逐级向重定向器问最终路径，一条文件路径要 7 秒，得到的还是
-    `\\\\CloudDrive-…\\Pikpak\\…` 这种 UNC 形态，之后每次 stat 或 open 再各花 7 到 14 秒，
-    而同一个文件走盘符只要 1 毫秒。盘符路径本身就是绝对路径，`..` 由 `abspath` 折掉。
+    Windows 对映射盘使用绝对路径，避免逐级解析 UNC 路径导致额外的网络访问。
     macOS 仍要 `resolve()`：`/var` 是 `/private/var` 的软链，挂载点的大小写也靠它对齐。
     """
     from .smb_media import resolve
@@ -58,7 +53,7 @@ CASE_MATCH_TTL_SECONDS = 5.0
 def _cached_case_insensitive_match(
     parent_key: str, name_key: str, _ttl_bucket: int,
 ) -> str | None:
-    """同目录大小写不敏感匹配；只为大小写敏感的挂载层（CloudDrive/APFS）兜底。
+    """同目录大小写不敏感匹配；只为大小写敏感的挂载层（SMB/APFS）兜底。
 
     NTFS 上 `Path.is_file()` 已不区分大小写，正常情况不会走到这里。
     结果按 (parent, name) 缓存，避免同一目录反复 scandir。
@@ -118,7 +113,7 @@ class MediaUnavailable(RuntimeError):
 class MediaOffline(MediaUnavailable):
     """来源盘整体不可达（脱盘），不是这一个文件缺失。
 
-    脱盘只影响挂在该盘上的资产：本地硬盘拔掉时，115/PikPak 的云端资产照常可播。
+    单个目录离线时不影响其他目录的资产。
     """
 
     def __init__(self, asset_id: int, source: str):
@@ -132,7 +127,7 @@ class FilesystemBackend:
     """原生文件 backend；路径授权和存在性检查集中在这里。
 
     请求路径上碰挂载的每一步（POSIX 上的 `resolve()`、存在判断、大小写兜底、在线判断）都经
-    `media_io.bounded` 带期限：网盘答不上时按脱盘回 503，不把请求线程一直挂着。
+    `media_io.bounded` 带期限：共享目录答不上时按脱盘回 503，不把请求线程一直挂着。
     """
 
     name = "filesystem"
@@ -184,7 +179,7 @@ class FilesystemBackend:
     def located(self, asset: MediaAsset, thumbnail: bool = False) -> tuple[Path, os.stat_result | None]:
         """`file_for` 外加确认存在时那一次 stat 的结果，供送流一路往下传。
 
-        片源在网盘上时每次 stat 都是一趟网络往返；一个 Range 请求原先在这里、头修复查询、
+        片源在共享目录上时每次 stat 都是一趟网络往返；一个 Range 请求原先在这里、头修复查询、
         ffprobe 画像缓存和 `FileResponse` 各 stat 一次。SMB 资源与大小写兜底匹配到的路径给 None。
         挂载在期限内答不上时报 `MediaOffline`。
         """
@@ -294,28 +289,5 @@ class MediaEngine:
         return self.plan_for(self.asset(asset_id), mode=mode)
 
     def plan_for(self, asset: MediaAsset, *, mode: str = "auto") -> StreamPlan:
-        """远端挂载的 MP4 默认走标准 Range；HLS 只在显式要求时给出。见 ADR-0016。
-
-        默认 HLS 会把 HEVC 用 `-c copy` 原样装进 MPEG-TS，而 Chromium 的 MSE 不支持
-        TS 里的 HEVC（实测 `isTypeSupported('video/mp2t; codecs="hvc1…"')` 为 false）。
-        数据能进缓冲、时间轴照走，却一帧都解不出来，于是是静默黑屏而不是报错。
-        同一浏览器直接 Range 播放同一个文件可正常出帧。
-
-        哪些来源算远端挂载，按 `media_sources` 登记的来源能力（`cloud`）判断，不按网盘名点名：
-        新登记的网盘自动得到同一套处理。
-        """
-        suffix = Path(asset.path or asset.name or "").suffix.lower()
-        if (
-            mode == "hls"
-            and asset.location in CLOUD_LOCATIONS
-            and suffix in {".mp4", ".m4v"}
-            and asset.duration is not None
-            and asset.duration > 0
-        ):
-            return StreamPlan(
-                "hls",
-                "application/vnd.apple.mpegurl",
-                HLS_SEGMENT_SECONDS,
-                "remote-mounted-file",
-            )
+        """NAS 文件由标准 HTTP Range 读取，保留原始封装。"""
         return StreamPlan("range", "video/mp4", reason="standard-http-range")

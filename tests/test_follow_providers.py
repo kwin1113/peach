@@ -27,11 +27,10 @@ class ProviderRegistryTests(unittest.TestCase):
             "追更来源与连接器必须一一对应；新增站点要同时写连接器和 follow_providers 登记",
         )
 
-    def test_gofile_is_a_media_source_not_a_follow_source(self):
-        """Gofile 只作为媒体来源出现在界面上，没有连接器也不该有作品页 URL。"""
-        self.assertIn("gofile", PROVIDER_LABELS)
-        self.assertNotIn("gofile", CONNECTORS)
-        self.assertIsNone(follow_providers.PROVIDERS["gofile"].source_url)
+    def test_retired_provider_is_absent_from_both_registries(self):
+        """已下线的媒体源不再提供连接器、标签或凭据设置。"""
+        for registry in (PROVIDER_LABELS, CONNECTORS, follow_providers.PROVIDERS, CREDENTIAL_GUIDE):
+            self.assertNotIn("gofile", registry)
 
     def test_semantics_is_declared_only_in_the_registry(self):
         """连接器类与解析结果都从登记表读语义，没有第二份可以改漏的清单。

@@ -30,13 +30,13 @@ const item = (id: number, at: number, extra: Record<string, unknown> = {}) => {
   const from = SOURCES[at % SOURCES.length]!;
   const tags = [TAGS[at % TAGS.length]!, TAGS[(at * 3 + 1) % TAGS.length]!];
   return {
-    id, provider: from.provider, provider_label: from.provider_label, resource_provider: from.provider,
+    id, provider: from.provider, provider_label: from.provider_label,
     source_id: from.id, source_label: from.label, external_id: String(id), title: `演示更新 ${id}`,
     author: from.author_name, summary: null, url: `https://example.invalid/${id}`, thumb_url: `/stub-thumb/${id}`,
     published_at: `2026-09-${String(20 - (at % 18)).padStart(2, '0')}T08:20:00Z`, published_precision: 'exact',
     version: null, duration: 30 + at * 17, variant_kind: 'main', variant_label: null, status: 'new', asset_id: null,
     media_needs_credential: false, media_error: null, has_media: true, media_kind: 'video', width: 1280, height: 720,
-    playable: true, media_type: 'video/mp4', media_items: [], hidden_media: [], resource_urls: [], tags,
+    playable: true, media_type: 'video/mp4', media_items: [], hidden_media: [], tags,
     detail_tags: tags, tag_types: Object.fromEntries(tags.map((tag) => [tag, 'general'])), ...extra,
   };
 };

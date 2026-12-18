@@ -21,13 +21,11 @@ Peach 按 GNU Affero 通用公共许可证 3.0 或更新版本发布（[LICENSE]
 | ebmlite | MIT | 读取 MKV 关键帧索引 | [MideTechnology/ebmlite](https://github.com/MideTechnology/ebmlite) |
 | fastapi | MIT | Web 应用框架 | [fastapi/fastapi](https://github.com/fastapi/fastapi) |
 | filelock | MIT | 跨进程文件锁 | [tox-dev/filelock](https://github.com/tox-dev/filelock) |
-| grpcio | Apache-2.0 | CloudDrive2 的 gRPC 客户端 | [grpc/grpc](https://github.com/grpc/grpc) |
 | httpx | BSD-3-Clause | HTTP 客户端 | [encode/httpx](https://github.com/encode/httpx) |
 | ifaddr | MIT | 列出网卡地址 | [pydron/ifaddr](https://github.com/pydron/ifaddr) |
 | itsdangerous | BSD-3-Clause | 签名的浏览器会话 | [pallets/itsdangerous](https://github.com/pallets/itsdangerous) |
 | m3u8 | MIT | 解析 HLS 播放列表 | [globocom/m3u8](https://github.com/globocom/m3u8) |
 | pillow | MIT-CMU | 图片解码与处理 | [python-pillow/Pillow](https://github.com/python-pillow/Pillow) |
-| protobuf | BSD-3-Clause | CloudDrive2 的 Protocol Buffers 消息 | [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf) |
 | psutil | BSD-3-Clause | 进程身份、任务暂停与恢复、资源读数 | [giampaolo/psutil](https://github.com/giampaolo/psutil) |
 | pyahocorasick | BSD-3-Clause AND Public-Domain | 多模式名称匹配 | [WojciechMula/pyahocorasick](https://github.com/WojciechMula/pyahocorasick) |
 | pydantic | MIT | 校验随附的实体种子包 | [pydantic/pydantic](https://github.com/pydantic/pydantic) |
@@ -55,7 +53,6 @@ Peach 按 GNU Affero 通用公共许可证 3.0 或更新版本发布（[LICENSE]
 | opencv-python-headless | Apache-2.0 | 人脸、文字与二维码检测（`vision` 组、OCR 环境） | [opencv/opencv-python](https://github.com/opencv/opencv-python) |
 | numpy | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | OpenCV 用的图像缓冲（`vision` 组、OCR 环境） | [numpy/numpy](https://github.com/numpy/numpy) |
 | pyobjc-framework-Vision | MIT | macOS 文字识别（`vision` 组） | [ronaldoussoren/pyobjc](https://github.com/ronaldoussoren/pyobjc) |
-| p115client | MIT | 维护脚本里的 115 文件列表（`maintenance-115` 组） | [ChenyangGao/p115client](https://github.com/ChenyangGao/p115client) |
 | opencc | Apache-2.0 | 繁简转换（`naming` 组） | [BYVoid/OpenCC](https://github.com/BYVoid/OpenCC) |
 | wordninja-enhanced | MIT | 拆分英文媒体文件名（`naming` 组） | [timminator/wordninja-enhanced](https://github.com/timminator/wordninja-enhanced) |
 | rapidocr | Apache-2.0 | Linux 文字识别，在隔离子进程中运行 | [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) |
@@ -181,7 +178,6 @@ amane 在自己的环境中运行，由 `tools/amane-bridge/uv.lock` 锁定，�
 | seiso | MIT | 文档检查（`dev` 组） | [scarletkc/seiso](https://github.com/scarletkc/seiso) |
 | uv | Apache-2.0 OR MIT | Python 环境与锁文件 | [astral-sh/uv](https://github.com/astral-sh/uv) |
 | setup-uv | MIT | 在 CI 中安装 uv | [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) |
-| grpcio-tools | 未核实 | 生成已提交的 CloudDrive2 消息代码 | [grpc/grpc](https://github.com/grpc/grpc) |
 | vite | MIT | 前端构建 | [vitejs/vite](https://github.com/vitejs/vite) |
 | tailwindcss | MIT | 生成工具类 CSS | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
 | @tailwindcss/vite | MIT | Tailwind CSS 的 Vite 插件 | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
@@ -217,7 +213,6 @@ Peach 与这些服务通信或遵循这些格式，没有从中复制代码。
 
 | 名称 | 许可 | 用途 | 来源 |
 | --- | --- | --- | --- |
-| CloudDrive2 | 不适用（服务）；仓库内的官方 proto 子集未核实 | 网盘挂载、云下载、代理设置 | [clouddrive2.com](https://www.clouddrive2.com/) |
 | Gfriends | 不适用（未声明许可；远程读取，不再分发） | 头像候选索引 | [gfriends/gfriends](https://github.com/gfriends/gfriends) |
 | Jav-Actors-Mapping | 不适用（未声明许可；私有输入，不再分发） | 女优名映射 | [li-peifeng/Jav-Actors-Mapping](https://github.com/li-peifeng/Jav-Actors-Mapping) |
 | r18.dev | 不适用（服务） | 资料与首张头像 | [r18.dev](https://r18.dev/) |
@@ -232,7 +227,6 @@ Peach 与这些服务通信或遵循这些格式，没有从中复制代码。
 | Tampermonkey GM API | 不适用（规范） | 用户脚本的存储与请求 | [tampermonkey.net](https://www.tampermonkey.net/documentation.php) |
 | qBittorrent WebAPI v2 | 不适用（规范） | 本地下载 | [qBittorrent wiki](https://github.com/qbittorrent/qBittorrent/wiki) |
 | Torznab 1.3 | 不适用（规范） | 资源索引器（Prowlarr、Jackett） | [torznab.github.io](https://torznab.github.io/spec-1.3-draft/) |
-| WebDAV（RFC 4918） | 不适用（规范） | PikPak 移动 | [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918) |
 | WebVTT | 不适用（规范） | 字幕 | [W3C WebVTT](https://www.w3.org/TR/webvtt1/) |
 | Kodi、Jellyfin 与 Plex 的命名和 NFO 约定 | 不适用（规范） | 本地 NFO 导入、分段与花絮命名 | [Kodi wiki](https://kodi.wiki/view/NFO_files/Movies) |
 | Schema.org Person 与 Role | 不适用（规范） | 职业与角色模型 | [schema.org](https://schema.org/Person) |

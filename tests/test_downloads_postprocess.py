@@ -1,16 +1,13 @@
 """下载后处理在独立账本和临时媒体上的失败与重试。"""
-import os
-import sqlite3
 import tempfile
 import time
 import unittest
-from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from peach import download_postprocess as post
-from peach import ledger_backups, task_control
+from peach import task_control
 from peach.downloads import (DownloadStore, DownloadTask, INGESTED, POSTPROCESS_CANCELLED,
                              POSTPROCESS_COMPLETE, POSTPROCESS_PENDING, POSTPROCESS_RUNNING)
 from peach.followups import FollowupRunner
@@ -43,24 +40,19 @@ class DownloadPostprocessTests(unittest.TestCase):
         with self.database.write_transaction() as connection:
             self.asset_id = connection.execute(
                 'INSERT INTO asset(location,path,name,medium,size,code) VALUES(?,?,?,?,?,?)',
-                ('115', str(self.source), self.source.name, 'video', 10, 'ABC-123')).lastrowid
+                ('local', str(self.source), self.source.name, 'video', 10, 'ABC-123')).lastrowid
         self.store = DownloadStore(self.database)
         self.task = self.store.save(DownloadTask(
-            id=0, info_hash='a' * 40, provider='115', source_uri='', display_name='ABC-123',
-            target='/115/incoming', state=INGESTED, code='ABC-123',
+            id=0, info_hash='a' * 40, provider='qbittorrent', source_uri='', display_name='ABC-123',
+            target='/local/incoming', state=INGESTED, code='ABC-123',
             ledger_path=str(self.source.parent), asset_id=self.asset_id,
             postprocess_state=POSTPROCESS_PENDING))
         self.contract = SimpleNamespace(
             database=self.database, db_path=self.database.db_path,
             downloads=SimpleNamespace(wake=Mock(), clock=time.time),
             candidate_root=self.root / 'generated',
-            download_organize_templates=lambda: {'115': {'file': '{code}'}}, cache_bust=lambda: None)
+            download_organize_templates=lambda: {'local': {'file': '{code}'}}, cache_bust=lambda: None)
         self.handle = SimpleNamespace(progress=lambda **_: None)
-        plan = {'rows': [{'asset_id': self.asset_id, 'action': 'move',
-                         'current_path': str(self.source), 'target_path': str(self.target)}], 'reasons': {}}
-        self.plan = patch.object(post.organize, 'build_plan', return_value=plan)
-        self.plan.start()
-        self.addCleanup(self.plan.stop)
         self.collect_source = post._collect
         collect = patch.object(post, '_collect', return_value={'candidates': 0})
         collect.start()
@@ -75,9 +67,9 @@ class DownloadPostprocessTests(unittest.TestCase):
     def test_qbittorrent_keeps_seeding_files_even_with_local_organize_templates(self):
         self.task.provider = 'qbittorrent'
         self.contract.download_organize_templates = lambda: {'local': {'file': '{code}'}}
-        result = post._organize(self.contract, self.task, self.asset_id)
+        result = self.run_task()
         self.assertEqual(result['moved'], 0)
-        self.assertTrue(result['skipped'])
+        self.assertTrue(result['organize_skipped'])
         self.assertEqual(self.source.read_bytes(), b'main video')
         self.assertFalse(self.target.exists())
 
@@ -125,7 +117,8 @@ class DownloadPostprocessTests(unittest.TestCase):
         task = self.store.get(self.task.id)
         self.assertEqual(task.postprocess_state, POSTPROCESS_COMPLETE)
         self.assertFalse(task.payload()["postprocess_retryable"])
-        self.assertTrue(self.target.is_file())
+        self.assertTrue(self.source.is_file())
+        self.assertFalse(self.target.exists())
 
     def test_temporary_failure_is_scheduled_and_only_three_retries_are_allowed(self):
         from peach.downloads import parse_iso
@@ -155,19 +148,6 @@ class DownloadPostprocessTests(unittest.TestCase):
         self.assertEqual(interface_text.text(f"server:{payload['postprocess_detail_code']}", payload['postprocess_detail_params'], 'en'),
                          'Still not finished after 3 automatic retries; TimeoutError: connect timed out')
 
-    def test_offline_mount_retries_but_target_collision_stops_immediately(self):
-        with patch.object(post.organize, 'build_plan', return_value={
-                'rows': [{'action': 'skip', 'reason': post.organize.SKIP_OFFLINE}],
-                'reasons': {post.organize.SKIP_OFFLINE: 1}}), self.assertRaises(RuntimeError):
-            self.run_task()
-        self.assertEqual(self.store.get(self.task.id).postprocess_state, 'pending')
-        with patch.object(post.organize, 'build_plan', return_value={
-                'rows': [{'action': 'skip', 'reason': post.organize.SKIP_TARGET_EXISTS}],
-                'reasons': {post.organize.SKIP_TARGET_EXISTS: 1}}), self.assertRaises(RuntimeError):
-            self.run_task()
-        self.assertEqual(self.store.get(self.task.id).postprocess_state, 'failed')
-        self.assertIsNone(self.store.get(self.task.id).next_check_at)
-
     def test_collection_retry_uses_structured_failure_instead_of_the_error_message(self):
         log = self.root / 'issues.jsonl'
         import json
@@ -180,133 +160,20 @@ class DownloadPostprocessTests(unittest.TestCase):
         log.write_text(json.dumps(issue) + '\n', encoding='utf-8')
         self.assertIsNone(post._collection_retry_delay(state, self.asset_id))
 
-    def test_existing_unrelated_foreign_key_violation_is_reported_without_failing_the_move(self):
-        # 历史孤儿只能来自统一外键之前的旧库：用一条没开外键的连接造，等价于升级前的遗留。
-        with closing(sqlite3.connect(self.database.db_path)) as connection:
-            connection.execute("INSERT INTO media_binding(asset_id,backend,external_id) VALUES(99999,'test','x')")
-            connection.commit()
-        result = self.run_task()
-        self.assertEqual((result['moved'], result['existing_foreign_keys']), (1, 1))
-        self.assertEqual(self.store.get(self.task.id).postprocess_state, 'complete')
-        self.assertTrue(self.target.exists())
-
-    def test_organize_backup_lands_in_the_organize_folder_and_old_ones_are_pruned(self):
-        folder = ledger_backups.organize_dir(self.contract.candidate_root)
-        folder.mkdir(parents=True)
-        old = []
-        for index in range(ledger_backups.ORGANIZE_KEEP_RECENT + 2):
-            path = folder / f'ledger.pre-download-{index}-20260801-000000.db'
-            path.write_bytes(b'backup')
-            moment = time.time() - 30 * 86400 + index
-            os.utime(path, (moment, moment))
-            old.append(path)
-        result = post._organize(self.contract, self.task, self.asset_id)
-        backup = Path(result['backup'])
-        self.assertEqual(backup.parent, folder)
-        self.assertEqual(ledger_backups.list_backups(folder, ledger_backups.ORGANIZE_PATTERN),
-                         [*old[3:], backup])
-
-    def test_stuck_cloud_rename_leaves_other_ledger_writes_running(self):
-        import threading
-        entered, release = threading.Event(), threading.Event()
-        # 挂载上的存在判断与改名一起在 `_relocate` 里交给读取子进程，卡在这一步等同网盘改名卡住。
-        original = post.organize._relocate
-
-        def stuck(source, target, worker):
-            entered.set()
-            release.wait(10)
-            return original(source, target, worker)
-
-        outcome = {}
-
-        def organize():
-            try:
-                outcome['result'] = post._organize(self.contract, self.task, self.asset_id)
-            except BaseException as error:
-                outcome['error'] = error
-
-        with patch.object(post.organize, '_relocate', side_effect=stuck):
-            worker = threading.Thread(target=organize)
-            worker.start()
-            try:
-                self.assertTrue(entered.wait(10))
-                with self.database.write_transaction(timeout=1) as connection:
-                    connection.execute("UPDATE download_task SET postprocess_detail='other write' WHERE id=?",
-                                       (self.task.id,))
-            finally:
-                release.set()
-                worker.join(10)
-        self.assertNotIn('error', outcome)
-        self.assertEqual(outcome['result']['moved'], 1)
-        self.assertTrue(self.target.exists())
-        with self.database.read_connection() as connection:
-            self.assertEqual(connection.execute('SELECT path FROM asset WHERE id=?', (self.asset_id,)).fetchone()[0],
-                             str(self.target))
-
-    def test_retry_uses_the_bound_asset_after_a_move(self):
-        post._organize(self.contract, self.task, self.asset_id)
-        main, path, _ = post._bind_main(self.contract, self.store.get(self.task.id))
-        self.assertEqual((main, path), (self.asset_id, str(self.target)))
-
-    def test_cloud_library_channel_binds_assets_by_media_source(self):
-        self.task.provider = 'clouddrive:guangya:test-library'
-        with self.database.write_transaction() as connection:
-            connection.execute("UPDATE asset SET location='guangya' WHERE id=?", (self.asset_id,))
-        main, path, ids = post._bind_main(self.contract, self.task)
-        self.assertEqual((main, path, ids), (self.asset_id, str(self.source), [self.asset_id]))
-        self.assertEqual(self.task.payload()['provider_label'], '光鸭云盘')
-
-    def test_occupied_target_is_a_retryable_failure(self):
-        self.target.parent.mkdir()
-        self.target.write_bytes(b'existing file')
-        with self.assertRaisesRegex(RuntimeError, '整理'):
-            self.run_task()
-        self.assertEqual(self.store.get(self.task.id).postprocess_state, 'failed')
-        self.assertTrue(self.source.exists())
-        self.assertEqual(self.target.read_bytes(), b'existing file')
-
-    def test_new_foreign_key_violation_is_rejected(self):
-        original = post.organize.apply_plan
-        def corrupt(connection, rows, **options):
-            result = original(connection, rows, **options)
-            # 写入口默认强制外键（P00a）；自检路径按「绕过强制的写入」模拟。
-            connection.execute("PRAGMA foreign_keys=OFF")
-            connection.execute("INSERT INTO media_binding(asset_id,backend,external_id) VALUES(99999,'test','x')")
-            connection.commit()
-            connection.execute("PRAGMA foreign_keys=ON")
-            return result
-        with patch.object(post.organize, 'apply_plan', side_effect=corrupt), \
-                self.assertRaisesRegex(RuntimeError, '校验'):
-            self.run_task()
-        self.assertEqual(self.store.get(self.task.id).postprocess_state, 'failed')
-
-    def test_a_collision_found_in_the_plan_is_a_failure(self):
-        with patch.object(post.organize, 'build_plan', return_value={
-                'rows': [{'action': 'skip', 'reason': post.organize.SKIP_TARGET_EXISTS}],
-                'reasons': {post.organize.SKIP_TARGET_EXISTS: 1}}), \
-                self.assertRaisesRegex(RuntimeError, '整理'):
-            self.run_task()
-        self.assertTrue(self.source.exists())
-
-    def test_followups_are_declared_only_after_successful_organization(self):
+    def test_followups_are_declared_only_after_successful_collection(self):
         events = []
         self.handle.run_id = 123
         self.contract.task_runs = Mock()
         rows = [{'task_key': 'avatar', 'followup_key': 'asset:1'}]
         self.contract.task_runs.enqueue_followups.side_effect = lambda *_: events.append('followup')
-        original = post._organize
-        def organize(*args):
-            events.append('organize')
-            return original(*args)
         notices = IngestNotices()
         with patch.object(post, '_isolate_ads', side_effect=lambda *_: events.append('check') or 0), \
                 patch.object(post, '_probe_folder', side_effect=lambda *_, **options: events.append('probe') or 1), \
                 patch.object(post, '_collect', side_effect=lambda *_: events.append('collect') or {'followups': rows}), \
-                patch.object(post, '_organize', side_effect=organize), \
                 patch.object(post, 'declared_rows', return_value=rows), patch.object(post, 'NOTICES', notices):
             result = self.run_task()
             self.assertEqual(self.run_task(), {'task_id': self.task.id, 'already_complete': True})
-        self.assertEqual(events, ['check', 'probe', 'check', 'collect', 'check', 'organize', 'followup'])
+        self.assertEqual(events, ['check', 'probe', 'check', 'collect', 'check', 'followup'])
         self.assertEqual(result['probed'], 1)
         self.contract.task_runs.enqueue_followups.assert_called_once()
         # 整理完成记一条入库通知，页面据此弹 toast；已完成的再跑一次不重复记。
@@ -323,8 +190,8 @@ class DownloadPostprocessTests(unittest.TestCase):
         self.assertEqual((task.postprocess_state, task.postprocess_detail), ('queued', '等待扫描与采集完成后继续'))
         self.contract.task_runs.enqueue_followups.assert_not_called()
 
-    def test_collection_held_only_by_paused_sources_still_organizes_the_file(self):
-        """MIAB-086：其余资料已落库，只差一站拒绝访问；文件照常整理，详情写明哪项等来源恢复。"""
+    def test_collection_held_only_by_paused_sources_keeps_the_original_file(self):
+        """MIAB-086：其余资料已落库，只差一站拒绝访问；文件保持原位，详情写明哪项等来源恢复。"""
         held = {'status': 'failed', 'error': '1 项都卡在来源限流上，等一会儿再跑一次。',
                 'issue_count': 1, 'paused_count': 1,
                 'issue_preview': [{'message': 'JavDB 标签未取得：来源拒绝访问'}]}
@@ -337,7 +204,7 @@ class DownloadPostprocessTests(unittest.TestCase):
         self.assertEqual(state['paused_pending'], ['JavDB 标签未取得：来源拒绝访问'])
         with patch.object(post, '_collect', return_value=state):
             result = self.run_task()
-        self.assertEqual(result['moved'], 1)
+        self.assertEqual(result['moved'], 0)
         task = self.store.get(self.task.id)
         self.assertEqual(task.postprocess_state, 'complete')
         self.assertIn('JavDB 标签未取得：来源拒绝访问', task.postprocess_detail)
@@ -360,16 +227,15 @@ class DownloadPostprocessTests(unittest.TestCase):
             self.run_task()
         self.assertTrue(state.exists())
         with patch.object(post.settings_file, 'active', return_value=config), \
-                patch.object(post, '_collect', return_value={}), \
-                patch.object(post, '_organize', return_value={'moved': 0, 'skipped': ''}):
+                patch.object(post, '_collect', return_value={}):
             self.run_task()
         self.assertEqual(list(state.parent.iterdir()), [])
 
-    def test_metadata_or_organization_failure_never_dispatches_followups(self):
+    def test_metadata_failure_never_dispatches_followups(self):
         self.handle.run_id = 123
         self.contract.task_runs = Mock()
         notices = IngestNotices()
-        for failed_stage in ('_collect', '_organize'):
+        for failed_stage in ('_collect',):
             with self.subTest(stage=failed_stage), patch.object(post, failed_stage, side_effect=RuntimeError('simulated stage failure')), \
                     patch.object(post, 'NOTICES', notices):
                 with self.assertRaisesRegex(RuntimeError, 'simulated stage failure'):

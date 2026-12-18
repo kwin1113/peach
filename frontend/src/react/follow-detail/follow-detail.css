@@ -98,7 +98,6 @@
   color: var(--ink);
   box-shadow: inset 0 0 0 1px currentColor;
 }
-.peach-react [data-follow-detail] [data-follow-resources] a svg { flex: none; width: var(--icon-inline); height: var(--icon-inline); }
 .peach-react [data-follow-detail] [data-follow-detail-credit] {
   overflow-wrap: anywhere;
   color: var(--muted);
@@ -139,13 +138,6 @@
 /* 「媒体未取得」与两句取回失败的提示：语气由里面的 Note 给，这里只管和上下文的间距。 */
 .peach-react [data-follow-detail] [data-follow-media-issue] { margin: 18px 0 8px; }
 .peach-react [data-follow-detail] [data-follow-media-issue][hidden] { display: none; }
-.peach-react [data-follow-detail] [data-follow-resources] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 16px;
-}
-.peach-react [data-follow-detail] [data-follow-resources] a { height: 34px; min-width: 0; }
 
 /* 想要过的那一条，星是填实的；色调借保存那一档（`later`）。 */
 .peach-react [data-follow-detail] [data-follow-detail-want][aria-pressed="true"] svg { fill: currentColor; }

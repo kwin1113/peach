@@ -99,7 +99,7 @@ const chip = (value: string, n: number | null = 1, extra: Partial<SidebarChip> =
   ({ value, label: value.toUpperCase(), n, ...extra });
 
 const facets = (patch: Partial<SidebarFacets> = {}): SidebarFacets => ({
-  locations: [chip('local', 3), chip('115', 2, { offline: '这块盘没挂上' })],
+  locations: [chip('local', 3), chip('smb', 2, { offline: '这块盘没挂上' })],
   regions: [], orientations: [], creators: [], tags: [chip('a', 5), chip('b', 4)], tech: [], followTags: [],
   duration: false, ...patch,
 });
@@ -313,7 +313,7 @@ describe('筛选分组', async () => {
     expect(host.toggleChip).toHaveBeenCalledWith('loc', 'local', true);
     await click(chipOf(scroll, 'tag', 'a'));
     expect(host.toggleChip).toHaveBeenLastCalledWith('tag', 'a', false);
-    const offline = chipOf(scroll, 'loc', '115')!;
+    const offline = chipOf(scroll, 'loc', 'smb')!;
     expect(offline.disabled).toBe(true);
     expect(offline.hasAttribute('data-offline')).toBe(true);
     expect(offline.title).toBe('这块盘没挂上');

@@ -46,7 +46,7 @@ const EDITION_GROUP = { key: 'e', seed_id: 31, count: 2, editions: ['中字', '�
 const DETAILS = new Map<number, Row>([
   [11, detail(11, { performers: NAMES.slice(0, 2) })],
   [12, detail(12, { performers: NAMES, title: '演示作品 12 共演十二位' })],
-  [13, detail(13, { location: '115', title: '演示作品 13 在脱盘的来源上' })],
+  [13, detail(13, { location: 'smb', title: '演示作品 13 在脱盘的来源上' })],
   [14, detail(14)], [15, detail(15)], [16, detail(16)],
   // 非番号作品的标题栏印的是文件名。
   [17, detail(17, { name: `演示作品 17 ${'标题很长，写满了这一条的剧情梗概、出演与拍摄地点。'.repeat(8)}.mp4` })],
@@ -128,7 +128,7 @@ async function stub(page: Page, catalogIds: readonly number[] = CATALOG, playlis
   await json('/api/editions', () => EDITIONS);
   await json('/api/library-processing', () => ({ status: 'idle' }));
   await json('/api/jav/detail', (url) => ({ code: url.searchParams.get('code'), state: 'ready', preview_count: 0 }));
-  await json('/api/sources', () => ({ sources: [{ location: 'local', online: true }, { location: '115', online: false }] }));
+  await json('/api/sources', () => ({ sources: [{ location: 'local', online: true }, { location: 'smb', online: false }] }));
   await json('/api/playlists', () => ({
     items: [...playlists.values()].map((row) => ({ id: row.id, name: row.name, item_count: row.ids.length })),
   }));

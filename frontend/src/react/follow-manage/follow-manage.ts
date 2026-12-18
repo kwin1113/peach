@@ -24,6 +24,7 @@ import { queryClient } from '../query';
 import { localTime } from '../time';
 import { t } from '../../i18n';
 import { codedText } from '../../core/server-text';
+import credentialProviders from './credential-providers.json' with { type: 'json' };
 import { rememberFeedSourceCount } from './feed-source-layout';
 
 export const FOLLOW_URL = '/api/follow';
@@ -131,6 +132,14 @@ export interface CredentialRow {
 }
 
 export interface CredentialData { root: string; providers: CredentialRow[] }
+
+const activeProviders = new Set(credentialProviders.map(row => row.provider));
+
+/** 骨架和实际凭据列表共用站点清单，避免更新前的缓存重新显示废弃来源。
+ * 服务端标为暂不支持的站点只展示说明，没有凭据表单。 */
+export function activeCredentialRows<T extends { provider: string; requirement?: string }>(rows?: T[]): T[] {
+  return (rows ?? []).filter(row => activeProviders.has(row.provider) || row.requirement === 'blocked');
+}
 
 /** 检查更新那一趟的一条结果。完整统计留在页内，简短回执走 Toast。 */
 export interface CheckResult {
@@ -790,7 +799,7 @@ export const checkedText = (source: FollowSource): string =>
  *  页面只认这份名单：没登记的来源直接不出 `<img>`。 */
 export const SOURCE_ICON_PROVIDERS = new Set([
   'fanbox', 'patreon', 'subscribestar', 'iwara', 'kemono', 'coomer', 'pawchive',
-  'rule34video', 'rule34xxx', 'rule34paheal', 'gofile', 'f95zone', 'simpcity',
+  'rule34video', 'rule34xxx', 'rule34paheal', 'f95zone', 'simpcity',
 ]);
 
 export const sourceIconUrl = (provider: string): string =>

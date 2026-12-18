@@ -7,7 +7,7 @@ import { mountPreviewPlayer } from '../../player';
 import { apiGet, errorMessage } from '../../api';
 import { textLang } from '../../core/text-lang';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
-import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
+import { DownloadDialog, type DownloadPrefill } from '../activity/download-dialog';
 import { StageClose } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
@@ -127,7 +127,7 @@ function Work({ code, item, actions, readOnly, cardCover }: WorkProps & { item: 
       <Reviews code={item.code} count={item.comments_count} released={item.release_date} />
       <Resources item={item} actions={actions} readOnly={readOnly} />
     </div></aside>
-    <CloudDownloadDialog prefill={download} close={() => setDownload(null)} receipt={actions.receipt} />
+    <DownloadDialog prefill={download} close={() => setDownload(null)} receipt={actions.receipt} />
   </>;
 }
 
@@ -244,7 +244,7 @@ function Resources({ item, actions, readOnly }: { item: JavDetail; actions: JavD
   return <section data-jav-resources="">
     <Disclosure trailing summary={<><Glyph name="link" />{t('catalog:javDetail.resources')}</>} onOpenChange={value => { setOpened(value); if (value) setLoaded(true) }}>
     {loaded ? <>
-      {downloads.error ? <QueryErrorNote titleKey="manage:cloudDownloadDialog.settingsLoadFailed" query={downloads} /> : null}
+      {downloads.error ? <QueryErrorNote titleKey="manage:downloadDialog.settingsLoadFailed" query={downloads} /> : null}
       <WantMagnets want={{ id: 0, code: item.code, title: item.title, release_date: item.release_date || null }}
         queryUrl={`/api/jav/resources?code=${encodeURIComponent(item.code)}`} readOnly={readOnly}
         downloads={downloads.data} provider={provider} toast={actions.receipt} />

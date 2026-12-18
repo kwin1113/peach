@@ -124,13 +124,6 @@ describe('配置表单与行间距', () => {
       const { page } = opened;
       try {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await page.route(CONFIGURATION_ROUTE, async route => {
-          const data = await (await route.fetch()).json();
-          await route.fulfill({ json: { ...data, downloads: {
-            ...data.downloads, media_sources: ['guangya'], token_set: false,
-          } } });
-        });
-        await page.reload();
         const order = page.getByRole('group', { name: '优先下载的版本' }).locator('[data-navigation-rows]');
         const first = order.getByRole('group', { name: '中字', exact: true });
         const second = order.getByRole('group', { name: '无码', exact: true });
@@ -155,34 +148,6 @@ describe('配置表单与行间距', () => {
         } finally { await page.mouse.up() }
         assert.equal(await horizontalScroll(), 0);
         assert.equal(await order.getByRole('group').first().getAttribute('aria-label'), '无码');
-        assert.deepEqual(opened.problems, []);
-      } finally { await opened.close() }
-    });
-    it(`${viewport.name}：云下载空检查报告不占据分隔区域`, async () => {
-      const opened = await visit(browser, '/settings/library?section=' + encodeURIComponent('下载渠道'), viewport);
-      const { page } = opened;
-      try {
-        await page.route(CONFIGURATION_ROUTE, async route => {
-          const data = await (await route.fetch()).json();
-          await route.fulfill({ json: { ...data, downloads: { ...data.downloads, media_sources: ['guangya'], token_set: false,
-            config: { ...data.downloads.config, clouddrive_address: 'http://127.0.0.1:19798' } } } });
-        });
-        await page.route('**/api/configuration/downloads/check', route => route.fulfill({ json: {
-          ok: true, address: 'http://127.0.0.1:19798', permissions: [], missing: [], root: '/', folder: null,
-          quota: null, suggested_target: null, suggested_pikpak_root: '', problems: [],
-        } }));
-        await page.reload();
-        const form = page.getByRole('form', { name: '云下载', exact: true });
-        await form.locator('[data-settings-field="token"] input').fill('fixture-clouddrive-token');
-        await form.getByRole('button', { name: '检查连接', exact: true }).click();
-        await page.locator('#toasts [data-sonner-toast][data-type=success]').filter({ hasText: 'CloudDrive2 连接检查通过' }).waitFor();
-        await settle(page);
-        assert.equal(await form.locator('dl').count(), 0);
-        assert.equal(await form.locator('.border-t').count(), 1);
-        const empty = await form.locator('div:not([aria-live])').evaluateAll(nodes => nodes.filter(node =>
-          !node.childNodes.length && node.getBoundingClientRect().height > 0).map(node => node.className));
-        assert.deepEqual(empty, []);
-        assert.ok((await layout(page)).scrollWidth <= viewport.width + 1);
         assert.deepEqual(opened.problems, []);
       } finally { await opened.close() }
     });
@@ -234,34 +199,20 @@ describe('配置表单与行间距', () => {
       const opened = await visit(browser, '/settings/library?section=' + encodeURIComponent('这台电脑'), viewport);
       const { page } = opened;
       try {
-        await page.route('**/api/configuration/cloud-proxies', route => route.fulfill({ json: { accounts: [] } }));
         await page.route(CONFIGURATION_ROUTE, async route => {
           const data = await (await route.fetch()).json();
           await route.fulfill({ json: { ...data, editable: true, windows: true, media_sources: [
-            { location: 'onedrive', root: 'O:\\Movies', path: 'O:\\Movies', cost: 'metered' },
-            { location: 'mounted', root: 'M:\\Movies', path: 'M:\\Movies', cost: 'free' },
-            { location: 'guangya', root: 'G:\\Movies', path: 'G:\\Movies', cost: 'free' },
-            { location: '115', root: 'B:\\Movies', path: 'B:\\Movies', cost: 'free' },
-            { location: 'pikpak', root: 'A:\\Movies', path: 'A:\\Movies', cost: 'metered' },
+            { location: 'local', root: 'O:\\Movies', path: 'O:\\Movies', cost: 'metered' },
+            { location: 'local', root: 'M:\\Movies', path: 'M:\\Movies', cost: 'free' },
+            { location: 'local', root: 'G:\\Movies', path: 'G:\\Movies', cost: 'free' },
+            { location: 'local', root: 'B:\\Movies', path: 'B:\\Movies', cost: 'free' },
+            { location: 'local', root: 'A:\\Movies', path: 'A:\\Movies', cost: 'metered' },
           ] } });
         });
         await page.reload();
         const form = page.getByRole('form', { name: '媒体库与目录', exact: true });
         const protectedFolder = form.locator('[data-media-read-policy="0"] [aria-haspopup="listbox"]');
         await protectedFolder.waitFor();
-        // 带品牌图的四个媒体库，标题行的图标、文件夹行的来源与所属媒体库各显示一枚站标。
-        await page.waitForFunction(() => {
-          const marks = [...document.querySelectorAll<HTMLImageElement>('[data-library-block] img')];
-          return marks.length === 12 &&marks.every(image => image.complete && image.naturalWidth > 0);
-        });
-        const marks = await form.locator('[data-library-block] img').evaluateAll(images => images.map(image => {
-          // 站标是行内字形，画框取 `--icon-inline`（所在文字字号的 1.2 倍）。
-          const box = image.getBoundingClientRect();
-          const glyph = parseFloat(getComputedStyle(image).fontSize) * 1.2;
-          return { inline: image.getAttribute('src')?.startsWith('data:image/png;base64,'),
-            sized: Math.abs(box.width - glyph) < 0.5 && Math.abs(box.height - glyph) < 0.5 };
-        }));
-        assert.deepEqual(marks, Array.from({ length: 12 }, () => ({ inline: true, sized: true })));
         assert.ok(!(await form.innerText()).includes('（只读）'));
         assert.ok((await protectedFolder.textContent())?.includes('流量保护'));
         assert.ok((await form.locator('[data-media-read-policy="1"]').textContent())?.includes('正常读取'));
@@ -315,34 +266,11 @@ describe('配置表单与行间距', () => {
         await settle(page);
         assert.ok((await protectedFolder.textContent())?.includes('正常读取'));
         assert.deepEqual((await layout(page)).offenders, []);
-        await form.screenshot({ path: `../build/cloud-source-icons-${viewport.name}.png` });
+        await form.screenshot({ path: `../build/local-media-folders-${viewport.name}.png` });
         assert.deepEqual(opened.problems, []);
       } finally { await opened.close() }
     });
 
-    it(`${viewport.name}：PikPak 表单直接显示，登录按钮同排`, async () => {
-      const opened = await visit(browser, '/settings/library?section=' + encodeURIComponent('下载渠道'), viewport);
-      const { page } = opened;
-      try {
-        await page.route(CONFIGURATION_ROUTE, async route => {
-          const data = await (await route.fetch()).json();
-          const body = data.downloads;
-          await route.fulfill({ json: { ...data, downloads: { ...body, available: true, media_sources: ['pikpak'],
-            pikpak: { ...body.pikpak, logged_in: false },
-            pikpak_browser: { available: true, state: 'idle', message: '' } } } });
-        });
-        await page.reload();
-        const form = page.getByRole('form', { name: 'PikPak 账号', exact: true });
-        await form.getByLabel('账号', { exact: true }).waitFor();
-        assert.equal(await form.locator('details').count(), 0);
-        const password = await form.getByRole('button', { name: '登录', exact: true }).boundingBox();
-        const browserLogin = await form.getByRole('button', { name: '用浏览器登录', exact: true }).boundingBox();
-        assert.ok(password && browserLogin && Math.abs(password.y - browserLogin.y) <= 1);
-        assert.ok((await layout(page)).scrollWidth <= viewport.width + 1);
-        await form.screenshot({ path: `../build/pikpak-form-${viewport.name}.png` });
-        assert.deepEqual(opened.problems, []);
-      } finally { await opened.close() }
-    });
     it(`${viewport.name}：卸载范围在确认窗口中显示，窄屏可取消`, async () => {
       const opened = await visit(browser, '/settings/library?section=' + encodeURIComponent('应用与维护'), viewport);
       const { page } = opened;

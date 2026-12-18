@@ -753,7 +753,7 @@ class FollowContractTests(unittest.TestCase):
         self.assertEqual(audio, {"1": "voiced", "2": "voiced", "3": "silent", "4": None,
                                  "5": "voiced"})
 
-    def test_external_file_pages_are_exposed_without_leaking_raw_media_urls(self):
+    def test_retired_file_links_are_not_shown_in_the_feed(self):
         self._seed(candidates=(FollowCandidate(
             provider="f95zone", external_id="21435166", title="InitialA Collection",
             url="https://f95zone.to/threads/160190/post-21435166",
@@ -762,12 +762,12 @@ class FollowContractTests(unittest.TestCase):
                              "https://pixeldrain.com/l/also-verified",
                              "https://gofile.io.evil.example/no"]},
         ),), provider="f95zone", ref="160190", semantics="release")
-        item = self._get()["groups"][0]["primary"]
-        self.assertEqual(item["resource_urls"], [
-            "https://gofile.io/d/verified",
-            "https://pixeldrain.com/l/also-verified",
-        ])
-        self.assertNotIn("media_url", item)
+        self.assertEqual(self._get()["groups"], [])
+        with self.contract.database.read_connection() as connection:
+            stored = connection.execute("SELECT media_url, metadata_json FROM follow_item WHERE external_id=?",
+                                        ("21435166",)).fetchone()
+        self.assertEqual(stored["media_url"], "https://gofile.io/d/verified")
+        self.assertIn("https://pixeldrain.com/l/also-verified", stored["metadata_json"])
 
     def test_legacy_f95_image_attachments_are_projected_without_a_ledger_write(self):
         secrets = self.root / "secrets" / "follow"
@@ -813,7 +813,7 @@ class FollowContractTests(unittest.TestCase):
         self.assertEqual(items["502"].get("media_items") or [], [])
         self.assertEqual(items["502"]["media_kind"], "image")
 
-    def test_confirmed_discussion_attachment_projects_a_gofile_placeholder(self):
+    def test_discussion_image_with_a_retired_link_is_not_a_release(self):
         image = "https://attachments.f95zone.to/2026/09/6456143_attachment-3.gif"
         self._seed(candidates=(FollowCandidate(
             provider="f95zone", external_id="21521132", title="Collection",
@@ -824,13 +824,7 @@ class FollowContractTests(unittest.TestCase):
                    "media_items": [{"url": image, "thumb_url": image,
                                     "media_kind": "image", "resource_provider": "f95zone"}]},
         ),), provider="f95zone", ref="62305", semantics="release")
-        item = self._get()["groups"][0]["primary"]
-        self.assertIsNone(item["thumb_url"])
-        self.assertEqual(item["media_items"], [])
-        self.assertEqual(item["media_kind"], "external")
-        self.assertEqual(item["resource_provider"], "gofile")
-        self.assertFalse(item["playable"])
-        self.assertEqual(item["resource_urls"], ["https://gofile.io/d/resource"])
+        self.assertEqual(self._get()["groups"], [])
 
     def test_saved_f95_session_forces_one_reparse_instead_of_accepting_304(self):
         source_id = self._seed(candidates=(FollowCandidate(
@@ -868,26 +862,26 @@ class FollowContractTests(unittest.TestCase):
             provider="fanbox", external_id="12228983", title="Poll Results",
             url="https://lazyprocrast.fanbox.cc/posts/12228983",
             extra={"media_items": [
+                {"id": "retired", "media_kind": "video", "resource_provider": "gofile",
+                 "url": "https://store1.gofile.io/download/hidden.mp4"},
                 {"id": "one", "name": "one.mp4", "media_kind": "video",
-                 "url": "https://store1.gofile.io/download/one.mp4",
+                 "url": "https://downloads.fanbox.cc/files/post/1/one.mp4",
                  "thumb_url": "https://store1.gofile.io/one.jpg",
-                 "resource_provider": "gofile",
-                 "resource_group": "gofile:OS2Qz9",
-                 "resource_group_label": "Poll"},
+                 "resource_provider": "fanbox"},
                 {"id": "two", "name": "two.jpg", "media_kind": "image",
-                 "url": "https://store1.gofile.io/download/two.jpg",
-                 "resource_provider": "gofile"},
+                 "url": "https://downloads.fanbox.cc/images/post/1/two.jpg",
+                 "resource_provider": "fanbox"},
             ]},
         ),), provider="fanbox", ref="lazyprocrast")
         item = self._get()["groups"][0]["primary"]
         self.assertTrue(item["playable"])
-        self.assertEqual([media["index"] for media in item["media_items"]], [0, 1])
+        self.assertEqual([media["index"] for media in item["media_items"]], [1, 2])
         self.assertEqual([media["media_kind"] for media in item["media_items"]],
                          ["video", "image"])
         self.assertEqual(item["media_items"][0]["name"], "one.mp4")
         self.assertEqual(item["media_items"][0]["media_type"], "video/mp4")
-        self.assertEqual(item["media_items"][0]["resource_group"], "gofile:OS2Qz9")
-        self.assertEqual(item["media_items"][0]["resource_group_label"], "Poll")
+        self.assertNotIn("resource_urls", item)
+        self.assertNotIn("gofile", json.dumps(item))
         self.assertIsNone(item["media_items"][1]["media_type"])
         self.assertNotIn("url", item["media_items"][0])
         self.assertNotIn("store1.gofile.io/download", json.dumps(item))
@@ -1023,8 +1017,6 @@ class FollowContractTests(unittest.TestCase):
         self.assertEqual(thumbs, {
             "first": f"/follow-cover?id={item['id']}",
             "second": f"/follow-cover?id={item['id']}&media=2",
-            # 抽帧只对 fanbox 站内视频成立；别处托管的视频没有画面就留空，由页面给中性占位。
-            "elsewhere": None,
         })
 
     def test_fanbox_card_thumb_prefers_the_author_cover(self):
@@ -2439,12 +2431,9 @@ class FollowContractTests(unittest.TestCase):
         self.assertEqual(by_provider["fanbox"]["requirement"], "optional")
         self.assertEqual(by_provider["fanbox"]["needs"], ["cookie"])
         self.assertTrue(by_provider["fanbox"]["path"].endswith("fanbox.json"))
-        self.assertEqual(by_provider["gofile"]["requirement"], "optional")
-        self.assertEqual(by_provider["gofile"]["needs"], ["api_token"])
-        self.assertFalse(by_provider["gofile"]["followable"])
+        self.assertNotIn("gofile", by_provider)
         self.assertTrue(by_provider["fanbox"]["followable"])
         self.assertTrue(by_provider["f95zone"]["followable"])
-        self.assertTrue(by_provider["gofile"]["path"].endswith("gofile.json"))
         self.assertEqual(by_provider["simpcity"]["requirement"], "required")
         self.assertEqual(by_provider["simpcity"]["needs"], ["cookie"])
         self.assertIn("游客", by_provider["simpcity"]["why"])
@@ -2669,7 +2658,11 @@ class FollowContractTests(unittest.TestCase):
         secrets.mkdir(parents=True)
         (secrets / "rule34xxx.json").write_text(
             '{"user_id": "42", "api_key": "sekret"}', encoding="utf-8")
+        old = secrets / "gofile.json"
+        old.write_text('{"api_token":"retired-secret"}', encoding="utf-8")
         payload = self._get("/api/follow/credentials")
+        self.assertNotIn("gofile", json.dumps(payload))
+        self.assertEqual(old.read_text(encoding="utf-8"), '{"api_token":"retired-secret"}')
         rule34 = next(row for row in payload["providers"]
                       if row["provider"] == "rule34xxx")
         self.assertTrue(rule34["present"])
@@ -2682,11 +2675,9 @@ class FollowContractTests(unittest.TestCase):
                             title="Lazy Procrastinator Collection [2026-06-28]",
                             url="https://f95zone.to/threads/50685/post-21383374",
                             published_at="2026-08-21T04:14:09Z", author="Jkhomie1198",
-                            summary="New batch up Gofile",
-                            media_url="https://f95zone.to/masked/gofile.io/50685/abc",
-                            extra={"links": [
-                                "https://f95zone.to/masked/gofile.io/50685/abc"],
-                                "media_needs_credential": True}),
+                            summary="New attachment",
+                            extra={"attachments": ["https://attachments.f95zone.to/2026/08/first.zip"],
+                                   "media_needs_credential": True}),
             FollowCandidate(provider="f95zone", external_id="21394555",
                             title="Lazy Procrastinator Collection [2026-06-28]",
                             url="https://f95zone.to/threads/50685/post-21394555",
@@ -2703,7 +2694,7 @@ class FollowContractTests(unittest.TestCase):
         older = groups[1]["primary"]
         self.assertTrue(older["media_needs_credential"])
         self.assertEqual(older["author"], "Jkhomie1198")
-        self.assertEqual(older["summary"], "New batch up Gofile")
+        self.assertEqual(older["summary"], "New attachment")
 
 
 class FollowFeedExclusionTests(unittest.TestCase):
@@ -2999,16 +2990,13 @@ class FollowSourceAddTests(FollowContractTests):
         ), provider="simpcity", ref="17401", semantics="release", label="Solazola / baby_sue")
         # 每个带资源的楼层各自成组，线程标题只是容器名。
         items = {group["primary"]["external_id"]: group["primary"] for group in self._get()["groups"]}
-        self.assertEqual(sorted(items), ["51632037", "51632038", "51632039"])
+        self.assertEqual(sorted(items), ["51632037", "51632038"])
         self.assertTrue(items["51632037"]["playable"])
         self.assertEqual(items["51632037"]["media_kind"], "image")
         self.assertTrue(items["51632038"]["playable"])
         self.assertEqual(items["51632038"]["media_kind"], "image")
         self._assert_cached_thumb(items["51632038"], "https://jpg5.su/img/abc.md.jpg")
-        # 只有网盘链接的楼层不是图：不可播，链接显示成按钮。
-        self.assertFalse(items["51632039"]["playable"])
-        self.assertEqual(items["51632039"]["resource_urls"],
-                         ["https://gofile.io/d/rFyusPzL", "https://pixeldrain.com/u/zF3PqTJF"])
+        self.assertNotIn("51632039", items)
 
     def test_removing_a_source_takes_its_items_with_it(self):
         self._seed()

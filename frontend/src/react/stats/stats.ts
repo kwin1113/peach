@@ -18,7 +18,7 @@ export const STATS_URL = '/api/stats';
 /** 整页共用这一个键。 */
 export const STATS_KEY = ['stats'] as const;
 
-/** 按来源分的库存。`k` 是 `local`／`115`／`pikpak`／`online` 这些来源代号。 */
+/** 按媒体来源分组的库存。 */
 export interface LocationCount { k: string; n: number; bytes: number; videos: number }
 
 /** 按媒体库分的库存。`name` 是用户给这个库起的名字。 */

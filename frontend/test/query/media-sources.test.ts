@@ -5,8 +5,8 @@ import { loadMediaSources, MEDIA_SOURCES_KEY, QueryObserver, queryClient, type M
 
 import { prefetchMediaSources } from '../../src/react/media-sources';
 
-const ONLINE: MediaSourcesData = { sources: [{ location: 'local', online: true }, { location: '115', online: false }] };
-const BACK: MediaSourcesData = { sources: [{ location: 'local', online: true }, { location: '115', online: true }] };
+const ONLINE: MediaSourcesData = { sources: [{ location: 'local', online: true }, { location: 'smb', online: false }] };
+const BACK: MediaSourcesData = { sources: [{ location: 'local', online: true }, { location: 'smb', online: true }] };
 
 /** 每次 `fetch` 挂起，由用例按顺序放行；带进来的 `signal` 中止时以 `AbortError` 收场。 */
 function pendingFetch() {

@@ -51,7 +51,7 @@ const legacyProps = () => ({
 function serve(...responses: (QualityGoalsData | null)[]) {
   let at = 0;
   const fetcher = vi.fn(async (input: string, _init?: RequestInit) => {
-    // 云下载弹层自己取下载配置，那一路回一份没配渠道的空表，不占这几份数据的次序。
+    // 下载弹层自己取下载配置，那一路回一份没配渠道的空表，不占这几份数据的次序。
     if (input.startsWith('/api/downloads')) {
       return { ok: true, status: 200, json: async () => ({ available: true, providers: [], tasks: [] }) };
     }
@@ -100,15 +100,15 @@ it('「全选」选的是这一屏全部，没有番号的那部也算；卡上�
 
 it('每条目标一张卡片，读数走遗留层同一套格式化口径', async () => {
   const { host } = await open(payload([goal({
-    id: 42, name: 'one.mp4', location: '115', cost: 'metered',
+    id: 42, name: 'one.mp4', location: 'smb', cost: 'metered',
     duration: 3725, size: 2147483648, reason: '只有 720p',
   })]));
   const card = host.querySelector('[data-goal-id="42"]')!;
   // 来源徽标与时长在封面上；署名一行是所在媒体库（没有时写来源）与体积；判定原因落在标签行。
-  expect(card.querySelector('[data-media-pic] .src')?.getAttribute('data-location')).toBe('115');
+  expect(card.querySelector('[data-media-pic] .src')?.getAttribute('data-location')).toBe('smb');
   expect(card.querySelector('[data-media-pic] .src')?.classList.contains('metered')).toBe(true);
   expect(card.querySelector('[data-media-duration]')?.textContent).toBe('1:02:05');
-  expect(card.querySelector('[data-media-who]')?.textContent).toBe('115');
+  expect(card.querySelector('[data-media-who]')?.textContent).toBe('smb');
   expect(card.querySelector('[data-media-size]')?.textContent).toBe('2.0 GB');
   expect(card.querySelector('[data-media-title] .ui-javcode')?.textContent).toBe('one.mp4');
   expect(card.querySelector('[data-media-title]')?.hasAttribute('data-middle-truncate')).toBe(false);
@@ -152,7 +152,7 @@ it('封面、标题和底部「查看版本」三处都打开同一部作品，�
   expect(props.openItem.mock.calls).toEqual([[42], [42], [42]]);
 });
 
-it('搜索资源原地打开云下载弹层，带入番号与原版本目标；无番号只提供查看版本', async () => {
+it('搜索资源原地打开下载弹层，带入番号与原版本目标；无番号只提供查看版本', async () => {
   const { host } = await open(payload([goal({ id: 42, code: 'ABC-123', reason: '中字' }), goal({ id: 43 })]));
   const buttons = [...host.querySelectorAll('button')].filter((node) => node.textContent === '查找资源');
   expect(buttons).toHaveLength(1);

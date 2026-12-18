@@ -43,7 +43,7 @@ export function resolveSort(rawSort: string | null, rawDir: string | null,
 }
 
 /** 回收站默认覆盖所有来源，显式来源范围仍以地址为准。 */
-export function catalogLocationFromAddress(params: URLSearchParams, state: string, fallback = 'local,115'): string {
+export function catalogLocationFromAddress(params: URLSearchParams, state: string, fallback = 'local'): string {
   return params.get('loc') ?? (state === 'trash' ? '' : fallback);
 }
 

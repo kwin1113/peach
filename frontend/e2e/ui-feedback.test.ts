@@ -3,8 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import type { Browser } from 'playwright-core';
 import { CONFIGURATION_ROUTE, launch, layout, settle, VIEWPORTS, visit } from './harness.ts';
 
-/* 每个分区取一块不随本机配置出没的卡：骨架按终态结构画，随配置变的卡（下载渠道的「云下载」
-   跟着媒体库里有没有网盘）照本机上次记下的结构画，新开的浏览器里没有记录，按最小结构画。 */
+/* 每个分区选取一张固定卡，新浏览器没有上次记录时按最小结构绘制骨架。 */
 const sections = [
   ['library', '媒体库与入库', '媒体库与目录'], ['subscriptions', '来源与订阅', '作品资料站点'],
   ['downloads', '下载渠道', '浏览器添加 JAV'], ['network', '网络与访问', 'Peach 代理'],

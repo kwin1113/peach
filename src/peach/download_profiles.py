@@ -5,14 +5,11 @@ import hashlib
 import json
 from urllib.parse import urlsplit
 
-from .downloads import clean_address
+from .downloads import LOCAL_PROVIDER_LABELS, clean_address
 from .follow_secrets import CredentialError
 from .user_messages import UserValueError
 
-#: 本地客户端（云下载停用时配置读写不受影响）与云扩展客户端的分界（S0 网盘解耦）。
-LOCAL_CLIENTS = frozenset({"qbittorrent", "transmission", "aria2"})
-CLOUD_CLIENTS = frozenset({"clouddrive2"})
-CLIENTS = set(LOCAL_CLIENTS | CLOUD_CLIENTS)
+CLIENTS = frozenset(LOCAL_PROVIDER_LABELS)
 
 
 def origin(address):
@@ -33,10 +30,6 @@ def active(store, key, address):
 
 
 def current(service, key):
-    if key == "clouddrive2":
-        conf = service.config
-        return {**active(service.credentials, key, conf.clouddrive_address), "address": conf.clouddrive_address,
-                "targets": json.dumps(conf.targets, ensure_ascii=False), "pikpak_root": conf.pikpak_root}
     if key == "qbittorrent":
         conf = service.config
         return {**active(service.credentials, key, conf.qbittorrent_address), "address": conf.qbittorrent_address,
@@ -80,21 +73,8 @@ def lookup(service, key, address, username=None):
     return accounts.get(last if username is None else username, {})
 
 
-def cloud_profile(service, address, owner):
-    """已知账号按账号恢复，旧版凭据只在原活动地址沿用。"""
-    if owner:
-        selected = lookup(service, "clouddrive2", address, owner)
-        if selected:
-            return selected
-    recorded = lookup(service, "clouddrive2", address)
-    if not recorded.get("username") and origin(address) == origin(service.config.clouddrive_address):
-        return recorded
-    return {}
-
-
 def public(values):
     return {"found": bool(values.get("address")), "address": values.get("address", ""),
-            "username": values.get("username", ""), "password_set": bool(values.get("password") or values.get("token")),
-            "save_path": values.get("save_path", ""), "media_root": values.get("media_root", ""),
-            "targets": json.loads(values.get("targets") or "{}"), "pikpak_root": values.get("pikpak_root", "")}
+            "username": values.get("username", ""), "password_set": bool(values.get("password")),
+            "save_path": values.get("save_path", ""), "media_root": values.get("media_root", "")}
 

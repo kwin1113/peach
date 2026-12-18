@@ -1,43 +1,9 @@
-"""推送发现：文件一落地就进账本，不必等下一轮全量扫描。
-
-两条通道、一个队列、一个出口：
-
-- 本地来源（`local`）由 watchdog 订阅文件系统事件。网盘挂载不订阅——遍历 `A:`／`B:`
-  就是走网络，把它挂上递归监视等于让 CloudDrive 替我们把整棵树拉一遍。
-- 网盘来源由 CloudDrive2 的通知送进来（`POST /api/inbox/clouddrive`）。
-
-两条通道都只做一件事：把「哪个来源的哪条账本路径」放进去抖队列。队列到期后调
-`scan.ingest_path`，也就是全量扫描登记一个文件时走的那段代码；这里不新建第二条
-入库逻辑，账本里也就不会出现第二种「新文件怎么变成一行」的写法。
-
-**漏发由全量扫描兜底。** 事件通道没有送达保证：服务没起来的那段时间、CloudDrive 重启、
-watchdog 的缓冲区溢出，都会静默丢事件。所以全量扫描一条不删，推送只是把「多久发现」
-从一轮扫描缩短到几秒。扫描由用户在资料处理里点「同步新增文件」或整轮处理发起，应用里没有定时
-扫描；服务没起来那段时间漏掉的事件要等下一次扫描。
-
-**收下的待办不随重启丢。** 队列里的路径（`PENDING_FILENAME`）隔至多 `JOURNAL_SECONDS` 落一次盘，
-停服时再落一次，下次启动原样放回队列、从头去抖。已经登记过的再走一遍 `ingest_path` 只是同一条 upsert。
-
-**云端路径不由本机 pathlib 解析。** CloudDrive2 给的是它自己挂载树里的 POSIX 路径
-（`/115/影视/xxx.mp4`），本机这一侧是 Windows 盘符。`Path` 在 Windows 上会把前导 `/`
-当成当前盘的根、把 `\\` 也当分隔符，在 macOS 上又会当成真实的根目录路径——两种都能拼出
-一条看着像样、指向别处的路径。映射只用一张前缀表加纯字符串切分：前缀命中之后剩下的层级
-按 `/` 拆开，逐段拒掉空串、`.`、`..` 和带分隔符或控制字符的段，再用 `PureWindowsPath`
-与数据库路径前缀拼接。
-
-**写完了没有，按大小稳定判。** 事件在第一个字节写下时就来了，那时去 stat 只会把一个
-0 字节的半成品登记进账本。判据是：最后一次事件之后静置 `DEBOUNCE_SECONDS`，再隔
-`SETTLE_SECONDS` 复测一次大小，两次相同才算写完；一直在长大就一直等，超过
-`SETTLE_TIMEOUT_SECONDS` 放弃这一条，交回给全量扫描。
-"""
+"""本地文件变更经过去抖、稳定性检查与持久化重试后定向入库。"""
 from __future__ import annotations
 
-import hmac
-import ipaddress
 import json
 import logging
 import os
-import secrets
 import sqlite3
 import sys
 import threading
@@ -50,7 +16,7 @@ from .fsutil import atomic_write_text
 from .repository import in_background
 from .discovery_rules import system_path
 from . import interface_text, media_io
-from .user_messages import UserFacingError, UserValueError
+from .user_messages import UserValueError
 
 LOGGER = logging.getLogger(__name__)
 
@@ -79,28 +45,7 @@ IGNORED_SUFFIXES = frozenset({
     ".tmp", ".temp", ".part", ".partial", ".crdownload", ".download", ".downloading",
     ".!qb", ".!ut", ".aria2", ".bak", ".swp",
 })
-#: CloudDrive2 那一侧要填的地址路径。页面上照着显示，两处不能各写一份。
-WEBHOOK_PATH = "/api/inbox/clouddrive"
-
-#: 设置与密钥的落点。开关与前缀表是本机偏好，密钥是凭据，两者分开放。
 SETTINGS_FILENAME = "push-discovery.json"
-SECRET_FILENAME = "push-discovery.json"
-SECRET_BYTES = 32
-#: 密钥只走请求头。CloudDrive2 的 `[file_system_watcher.headers]` 本来就能填自定义头，
-#: 放进查询串只会让它进访问日志。
-SECRET_HEADER = "X-Peach-Secret"
-
-#: CloudDrive2 通知里算「有个文件在这里出现了」的动作。`delete` 不在里面：账本不因为
-#: 一次事件删行，去留仍由资源同步对账决定。
-CLOUD_ACTIONS = frozenset({"create", "rename"})
-#: `is_dir` 会被 CloudDrive2 的模板渲染成字符串，所以两种形态都要认。
-_TRUE_WORDS = frozenset({"true", "1", "yes"})
-
-
-class CloudPathError(UserFacingError, ValueError):
-    """云端路径映射不出账本路径。消息可以直接给人看。"""
-
-
 def ignored(path: str) -> bool:
     """系统目录、系统文件与半成品不进入登记队列。"""
     from .pt_protection import is_transient_media_file
@@ -109,167 +54,6 @@ def ignored(path: str) -> bool:
     lowered = PureWindowsPath(path).name.casefold()
     return os.path.splitext(lowered)[1] in IGNORED_SUFFIXES
 
-
-# ---------------------------------------------------------------- 云端路径映射
-
-
-def _clean_segments(tail: str) -> tuple[str, ...]:
-    """把云端路径里前缀之后那一段拆成层级，可疑的一律拒绝。
-
-    纯字符串切分，不碰 `Path`：判定必须与本机是哪个平台无关，否则同一条请求在
-    Windows 和 macOS 上会拼出两条不同的账本路径。
-    """
-    parts: list[str] = []
-    for segment in tail.split("/"):
-        if not segment or segment == ".":
-            continue
-        if (segment == ".." or "\\" in segment or ":" in segment
-                or any(character < " " for character in segment)):
-            raise CloudPathError("errors.pushDiscovery.badSegment", {"segment": repr(segment)})
-        parts.append(segment)
-    if not parts:
-        raise CloudPathError("errors.pushDiscovery.nothingAfterPrefix")
-    return tuple(parts)
-
-
-def _truthy(raw) -> bool:
-    if isinstance(raw, bool):
-        return raw
-    return str(raw or "").strip().casefold() in _TRUE_WORDS
-
-
-def parse_notification(body) -> list[str]:
-    """从 CloudDrive2 的通知里取出要登记的云端路径。
-
-    载荷形状见 `docs/reference-snapshots/amane-watcher.md`：顶层一个 `data` 数组，每项带
-    `action`、`is_dir`、`source_file`、`destination_file`。顶层与条目里的其余字段
-    （`device_name`、`event_name`、`send_time` 一类）一律忽略——多一个字段不是错误。
-
-    目录事件不进队列：一个目录里有几个文件只有遍历才知道，而遍历网盘挂载正是推送要
-    避开的那件事。整目录搬进来由下一轮全量扫描收，那条路本来就没删。
-    """
-    items = body.get("data") if isinstance(body, dict) else None
-    found: list[str] = []
-    for item in items if isinstance(items, list) else ():
-        if not isinstance(item, dict):
-            continue
-        if str(item.get("action") or "").strip().casefold() not in CLOUD_ACTIONS:
-            continue
-        if _truthy(item.get("is_dir")):
-            continue
-        # 改名报的是同一件事的两端，只有新名字对应着此刻磁盘上的文件。
-        path = str(item.get("destination_file") or "").strip() or str(
-            item.get("source_file") or "").strip()
-        if path:
-            found.append(path)
-    return found
-
-
-#: CloudDrive2「设置 → Webhooks」里一条 webhook 的整段 TOML。形状照它自带的默认模板，
-#: 三处按本机填：地址、端点路径、共享密钥。`{base_url}`、`{action}` 这些花括号是
-#: CloudDrive2 自己的占位符，Python 这边不碰，所以模板用 `%s` 代入。
-#:
-#: 两个 watcher 在它那边是同一个结构（`WebHookConfigItem`，5 个字段），五个字段一个
-#: 都不能省：关掉的那个只写 `enabled = false` 的话，整份配置在它的列表里标「无效」。
-#: Webhook 是它的会员功能，非会员时配置照样显示有效，却一条也不发。
-_CLOUDDRIVE_CONFIG = """[global_params]
-base_url = "%s"
-enabled = true
-
-[global_params.default_headers]
-content-type = "application/json"
-user-agent = "clouddrive2/{version}"
-
-[file_system_watcher]
-url = "{base_url}%s"
-method = "POST"
-enabled = true
-body = '''
-{
-  "data": [
-    {
-      "action": "{action}",
-      "is_dir": "{is_dir}",
-      "source_file": "{source_file}",
-      "destination_file": "{destination_file}"
-    }
-  ]
-}
-'''
-
-[file_system_watcher.headers]
-%s = "%s"
-
-[mount_point_watcher]
-url = "{base_url}%s"
-method = "POST"
-enabled = false
-body = '{"data": []}'
-
-[mount_point_watcher.headers]
-"""
-
-
-def clouddrive_config(origin: str, secret: str) -> str:
-    """整段抄进 CloudDrive2 的配置文本。两样缺一样就给空串，页面据此说还不能抄。
-
-    地址由配置接口按应用服务的协议与端口生成。源码部署的 HTTPS 应用入口与 HTTP
-    跳转入口分开，后者对 `POST` 回 426；独立版的 HTTP 应用入口直接接收通知。
-
-    正文只留 Peach 要读的那四个字段，默认模板里的设备名、事件时间那些一概不要：
-    `parse_notification` 本来就忽略它们，少发一样东西就少一处能对不上的地方。
-    挂载点通知关掉——它送的是挂载状态，一条路径都没有，收下来只是空转一次队列。
-    """
-    origin, secret = str(origin or "").strip().rstrip("/"), str(secret or "").strip()
-    if not origin or not secret:
-        return ""
-    return _CLOUDDRIVE_CONFIG % (origin, WEBHOOK_PATH, SECRET_HEADER, secret, WEBHOOK_PATH)
-
-
-def normalise_prefix(raw: str) -> str:
-    """前缀统一成 `/foo` 形态：前导一个斜杠、尾部不留斜杠。"""
-    text = str(raw or "").strip().replace("\\", "/")
-    while "//" in text:
-        text = text.replace("//", "/")
-    text = "/" + text.strip("/")
-    return text
-
-
-@dataclass(frozen=True)
-class CloudPrefix:
-    """一条「CloudDrive2 挂载目录前缀 → 数据库路径前缀」的对应关系。"""
-    prefix: str
-    root: str
-
-
-def map_cloud_path(cloud_path: str, prefixes: tuple[CloudPrefix, ...]) -> str:
-    """把 CloudDrive2 给的云端路径换成账本口径的 Windows 路径。
-
-    前缀重叠时取最长的那条：`/115` 与 `/115/影视` 同时登记时，后者说了算。
-    """
-    text = str(cloud_path or "").strip().replace("\\", "/")
-    if not text:
-        raise CloudPathError("errors.pushDiscovery.noCloudPath")
-    while "//" in text:
-        text = text.replace("//", "/")
-    if not text.startswith("/"):
-        text = "/" + text
-    best: tuple[int, CloudPrefix, str] | None = None
-    for entry in prefixes:
-        prefix = normalise_prefix(entry.prefix)
-        if text == prefix:
-            raise CloudPathError("errors.pushDiscovery.pathIsPrefix")
-        if not text.startswith(prefix + "/"):
-            continue
-        depth = len(prefix)
-        if best is None or depth > best[0]:
-            best = (depth, entry, text[len(prefix):])
-    if best is None:
-        known = [normalise_prefix(entry.prefix) for entry in prefixes]
-        if not known:
-            raise CloudPathError("errors.pushDiscovery.noPrefixes", {"path": text})
-        raise CloudPathError("errors.pushDiscovery.notUnderPrefix", {"path": text, "known": known})
-    return str(PureWindowsPath(best[1].root).joinpath(*_clean_segments(best[2])))
 
 
 # ---------------------------------------------------------------- 去抖队列
@@ -340,6 +124,9 @@ class DiscoveryQueue:
 
     def submit(self, location: str, path: str, now: float, *, move_from=None) -> bool:
         """放一条待办进来；同一条路径再来只是把到期时间往后推。"""
+        # 文件事件及重启恢复共用此入口。旧版队列可能仍有外部通知。
+        if location != "local":
+            return False
         key = (location, path)
         with self._wake:
             if move_from:
@@ -555,59 +342,23 @@ class DiscoveryQueue:
         }
 
 
-# ---------------------------------------------------------------- 设置与密钥
+# ---------------------------------------------------------------- 本地监听设置
 
 
 @dataclass(frozen=True)
 class PushDiscoveryConfig:
-    #: 总开关。关掉就回到纯扫描：不起 watchdog，webhook 一律 404。
+    # 新安装默认监听，损坏的配置保守停用。
     enabled: bool = False
     #: 本地来源的文件系统事件通道。
     watch_local: bool = True
-    #: CloudDrive2 通知通道。
-    cloud: bool = True
-    prefixes: tuple[CloudPrefix, ...] = ()
-
     def payload(self) -> dict:
         return {
-            "enabled": self.enabled, "watch_local": self.watch_local, "cloud": self.cloud,
-            "prefixes": [{"prefix": entry.prefix, "root": entry.root}
-                         for entry in self.prefixes],
+            "enabled": self.enabled, "watch_local": self.watch_local,
         }
 
 
-def _prefix_rows(raw, declared_roots) -> tuple[CloudPrefix, ...]:
-    """统一前缀写法，并核对数据库路径前缀是否已配置在 `[media.locations]` 中。
-
-    用户写错盘符会使推送来的路径无法转换为本机路径，也无法通过目录访问权限检查。
-    在保存时拒绝这种配置，避免直到打开媒体记录时才发现文件无法读取。
-    """
-    known = {str(root).casefold(): str(root)
-             for roots in declared_roots.values() for root in roots}
-    rows: list[CloudPrefix] = []
-    seen: set[str] = set()
-    for item in raw if isinstance(raw, list) else ():
-        if not isinstance(item, dict):
-            continue
-        prefix = normalise_prefix(item.get("prefix", ""))
-        root = str(item.get("root") or "").strip()
-        if prefix == "/" or not root:
-            continue
-        settled = known.get(root.casefold())
-        if settled is None:
-            if not known:
-                raise UserValueError("errors.pushDiscovery.noDeclaredRoots", {"root": root})
-            shown = sorted(known.values())
-            raise UserValueError("errors.pushDiscovery.undeclaredRoot", {"root": root, "known": shown})
-        if prefix in seen:
-            raise UserValueError("errors.pushDiscovery.duplicatePrefix", {"prefix": prefix})
-        seen.add(prefix)
-        rows.append(CloudPrefix(prefix, settled))
-    return tuple(rows)
-
-
 class PushDiscoverySettings:
-    """开关与前缀表的落点。它是本机偏好，不是账本真相。"""
+    """只读取本地开关，忽略旧版本留下的通知配置。"""
 
     def __init__(self, state_root: Path):
         self.path = Path(state_root) / SETTINGS_FILENAME
@@ -616,24 +367,15 @@ class PushDiscoverySettings:
         try:
             payload = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return PushDiscoveryConfig(enabled=True, cloud=False)
+            return PushDiscoveryConfig(enabled=True)
         except (OSError, ValueError):
             LOGGER.warning("Could not read push discovery settings, using defaults: %s", self.path)
             return PushDiscoveryConfig()
         if not isinstance(payload, dict):
             return PushDiscoveryConfig()
-        try:
-            prefixes = _prefix_rows(payload.get("prefixes"), declared_roots)
-        except ValueError:
-            # 存进去的时候核对过；此刻对不上多半是媒体根改了。宁可让云端通道空转，
-            # 也不要拿一张过期的表往账本里写路径。
-            LOGGER.warning("Push discovery prefix table does not match the current media roots; treating the cloud channel as unconfigured")
-            prefixes = ()
         return PushDiscoveryConfig(
             enabled=payload.get("enabled") is True,
             watch_local=payload.get("watch_local") is not False,
-            cloud=payload.get("cloud") is not False,
-            prefixes=prefixes,
         )
 
     def save(self, body: dict, declared_roots) -> PushDiscoveryConfig:
@@ -642,61 +384,11 @@ class PushDiscoverySettings:
         config = PushDiscoveryConfig(
             enabled=body.get("enabled") is True,
             watch_local=body.get("watch_local") is not False,
-            cloud=body.get("cloud") is not False,
-            prefixes=_prefix_rows(body.get("prefixes"), declared_roots),
         )
         atomic_write_text(
             self.path,
             json.dumps(config.payload(), ensure_ascii=False, indent=2) + "\n")
         return config
-
-
-class WebhookSecret:
-    """CloudDrive2 那一侧要填的共享密钥。
-
-    它和 Peach 的访问口令是两件事：口令是人登录用的，这一份只给一台本机服务往一个
-    端点推路径。分开存也就能单独轮换，轮换不会把所有已登录的浏览器踢下线。
-    """
-
-    def __init__(self, secrets_root: Path):
-        self.path = Path(secrets_root) / SECRET_FILENAME
-
-    def read(self) -> str:
-        try:
-            payload = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return ""
-        return str(payload.get("secret") or "") if isinstance(payload, dict) else ""
-
-    def ensure(self) -> str:
-        return self.read() or self.rotate()
-
-    def rotate(self) -> str:
-        value = secrets.token_urlsafe(SECRET_BYTES)
-        atomic_write_text(self.path, json.dumps({"secret": value}) + "\n", mode=0o600)
-        return value
-
-    def matches(self, supplied: str) -> bool:
-        stored = self.read()
-        if not stored or not supplied:
-            return False
-        return hmac.compare_digest(str(supplied).encode(), stored.encode())
-
-
-def allowed_source(host: str) -> bool:
-    """只收回环与局域网来的请求。
-
-    CloudDrive2 和 Peach 在同一台机器或同一个局域网里；公网来的请求没有任何理由
-    出现在这个端点上，密钥对不对都先不看。
-    """
-    try:
-        address = ipaddress.ip_address(str(host or "").strip())
-    except ValueError:
-        return False
-    return bool(address.is_loopback or address.is_private or address.is_link_local)
-
-
-# ---------------------------------------------------------------- 服务
 
 
 @dataclass
@@ -716,13 +408,13 @@ class ChannelState:
 
 
 class PushDiscoveryService:
-    """把设置、队列、本地监视与云端入口装配成一件东西。
+    """管理本地监听、待写队列和定向登记。
 
     `start()` 自己判断开关：调用方（`api.lifespan`）无条件调用它，开关关着就什么也不做。
     """
 
     def __init__(
-        self, *, state_root: Path, secrets_root: Path, db_path: Path,
+        self, *, state_root: Path, db_path: Path,
         declared_roots, mounts, available: bool = True,
         debounce: float = DEBOUNCE_SECONDS, settle: float = SETTLE_SECONDS,
         ffprobe: Callable[[], object] | None = None,
@@ -734,10 +426,9 @@ class PushDiscoveryService:
         #: 登记落库之后调一次。入库走 `scan` 自己的连接，不经过 `write_transaction`，
         #: 服务里的聚合缓存靠它作废，新文件才会立刻出现在统计与复核里。
         self.after_ingest = after_ingest
-        self.secret = WebhookSecret(secrets_root)
         self.db_path = Path(db_path)
-        self.declared_roots = {key: tuple(value) for key, value in declared_roots.items()}
-        self.mounts = {key: tuple(value) for key, value in mounts.items()}
+        self.declared_roots = {key: tuple(value) for key, value in declared_roots.items() if key == "local"}
+        self.mounts = {key: tuple(value) for key, value in mounts.items() if key == "local"}
         self.available = bool(available)
         self.config = self.settings.load(self.declared_roots)
         self.queue = DiscoveryQueue(
@@ -767,7 +458,7 @@ class PushDiscoveryService:
     def _probe(self, location: str, path: str) -> int | None:
         """文件大小；明确不在回 None。读不了、超时照常抛 OSError，由队列过一会儿再测。
 
-        stat 放进可终止的子进程：挂死的网盘挂载只拖住这一条，队列线程到期就回来。
+        stat 放进可终止的子进程：无响应的挂载只拖住这一条，队列线程到期就回来。
         """
         try:
             return media_io.file_stat(self._local_path(location, path)).st_size
@@ -829,10 +520,10 @@ class PushDiscoveryService:
     def _notify(self, asset_id: int) -> None:
         """新登记的是一部影片时记一条入库通知，页面据此弹 toast（`ingest_notices`）。
 
-        同番号有未失败的云下载任务时不记：网盘通知可能比云下载对账先到，那部作品整理完成时
-        云下载那一侧会记一条，同一部不弹两次。
+        只为仍被本地下载器跟踪的任务去重，历史任务不能压掉新文件通知。
         """
         from contextlib import closing
+        from .downloads import LOCAL_TASK_SQL
 
         from .catalog_rules import normalise_code_key, release_code_from_filename
         from .ingest_notices import NOTICES
@@ -847,7 +538,7 @@ class PushDiscoveryService:
             downloading = bool(code) and any(
                 normalise_code_key(task_code) == normalise_code_key(code) for (task_code,) in connection.execute(
                     "SELECT code FROM download_task WHERE code IS NOT NULL AND code<>''"
-                    " AND state NOT IN ('failed','cancelled')"))
+                    f" AND {LOCAL_TASK_SQL} AND state NOT IN ('failed','cancelled')"))
         if not downloading:
             NOTICES.add("discovered", int(asset_id), code or PureWindowsPath(name).stem)
 
@@ -866,7 +557,7 @@ class PushDiscoveryService:
         return self.queue.submit(location, path, time.monotonic())
 
     def submit_move(self, location, old, new, *, directory=False):
-        if ignored(new):
+        if location != "local" or ignored(new):
             return
         if directory:
             from .media_folders import path_predicate
@@ -883,30 +574,15 @@ class PushDiscoveryService:
     def ingest_now(self, location: str, path: str) -> bool:
         """定向登记一条路径，不经去抖队列，开关关着也照样登记。
 
-        云下载对账时用：远端已经完成、文件就在挂载目录里，推送发现那一侧却没送来通知
-        （没开、没配会员，或通知丢了）。文件不在返回假。
+        下载完成时可主动调用，文件不存在返回假。
         """
-        if ignored(path):
+        if location != "local" or ignored(path):
             return False
-        # 云下载整理完成时另有一条通知，这里落地登记不再弹。
+        # 整理完成时另有通知。
         return self._ingest(location, path, notify=False)
 
-    def submit_cloud(self, cloud_path: str) -> str:
-        """webhook 收到一条云端路径：映射成账本路径再进队列，返回那条账本路径。"""
-        if not self.config.cloud:
-            raise CloudPathError("errors.pushDiscovery.cloudChannelOff")
-        path = map_cloud_path(cloud_path, self.config.prefixes)
-        from .platform import resolve_location
-        location = resolve_location(path, self.declared_roots)[0]
-        if location is None:
-            raise CloudPathError("errors.pushDiscovery.notUnderStorage", {"path": path})
-        self.submit(location, path)
-        return path
-
-    # -- 本地通道
-
     def _local_roots(self) -> list[tuple[str, str, Path]]:
-        """列出本地来源的数据库路径前缀及其本机目录；不包含网盘来源。"""
+        """匹配本机可监听的目录，网络共享继续使用扫描。"""
         from .scan import walk_root_for
         found: list[tuple[str, str, Path]] = []
         for root in self.declared_roots.get("local", ()):
@@ -934,16 +610,9 @@ class PushDiscoveryService:
     def start(self) -> None:
         if not (self.available and self.config.enabled):
             return
-        # 设置文件可能是从别处拷来的，或者密钥文件被删过：通道开着却没有密钥，webhook 就
-        # 永远收不下任何请求，而页面上只写「还没有生成」，没人看得出该点哪里。开机补一份。
-        self._ensure_secret()
         self.queue.restore(time.monotonic())
         self.queue.start()
         self._start_local()
-
-    def _ensure_secret(self) -> None:
-        if self.config.cloud:
-            self.secret.ensure()
 
     def _start_local(self) -> None:
         """本地监视在后台线程里起：判来源在线、`schedule` 与 `start` 都要碰来源目录，
@@ -1016,27 +685,17 @@ class PushDiscoveryService:
             raise UserValueError("errors.pushDiscovery.writerOnly")
         with self._lock:
             self.config = self.settings.save(body, self.declared_roots)
-            # 密钥由 `start` 补：云端通道一打开，CloudDrive2 那一侧马上要填，页面得当场给出来。
             self.stop()
             self.start()
         # 来源正常时本地监视一眨眼就起好，回话里直接是新状态；卡住的挂载不等，页面下次读到。
         self.wait_local(LOCAL_START_WAIT_SECONDS)
-        return self.snapshot(reveal=True)
+        return self.snapshot()
 
-    def rotate_secret(self) -> dict:
-        if not self.available:
-            raise UserValueError("errors.pushDiscovery.writerOnly")
-        self.secret.rotate()
-        return self.snapshot(reveal=True)
-
-    def snapshot(self, *, reveal: bool = False) -> dict:
-        """状态。`reveal` 只给配置页那条本机路由：密钥要能抄进 CloudDrive2。"""
+    def snapshot(self) -> dict:
+        """汇总本地监听和队列状态。"""
         payload = self.config.payload()
         payload.update({
             "available": self.available,
-            "secret": self.secret.read() if reveal else "",
-            "secret_set": bool(self.secret.read()),
-            "endpoint": WEBHOOK_PATH,
             "local_running": self.local_channel.running,
             "local_message": self.local_channel.message,
             "local_message_code": self.local_channel.message_code,

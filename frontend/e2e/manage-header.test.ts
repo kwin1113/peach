@@ -168,7 +168,7 @@ async function stubTrash(page: Page) {
   });
 }
 
-it('从数据管理进入回收站和刷新都显示已挂载网盘，显式来源仍筛选', { timeout: 60_000 }, async () => {
+it('从数据管理进入回收站和刷新都显示已挂载磁盘，显式来源仍筛选', { timeout: 60_000 }, async () => {
   const browser = await launch();
   try {
     const trash = [

@@ -17,7 +17,6 @@ from dataclasses import dataclass
 class ProviderSpec:
     """一个追更来源在各层的全部登记信息。
 
-    `source_url` 为 None 表示它不是追更来源，只是会出现在界面上的媒体来源（如 Gofile）。
     `hosts` 为空表示它的媒体不经本地代理取回（官方三家走各自的详情接口）。
     """
 
@@ -126,8 +125,6 @@ PROVIDERS: dict[str, ProviderSpec] = {
         ProviderSpec("simpcity", "SimpCity", source_url="https://simpcity.cr/threads/{ref}/",
                      semantics="release", public_media_hosts=True,
                      url_hosts=("simpcity.cr",), priority=60, release_key_per_post=True),
-        # 文件站：不是追更来源，只作为媒体来源出现在界面上，所以没有 source_url。
-        ProviderSpec("gofile", "Gofile"),
     )
 }
 

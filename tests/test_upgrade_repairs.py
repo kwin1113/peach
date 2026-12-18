@@ -219,57 +219,8 @@ class UpgradeRepairTests(unittest.TestCase):
         self.service.prepare()
         return sheet
 
-    def test_cloud_videos_wait_for_the_user_before_their_display_size_is_measured(self):
-        """网盘里的旧视频不在升级时补测；用户在「修复与迁移」里确认才加进来，之后不再等确认。"""
-        from peach import media_probe, repair_center
-        with self.database.write_transaction() as connection:
-            connection.execute(
-                "INSERT INTO asset(id,location,path,name,medium,code,field_owners,duration,width,height) "
-                "VALUES(2,'115','2.mp4','ABC-002.mp4','video','ABC-002','{}',60,720,1280)")
-        self.display_sample()
-        self.assertEqual(self.display_targets(), {'1': [720, 1280]})
-        self.assertEqual(self.service.cloud_display_videos(), 1)
-
-        def cloud_item():
-            with self.database.read_connection() as connection:
-                center = repair_center.snapshot(connection, upgrade_repairs._read(self.service.receipt),
-                                                cloud_pending=self.service.cloud_display_videos())
-            return next(item for item in center['items'] if item['id'] == 'display-cloud')
-
-        self.assertEqual((cloud_item()['mode'], cloud_item()['state'], cloud_item()['pending']), ('confirm', 'waiting', 1))
-        with patch('peach.library_processing._people_allowed', return_value=False), \
-                patch('peach.seed_followup.plan', return_value=[]), \
-                patch.object(upgrade_repairs, '_stale_previews', return_value=False), \
-                patch.object(media_probe, 'probe_file') as probe:
-            self.service.include_cloud_display_dimensions()
-        probe.assert_not_called()
-        self.assertEqual(sorted(self.display_targets()), ['1', '2'])
-        self.assertEqual(self.service.cloud_display_videos(), 0)
-        self.assertEqual((cloud_item()['state'], cloud_item()['pending']), ('running', 0))
-
-    def test_cloud_pending_count_is_reused_until_the_library_or_the_list_changes(self):
-        """「修复与迁移」每次打开、补测在跑时每 2 秒都问网盘待补测几部：两张表不变就不再全扫一遍。"""
-        from peach.web_state import WebContract
-        with self.database.write_transaction() as connection:
-            connection.execute(
-                "INSERT INTO asset(id,location,path,name,medium,code,field_owners,duration,width,height) "
-                "VALUES(2,'115','2.mp4','ABC-002.mp4','video','ABC-002','{}',60,720,1280)")
-        self.display_sample()
-        web = WebContract(self.db, database=self.database)
-        self.contract.cached_until_changed = web.cached_until_changed
-        with patch.object(display_dimensions_repair, 'collect', wraps=display_dimensions_repair.collect) as collect:
-            self.assertEqual(self.service.cloud_display_videos(), 1)
-            self.assertEqual(self.service.cloud_display_videos(), 1)
-            self.assertEqual(collect.call_count, 1)
-            with self.database.write_transaction() as connection:
-                connection.execute(
-                    "INSERT INTO asset(id,location,path,name,medium,code,field_owners,duration,width,height) "
-                    "VALUES(3,'115','3.mp4','ABC-003.mp4','video','ABC-003','{}',60,720,1280)")
-            self.assertEqual(self.service.cloud_display_videos(), 2)
-            self.assertEqual(collect.call_count, 2)
-
-    def test_display_size_progress_is_split_between_local_and_cloud_items(self):
-        """网盘补测确认后并进同一份名单；两项各自只数自己来源的片子，页面才画得出各自的进度条。"""
+    def test_display_progress_excludes_legacy_locations(self):
+        """旧来源仍在历史名单中时只展示本地补测进度。"""
         from peach import repair_center
         with self.database.write_transaction() as connection:
             connection.executemany(
@@ -284,18 +235,11 @@ class UpgradeRepairTests(unittest.TestCase):
                  for key in (1, 2, 3, 4, 5, 9)])
         receipt = {'display_dimensions_v2': {'cloud_included_at': 1.0}}
         with self.database.read_connection() as connection:
-            items = {item['id']: item for item in repair_center.snapshot(connection, receipt, cloud_pending=0)['items']}
+            items = {item['id']: item for item in repair_center.snapshot(connection, receipt)['items']}
         # 资产 9 已删除，按本地算。
-        self.assertEqual({key: (items[key]['state'], items[key]['done'], items[key]['total'])
-                          for key in ('display-local', 'display-cloud')},
-                         {'display-local': ('running', 1, 3), 'display-cloud': ('running', 1, 3)})
-        # 早期版本把网盘片直接排进了名单、没有确认记录：没确认就是没开始，不报进度，
-        # 名单里还没测的 2 部和名单外的 2 部一起算待补测。
-        receipt['display_dimensions_v2'].pop('cloud_included_at')
-        with self.database.read_connection() as connection:
-            cloud = next(item for item in repair_center.snapshot(connection, receipt, cloud_pending=2)['items']
-                         if item['id'] == 'display-cloud')
-        self.assertEqual((cloud['state'], cloud['pending'], 'total' in cloud), ('waiting', 4, False))
+        self.assertNotIn('display-cloud', items)
+        local = items['display-local']
+        self.assertEqual((local['state'], local['done'], local['total']), ('running', 1, 3))
 
     def test_display_size_item_says_what_unfinished_films_are_waiting_for(self):
         """没做完的只剩延后就报延后并按原因分开数，只剩等重试的失败就报失败；还有在排或退避中的才算进行中。"""
@@ -310,7 +254,7 @@ class UpgradeRepairTests(unittest.TestCase):
                     "VALUES(?,?,?,?,?,'now')",
                     [(rule, key, state, retry, json.dumps(result)) for key, (state, retry, result) in enumerate(rows, 1)])
             with self.database.read_connection() as connection:
-                items = repair_center.snapshot(connection, {}, cloud_pending=0)['items']
+                items = repair_center.snapshot(connection, {})['items']
             item = next(item for item in items if item['id'] == 'display-local')
             return {key: item.get(key) for key in ('state', 'done', 'total', 'deferred', 'failed')}
 
@@ -344,7 +288,7 @@ class UpgradeRepairTests(unittest.TestCase):
                 ('stale-filename-codes-0', json.dumps({'cleared': []}), '50'),
             ])
         with self.database.read_connection() as connection:
-            history = repair_center.snapshot(connection, {}, cloud_pending=0,
+            history = repair_center.snapshot(connection, {},
                                              backup_directories=[self.root])['history']
         self.assertEqual([(row['title'], row['changed']) for row in history],
                          [('资料与番号整理', 2), ('清除误认的番号', 3)])
@@ -361,10 +305,8 @@ class UpgradeRepairTests(unittest.TestCase):
                                ('garbled-people-1', json.dumps({'garbled_people': {'links': []}}), '10'))
         receipt = {'local': {'state': 'done', 'changed': {'codes': 2}}}
         with self.database.read_connection() as connection:
-            items = repair_center.snapshot(connection, receipt, cloud_pending=0)['items']
+            items = repair_center.snapshot(connection, receipt)['items']
             self.assertEqual([item['id'] for item in items], ['catalog'])
-            waiting = repair_center.snapshot(connection, {}, cloud_pending=3)['items']
-        self.assertEqual([(item['id'], item['state']) for item in waiting], [('display-cloud', 'waiting')])
 
     def test_upgrade_schedules_measured_videos_once_without_reading_media_during_planning(self):
         from peach import media_probe
@@ -890,7 +832,7 @@ class UpgradeRepairTests(unittest.TestCase):
     def repair_item(self, item_id):
         from peach import repair_center
         with self.database.read_connection() as connection:
-            center = repair_center.snapshot(connection, upgrade_repairs._read(self.service.receipt), cloud_pending=0)
+            center = repair_center.snapshot(connection, upgrade_repairs._read(self.service.receipt))
         return next(item for item in center['items'] if item['id'] == item_id)
 
     def test_dispatch_sleeps_until_the_next_retry_and_wakes_when_its_followups_finish(self):
@@ -1183,7 +1125,7 @@ class UpgradeRepairTests(unittest.TestCase):
                              [(1, 'video', 5), (2, 'other', 5), (3, 'other', 5), (4, 'other', 5)])
             stored = json.loads(connection.execute('SELECT result_json FROM ledger_upgrade_repair WHERE id=?',
                                                    (upgrade_repairs.VIDEO_MEDIUM_KEY,)).fetchone()[0])
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual(stored['video'], [1])
         self.assertEqual(next(item['changed'] for item in center['items'] if item['id'] == 'video-medium'), 1)
         receipt = upgrade_repairs._read(self.service.receipt)
@@ -1224,7 +1166,7 @@ class UpgradeRepairTests(unittest.TestCase):
             left = [row[0] for row in connection.execute('SELECT id FROM asset ORDER BY id')]
             stored = json.loads(connection.execute('SELECT result_json FROM ledger_upgrade_repair WHERE id=?',
                                                    (upgrade_repairs.SIDECAR_ASSETS_KEY,)).fetchone()[0])
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual(left, [1, 5, 6, 7, 9, 10])
         self.assertEqual(sorted(record['asset']['id'] for record in stored['removed']), [2, 3, 4, 8])
         self.assertTrue(Path(stored['backup']).is_file())
@@ -2109,7 +2051,7 @@ class UpgradeRepairTests(unittest.TestCase):
         with self.database.read_connection() as connection:
             receipt = json.loads(connection.execute('SELECT result_json FROM ledger_upgrade_repair WHERE id=?',
                                                     (interface_text_upgrade.RECEIPT_KEY,)).fetchone()[0])
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual((receipt['rows'], receipt['attempts']), (4, 1))
         self.assertEqual(receipt['attempt_originals'], {'performer-alias-7.json': '登记 3 个别名'})
         sample_original = receipt['originals'][str(runs['code-samples'].id)]
@@ -2613,7 +2555,7 @@ class UpgradeRepairTests(unittest.TestCase):
             bands = {row['k']: row['n'] for row in web_stats._bands(connection, ('1=1', []), 'ctx_quality', web_stats.QUALITY_BANDS)}
         self.assertEqual((bands['1080P'], bands['2K'], bands['720P'], bands['low']), (4, 2, 2, 1))
         with self.database.read_connection() as connection:
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual(next(item['changed'] for item in center['items'] if item['id'] == 'quality-bands'), 6)
         with self.database.write_transaction() as connection:
             connection.execute("UPDATE asset SET ctx_quality='手工' WHERE id=2")
@@ -2660,7 +2602,7 @@ class UpgradeRepairTests(unittest.TestCase):
         self.assertEqual(tagged(), ([(1, '痴女', 'javinizer:javdb:tag'), (3, '4K', 'stash'), (4, '4K', 'user:manual')],
                                     [(1, 11, 'javinizer:javdb:tag'), (3, 10, 'stash'), (4, 10, 'user:manual')]))
         with self.database.read_connection() as connection:
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual(next(item['changed'] for item in center['items'] if item['id'] == 'resolution-tags'), 2)
         # 按来源整批撤回（ADR-0052）：两份行原样插回；补修不再重做。
         with self.database.write_transaction() as connection:
@@ -3354,7 +3296,7 @@ class UpgradeRepairTests(unittest.TestCase):
         with self.database.read_connection() as connection:
             stored = json.loads(connection.execute('SELECT result_json FROM ledger_upgrade_repair WHERE id=?',
                                                    (upgrade_repairs.AVATAR_FACES_KEY,)).fetchone()[0])
-            center = repair_center.snapshot(connection, {}, cloud_pending=0)
+            center = repair_center.snapshot(connection, {})
         self.assertEqual(stored, {'checked': 3, 'written': 2})
         self.assertEqual(next(item['changed'] for item in center['items'] if item['id'] == 'avatar-faces'), 2)
 

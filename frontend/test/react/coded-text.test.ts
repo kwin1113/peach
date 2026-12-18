@@ -45,7 +45,7 @@ describe('配置页与首启页的取数入口', () => {
     expect(data.api_token?.reason).toBe(enServer.api.configuration.tokenNotUsed);
   });
 
-  it('首启读题的题面、说明、选项与云盘提示换成英文，提交失败的字段错误也是', async () => {
+  it('首启读题的题面、说明与选项换成英文，提交失败的字段错误也是', async () => {
     const { fetchQuestions, submitSetup, SetupRequestError } = await load();
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       windows: true, standalone: false, media_sources: [], media_source_default: 'local', media_root: null,
@@ -56,18 +56,11 @@ describe('配置页与首启页的取数入口', () => {
       { key: 'port', label: '端口', label_code: 'pages.setup.question.port.label', help: ['浏览器地址里冒号后面的数字，一般不用改。'],
         help_codes: ['pages.setup.question.port.help'], default: '8900', required: true, advanced: true, input: 'number',
         prefix: 'localhost:', suffix: '' }],
-      cloud: { help: '请先将……', help_code: 'pages.setup.cloudHelp',
-        link: { url: 'https://www.clouddrive2.com/help.html', label: '挂载帮助', label_code: 'pages.setup.cloudHelpLink' },
-        dependencies: [{ name: 'WinFsp', message: '未检测到 WinFsp。', message_code: 'pages.setup.mountMissing',
-          message_params: { name: 'WinFsp' }, download_url: 'https://winfsp.dev/rel/', download_label: '下载 WinFsp',
-          download_label_code: 'labels.downloadNamed', download_label_params: { name: 'WinFsp' } }] },
     }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     const setup = await fetchQuestions();
     expect(setup.questions.map((question) => question.label)).toEqual(['Who can connect', 'Port']);
     expect(setup.questions[0]!.options?.[0]?.label).toBe('Devices on the same LAN');
     expect(setup.questions[1]!.help).toEqual([enServer.pages.setup.question.port.help]);
-    expect([setup.cloud.help, setup.cloud.link.label]).toEqual([enServer.pages.setup.cloudHelp, 'Mount help']);
-    expect(setup.cloud.dependencies[0]).toMatchObject({ message: 'WinFsp not detected.', download_label: 'Download WinFsp' });
 
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       error: '有几项需要修改', message_code: 'api.pages.needsChanges', message_params: {},

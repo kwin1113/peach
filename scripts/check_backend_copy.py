@@ -39,7 +39,7 @@ CONTENT_FILES = {
     "kanji.py",               # 繁简与日文汉字转换表
     "catalog_rules.py",       # 番号、标题、转载站与特典版的识别词
     "catalog_vocabulary.py",  # 账本与复核产物里的约定取值：标签前缀、画幅与版次取值、分档、决定备注
-    "content_words.py",       # 文件名、目录名、网盘回执与来源页面里认的原词，账本里的通用链接标签
+    "content_words.py",       # 文件名、目录名、来源页面里认的原词，账本里的通用链接标签
     "source_page_words.py",   # 资料站页面上的原文栏名、站名、记号与日期写法
     "studio_words.py",        # 厂牌官网与公司资料判据的页面原词、复核判词与按厂牌名索引的取图来源
     "taste_words.py",         # 口味维度匹配词、停用词、馆藏规范标签名与成人站标题记号

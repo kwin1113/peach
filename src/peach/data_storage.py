@@ -244,7 +244,7 @@ def measure(config, *, should_stop: Callable[[], bool] = lambda: False,
     try:
         capacity = {**storage_budget.cache_usage(config), 'capacity_error': ''}
     except (OSError, ValueError) as error:
-        capacity = {'managed_cache_bytes': None, 'external_cache_bytes': None, 'capacity_error': str(error)}
+        capacity = {'managed_cache_bytes': None, 'capacity_error': str(error)}
     if storage_budget.layout(config, policy) != binding:
         raise UserOSError("errors.dataStorage.layoutChanged")
     storage_budget.record_history(config, data_bytes=allocated if not allocated_error else None,
@@ -676,8 +676,7 @@ def snapshot(config) -> dict:
             "total_files": usage.get("total_files", 0), "categories": categories,
             "allocated_bytes": usage.get('allocated_bytes'),
             "capacity_error": usage.get('allocation_error') or usage.get('capacity_error') or '',
-            "managed_cache_bytes": usage.get('managed_cache_bytes'),
-            "external_cache_bytes": usage.get('external_cache_bytes')},
+            "managed_cache_bytes": usage.get("managed_cache_bytes")},
         "job": JOBS.snapshot(),
         "relocation": {"available": not reason, **(_coded(reason) if reason else {"message": ""}),
                        "steps": manual_steps(),

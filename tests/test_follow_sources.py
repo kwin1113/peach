@@ -137,12 +137,12 @@ Lazy Procrastinator Collection [2026-06-28] [LazyProcrastinator/LazyProcrast]</h
 <article data-content="post-21383374" data-author="Jkhomie1198">
   <time datetime="2026-08-21T05:14:09+0100">Aug 21, 2026</time>
   <div class="bbWrapper">New batch up <a href="/goto/post?id=1">quoted</a>
-  <a href="https://f95zone.to/masked/gofile.io/50685/abc">Gofile</a></div>
+  <a href="https://f95zone.to/attachments/9332522/">Attachment</a></div>
 </article>
 <article data-content="post-21394555" data-author="kim2311">
   <time datetime="2026-08-22T19:09:23+0100">Aug 22, 2026</time>
   <div class="bbWrapper"><blockquote class="bbCodeBlock">Jkhomie1198 said:
-    <a href="https://f95zone.to/masked/gofile.io/50685/abc">Gofile</a>
+    <a href="https://f95zone.to/attachments/9332522/">Attachment</a>
     Click to expand...</blockquote>
   Genre spoilers first page have futa spoiler.</div>
 </article>
@@ -178,7 +178,7 @@ FANBOX_VIDEO_DETAIL_JSON = json.dumps({"body": {"post": {"type": "file", "body":
 
 FANBOX_DETAIL_JSON = json.dumps({"body": {"post": {"type": "article", "body": {
     "blocks": [
-        {"type": "p", "text": "gofile - https://gofile.io/d/OS2Qz9"},
+        {"type": "p", "text": "Release", "links": [{"url": "https://gofile.io/d/legacy"}]},
         {"type": "image", "imageId": "one"},
         {"type": "image", "imageId": "two"},
     ],
@@ -190,16 +190,6 @@ FANBOX_DETAIL_JSON = json.dumps({"body": {"post": {"type": "article", "body": {
                 "thumbnailUrl": "https://downloads.fanbox.cc/two-thumb.jpg"},
     },
 }}}}).encode()
-
-GOFILE_JSON = json.dumps({"status": "ok", "data": {"type": "folder", "children": {
-    "v1": {"id": "v1", "type": "file", "name": "one.mp4", "mimetype": "video/mp4",
-           "link": "https://store1.gofile.io/download/one.mp4",
-           "thumbnail": "https://store1.gofile.io/one.jpg", "size": 123},
-    "v2": {"id": "v2", "type": "file", "name": "two.mp4", "mimetype": "video/mp4",
-           "link": "https://store1.gofile.io/download/two.mp4"},
-    "txt": {"id": "txt", "type": "file", "name": "readme.txt", "mimetype": "text/plain",
-            "link": "https://store1.gofile.io/download/readme.txt"},
-}}}).encode()
 
 SUBSCRIBESTAR_HTML = b"""<html><body>
 <div class="post is-shown" data-id="2650844">
@@ -316,8 +306,8 @@ class OfficialConnectorTests(unittest.TestCase):
         self.assertEqual(len(result.candidates[0].extra["media_items"]), 2)
         self.assertEqual(result.candidates[0].extra["media_items"][0]["width"], 1920)
         self.assertEqual(result.candidates[0].extra["media_items"][1]["width"], None)
-        self.assertEqual(result.candidates[0].extra["links"],
-                         ["https://gofile.io/d/OS2Qz9"])
+        self.assertNotIn("links", result.candidates[0].extra)
+        self.assertEqual(result.candidates[0].summary, "Release")
         self.assertEqual(result.candidates[0].extra["post_type"], "article")
         self.assertTrue(result.candidates[0].extra["media_dims"])
         self.assertEqual(result.candidates[0].extra["image_count"], 2)
@@ -373,8 +363,23 @@ class OfficialConnectorTests(unittest.TestCase):
             return HttpResponse(200, {}, FANBOX_VIDEO_DETAIL_JSON if "post.info" in request.url
                                 else FANBOX_JSON)
         candidate = FanboxConnector(transport=_routed(route)).fetch("ffxivinitiala").candidates[0]
+        self.assertEqual(candidate.extra["attachments"], ["https://downloads.fanbox.cc/scene.mp4"])
         self.assertEqual(candidate.extra["media_items"][0]["media_kind"], "video")
         self.assertIsNone(candidate.extra["media_items"][0]["thumb_url"])
+        self.assertEqual(candidate.thumb_url, "https://img.test/cover.jpg")
+
+    def test_fanbox_keeps_the_original_image_when_its_thumbnail_is_retired(self):
+        """失效的外部缩略图不应导致原站图片丢失。"""
+        detail = FANBOX_DETAIL_JSON.replace(
+            b"https://downloads.fanbox.cc/one-thumb.jpg", b"https://store1.gofile.io/old.jpg")
+
+        def route(request):
+            return HttpResponse(200, {}, detail if "post.info" in request.url else FANBOX_JSON)
+
+        candidate = FanboxConnector(transport=_routed(route)).fetch("ffxivinitiala").candidates[0]
+        image = candidate.extra["media_items"][0]
+        self.assertEqual(image["url"], "https://downloads.fanbox.cc/one.jpg")
+        self.assertIsNone(image["thumb_url"])
         self.assertEqual(candidate.thumb_url, "https://img.test/cover.jpg")
 
     def test_fanbox_routes_only_post_info_through_the_browser_transport(self):
@@ -403,60 +408,30 @@ class OfficialConnectorTests(unittest.TestCase):
             "https://www.fanbox.cc/@ffxivinitiala/posts/12489354",
         )
 
-    def test_fanbox_uses_gofile_api_token_and_keeps_only_playable_files(self):
-        seen = []
-        def route(request):
-            seen.append(request)
-            if "api.gofile.io" in request.url:
-                return HttpResponse(200, {}, GOFILE_JSON)
-            return HttpResponse(200, {}, FANBOX_DETAIL_JSON if "post.info" in request.url
-                                else FANBOX_JSON)
-        result = FanboxConnector(
-            transport=_routed(route),
-            gofile_credential=Credential("gofile", {"api_token": "secret"}),
-        ).fetch("ffxivinitiala")
-        post = result.candidates[0]
-        self.assertEqual(post.extra["gofile_video_count"], 2)
-        self.assertEqual(len(post.extra["media_items"]), 4)
-        gofile_request = next(request for request in seen if "api.gofile.io" in request.url)
-        self.assertEqual(gofile_request.headers["Authorization"], "Bearer secret")
-        self.assertNotIn("secret", gofile_request.url)
-
     def test_fanbox_cookie_stays_on_fanbox_requests(self):
         seen = []
         def route(request):
             seen.append(request)
-            if "api.gofile.io" in request.url:
-                return HttpResponse(200, {}, GOFILE_JSON)
             return HttpResponse(200, {}, FANBOX_DETAIL_JSON if "post.info" in request.url
                                 else FANBOX_JSON)
         FanboxConnector(
             transport=_routed(route),
             credential=Credential("fanbox", {"cookie": "FANBOXSESSID=session"}),
-            gofile_credential=Credential("gofile", {"api_token": "secret"}),
         ).fetch("ffxivinitiala")
         fanbox_requests = [request for request in seen if "api.fanbox.cc" in request.url]
         self.assertTrue(fanbox_requests)
         self.assertTrue(all(request.headers.get("Cookie") == "FANBOXSESSID=session"
                             for request in fanbox_requests))
-        gofile_request = next(request for request in seen if "api.gofile.io" in request.url)
-        self.assertNotIn("Cookie", gofile_request.headers)
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen, fanbox_requests)
 
-    def test_gofile_premium_requirement_is_not_reported_as_a_bad_token(self):
-        def route(request):
-            if "api.gofile.io" in request.url:
-                return HttpResponse(401, {"content-type": "application/json"},
-                                    b'{"status":"error-notPremium","data":{}}')
-            return HttpResponse(200, {}, FANBOX_DETAIL_JSON if "post.info" in request.url
-                                else FANBOX_JSON)
-        connector = FanboxConnector(
-            transport=_routed(route),
-            gofile_credential=Credential("gofile", {"api_token": "valid-token"}),
-        )
-        with self.assertRaises(FollowSourceError) as caught:
-            connector.fetch("ffxivinitiala")
-        self.assertIn("Premium", str(caught.exception))
-        self.assertIn("token 有效", str(caught.exception))
+    def test_retired_media_is_filtered_without_matching_a_similarly_named_host(self):
+        for url in ("https://store1.gofile.io/download/video.mp4", "https://f95zone.to/masked/mega.nz/1"):
+            self.assertTrue(follow_sources.is_retired_media({"url": url}))
+        self.assertTrue(follow_sources.is_retired_media({"resource_provider": "gofile"}))
+        self.assertTrue(follow_sources.is_retired_media({"resource_group": "gofile:abc"}))
+        for url in ("https://gofile.io.example.org/preview.jpg", "https://downloads.fanbox.cc/file.mp4"):
+            self.assertFalse(follow_sources.is_retired_resource_url(url))
 
     def test_one_blocked_detail_keeps_the_public_list_item(self):
         def route(request):
@@ -787,33 +762,26 @@ class KemonoConnectorTests(unittest.TestCase):
         self.assertIsNone(connector._thumb_url("/a/b/pack.zip"))
         self.assertIsNone(connector._thumb_url(None))
 
-    def test_a_post_that_only_links_a_file_host_is_a_release(self):
-        """用户定的判据：资源贴要么贴附件，要么附上网盘链接。
-
-        只做图的作者也算——一张图片附件就够，不要求压缩包或视频。
-        """
+    def test_a_link_only_post_is_not_a_release(self):
         posts = json.loads(KEMONO_POSTS)
         posts.append({"id": "777", "title": "Monthly pack",
                       "published": "2026-02-01T00:00:00", "file": {}, "attachments": [],
-                      "substring": "gofile - https://gofile.io/d/xyz"})
-        result = KemonoConnector(
-            transport=_transport(body=json.dumps(posts).encode())).fetch("fanbox/1")
-        self.assertIn("777", [c.external_id for c in result.candidates])
-        self.assertEqual(result.skipped, 0)
-        self.assertEqual(result.probed, 0, "摘要里就能判出来，不该多打一次站点")
+                      "substring": "https://gofile.io/d/xyz"})
+        def route(request):
+            if request.url.endswith("/post/777"):
+                return HttpResponse(200, {}, b'{"post":{"content":"https://mega.nz/folder/abc"}}')
+            return HttpResponse(200, {}, json.dumps(posts).encode())
+        result = KemonoConnector(transport=_routed(route)).fetch("fanbox/1")
+        self.assertNotIn("777", [c.external_id for c in result.candidates])
+        self.assertEqual((result.skipped, result.probed), (1, 1))
 
     def test_a_post_it_cannot_judge_is_probed_not_guessed(self):
-        """列表判不出来时去抓详情，而不是猜。
-
-        列表接口只给 `substring`（正文摘要），网盘链接常常在摘要之外。判不出来直接
-        当「不是 release」会删掉真东西，当「是」又等于没过滤——所以判据是三态，
-        只有第三种答案才允许下一步联网。
-        """
+        """列表缺少附件信息时，仍可从详情中的原站附件确认发布。"""
         posts = json.loads(KEMONO_POSTS)
         posts.append({"id": "888", "title": "March pack", "published": "2026-03-01T00:00:00",
                       "file": {}, "attachments": [], "substring": "Here you go"})
         detail = json.dumps({"post": {"id": "888",
-                                      "content": "<p>https://mega.nz/folder/abc</p>"}}).encode()
+                                      "attachments": [{"path": "/media/film.mp4"}]}}).encode()
         bodies = {"posts": json.dumps(posts).encode(), "post/888": detail}
 
         def route(request):
@@ -861,7 +829,7 @@ class KemonoConnectorTests(unittest.TestCase):
         self.assertEqual(len(probes), 1)
 
     def test_a_post_with_no_resource_at_all_is_dropped(self):
-        """公告、感谢这类帖子既没有附件也没有网盘链接，抓了详情之后确认丢掉。"""
+        """没有原站附件的公告和感谢帖不算发布。"""
         posts = json.loads(KEMONO_POSTS)
         posts.append({"id": "999", "title": "Thanks for 10k followers!",
                       "published": "2026-02-01T00:00:00", "file": {}, "attachments": [],
@@ -1219,17 +1187,6 @@ class PagingBackTests(unittest.TestCase):
 
 
 class F95ZoneConnectorTests(unittest.TestCase):
-    @staticmethod
-    def _masked_transport(record):
-        def call(request, timeout, max_bytes):
-            record.append(request)
-            if request.method == "GET":
-                return HttpResponse(200, {}, F95_HTML)
-            return HttpResponse(200, {}, json.dumps({
-                "status": "ok", "msg": "https://gofile.io/d/oOdYTK",
-            }).encode())
-        return call
-
     def test_latest_page_yields_replies_not_just_the_opening_post(self):
         seen = []
         result = F95ZoneConnector(
@@ -1270,46 +1227,29 @@ class F95ZoneConnectorTests(unittest.TestCase):
         self.assertEqual(candidate.extra["media_items"][0]["resource_provider"],
                          "f95zone")
 
-    def test_inline_meme_without_a_file_resource_is_skipped(self):
-        body = F95_HTML.replace(
-            b'<a href="https://pixeldrain.com/u/preview-pack">Download</a>', b'')
+    def test_reply_with_only_a_link_is_skipped(self):
+        body = F95_HTML.replace(b"https://f95zone.to/attachments/9332522/", b"https://f95zone.to/masked/gofile.io/legacy")
         result = F95ZoneConnector(transport=_transport(body=body)).fetch("50685")
-        self.assertEqual([row.external_id for row in result.candidates], ["21383374"])
+        self.assertEqual([row.external_id for row in result.candidates], ["21400001"])
         self.assertEqual(result.skipped, 2)
 
-    def test_confirmed_discussion_images_keep_the_file_resource(self):
+    def test_confirmed_discussion_images_and_external_links_are_skipped(self):
         for name in ("6453006_IMG_2124.jpeg", "6456143_attachment-3.gif"):
             body = F95_HTML.replace(b"6372325_preview.png", name.encode())
-            candidate = F95ZoneConnector(transport=_transport(body=body)).fetch("50685").candidates[1]
-            self.assertEqual(candidate.media_url, "https://pixeldrain.com/u/preview-pack")
-            self.assertIsNone(candidate.thumb_url)
-            self.assertEqual(candidate.extra["media_items"], ())
+            result = F95ZoneConnector(transport=_transport(body=body)).fetch("50685")
+            self.assertEqual([row.external_id for row in result.candidates], ["21383374"])
 
-    def test_media_is_flagged_as_needing_a_login_session(self):
-        # 发现不需要 cookie，取附件需要。下载动作必须先看这个标志。
-        result = F95ZoneConnector(transport=_transport(body=F95_HTML)).fetch("50685")
-        self.assertTrue(result.candidates[0].extra["media_needs_credential"])
-
-    def test_cookie_resolves_masked_media_without_leaking_to_the_file_host(self):
+    def test_cookie_does_not_trigger_external_requests(self):
         seen = []
-        result = F95ZoneConnector(
-            transport=self._masked_transport(seen),
-            credential=Credential("f95zone", {"cookie": "xf=1"}),
-        ).fetch("50685")
-        candidate = result.candidates[0]
-        self.assertEqual(candidate.media_url, "https://gofile.io/d/oOdYTK")
-        self.assertEqual(candidate.extra["links"], ["https://gofile.io/d/oOdYTK"])
-        self.assertFalse(candidate.extra["media_needs_credential"])
-        self.assertEqual([request.method for request in seen], ["GET", "POST"])
-        self.assertEqual(seen[1].url,
-                         "https://f95zone.to/masked/gofile.io/50685/abc")
-        self.assertEqual(seen[1].headers["Cookie"], "xf=1")
-        self.assertEqual(seen[1].body, b"xhr=1&download=1")
-        self.assertFalse(any("gofile.io/d/" in request.url for request in seen))
+        body = F95_HTML.replace(b"https://pixeldrain.com/u/preview-pack", b"https://f95zone.to/masked/gofile.io/legacy")
+        result = F95ZoneConnector(transport=_transport(body=body, record=seen),
+                                  credential=Credential("f95zone", {"cookie": "xf=1"})).fetch("50685")
+        self.assertEqual([request.method for request in seen], ["GET"])
+        self.assertTrue(all("links" not in candidate.extra for candidate in result.candidates))
 
     def test_non_file_links_do_not_turn_a_reply_into_media(self):
         body = F95_HTML.replace(
-            b"https://f95zone.to/masked/gofile.io/50685/abc",
+            b"https://f95zone.to/attachments/9332522/",
             b"https://example.com/creator",
         )
         result = F95ZoneConnector(transport=_transport(body=body)).fetch("50685")
@@ -1317,23 +1257,18 @@ class F95ZoneConnectorTests(unittest.TestCase):
         self.assertEqual(result.skipped, 2)
 
     def test_a_valid_page_with_only_discussion_returns_an_empty_fetch(self):
-        body = F95_HTML.replace(
-            b"https://f95zone.to/masked/gofile.io/50685/abc",
-            b"https://example.com/creator",
-        ).replace(
+        body = F95_HTML.replace(b"post-21383374", b"comment-21383374").replace(
             b'<article data-content="post-21400001"',
             b'<article data-content="comment-21400001"',
         )
         result = F95ZoneConnector(transport=_transport(body=body)).fetch("50685")
         self.assertEqual(result.candidates, ())
-        self.assertEqual(result.skipped, 2)
+        self.assertEqual(result.skipped, 1)
 
-    def test_only_absolute_links_count_as_media(self):
+    def test_only_original_attachments_are_saved(self):
         result = F95ZoneConnector(transport=_transport(body=F95_HTML)).fetch("50685")
-        self.assertEqual(result.candidates[0].media_url,
-                         "https://f95zone.to/masked/gofile.io/50685/abc")
-        self.assertEqual(result.candidates[1].media_url,
-                         "https://pixeldrain.com/u/preview-pack")
+        self.assertEqual(result.candidates[0].extra["attachments"], ["https://f95zone.to/attachments/9332522/"])
+        self.assertTrue(result.candidates[1].media_url.startswith("https://attachments.f95zone.to/"))
 
     def test_cookie_is_sent_only_when_supplied(self):
         seen = []
@@ -1469,7 +1404,7 @@ class ProfileLinkTests(unittest.TestCase):
             follow_sources.profile_link_identity("https://www.patreon.com/login"))
 
     def test_an_unlisted_host_is_not_an_identity(self):
-        # 正文里贴的图床、网盘和随便什么站都不说明作者是谁。
+        # 正文里的第三方地址不能证明作者身份。
         self.assertIsNone(
             follow_sources.profile_link_identity("https://gofile.io/d/oOdYTK"))
 
@@ -1880,20 +1815,16 @@ class SimpCityConnectorTests(unittest.TestCase):
         self.assertEqual(first.url, "https://simpcity.cr/threads/4242/post-700")
         self.assertEqual(first.author, "uploader1")
         self.assertEqual(first.published_at, "2026-09-07T10:00:00Z")
-        # 有图的楼层以图为媒体，网盘链接只做资源按钮。
+        # 只投影图片与站内附件，不将外链提升为媒体。
         self.assertEqual(first.media_url, "https://cdn.imgpage.test/abc.jpg")
-        # 站点把外链套在 `/redirect/?to=<base64url>` 里，网盘链接要还原之后才认得出。
-        # 预览卡（unfurl）里的链接是楼主贴的，要留下；卡片上站点生成的摘要文字不是。
-        self.assertEqual(first.extra["links"],
-                         ["https://gofile.io/d/abc123", "https://pixeldrain.com/u/zF3PqTJF",
-                          "https://mega.nz/folder/xyz"])
+        self.assertNotIn("links", first.extra)
         self.assertNotIn("Unfurl snippet text", first.summary)
         self.assertEqual(first.thumb_url, "https://cdn.imgpage.test/abc.md.jpg")
         self.assertEqual(first.extra["images"],
                          ["https://cdn.imgpage.test/abc.jpg", "https://cdn.imgpage.test/def.jpg"])
-        self.assertEqual((first.extra["image_count"], first.extra["link_count"]), (2, 3))
+        self.assertEqual(first.extra["image_count"], 2)
         self.assertEqual(first.extra["page"], 7)
-        # 表情图不是内容；被引用的网盘链接属于被引用的楼层，不算 replier 发的。
+        # 表情和引用中其他人的文件都不属于该楼层。
         self.assertNotIn("cdn.jsdelivr.net", str(first.extra))
         self.assertEqual(second.external_id, "702")
         self.assertIsNone(second.thumb_url)
@@ -1901,18 +1832,6 @@ class SimpCityConnectorTests(unittest.TestCase):
         self.assertEqual(second.extra["attachments"],
                          ["https://simpcity.cr/attachments/clip-mp4.9001/"])
         self.assertEqual(second.extra["embed_count"], 1)
-
-    def test_redirect_links_are_decoded_only_when_they_hold_a_real_url(self):
-        decode = SimpCityConnector._external_href
-        self.assertEqual(decode("/redirect/?to=aHR0cHM6Ly9waXhlbGRyYWluLmNvbS91L3pGM1BxVEpG&e=1&m=b64"),
-                         "https://pixeldrain.com/u/zF3PqTJF")
-        self.assertEqual(decode("https://simpcity.cr/redirect/?to=aHR0cHM6Ly9nb2ZpbGUuaW8vZC9hYmMxMjM"),
-                         "https://gofile.io/d/abc123")
-        # 解出来不是地址、缺 to、别的站的 /redirect/、普通链接：一律原样返回。
-        for href in ("/redirect/?to=bm90IGEgdXJs&m=b64", "/redirect/?e=1",
-                     "https://other.test/redirect/?to=aHR0cHM6Ly9nb2ZpbGUuaW8vZC9hYmMxMjM",
-                     "https://gofile.io/d/abc123", "/redirect/?to=%%%"):
-            self.assertEqual(decode(href), href)
 
     def test_history_pages_count_back_from_the_last_page(self):
         seen = []

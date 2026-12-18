@@ -8,7 +8,6 @@
  * 所以它接下面这个 `DUPLICATES_KEY`，不另发一次 `?limit=1`：服务端两种 limit 都要把整张
  * 表扫一遍分完组，省下的只是回程字节，换来的却是两处读数可能对不上。 */
 import { apiGet, apiSend } from '../../api';
-import { prefetchMediaSources } from '../media-sources';
 import { queryClient } from '../query';
 import { t } from '../../i18n';
 
@@ -103,42 +102,21 @@ export const fetchKeptDuplicates = (signal?: AbortSignal, q = '') =>
 /** 一组的文件 id 连起来，当作这组在选择集里的键。 */
 export const groupKey = (group: DuplicateGroup) => group.files.map((file) => file.id).join(',');
 
-/** 首屏分组就绪后显示；来源独立读取，供「留 115」等可选规则使用。不给 `staleTime`，
- *  `/duplicates` 是 `refresh:'reopen'`，进来就重取。 */
+/** 进入重复文件页时重新获取分组。 */
 export async function prefetchDuplicates(signal: AbortSignal): Promise<void> {
-  void prefetchMediaSources(signal).catch(() => {});
   await queryClient.fetchQuery({ queryKey: DUPLICATES_KEY, queryFn: () => fetchDuplicates(signal) });
 }
 
-/** 每组保留哪一个的口径。`all` 是一个不留——整组都是广告时才用得上。其余是网盘代号。 */
-export type KeepRule = 'largest' | 'longest' | 'all' | (string & {});
+/** 选择每组要保留的文件。all 表示整组移入回收站。 */
+export type KeepRule = 'largest' | 'longest' | 'all';
 
 /** 确认弹层里「每组保留……」那半句。 */
 export const KEEP_LABELS: Record<string, string> = {
   largest: t('cleanup:duplicates.keepRuleLargest'), longest: t('cleanup:duplicates.keepRuleLongest'),
-  '115': t('cleanup:duplicates.keepRule115'), pikpak: t('cleanup:duplicates.keepRulePikpak'), all: t('cleanup:duplicates.keepRuleNone'),
+  all: t('cleanup:duplicates.keepRuleNone'),
 };
 
-/** 这一批文件里真正出现过的网盘来源。 */
-export const cloudPreferenceLocations = (
-  files: readonly { location: string }[], configured: readonly string[],
-) => configured.filter((location) => files.some((file) => file.location === location));
-
-/** 「留 115」只在这一组既有 115 又有别处文件时出现：整组都在同一个网盘，留它和留最大
- *  是同一个结果，多一颗键只是多一个要读的选项。 */
-export const mixedCloudPreferences = (
-  files: readonly { location: string }[], configured: readonly string[],
-) => cloudPreferenceLocations(files, configured)
-  .filter((location) => files.some((file) => file.location !== location));
-
-/** 批量条上给哪几颗「全部优先」：至少有一组值得这么挑。 */
-export const bulkCloudPreferences = (groups: readonly DuplicateGroup[], configured: readonly string[]) =>
-  configured.filter((location) => groups.some((group) => mixedCloudPreferences(group.files, [location]).length));
-
-/** 每组只留一个，其余进回收站；返回要回收的 id。
- *
- *  指名网盘时先在那个来源里挑最大的，那里没有就退回全组里最大的那个：口径写在弹层上
- *  （「115（没有则留最大）」），换个写法就对不上用户刚刚读到的那句话。 */
+/** 按服务端标记选取每组保留项，返回需要移入回收站的文件编号。 */
 export function duplicateVictims(groups: readonly DuplicateGroup[], keep: KeepRule): number[] {
   const ids: number[] = [];
   for (const group of groups) {
@@ -146,15 +124,8 @@ export function duplicateVictims(groups: readonly DuplicateGroup[], keep: KeepRu
       for (const file of group.files) ids.push(file.id);
       continue;
     }
-    let keeper: DuplicateFile | undefined;
-    if (keep === 'largest' || keep === 'longest') {
-      const flag = keep === 'longest' ? 'is_longest' : 'is_largest';
-      keeper = group.files.find((file) => file[flag]) ?? group.files[0];
-    } else {
-      const preferred = group.files.filter((file) => file.location === keep);
-      const pool = preferred.length ? preferred : group.files;
-      keeper = pool.reduce((best, file) => ((file.size || 0) > (best.size || 0) ? file : best), pool[0]!);
-    }
+    const flag = keep === 'longest' ? 'is_longest' : 'is_largest';
+    const keeper = group.files.find((file) => file[flag]) ?? group.files[0];
     for (const file of group.files) if (file.id !== keeper?.id) ids.push(file.id);
   }
   return ids;

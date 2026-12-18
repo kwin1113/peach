@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import follow_evidence, follow_providers
+from . import follow_evidence, follow_providers, follow_sources
 from .coded_text import Said, columns
 from .follow import FollowSourceError, internal_error, write_immutable
 from .follow_image_dims import positive_dims
@@ -29,6 +29,35 @@ from .follow_sources import (
 )
 from .follow_variants import classify, group_duplicates, video_spec_markers
 from .user_messages import UserValueError
+
+
+def _visible_media(media_url, thumb_url, metadata):
+    """过滤旧候选的失效地址，仅改变读取结果，保留原始账本和附件序号。"""
+    if not isinstance(metadata, dict):
+        metadata = {}
+    retired = follow_sources.is_retired_resource_url
+    if retired(media_url or ""):
+        media_url = None
+        metadata.pop("media_error", None)
+    if retired(thumb_url or ""):
+        thumb_url = None
+    for name in ("preview_url", "cover_url"):
+        if retired(str(metadata.get(name) or "")):
+            metadata.pop(name)
+    for name in ("links", "images", "attachments"):
+        urls = metadata.get(name)
+        if isinstance(urls, list):
+            metadata[name] = [url for url in urls if not retired(str(url))]
+    items = metadata.get("media_items")
+    if isinstance(items, list):
+        for index, media in enumerate(items):
+            # 缩略图和原片可能使用不同来源；原片仍可用时只清掉已停用的缩略图。
+            if isinstance(media, dict) and retired(str(media.get("thumb_url") or "")):
+                media["thumb_url"] = None
+            if not isinstance(media, dict) or follow_sources.is_retired_media(media):
+                # 旧版播放器、缩略图和隐藏操作都按原序号寻址，不能把后一张挪到当前序号。
+                items[index] = {}
+    return media_url, thumb_url, metadata
 
 
 def _now_text(moment: datetime | None = None) -> str:
@@ -184,7 +213,7 @@ def _carry_image_dims(metadata: dict, previous_json: str | None) -> dict:
         if dims:
             metadata["width"], metadata["height"] = dims
     learned = _learned_media_dims(previous.get("media_items"))
-    # 连接器给的清单可能是 tuple（f95 把附件与 gofile 两段拼起来），写进 JSON 后才是数组。
+    # 连接器给的附件清单可能是 tuple，写进 JSON 后才是数组。
     if learned and isinstance(metadata.get("media_items"), (list, tuple)):
         carried = []
         for media in metadata["media_items"]:
@@ -814,11 +843,12 @@ class FollowStore:
             hidden = json.loads(row["hidden_media_json"] or "[]")
         except (TypeError, ValueError, IndexError):
             hidden = []
+        media_url, thumb_url, metadata = _visible_media(row["media_url"], row["thumb_url"], metadata)
         return FollowItemRow(
             id=row["id"], source_id=row["source_id"], provider=row["provider"],
             ref=row["ref"], source_label=row["source_label"], entity_id=row["entity_id"],
             external_id=row["external_id"], title=row["title"], url=row["url"],
-            media_url=row["media_url"], thumb_url=row["thumb_url"],
+            media_url=media_url, thumb_url=thumb_url,
             published_at=row["published_at"],
             published_precision=row["published_precision"], version=row["version"],
             duration=row["duration"], semantics=row["semantics"],
@@ -827,7 +857,7 @@ class FollowStore:
             group_hint=row["group_hint"], status=row["status"], asset_id=row["asset_id"],
             first_seen_at=row["first_seen_at"], last_seen_at=row["last_seen_at"],
             hidden_media=tuple(key for key in hidden if isinstance(key, str) and key),
-            metadata=metadata if isinstance(metadata, dict) else {},
+            metadata=metadata,
         )
 
     @staticmethod

@@ -1,9 +1,9 @@
-/* 云下载弹层的行为：提交带什么、成功后回执并关上、失败留在原处、没配置与只读端说什么。 */
+/* 下载弹层的行为：提交带什么、成功后回执并关上、失败留在原处、没配置与只读端说什么。 */
 import { act } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { CloudDownloadDialog, type DownloadPrefill } from '../../src/react/activity/cloud-download-dialog';
+import { DownloadDialog, type DownloadPrefill } from '../../src/react/activity/download-dialog';
 import type { DownloadsSnapshot, DownloadSubmitResult, DownloadTask } from '../../src/react/bundle';
 import { queryClient } from '../../src/react/query';
 import { buttonNamed, choose, click, mount, section, settle, submit, type } from './render';
@@ -11,8 +11,8 @@ import { buttonNamed, choose, click, mount, section, settle, submit, type } from
 afterEach(() => queryClient.clear());
 
 const task = (patch: Partial<DownloadTask> = {}): DownloadTask => ({
-  id: 1, info_hash: 'a'.repeat(40), provider: '115', provider_label: '115', source_uri: 'magnet:?xt=urn:btih:' + 'a'.repeat(40),
-  display_name: 'ABC-123.mp4', target: '/115/云下载', code: 'ABC-123', title: null, origin: 'paste',
+  id: 1, info_hash: 'a'.repeat(40), provider: 'qbittorrent', provider_label: 'qBittorrent', source_uri: 'magnet:?xt=urn:btih:' + 'a'.repeat(40),
+  display_name: 'ABC-123.mp4', target: '/data/qb', code: 'ABC-123', title: null, origin: 'paste',
   state: 'submitted', state_label: '已提交', failure: null, failure_label: null, failure_detail: null,
   progress: null, remote_name: null, ledger_path: null, asset_id: null, submitted_at: '2026-10-01T08:00:00Z',
   updated_at: '2026-10-01T08:01:00Z', finished_at: null, blocked: false, cancellable: true, resubmittable: false,
@@ -24,8 +24,8 @@ const task = (patch: Partial<DownloadTask> = {}): DownloadTask => ({
 const snapshot = (patch: Partial<DownloadsSnapshot> = {}): DownloadsSnapshot => ({
   available: true,
   providers: [
-    { key: '115', label: '115', configured: true, target: '/115/云下载' },
-    { key: 'pikpak', label: 'PikPak', configured: true, target: '/云下载' },
+    { key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/data/qb' },
+    { key: 'transmission', label: 'Transmission', configured: true, target: '/data/tr' },
   ],
   tasks: [],
   ...patch,
@@ -47,7 +47,7 @@ const open = async (prefill: DownloadPrefill, provider?: string) => {
   const receipt = vi.fn();
   await mount(
     <QueryClientProvider client={queryClient}>
-      <CloudDownloadDialog prefill={prefill} close={close} receipt={receipt} provider={provider} />
+      <DownloadDialog prefill={prefill} close={close} receipt={receipt} provider={provider} />
     </QueryClientProvider>,
   );
   // 取到下载配置之后才画表单或那句说明；Query 的通知走定时器，只等微任务不够。
@@ -102,12 +102,12 @@ it('带着番号与标题打开：标题行写番号与片名，搜索框与番�
   expect(page.textContent).toContain('版本目标：中字');
   expect(field(page, '按番号查找资源')?.value).toBe('ABC-123');
   expect(field(page, '番号')).toBeNull();
-  expect(field(page, '目标目录')?.value).toBe('/115/云下载');
+  expect(field(page, '目标目录')?.value).toBe('/data/qb');
   await type(field(page, '磁力链接'), MAGNET);
   await submit(section(page, '提交下载'));
   await settle();
   expect(posts).toEqual([{
-    magnet: MAGNET, provider: '115', target: '/115/云下载', code: 'ABC-123', title: '一部作品', origin: 'asset:12',
+    magnet: MAGNET, provider: 'qbittorrent', target: '/data/qb', code: 'ABC-123', title: '一部作品', origin: 'asset:12',
   }]);
   expect(receipt).toHaveBeenCalledWith('已提交下载，进度在任务中心');
   expect(close).toHaveBeenCalled();
@@ -144,24 +144,22 @@ it('查找另一番号时清空先前的磁力和作品资料，馆藏没有匹�
   expect(field(page, '磁力链接')?.value).toBe('');
   await type(field(page, '磁力链接'), MAGNET);
   await submit(section(page, '提交下载'));
-  expect(posts).toEqual([{ magnet: MAGNET, provider: '115', target: '/115/云下载', code: 'ABC-999' }]);
+  expect(posts).toEqual([{ magnet: MAGNET, provider: 'qbittorrent', target: '/data/qb', code: 'ABC-999' }]);
 });
 
-it('入库页交进来的下载方式先选中；换渠道时目标目录跟着换，115 才提配额', async () => {
+it('入库页交进来的下载方式先选中；换渠道时目标目录跟着换', async () => {
   serve(snapshot());
-  const { page } = await open({}, 'pikpak');
-  expect(field(page, '目标目录')?.value).toBe('/云下载');
-  expect(page.textContent).not.toContain('扣一条离线配额');
+  const { page } = await open({}, 'transmission');
+  expect(field(page, '目标目录')?.value).toBe('/data/tr');
   expect(buttonNamed('提交下载', page)?.className).toContain('bg-button-primary');
-  await choose(page.querySelector('[role=dialog] [aria-label="下载到"]'), '115');
-  expect(field(page, '目标目录')?.value).toBe('/115/云下载');
-  expect(page.textContent).toContain('每提交一次扣一条离线配额');
+  await choose(page.querySelector('[role=dialog] [aria-label="下载到"]'), 'qBittorrent');
+  expect(field(page, '目标目录')?.value).toBe('/data/qb');
 });
 
 it('没有下载渠道时可以查找资源，提交下载禁用', async () => {
   serve(snapshot({ providers: [
-    { key: '115', label: '115', configured: false, target: '' },
-    { key: 'pikpak', label: 'PikPak', configured: false, target: '' },
+    { key: 'qbittorrent', label: 'qBittorrent', configured: false, target: '' },
+    { key: 'transmission', label: 'Transmission', configured: false, target: '' },
   ] }));
   const { page } = await open({});
   expect(section(page, '查找资源')).not.toBeNull();
@@ -190,7 +188,7 @@ it.each(['abf-258', 'ABF258', 'ABF-258'])('查询同番号 %s 保留已知作品
   expect(details.querySelector('img')?.getAttribute('src')).toBe('/cover?code=ABF-258');
   await type(field(page, '磁力链接'), MAGNET);
   await submit(section(page, '提交下载'));
-  expect(posts).toEqual([{ magnet: MAGNET, provider: '115', target: '/115/云下载', code: requested, title: '同一作品', origin: 'wishlist:12' }]);
+  expect(posts).toEqual([{ magnet: MAGNET, provider: 'qbittorrent', target: '/data/qb', code: requested, title: '同一作品', origin: 'wishlist:12' }]);
 });
 
 it('只读端可查找资源，提交下载禁用', async () => {
@@ -229,4 +227,14 @@ it('首页已启用 PT 时按番号回车只查 PT，保留原磁力入口，不
   await click(buttonNamed('磁力搜索与手动添加', page));
   expect(field(page, '磁力链接')).toBeTruthy();
   expect(searches).toHaveLength(1);
+});
+
+it('升级后忽略旧渠道，预选仍可用的本地下载器', async () => {
+  const data = snapshot();
+  // 模拟升级前缓存的渠道排在第一项，不能将新磁链提交到它的旧目录。
+  data.providers.unshift({ ...data.providers[0]!, key: 'retired' as DownloadTask['provider'], label: '旧渠道', target: '/old' });
+  serve(data);
+  const { page } = await open({}, 'retired');
+  expect(field(page, '目标目录')?.value).toBe('/data/qb');
+  expect(page.textContent).not.toContain('旧渠道');
 });

@@ -570,9 +570,9 @@ describe('作品详情岛', () => {
         const page = opened.page;
         let online: boolean | null = false;
         await page.route((url) => url.pathname === '/api/sources', (route) => route.fulfill({ json: {
-          sources: [{ location: 'local', online: true }, { location: '115', online,
+          sources: [{ location: 'local', online: true }, { location: 'smb', online,
             state: online === false ? 'permission_denied' : 'timeout',
-            message: online === false ? 'CloudDrive · 115：没有权限读取' : 'CloudDrive · 115：探测未返回' }],
+            message: online === false ? 'NAS：没有权限读取' : 'NAS：探测未返回' }],
         } }));
         await page.reload({ waitUntil: 'load' });
         await page.locator(DETAIL_READY).waitFor();

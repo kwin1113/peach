@@ -119,7 +119,7 @@ def _direct_children(path: Path) -> dict[str, Path]:
     try:
         return {child.name.casefold(): child for child in path.iterdir()} if path.is_dir() else {}
     except FileNotFoundError:
-        # CloudDrive 对空目录的清理由另一进程异步完成，is_dir 与
+        # 其他进程可能会并发清理空目录，is_dir 与
         # iterdir 之间消失等价于一个空目标，不是计划冲突。
         return {}
 
@@ -243,7 +243,7 @@ def _remove_empty_tree(root: Path) -> None:
             if not any(directory.iterdir()):
                 directory.rmdir()
         except FileNotFoundError:
-            # CloudDrive 会在最后一个文件移走后自行收掉某些空目录；
+            # 最后一个文件移走后，空目录可能已被其他任务清理。
             # 计划中的旧句柄随即失效，这等价于已完成清理。
             continue
     try:

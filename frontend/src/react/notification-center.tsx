@@ -276,7 +276,7 @@ function useNotificationCards({ open, actions, issueCards, loadingIssues, close,
       metadata: asset ? <NotificationAssetMetadata item={asset} linkFor={linkFor} /> : undefined,
       description: asset ? t('shell:notifications.ingestedState') : undefined,
       actions: [ingestId ? actionLink(`/assets/${ingestId}`, t('shell:notifications.viewWork'), id)
-        : actionLink('/tasks#cloudDownloads', t('shell:notifications.viewTasks'), id)],
+        : actionLink('/tasks#downloads', t('shell:notifications.viewTasks'), id)],
     });
   }
   for (const item of manual) {

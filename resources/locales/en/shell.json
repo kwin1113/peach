@@ -876,7 +876,7 @@
     "welcomeFindBody": "Browse your collection with search, tags, and favorites.",
     "welcomeLede": "Take a moment to make Peach yours.",
     "welcomeLibraries": "Connect your libraries",
-    "welcomeLibrariesBody": "Local directories and mounted cloud drives both work.",
+    "welcomeLibrariesBody": "Organize media in local, NAS and shared network folders.",
     "welcomePlay": "Play your way",
     "welcomePlayBody": "Adjust playback and appearance anytime in Preferences.",
     "welcomeTitle": "Welcome to Peach"
@@ -1018,10 +1018,8 @@
     "localLabel": "Local"
   },
   "storageOffline": {
-    "drive115": "Can't read the 115 media directory. Check directory permissions and that the cloud drive mount tool is running.",
-    "hint": "Media directory isn't reachable. Check the directory, read permissions, and cloud drive mount.",
+    "hint": "Check the media directory, read permissions and mount status.",
     "other": "Can't read this storage's media directory. Check directory permissions and mount status.",
-    "pikpak": "Can't read the PikPak media directory. Check directory permissions and that the cloud drive mount tool is running.",
     "localLabel": "Can't read the media directory. Check that it exists and is readable."
   },
   "tableColumns": {
@@ -1150,7 +1148,7 @@
     "unmapped": "The source is not mounted. The path is the location recorded in the database.",
     "denied": "Permission to read this directory was denied. Check its NAS permissions.",
     "missing": "The directory is missing or its mount is disconnected. The path is its last recorded location.",
-    "timeout": "Reading the directory timed out. The cloud drive or mount did not respond. Try again.",
+    "timeout": "Reading the directory timed out. Check the mount and try again.",
     "unreachable": "The source is unavailable. Check the mount and try again.",
     "fileMissing": "Could not find “{{name}}” in this directory. It may have been moved or deleted.",
     "entries": "Actual directory contents",

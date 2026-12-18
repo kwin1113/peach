@@ -75,8 +75,8 @@ const resources = (overrides: Partial<TaskResourcesPayload> = {}): TaskResources
   sampled_at: '2026-10-31T08:00:00Z', ...overrides,
 });
 
-/* 云下载段自己取 `/api/downloads`，「需要处理」自己取 `/api/background-issues`。这里的用例只数
-   任务中心的请求，那两路另答：云下载回空表、后台问题回 `issues` 当前那一份（默认没有），两段就不画。 */
+/* 下载段自己取 `/api/downloads`，「需要处理」自己取 `/api/background-issues`。这里的用例只数
+   任务中心的请求，那两路另答：下载回空表、后台问题回 `issues` 当前那一份（默认没有），两段就不画。 */
 const DOWNLOADS_IDLE: DownloadsSnapshot = { available: true, providers: [], tasks: [] };
 let issues: BackgroundIssue[] = [];
 const issuePosts: string[] = [];
@@ -229,7 +229,7 @@ it('任务列表尚未返回时已并行读取可选区块，主列表失败后�
   const host = await mount(page());
   expect(sections(host)).toEqual(['需要处理']);
   expect(host.textContent).toContain('读取任务中心失败');
-  expect(host.querySelector('#cloudDownloads')).toBeNull();
+  expect(host.querySelector('#downloads')).toBeNull();
 });
 
 it('后台问题排在最前，每项只写是什么、从什么时候起和写明去处的链接，能原地修的另给立即重试', async () => {
@@ -312,17 +312,6 @@ it('资源采样中和未取得分别显示，原因优先说明，不把null填
   expect(metrics.textContent).not.toContain('0%');
   expect(metrics.textContent).not.toContain('0 B/s');
   expect(metrics.querySelector('[data-task-resource="network"]')?.getAttribute('title')).toMatch(/^挂载盘传输无法准确归属/);
-});
-
-it('从网盘挂载读取时网络写网盘读取，仍不报告零值', async () => {
-  const { host } = await open(payload({ running: [run({ resources: resources({
-    network: { state: 'unavailable', bytes_per_second: null, high: false, via: 'cloud',
-      reason: '网盘挂载的缓存与预读无法按任务取得实际网速' },
-  }) })] }));
-  const network = host.querySelector('[data-task-resources="1"] [data-task-resource="network"]')!;
-  expect(network.textContent).toBe('网络 网盘读取');
-  expect(network.hasAttribute('data-resource-idle')).toBe(false);
-  expect(network.getAttribute('title')).toMatch(/^网盘挂载的缓存与预读/);
 });
 
 it('真实零读数写成未使用，高占用由该指标的真实high状态强调', async () => {
@@ -965,7 +954,7 @@ it('父任务不在这一屏上时，后继照常单独摆出来', async () => {
 it('一条记录都没有时给空态，不是一片白', async () => {
   const { host } = await open(payload());
   expect(host.querySelector('h3')?.textContent).toBe('还没有任务记录');
-  // 任务中心那三段都不画；云下载没有任务，也不画。
+  // 任务中心那三段都不画；下载没有任务，也不画。
   expect(sections(host)).toEqual([]);
 });
 

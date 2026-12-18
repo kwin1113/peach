@@ -257,7 +257,7 @@ class PushDiscoveryProbeTests(unittest.TestCase):
             else:
                 declared, mounts = {"local": (ROOT,)}, {"local": (str(media),)}
             service = push.PushDiscoveryService(
-                state_root=root / "state", secrets_root=root / "secrets", db_path=db,
+                state_root=root / "state", db_path=db,
                 declared_roots=declared, mounts=mounts,
                 ffprobe=lambda: SimpleNamespace(path="ffprobe"))
             path = str(PureWindowsPath(declared["local"][0]).joinpath("a.mp4"))

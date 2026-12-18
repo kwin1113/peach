@@ -26,37 +26,34 @@ class ProcessingTrafficTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         self.config = PeachConfig(self.root, self.root / 'config.toml', present=True,
-            locations={'mounted': ('A:\\Cloud', 'B:\\Cloud'), 'local': ('R:\\Media',)},
-            media_costs={'A:\\Cloud': 'metered', 'B:\\Cloud': 'free'})
+            locations={'local': ('A:\\NAS', 'B:\\NAS', 'R:\\Media')},
+            storage_roots={name: {'transport': 'smb', 'root': name} for name in ('A:\\NAS', 'B:\\NAS')},
+            media_costs={'A:\\NAS': 'metered', 'B:\\NAS': 'free'})
         self.db = fresh_ledger(self.root)
-        routes = patch('peach.clouddrive_proxy.connections', return_value={
-            'a:\\cloud': 'proxy', 'b:\\cloud': 'direct'})
-        routes.start()
-        self.addCleanup(routes.stop)
 
-    def test_unknown_routes_are_separate_from_confirmed_proxy_bytes(self):
-        with patch('peach.clouddrive_proxy.connections', return_value={'a:\\cloud': 'system'}):
-            traffic = ProcessingTraffic(self.config, self.db, 'metadata')
+    def test_smb_reads_use_direct_routes_and_keep_per_root_limits(self):
+        """本地挂载的 SMB 共享走直连；显式计费限制仍只作用于声明过的目录。"""
+        traffic = ProcessingTraffic(self.config, self.db, 'metadata')
         with traffic.bind():
-            record_media_read('A:\\Cloud\\a.nfo', 100)
+            record_media_read('A:\\NAS\\a.nfo', 100)
         result = traffic.snapshot()
-        self.assertEqual(result['metered_used_bytes'], 0)
-        self.assertEqual(result['unknown_route_used_bytes'], 100)
-        self.assertEqual(result['sources'][0]['connection'], 'system')
+        self.assertEqual(result['metered_used_bytes'], 100)
+        self.assertEqual(result['unknown_route_used_bytes'], 0)
+        self.assertEqual(result['sources'][0]['connection'], 'direct')
 
     def test_media_reads_follow_each_root_and_totals_conserve_bytes(self):
         traffic = ProcessingTraffic(self.config, self.db, 'metadata')
         with traffic.bind():
-            record_media_read('A:\\Cloud\\a.nfo', 100)
-            record_media_read('B:\\Cloud\\b.jpg', 200)
+            record_media_read('A:\\NAS\\a.nfo', 100)
+            record_media_read('B:\\NAS\\b.jpg', 200)
             record_media_read('R:\\Media\\c.jpg', 300)
             record_download(50)
         result = traffic.snapshot()
         drives = {row['root']: row for row in result['sources'] if row.get('root')}
-        self.assertEqual(drives['A:\\Cloud']['used_bytes'], 100)
-        self.assertTrue(drives['A:\\Cloud']['metered'])
-        self.assertEqual(drives['B:\\Cloud']['used_bytes'], 200)
-        self.assertFalse(drives['B:\\Cloud']['metered'])
+        self.assertEqual(drives['A:\\NAS']['used_bytes'], 100)
+        self.assertTrue(drives['A:\\NAS']['metered'])
+        self.assertEqual(drives['B:\\NAS']['used_bytes'], 200)
+        self.assertFalse(drives['B:\\NAS']['metered'])
         self.assertEqual(drives['R:\\Media']['used_bytes'], 0)
         self.assertEqual(result['used_bytes'], 350)
         self.assertEqual(result['used_bytes'], sum(row['used_bytes'] for row in result['sources']))
@@ -83,22 +80,22 @@ class ProcessingTrafficTests(unittest.TestCase):
     def test_resume_keeps_counts_and_fresh_task_starts_at_zero(self):
         traffic = ProcessingTraffic(self.config, self.db, 'collect')
         with traffic.bind():
-            record_media_read('A:\\Cloud\\a.nfo', 100)
+            record_media_read('A:\\NAS\\a.nfo', 100)
         restored = ProcessingTraffic(self.config, self.db, 'collect', resume_state={'traffic': traffic.snapshot()})
         with restored.bind():
-            record_media_read('A:\\Cloud\\a.nfo', 25)
+            record_media_read('A:\\NAS\\a.nfo', 25)
         self.assertEqual(restored.snapshot()['used_bytes'], 125)
         self.assertEqual(ProcessingTraffic(self.config, self.db, 'collect').snapshot()['used_bytes'], 0)
 
-    def test_same_provider_roots_have_independent_proxy_estimates_and_selection(self):
+    def test_smb_roots_have_independent_cost_estimates_and_selection(self):
         with closing(sqlite3.connect(self.db)) as connection, connection:
-            for path in ('A:\\Cloud\\a.mp4', 'B:\\Cloud\\b.mp4'):
+            for path in ('A:\\NAS\\a.mp4', 'B:\\NAS\\b.mp4'):
                 connection.execute('INSERT INTO asset(location,path,name,medium,size) VALUES(?,?,?,?,?)',
-                                   ('mounted', path, 'video.mp4', 'video', 1024**3))
+                                   ('local', path, 'video.mp4', 'video', 1024**3))
         scan = ProcessingTraffic(self.config, self.db, 'scan').snapshot()
         drives = {row['root']: row for row in scan['sources']}
-        self.assertEqual(drives['A:\\Cloud']['estimated_max_bytes'], 0)
-        self.assertGreater(drives['B:\\Cloud']['estimated_max_bytes'], 0)
+        self.assertEqual(drives['A:\\NAS']['estimated_max_bytes'], 0)
+        self.assertGreater(drives['B:\\NAS']['estimated_max_bytes'], 0)
         self.assertEqual(scan['metered_estimated_max_bytes'], 0)
         self.assertEqual(scan['estimated_max_bytes'], sum(row['estimated_max_bytes'] for row in scan['sources']))
         selected = ProcessingTraffic(self.config, self.db, 'scan', [1]).snapshot()
@@ -112,8 +109,8 @@ class ProcessingTrafficTests(unittest.TestCase):
                 record_download(50)
             with download_route(True):
                 record_download(30)
-            media_statistics('A:\\Cloud\\a.mp4', b'Statistics: 100 bytes read, 1 seeks\n')
-            media_statistics('B:\\Cloud\\b.mp4', b'ffmpeg timeout')
+            media_statistics('A:\\NAS\\a.mp4', b'Statistics: 100 bytes read, 1 seeks\n')
+            media_statistics('B:\\NAS\\b.mp4', b'ffmpeg timeout')
         record_download(500)
         result = traffic.snapshot()
         self.assertEqual(result['used_bytes'], 180)
@@ -136,13 +133,14 @@ class ProcessingTrafficTests(unittest.TestCase):
         self.assertEqual(set(self.root.rglob('*')), before)
 
     def test_mount_alias_and_longest_root_own_the_read(self):
-        config = replace(self.config, locations={'mounted': ('A:\\Cloud', 'A:\\Cloud\\Direct')},
-            mounts={'mounted': ('/mnt/cloud', '/mnt/direct')},
-            media_costs={'A:\\Cloud': 'metered', 'A:\\Cloud\\Direct': 'free'})
+        config = replace(self.config, locations={'local': ('A:\\NAS', 'A:\\NAS\\Direct')},
+            mounts={'local': ('/mnt/nas', '/mnt/direct')},
+            storage_roots={name: {'transport': 'smb', 'root': name} for name in ('A:\\NAS', 'A:\\NAS\\Direct')},
+            media_costs={'A:\\NAS': 'metered', 'A:\\NAS\\Direct': 'free'})
         traffic = ProcessingTraffic(config, self.db, 'metadata')
         with traffic.bind():
-            record_media_read('a:\\cloud\\DIRECT\\a.nfo', 100)
-            record_media_read('/mnt/cloud/b.nfo', 50)
+            record_media_read('a:\\nas\\DIRECT\\a.nfo', 100)
+            record_media_read('/mnt/nas/b.nfo', 50)
             record_media_read('/mnt/direct/c.nfo', 25)
         result = traffic.snapshot()
         self.assertEqual(result['used_bytes'], 175)
@@ -150,7 +148,7 @@ class ProcessingTrafficTests(unittest.TestCase):
 
     def test_plan_uses_scanned_workload_without_an_asset_id_parameter_list(self):
         traffic = ProcessingTraffic(self.config, self.db, 'scan')
-        rows = [dict(location='mounted', path='B:\\Cloud\\a.mp4', size=1024**3,
+        rows = [dict(location='local', path='B:\\NAS\\a.mp4', size=1024**3,
                      duration=None, snapshot_path=None)]
         with patch('peach.processing_traffic_plan.sqlite3.connect', side_effect=AssertionError('重复查询')):
             traffic.refresh_plan(rows)
@@ -158,7 +156,7 @@ class ProcessingTrafficTests(unittest.TestCase):
         self.assertEqual(traffic.snapshot()['metered_estimated_max_bytes'], 0)
 
     def _video(self, **values):
-        return dict(id=1, location='mounted', path='A:\\Cloud\\ABW-001.mp4', name='ABW-001.mp4',
+        return dict(id=1, location='local', path='A:\\NAS\\ABW-001.mp4', name='ABW-001.mp4',
                     code='ABW-001', size=1024**3, duration=3600, snapshot_path=None, **values)
 
     def test_download_plan_deduplicates_releases_and_ignores_creator_files(self):
@@ -166,7 +164,7 @@ class ProcessingTrafficTests(unittest.TestCase):
         with patch.object(traffic.plan, '_ready', return_value=False):
             traffic.refresh_plan([self._video()])
             single = sum(row['estimated_bytes'] for row in traffic.snapshot()['sources'] if not row['root'])
-            rows = [{**self._video(), 'id': index, 'path': f'A:\\Cloud\\copy{index}.mp4'} for index in range(20)]
+            rows = [{**self._video(), 'id': index, 'path': f'A:\\NAS\\copy{index}.mp4'} for index in range(20)]
             traffic.refresh_plan(rows)
             repeated = sum(row['estimated_bytes'] for row in traffic.snapshot()['sources'] if not row['root'])
         self.assertGreater(single, 0)
@@ -180,7 +178,7 @@ class ProcessingTrafficTests(unittest.TestCase):
             traffic.refresh_plan([self._video()])
             traffic.finish_work('local')
             first = traffic.snapshot()['disk']['estimated_bytes']
-            traffic.refresh_plan([{**self._video(), 'path': f'A:\\Cloud\\copy{index}.mp4'} for index in range(3)])
+            traffic.refresh_plan([{**self._video(), 'path': f'A:\\NAS\\copy{index}.mp4'} for index in range(3)])
             deduplicated = traffic.snapshot()['disk']['estimated_bytes']
         self.assertGreater(first, 0)
         self.assertEqual(deduplicated, first)
@@ -316,10 +314,10 @@ class ProcessingTrafficTests(unittest.TestCase):
         traffic = ProcessingTraffic(self.config, self.db, 'collect')
         with patch.object(traffic.plan, '_ready', return_value=True):
             traffic.refresh_plan([self._video()])
-            root = next(row for row in traffic.snapshot()['sources'] if row['root'] == 'A:\\Cloud')
+            root = next(row for row in traffic.snapshot()['sources'] if row['root'] == 'A:\\NAS')
             self.assertEqual(root['estimated_bytes'], 1234)
             traffic.finish_work('local')
-            root = next(row for row in traffic.snapshot()['sources'] if row['root'] == 'A:\\Cloud')
+            root = next(row for row in traffic.snapshot()['sources'] if row['root'] == 'A:\\NAS')
             self.assertEqual(root['estimated_bytes'], 0)
             self.assertEqual(traffic.snapshot()['completed_work'], ['local:*'])
 
@@ -336,8 +334,8 @@ class ProcessingTrafficTests(unittest.TestCase):
         subprocess.run([str(ffmpeg.path), '-y', '-v', 'error', '-f', 'lavfi', '-i',
                         'color=c=black:s=320x180:r=5:d=1', '-c:v', 'mpeg4', str(source)],
                        capture_output=True, check=True, timeout=20)
-        config = replace(self.config, locations={'mounted': ('A:\\Cloud',)},
-                         mounts={'mounted': (str(self.root),)})
+        config = replace(self.config, locations={'local': ('A:\\NAS',)},
+                         mounts={'local': (str(self.root),)})
         traffic = ProcessingTraffic(config, self.db, 'collect')
         with traffic.bind():
             self.assertGreater(probe_file(str(ffprobe.path), str(source))[0], 0)
@@ -349,15 +347,15 @@ class ProcessingTrafficTests(unittest.TestCase):
 
     def test_workload_counts_files_and_distinct_eligible_releases_per_drive(self):
         traffic = ProcessingTraffic(self.config, self.db, 'collect')
-        traffic.refresh_plan([self._video(), {**self._video(), 'path': 'B:\\Cloud\\ABW-001.mp4'},
-            {**self._video(), 'path': 'A:\\Cloud\\ABW-002.mp4', 'code': 'ABW-002'},
-            {**self._video(), 'path': 'A:\\Cloud\\creator.mp4', 'name': '日常.mp4', 'code': None}])
+        traffic.refresh_plan([self._video(), {**self._video(), 'path': 'B:\\NAS\\ABW-001.mp4'},
+            {**self._video(), 'path': 'A:\\NAS\\ABW-002.mp4', 'code': 'ABW-002'},
+            {**self._video(), 'path': 'A:\\NAS\\creator.mp4', 'name': '日常.mp4', 'code': None}])
         result = traffic.snapshot()
         self.assertEqual({key: result['workload'][key] for key in ('video_files', 'jav_files', 'jav_titles')},
                          dict(video_files=4, jav_files=3, jav_titles=2))
         drives = {row['root']: row['workload'] for row in result['sources'] if row['root']}
-        self.assertEqual(drives['A:\\Cloud'], dict(video_files=3, jav_files=2, jav_titles=2))
-        self.assertEqual(drives['B:\\Cloud'], dict(video_files=1, jav_files=1, jav_titles=1))
+        self.assertEqual(drives['A:\\NAS'], dict(video_files=3, jav_files=2, jav_titles=2))
+        self.assertEqual(drives['B:\\NAS'], dict(video_files=1, jav_files=1, jav_titles=1))
 
     def test_successful_jav_samples_calibrate_matching_work_and_persist(self):
         traffic = ProcessingTraffic(self.config, self.db, 'collect')
@@ -398,10 +396,10 @@ class ProcessingTrafficTests(unittest.TestCase):
         traffic = ProcessingTraffic(self.config, self.db, 'scan')
         with traffic.bind():
             for _ in range(3):
-                media_statistics('B:\\Cloud\\a.mp4', 'Statistics: 1024 bytes read', kind='probe', successful=True)
-                media_statistics('B:\\Cloud\\a.mp4', 'Statistics: 9000 bytes read', kind='frame', successful=True)
-                media_statistics('B:\\Cloud\\a.mp4', 'Statistics: 999999 bytes read', kind='probe')
-        row = {**self._video(), 'path': 'B:\\Cloud\\a.mp4', 'duration': None}
+                media_statistics('B:\\NAS\\a.mp4', 'Statistics: 1024 bytes read', kind='probe', successful=True)
+                media_statistics('B:\\NAS\\a.mp4', 'Statistics: 9000 bytes read', kind='frame', successful=True)
+                media_statistics('B:\\NAS\\a.mp4', 'Statistics: 999999 bytes read', kind='probe')
+        row = {**self._video(), 'path': 'B:\\NAS\\a.mp4', 'duration': None}
         traffic.refresh_plan([row])
         key = traffic._media_key(row['path'])
         self.assertEqual(traffic.plan.units['media:' + row['path']][key], 1024)
@@ -410,4 +408,4 @@ class ProcessingTrafficTests(unittest.TestCase):
         restored.refresh_plan([row])
         self.assertEqual(restored.plan.units['media:' + row['path']][key], 1024)
         self.assertEqual(restored.plan.history.average(key + ':frame', 0), 9000)
-        self.assertEqual(restored.plan.history.average(traffic._media_key('A:\\Cloud\\a.mp4') + ':probe', 8), 8)
+        self.assertEqual(restored.plan.history.average(traffic._media_key('A:\\NAS\\a.mp4') + ':probe', 8), 8)

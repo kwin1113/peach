@@ -1445,7 +1445,6 @@
     "added": "已加入想要：{{name}}",
     "alreadyAdded": "{{name}} 已经在想要里",
     "backToSearching": "{{name}} 回到待找",
-    "cloudPrimaryOnly": "下载只在写入端可用。",
     "codePlaceholder": "输入番号，例如 SSIS-950",
     "dockLabel": "所选想要的操作",
     "downloadSettingsFailed": "下载设置读取失败",
@@ -1487,7 +1486,8 @@
     "selectAll": "全选",
     "selectRow": "选择 {{name}}",
     "sourcePage": "来源页",
-    "tryOtherSearch": "试试其他番号、女优或标题。"
+    "tryOtherSearch": "试试其他番号、女优或标题。",
+    "primaryOnly": "下载只在写入端可用。"
   },
   "rosterActions": {
     "delete": "删除",

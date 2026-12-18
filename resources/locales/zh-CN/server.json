@@ -10,9 +10,9 @@
       "not_accepted": "下载器没有收下任务",
       "not_landed": "目标目录中未找到下载文件",
       "quota": "下载额度已用完",
-      "rejected": "网盘拒绝下载该资源",
+      "rejected": "下载器拒绝下载该资源",
       "removed": "下载器里的任务已删除",
-      "storage": "网盘空间不足"
+      "storage": "磁盘空间不足"
     },
     "postprocess": {
       "complete": "整理完成",
@@ -28,8 +28,8 @@
       "failed": "失败",
       "ingested": "已入库",
       "landed": "文件已可访问",
-      "remote_done": "网盘下载完成",
-      "remote_running": "网盘下载中",
+      "remote_done": "下载完成",
+      "remote_running": "下载中",
       "selected": "已选定",
       "stalled": "长时间未完成",
       "submit_pending": "等待自动重新提交",
@@ -93,10 +93,8 @@
       },
       "message": "{{reason}}，已暂停；{{hint}}",
       "network": {
-        "connectionRefused": "CloudDrive2 拒绝连接",
         "hint": "下载服务恢复后自动继续",
-        "timeout": "连接 CloudDrive2 超时",
-        "reason": "连不上 CloudDrive2"
+        "reason": "无法连接下载器"
       },
       "quota": {
         "hint": "额度恢复后自动继续",
@@ -108,10 +106,10 @@
       },
       "storage": {
         "hint": "扩容或清理后自动继续",
-        "reason": "网盘空间不足"
+        "reason": "磁盘空间不足"
       }
     },
-    "storageFull": "网盘空间不足，扩容或清理后重试"
+    "storageFull": "磁盘空间不足，扩容或清理后重试"
   },
   "nasSetup": {
     "invalidBind": "请填写 NAS 的局域网 IP 或回环地址",
@@ -244,10 +242,6 @@
     "v0-57-0": {
       "headline": "更稳、更快，新增容量保护",
       "items": {
-        "cloud-display-repair": {
-          "body": "为免撑大网盘缓存，网盘里的视频没有自动补测",
-          "title": "网盘视频可以手动补测尺寸"
-        },
         "display-dimensions": {
           "body": "后台修正横竖屏判断",
           "title": "补测视频尺寸"
@@ -439,7 +433,7 @@
       "tag-vocabulary": "退役标签",
       "feed-bluray-duplicates": "重复的蓝光版",
       "want-image-acquired": "被封面标成已到手的想要",
-      "download-text-codes": "云下载说明",
+      "download-text-codes": "下载说明",
       "unconfirmed-fc2-cast": "FC2 作品上未核实的演员",
       "descriptive-performers": "建成女优的描述称呼",
       "code-folder-creators": "当成创作者的番号目录",
@@ -460,10 +454,6 @@
       "dangling-candidates": {
         "summary": "资产删除后留下的候选改挂到同一文件的新编号，对不上的撤下",
         "title": "失效的复核候选"
-      },
-      "display-cloud": {
-        "summary": "要逐部读取网盘里的视频，网盘缓存和流量会增加，确认后才开始",
-        "title": "网盘视频显示尺寸"
       },
       "display-local": {
         "summary": "重新读取本机与局域网视频的文件头，修正横竖屏判断",
@@ -538,8 +528,8 @@
         "summary": "因封面图先到被标成已到手的想要，改指视频或回到待找。"
       },
       "download-text": {
-        "title": "云下载说明",
-        "summary": "旧云下载记录的说明按界面语言显示。"
+        "title": "下载说明",
+        "summary": "旧下载记录的说明按界面语言显示。"
       },
       "unconfirmed-fc2-cast": {
         "title": "FC2 作品上未核实的演员",
@@ -634,7 +624,7 @@
       "previews": {
         "description": "从视频抽帧生成的九宫格、海报与进度条预览",
         "label": "预览图",
-        "note": "重新生成需读取整部影片，网盘影片还需重新下载"
+        "note": "重新生成需读取整部影片，下载器影片还需重新下载"
       },
       "project_archives": {
         "description": "另行保存的项目资料，如构建产物、验收材料和运维备份",
@@ -681,7 +671,7 @@
     "cover-artwork-repair": "封面版式补修",
     "creator-identity": "创作者身份查找",
     "diagnostic-export": "诊断导出",
-    "download-postprocess": "云下载后处理",
+    "download-postprocess": "下载后处理",
     "entity-avatar": "资料图片补全",
     "face-models": "人脸模型下载",
     "feed-check": "订阅源拉取",
@@ -1056,8 +1046,6 @@
       "clientErrorMissingMessage": "错误记录缺少原因",
       "clientErrorRateLimited": "错误记录过于频繁",
       "clientErrorTooLong": "错误记录过长",
-      "cloudProxiesUnconfirmed": "未能确认 CloudDrive2 已保存，请重新读取配置后核对",
-      "cloudProxiesUnreadable": "无法读取 CloudDrive2 代理配置，请检查连接和令牌权限",
       "configurationChanged": "配置已变更，请刷新后再保存",
       "configurationSaveFailed": "配置保存失败：{{error}}",
       "confirmDisablePassword": "关闭访问密码前先勾选确认",
@@ -1253,9 +1241,9 @@
       "sourceMissing": "不认识的来源：(空)",
       "unknownSource": "不认识的来源：{{location}}",
       "confirmRequired": "整理需要确认",
-      "cloudRollbackRequired": "上次 PikPak 整理还有待确认的文件，请先回滚上一批。",
       "rollbackConfirmRequired": "回滚需要确认",
-      "noBatchToRollBack": "没有可以回滚的批次"
+      "noBatchToRollBack": "没有可以回滚的批次",
+      "legacyRollbackRequired": "旧版本的整理批次尚未确认，已暂停操作。"
     },
     "autoLandings": {
       "selectionRequired": "请选择要撤回的资料",
@@ -1366,13 +1354,13 @@
       "invalidDataKey": "data-* 键名不合法：{{key}}"
     },
     "downloads": {
-      "disabled": "云下载没有启用",
+      "disabled": "下载没有启用",
       "invalidCursor": "下载任务分页位置无效",
       "invalidPage": "下载任务页码无效",
       "bodyNotObject": "请求体必须是一个对象",
       "missingTaskId": "缺少任务编号",
       "settingsNotObject": "设置必须是一个对象",
-      "writableDeviceOnly": "云下载只在允许修改数据库的设备上可用",
+      "writableDeviceOnly": "下载只在允许修改数据库的设备上可用",
       "browserLoginDisabled": "浏览器登录没有启用"
     },
     "javDiscovery": {
@@ -1443,7 +1431,7 @@
       "missingId": "缺少想要条目编号"
     },
     "resourceSearch": {
-      "downloadsDisabled": "云下载服务没有启用",
+      "downloadsDisabled": "下载服务没有启用",
       "invalidSizeRange": "体积区间必须是字节数"
     },
     "timelineThumbnails": {
@@ -1697,7 +1685,7 @@
     },
     "tasteBrowsers": {
       "historyFormatUnsupported": "浏览器历史格式不受支持，请选择包含网页访问记录的历史文件",
-      "historyExUnsupported": "HistoryEx 未包含可识别的网页访问记录；115 下载记录不能用于浏览历史，请选择 History 文件",
+      "historyExUnsupported": "未找到网页访问记录，请选择 History 文件。",
       "historyLocked": "历史文件正在使用，请退出该浏览器后添加",
       "historyUnreadable": "无法读取浏览器历史文件，请检查资料目录",
       "nameAndPathRequired": "请填写资料目录或历史文件路径；自定义名称最多 80 个字符",
@@ -1730,85 +1718,38 @@
       "duplicateField": "种子 JSON 字段重复：{{key}}",
       "previousNameTaken": "原规范名已被其他实体占用，未撤回中文名"
     },
-    "organizeClouddrive": {
-      "pikpakRootInvalid": "PikPak 媒体根必须是已声明的 Windows 格式绝对路径",
-      "cloudDirectoryInvalid": "PikPak 云端目录格式无效",
-      "mountMismatch": "CloudDrive 的当前挂载和配置的云端路径无法唯一对应。",
-      "accountMismatch": "CloudDrive 未能确认此目录属于同一 WebDAV 账号。",
-      "folderNotConfirmed": "CloudDrive 刷新父目录后未找到新建的目录。",
-      "cloudPrefixIsRoot": "PikPak 云端前缀不能是 CloudDrive 总根目录",
-      "pathOutsideSource": "路径越出已声明的 PikPak 来源",
-      "sampleOutsideRoot": "认证样本不属于已声明的 PikPak 媒体根",
-      "prefixNotUnique": "请在推送发现中为该 PikPak 媒体根配置唯一的 CloudDrive 路径前缀",
-      "webdavResponseTooLarge": "WebDAV 返回的数据量超过上限",
-      "webdavNoResponse": "WebDAV 请求未收到响应",
-      "webdavTreeTooLarge": "查看 WebDAV 目录时超过扫描上限，或遇到了循环目录",
-      "webdavTooManyFiles": "WebDAV 目录中的文件数量超过上限",
-      "targetParentNotDirectory": "目标父路径不是目录",
-      "webdavMkcolFailed": "WebDAV 创建父目录失败：HTTP {{status}}",
-      "crossParentRename": "官方接口只接受同父改名或保留名称的移动；跨父改名须先拆成两步",
-      "moveNotExecuted": "官方接口拒绝或未执行移动，原件已确认留在原处",
-      "cloudPathTooDeep": "云端目录嵌套层级超过上限",
-      "cloudListingInvalid": "官方目录成员越界、重名或体积无效",
-      "cloudListingTooLarge": "云端目录中的文件和子目录数量超过上限",
-      "moveMismatch": "官方移动来源、父目录或文件名不符",
-      "renameOutsideParent": "官方改名只支持已声明来源内的同父目录",
-      "refreshFailed": "目录缓存刷新失败：{{status}}",
-      "directLinkAuthMissing": "未找到 CloudDrive 直链认证信息",
-      "directLinkMismatch": "既有直链来源或路径不符",
-      "webdavAuthMissing": "未找到 WebDAV 认证信息",
-      "authSampleMissing": "未找到 CloudDrive 认证样本",
-      "tokenMissing": "未找到 CloudDrive 令牌",
-      "webdavSourceMissing": "未找到已配置的 PikPak WebDAV 来源",
-      "tokenRootRestricted": "网盘整理要用根目录为 / 的 CloudDrive2 令牌，当前令牌只能访问 {{root}}",
-      "accountRootMissing": "CloudDrive 未返回 WebDAV 账号根目录",
-      "prefixOutsideAccountRoot": "CloudDrive 路径前缀不属于返回的账号根目录",
-      "webdavUnavailable": "WebDAV 暂时不可用：{{status}}",
-      "cloudListingUnavailable": "读取官方完整目录失败：{{status}}",
-      "webdavSourceNotFound": "找不到 WebDAV 来源",
-      "webdavTargetExists": "WebDAV 目标已存在",
-      "cloudParentMissing": "官方父目录未列出所需目录",
-      "moveUnconfirmed": "无法确认文件是否已移动，操作已停止。移动记录已保留，未再次移动文件或更新媒体库。"
-    },
     "downloads": {
       "infohashInvalid": "磁力链接里的 infohash 不是 40 位十六进制或 32 位 base32",
       "magnetRequired": "请粘贴磁力链接",
       "magnetNotBittorrent": "磁力链接里没有 urn:btih，Peach 只接受 BitTorrent 磁力",
-      "targetIsRoot": "目标目录要写成网盘里的一个具体文件夹，不能是网盘根目录",
       "addressFormat": "{{label}} 地址只写协议、主机和端口，例如 http://127.0.0.1:19798",
       "addressPortInvalidIpv6": "{{label}} 地址的端口必须是 1–65535 的整数，IPv6 地址须放在方括号内",
       "addressPortInvalid": "{{label}} 地址的端口必须是 1–65535 的整数",
-      "notPikpakRoot": "{{root}} 不是已声明的 PikPak 媒体根；已知：{{known}}",
-      "notPikpakRootNoneDeclared": "{{root}} 不是已声明的 PikPak 媒体根；已知：（设置文件里没有 pikpak 来源）",
       "invalidEditionPreferences": "下载版本顺序有重复或包含不支持的版本",
       "waitHoursNotNumber": "等待上限要写成小时数",
       "waitHoursOutOfRange": "等待上限在 1 到 {{max}} 小时之间",
-      "writerOnly": "云下载只在允许修改数据库的设备上可用",
-      "channelUnavailable": "请选择媒体库中可用的云下载渠道",
+      "writerOnly": "下载只在允许修改数据库的设备上可用",
+      "channelUnavailable": "请选择媒体库中可用的下载渠道",
       "targetOutsideLibrary": "下载目标目录必须位于所选媒体库内",
       "taskNotFound": "没有这个下载任务",
       "taskFinished": "这个任务已经结束，不能取消",
       "cancelFailed": "远端没有取消成功：{{detail}}",
       "nothingToRetry": "这个任务没有失败的后处理可以重试",
       "remoteRejectedNoReason": "远端拒绝了这个任务：远端没有给出原因",
-      "remoteBlocked": "115 拦截了这个资源（违规内容，50038），不会重试：{{text}}",
-      "remoteQuota": "离线配额不够：{{text}}",
-      "remoteStorageFull": "扩容或清理网盘空间后再提交",
-      "remoteDuplicate": "远端已有同一个任务：{{text}}",
-      "remoteInvalidLink": "远端不认这个链接：{{text}}",
+      "remoteStorageFull": "下载目录空间不足，请清理后再提交",
       "remoteRejected": "远端拒绝了这个任务：{{text}}",
       "retriesExhausted": "{{detail}}（自动重试 {{checks}} 次后仍未提交）",
       "noSeeders": "等了 {{hours}} 小时远端还没完成，多半是没有人做种。可以取消，或换一个磁力",
-      "notAccepted": "网盘没有收下这个任务：提交后离线列表里始终没有它，目标目录里也没有文件",
-      "remoteRemoved": "网盘里的这个任务不见了：离线列表里找不到它，目标目录里也没有文件",
-      "targetNotMapped": "目标目录对应不到媒体目录，请检查媒体库挂载和云端路径前缀关联",
+      "notAccepted": "下载器没有收下这个任务：提交后离线列表里始终没有它，目标目录里也没有文件",
+      "remoteRemoved": "下载器里的这个任务不见了：离线列表里找不到它，目标目录里也没有文件",
       "notLanded": "远端已完成，但挂载目录里一直没有出现 {{path}}",
       "localNotAccepted": "下载器没有收下这个任务：提交后列表里始终没有它",
       "localRemoved": "下载器里的任务已删除，Peach 尚未确认下载完成；残留文件不会按完成任务入库",
       "localTargetInvalid": "保存目录要写成下载器里的一个具体文件夹，例如 /vol1/media/Peach",
       "notLocalRoot": "{{root}} 不是已声明的本地媒体根；已知：{{known}}",
       "notLocalRootNoneDeclared": "{{root}} 不是已声明的本地媒体根；已知：（设置文件里没有 local 来源）",
-      "localTargetMismatch": "qBittorrent 里已有这个磁力，但保存在 {{target}}，不在当前下载目录 {{root}} 内；请先在 qBittorrent 里删除它再提交"
+      "localTargetMismatch": "qBittorrent 里已有这个磁力，但保存在 {{target}}，不在当前下载目录 {{root}} 内；请先在 qBittorrent 里删除它再提交",
+      "targetNotMapped": "找不到下载目录对应的本地媒体库，请检查目录映射。"
     },
     "followStore": {
       "aliasNamesRequired": "规范创作者名和平台别名都不能为空",
@@ -2056,7 +1997,7 @@
       "organizeIncomplete": "文件整理未完成：{{reasons}}",
       "integrityBefore": "整理前 ledger 校验失败：integrity={{integrity}}",
       "integrityAfter": "整理后 ledger 校验失败：integrity={{integrity}} new_foreign_keys={{count}}",
-      "notIngested": "云下载任务尚未入库"
+      "notIngested": "下载任务尚未入库"
     },
     "subtitleMemory": {
       "invalidFields": "播放记忆字段无效",
@@ -2158,38 +2099,6 @@
       "passwordLength": "访问密码需为 8–256 个字符",
       "invalidRememberDays": "请选择有效的保持登录时间"
     },
-    "downloadsPikpak": {
-      "missingCredentials": "请填写 PikPak 账号和密码",
-      "captchaRequired": "PikPak 要求先完成人机验证：打开验证页完成后，回到设置页再点一次登录",
-      "shapeNotJson": "PikPak 接口回包形状不对（HTTP {{status}} 不是 JSON），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeNotObject": "PikPak 接口回包形状不对（回包不是对象），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeHttpStatus": "PikPak 接口回包形状不对（HTTP {{status}}），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeNoCaptchaToken": "PikPak 接口回包形状不对（没有 captcha_token），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeNoLoginToken": "PikPak 接口回包形状不对（登录回包里没有 token），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeAuthAfterRefresh": "PikPak 接口回包形状不对（刷新 token 之后仍未通过认证），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeFileList": "PikPak 接口回包形状不对（文件列表），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeNoTask": "PikPak 接口回包形状不对（提交回包里没有 task），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeTaskList": "PikPak 接口回包形状不对（任务列表），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeTaskPhase": "PikPak 接口回包形状不对（任务状态 {{phase}}），接口可能已经变了。可以先复制磁力手动添加",
-      "shapeTaskPhaseEmpty": "PikPak 接口回包形状不对（任务状态 为空），接口可能已经变了。可以先复制磁力手动添加",
-      "unreachable": "连不上 PikPak：{{error}}",
-      "serverUnavailable": "PikPak 暂时不可用（HTTP {{status}}）",
-      "unknownWebClient": "PikPak 网页端的客户端标识是 {{client}}，Peach 没有它的签名常量，提交不了离线任务。可以先复制磁力手动添加",
-      "webSignatureRejected": "PikPak 拒绝了网页端的请求签名：{{description}}（{{code}}）。网页端的签名常量可能已经更新，可以先复制磁力手动添加",
-      "notSignedIn": "还没有登录 PikPak",
-      "signInExpired": "PikPak 登录已过期，请在设置页重新登录：{{description}}（{{code}}）",
-      "webRefreshRejected": "PikPak 拒绝刷新网页登录的令牌：{{description}}（{{code}}）。请在设置页点「用浏览器登录」重新登录",
-      "folderMissing": "PikPak 里没有 {{path}} 这个文件夹",
-      "targetNeedsFolder": "目标目录要写成 PikPak 里的一个具体文件夹",
-      "signInInvalid": "PikPak 登录已失效，请在设置页重新登录：{{description}}（{{code}}）",
-      "captchaDemanded": "PikPak 要求人机验证，请在设置页重新登录：{{description}}（{{code}}）",
-      "quotaExceeded": "PikPak 离线次数或空间不够：{{description}}（{{code}}）",
-      "linkRejected": "PikPak 不认这个链接：{{description}}（{{code}}）",
-      "taskRejected": "PikPak 拒绝了这个任务：{{description}}（{{code}}）",
-      "noRemoteId": "这个任务还没有 PikPak 任务号，无法取消",
-      "signInFailed": "PikPak 登录失败：{{description}}（{{code}}）",
-      "offlineFailed": "远端拒绝了这个任务：PikPak 报告离线失败"
-    },
     "upgradeRepairs": {
       "invalidReceipt": "更新后的处理记录格式无效",
       "noDanglingReceipt": "没有找到修复候选资料关联的处理记录",
@@ -2241,22 +2150,6 @@
     "certs": {
       "opensslFailed": "openssl {{command}} 失败：{{detail}}",
       "opensslMissing": "未找到 OpenSSL，请安装并加入 PATH 后重试"
-    },
-    "clouddriveProxy": {
-      "accountChanged": "网盘账号已变化，请重新读取",
-      "chooseMode": "请选择直连、跟随系统、HTTP 或 SOCKS5",
-      "chooseSettings": "请选择需要保存的代理设置",
-      "clearPasswordNotBoolean": "清除密码需要是布尔值",
-      "configChanged": "CloudDrive2 配置已变化，请重新读取后保存",
-      "hostOnly": "代理地址只填主机名或 IP",
-      "hostUserNotText": "代理地址和用户名需要是文字",
-      "invalidCredentials": "代理凭据格式无效",
-      "libraryChanged": "媒体库已变化，请重新读取",
-      "needsModifyPermission": "CloudDrive2 API 令牌需要“修改云盘”权限",
-      "needsViewPermission": "CloudDrive2 API 令牌需要“查看云盘”权限",
-      "notConfigured": "请先在下载设置中填写 CloudDrive2 地址和 API 令牌",
-      "portRange": "代理端口需要在 1–65535 之间",
-      "tokenUnreadable": "CloudDrive2 API 令牌无法读取，请在下载设置中重新填写"
     },
     "customMetadata": {
       "chooseNetwork": "请选择直连或 Peach 代理",
@@ -2577,8 +2470,6 @@
       "recentMiss": "上次读取来源媒体失败，请稍后再试",
       "noSuchMedia": "媒体序号不存在",
       "badMediaEntry": "媒体条目格式不符",
-      "gofileUntrustedUrl": "Gofile 返回了不受信任的媒体地址",
-      "gofileTokenMissing": "Gofile API token 未配置",
       "fanboxUntrustedUrl": "FANBOX 返回了不受信任的图片地址",
       "f95UntrustedUrl": "F95 返回了不受信任的图片地址",
       "f95NeedsSession": "F95 附件需要登录会话",
@@ -2646,26 +2537,15 @@
       "mediaDirNested": "已经在 {{other}} 里面，不用再加"
     },
     "pushDiscovery": {
-      "badSegment": "✗ 云端路径里有不能接受的层级：{{segment}}",
-      "nothingAfterPrefix": "✗ 云端路径在前缀之后没有内容",
-      "noCloudPath": "✗ 请求里没有云端路径",
-      "pathIsPrefix": "✗ 云端路径就是前缀本身，没有文件",
-      "noPrefixes": "✗ {{path}} 不在任何已配置的前缀下；已知：（一条都没配）",
-      "notUnderPrefix": "✗ {{path}} 不在任何已配置的前缀下；已知：{{known}}",
-      "noDeclaredRoots": "{{root}} 不是已声明的媒体根；已知：（设置文件里一个都没有）",
-      "undeclaredRoot": "{{root}} 不是已声明的媒体根；已知：{{known}}",
-      "duplicatePrefix": "前缀 {{prefix}} 登记了不止一次",
-      "cloudChannelOff": "✗ 云端通道没有打开",
-      "notUnderStorage": "✗ {{path}} 不在任何媒体来源已配置的目录下",
       "writerOnly": "推送发现只在允许修改数据库的设备上可用"
     },
     "organize": {
-      "unverifiedBatch": "来源 {{locations}} 的挂载改名无法核验云端结果，整批未执行；须经官方核验通道（如 organize_library_dirs.py --pikpak-webdav）",
+      "unverifiedBatch": "当前不支持整理这些来源 {{locations}}",
       "scopeNotDirectory": "整理路径必须是目录路径",
       "scopeTraversal": "整理路径不能包含上级目录跳转或空字符",
       "scopeNotAbsolute": "整理路径须为所选来源内的绝对目录路径，不能包含上级目录跳转",
       "scopeOutsideLocation": "整理路径不在所选来源内",
-      "unverifiedRename": "来源 {{location}} 的挂载改名无法核验云端结果，须经官方核验通道",
+      "unverifiedRename": "无法核验此来源的改名操作 {{location}}",
       "smbSameRootOnly": "SMB 整理仅支持同一媒体根目录",
       "rowChanged": "数据库里这一行已经变了"
     },
@@ -2725,15 +2605,6 @@
       "unsupportedPostType": "FANBOX 正文类型不受支持：{{type}}",
       "missingBody": "FANBOX 公开正文缺少 body"
     },
-    "storageExternalCache": {
-      "remoteNeedsManualPath": "远程 CloudDrive 请手动填写 Peach 可访问的缓存映射目录",
-      "tokenNeedsPermission": "自动读取需要 CloudDrive API 令牌的“查看系统设置”权限",
-      "noCacheDirectory": "CloudDrive 未返回缓存目录，请手动填写"
-    },
-    "downloadsPikpakBrowser": {
-      "browserMissing": "未找到 Chrome 或 Edge。请改用账号和密码登录",
-      "proxyWithCredentials": "浏览器登录不支持带凭据的代理地址，请选择系统代理或无需认证的本机代理"
-    },
     "taskResources": {
       "ownersUnavailable": "本轮任务的资源归属记录不可用",
       "ownersInvalid": "这轮任务的资源归属记录无效"
@@ -2759,14 +2630,6 @@
       "invalidProvider": "provider 名称非法",
       "unreadable": "{{provider}} 凭据文件无法解析",
       "notObject": "{{provider}} 凭据文件必须是 JSON 对象"
-    },
-    "followGofile": {
-      "notPremium": "Gofile 文件列表 API 需要 Premium 账户；token 有效，但当前账户套餐不支持此接口",
-      "tokenRejected": "Gofile 拒绝了 API token",
-      "httpStatus": "Gofile 返回 HTTP {{status}}",
-      "listUnavailable": "Gofile 文件列表读取失败",
-      "requestFailed": "Gofile 请求失败",
-      "responseTooLarge": "Gofile 响应超出大小上限"
     },
     "followAvatar": {
       "unsupportedProfile": "不支持这个社交资料",
@@ -2945,25 +2808,6 @@
       "exitedAtStart": "浏览器启动后立即退出（{{code}}）",
       "debugPortMissing": "浏览器没有写出调试口"
     },
-    "downloadsClouddrive": {
-      "addressEmpty": "CloudDrive2 地址没填",
-      "noLocalAnswer": "没有填 CloudDrive2 地址，本机 {{tried}} 都没有应答。确认 CloudDrive2 已启动，或在地址栏填上它的实际地址",
-      "unreachable": "{{action}}时连不上 CloudDrive2：{{details}}",
-      "tokenRejected": "CloudDrive2 拒绝了这个 API 令牌（{{action}}）：{{details}}",
-      "pathNotFound": "{{action}}：CloudDrive2 里没有这个路径",
-      "callFailed": "{{action}}失败：{{details}}",
-      "tokenMissing": "还没有填 CloudDrive2 的 API 令牌",
-      "folderMissing": "CloudDrive2 里没有 {{path}} 这个文件夹",
-      "outsideTokenRoot": "CloudDrive2 令牌只能访问 {{root}}，{{path}} 不在里面；目标目录要放在它下面",
-      "folderNotCreated": "CloudDrive2 没有新建 {{path}}：{{reason}}",
-      "folderNotCreatedNoReason": "CloudDrive2 没有新建 {{path}}：没有给出原因",
-      "cancelRefused": "CloudDrive2 没有取消这个任务：{{reason}}",
-      "addressMissing": "还没有填 CloudDrive2 地址，先在设置页「检查」探测本机端口后保存",
-      "offlineUnsupported": "{{target}} 所在的网盘不支持离线下载",
-      "quotaUsedUp": "云下载配额已用完（{{used}}/{{total}}）",
-      "cancelUnsupported": "这个网盘不支持从 Peach 取消云下载，请到网盘中处理",
-      "offlineFailed": "远端拒绝了这个任务：115 报告离线失败，多半是资源无人做种或被拒"
-    },
     "routesMedia": {
       "imageTimedOut": "图片请求超时",
       "coverAddressUnusable": "封面地址不可用",
@@ -2980,7 +2824,7 @@
     },
     "webDownloads": {
       "credentialsUnreadable": "本机凭据文件读不出来，请在设置页重新填写：{{error}}",
-      "unknownChannel": "不认识的云下载渠道：{{key}}"
+      "unknownChannel": "不认识的下载渠道：{{key}}"
     },
     "metadata": {
       "relayed": "{{detail}}",
@@ -3293,7 +3137,6 @@
       "rejected": "{{client}} 拒绝了 RPC 请求，请检查认证和任务状态。",
       "unreachable": "无法连接 {{client}} 的 RPC 服务。",
       "http": "{{client}} 的 RPC 服务返回 HTTP {{status}}。",
-      "cloudAccountChanged": "无法确认此 CloudDrive2 服务仍属于已保存令牌的账号。请在下载设置中重新读取。",
       "detectFailed": "无法读取本机下载器配置，请手动填写。",
       "invalidReply": "{{client}} 的 RPC 响应缺少必要字段。",
       "invalidFiles": "种子没有可确定的文件根目录。",
@@ -3303,9 +3146,6 @@
       "credentials": "无法读取 {{client}} 的本机连接设置。",
       "directory": "请选择或填写下载器的保存目录。",
       "address": "请填写 {{client}} 的地址。"
-    },
-    "cloud": {
-      "disabled": "云下载渠道已停用（PEACH_ENABLE_CLOUD_DOWNLOADS 未开启）。旧任务与配置保留只读查看，不会连接 115/PikPak/CloudDrive2。"
     }
   },
   "jobMessage": {
@@ -3585,59 +3425,13 @@
       "postprocessRetriesExhausted": "自动重试 {{retries}} 次后仍未完成；{{detail}}",
       "postprocessRequeued": "等待重新处理",
       "reconcileUnexpected": "暂时无法更新下载状态，稍后会重试",
-      "settingsUnreadable": "云下载设置无法读取，请检查设置文件或重新填写。",
-      "settingsMalformed": "云下载设置格式不符，请检查设置文件或重新填写。",
-      "settingsInvalid": "云下载设置含有无效值，请检查目标目录和等待上限。"
-    },
-    "downloadsClouddrive": {
-      "permission": {
-        "addOffline": "提交离线任务",
-        "listOffline": "查看离线任务与配额",
-        "modifyOffline": "取消离线任务"
-      },
-      "publicNeedsToken": "已连接 CloudDrive2。请填写此服务的 API 令牌以读取网盘目录。",
-      "publicUnavailable": "无法从该地址读取 CloudDrive2 系统信息。",
-      "no115Prefix": "还没有填 115 目标目录，「推送发现」登记的前缀（{{known}}）里也没有 115 网盘上的。在「推送发现」卡里加上 CloudDrive2 里 115 的挂载根，再点检查；也可以直接填目标目录",
-      "noPrefixes": "还没有填 115 目标目录，「推送发现」里也没有登记云端路径前缀。在「推送发现」卡里登记 CloudDrive2 里 115 的挂载根和它对应的媒体目录，再点检查；也可以直接填目标目录",
-      "noPikpakRootPrefix": "还没有选 PikPak 根目录对应的媒体目录，「推送发现」里也没有 PikPak 云盘根那条前缀可以推。在下拉框里直接选，或在「推送发现」卡里登记 PikPak 的挂载根",
-      "action": {
-        "verifyToken": "核对 API 令牌",
-        "findTarget": "查找目标目录",
-        "refreshLanding": "刷新下载目录",
-        "readQuota": "查离线配额",
-        "listOffline": "查离线任务",
-        "createFolder": "新建目录",
-        "submitOffline": "提交离线任务",
-        "cancelOffline": "取消离线任务",
-        "findLandedFile": "查目标目录里的文件",
-        "findPrefix": "查推送发现的云端路径前缀",
-        "readProxy": "读取网盘代理",
-        "readAccounts": "读取网盘账号",
-        "saveProxy": "保存网盘代理",
-        "readMountPoints": "读取挂载点",
-        "readLibraryMounts": "读取媒体库挂载点",
-        "readCacheDir": "读取缓存目录"
-      }
+      "settingsUnreadable": "下载设置无法读取，请检查设置文件或重新填写。",
+      "settingsMalformed": "下载设置格式不符，请检查设置文件或重新填写。",
+      "settingsInvalid": "下载设置含有无效值，请检查目标目录和等待上限。"
     },
     "downloadsChannels": {
-      "clouddriveTokenUnreadable": "CloudDrive2 令牌无法读取，请重新填写。",
-      "pikpakSignInUnreadable": "PikPak 登录信息无法读取，请重新登录。",
-      "tokenNeedsOffline": "CloudDrive2 令牌需要提交和查看离线任务权限。",
-      "libraryCapabilityUnavailable": "无法确认「{{name}}」是否支持云下载。",
-      "libraryCapabilityCheckFailed": "「{{name}}」的云下载检查失败：{{reason}}",
-      "clouddriveCapabilityUnavailable": "无法确认 CloudDrive2 是否支持云下载，请检查连接与令牌。",
-      "libraryNotMapped": "{{name}}尚未关联云端目录，请检查挂载或推送发现配置。",
       "qbittorrentCredentialsUnreadable": "qBittorrent 登录信息无法读取，请重新填写。",
       "qbittorrentCredentialsMissing": "qBittorrent 还没有填写用户名和密码。"
-    },
-    "downloadsPikpakBrowser": {
-      "waiting": "浏览器窗口已打开，在里面登录 PikPak",
-      "cancelled": "已取消浏览器登录",
-      "notOpened": "浏览器没有打开：{{error}}",
-      "failed": "浏览器登录出错：{{type}}",
-      "windowClosed": "浏览器窗口已关闭，登录没有完成",
-      "done": "已用浏览器登录 PikPak",
-      "timeout": "{{minutes}} 分钟内没有完成登录，窗口已关闭。可以再点一次「用浏览器登录」"
     },
     "folderRules": {
       "conflict": {
@@ -3735,8 +3529,8 @@
         "link": "打开推送设置"
       },
       "downloads": {
-        "title": "暂时无法更新 {{count}} 个云下载任务的状态",
-        "link": "查看云下载"
+        "title": "暂时无法更新 {{count}} 个下载任务的状态",
+        "link": "查看下载"
       },
       "followSchedule": {
         "title": "关注自动检查失败",
@@ -4310,7 +4104,6 @@
       "readingMissing": "执行端没有返回资源读数",
       "transferMissing": "执行端没有返回传输读数",
       "network": {
-        "cloudMount": "网盘挂载的缓存与预读无法按任务取得实际网速",
         "smb": "SMB 的缓存与预读无法按任务取得实际网速",
         "fingerprint": "浏览器指纹传输流量未观测"
       }
@@ -4545,7 +4338,7 @@
       "comment": {
         "header": "Peach 设置文件。优先级：环境变量 > 本文件 > 程序默认值；手动修改后重启服务生效。\n本文件保存在 Peach 数据目录中；该目录由 PEACH_DATA_ROOT 或项目旁的 peach-data 决定。\nDocker：本文件位于 /data/config.toml；将 /data 放在数据卷中，重建容器时保留该卷。\nDocker 中的 /media 是容器内的媒体目录，宿主机目录由 Compose 挂载到这里。\nDocker 部署说明：https://github.com/peach-mitao/peach/blob/master/docs/zh-CN/deploy/DOCKER.md\n生成入口：peach init（Peach 数据目录：{{dataRoot}}）",
         "directories": "Peach 数据目录下的子目录，例如 database、logs；省略时使用同名目录。\n也可填写绝对路径。Docker 中相对目录位于 /data 下；其他目录需要单独挂载并保留数据。",
-        "locations": "通常在网页的媒体目录中填写实际目录即可；Peach 保存时自动维护本表和 [media.mounts]。\n以下说明供手动编辑配置参考；已有影片按本表查找文件，改成不匹配的值会使影片无法读取。\nlocal、115、pikpak 等键表示媒体来源；值是数据库中影片路径的目录前缀。\nPeach 数据库在所有系统上都保存 Windows 格式的路径，例如 R:\\media\\a.mp4。\n因此 Docker / Linux / macOS 也使用本表；R:\\media 无需在这些系统上实际存在。\n例：本表 local = 'R:\\media'，[media.mounts] local = '/media'。\nPeach 会把数据库中的 R:\\media\\a.mp4 转换为 /media/a.mp4，再读取文件。\n本表必须匹配数据库中的路径；Docker / Linux / macOS 搬动实际目录时保留本表，修改 [media.mounts]。\nWindows 示例：local = ['D:\\Videos', 'E:\\Movies']，直接使用本机媒体目录。",
+        "locations": "通常在网页的媒体目录中填写实际目录即可；Peach 保存时自动维护本表和 [media.mounts]。\n以下说明供手动编辑配置参考；已有影片按本表查找文件，改成不匹配的值会使影片无法读取。\nlocal 键表示媒体来源；值是数据库中影片路径的目录前缀。\nPeach 数据库在所有系统上都保存 Windows 格式的路径，例如 R:\\media\\a.mp4。\n因此 Docker / Linux / macOS 也使用本表；R:\\media 无需在这些系统上实际存在。\n例：本表 local = 'R:\\media'，[media.mounts] local = '/media'。\nPeach 会把数据库中的 R:\\media\\a.mp4 转换为 /media/a.mp4，再读取文件。\n本表必须匹配数据库中的路径；Docker / Linux / macOS 搬动实际目录时保留本表，修改 [media.mounts]。\nWindows 示例：local = ['D:\\Videos', 'E:\\Movies']，直接使用本机媒体目录。",
         "libraries": "[media.locations] 中的目录前缀 -> 界面显示的媒体库名称；不写时取目录名。\n名称与路径表是身份配置的兼容投影；媒体库归属以 library_catalog 和 storage_roots 为准。",
         "libraryIcons": "[media.locations] 中的目录前缀 -> 媒体库图标。取值是 peach.media_libraries.LIBRARY_ICONS 里的图标名，\n不认识的值忽略：只含一个来源的馆藏回落到该来源的图标，跨来源的用 database。",
         "costs": "[media.locations] 中的目录前缀 -> 代理流量保护。free 关闭，metered 开启。",
@@ -4600,7 +4393,6 @@
     "followSecrets": {
       "why": {
         "fanbox": "公开列表不需要登录；帖子详情被 FANBOX 验证页拦住时，可用浏览器会话取得正文、多图和外部资源链接。",
-        "gofile": "用于展开 Gofile 文件页，取得其中的图片和视频列表；Gofile 当前要求 Premium 才能读取 contents API，不配置仍会保留文件页链接。",
         "iwara": "公开作者视频无需登录；有访问限制的视频需要账号访问权及有效登录凭据。",
         "rule34xxx": "网页版挂了 Cloudflare 验证码，Peach 不绕验证码，只能走官方 API。",
         "f95zone": "发现更新不需要登录；只有取附件和 masked 下载链接才需要会话。",
@@ -4608,7 +4400,6 @@
       },
       "howto": {
         "fanbox": "登录 FANBOX 后，从一次成功的 api.fanbox.cc/post.info 请求复制整条 Cookie 请求头。",
-        "gofile": "登录 Premium Gofile 账户后，在个人资料页复制 API token。",
         "iwara": "登录 Iwara 后，从成功的 apiq.iwara.tv/video 请求复制 Authorization 中 Bearer 后的值，填写 access_token。令牌过期后需重新复制。",
         "rule34xxx": "登录后在账号设置页生成 API key，把 user_id 和 api_key 写进凭据文件。",
         "f95zone": "登录后从浏览器复制整条 Cookie 请求头，写进凭据文件的 cookie 字段。",
@@ -4822,7 +4613,7 @@
       "idle": "可以加入 Peach 馆藏",
       "queued": "等待搜索磁力",
       "searching": "正在搜索磁力",
-      "submitted": "云下载进行中",
+      "submitted": "下载进行中",
       "ingested": "已加入 Peach 馆藏",
       "owned": "馆藏已有该番号影片",
       "failed": "添加失败，可重试",
@@ -4832,8 +4623,8 @@
       "noOtherMagnet": "没有其他可用磁力，可在 Peach 手动选择资源",
       "disabled": "浏览器添加已关闭",
       "searchUnavailable": "资源搜索暂不可用，请在 Peach 检查来源后重试",
-      "retriesExhausted": "自动重试 {{attempts}} 次后仍未完成；搜索或云下载提交失败，请在 Peach 检查来源和下载渠道后重试",
-      "submitFailed": "搜索或云下载提交失败，请在 Peach 检查来源和下载渠道后重试",
+      "retriesExhausted": "自动重试 {{attempts}} 次后仍未完成；搜索或下载提交失败，请在 Peach 检查来源和下载渠道后重试",
+      "submitFailed": "搜索或下载提交失败，请在 Peach 检查来源和下载渠道后重试",
       "retryWaiting": "暂时不可用，等待自动重试",
       "sourcesWaiting": "{{sources}} 搜索失败，等待自动重试",
       "sourcesUnfetched": "{{sources}} 搜索失败",
@@ -4961,10 +4752,6 @@
     "refreshWarning": "{{browser}} · {{profile}}：{{reason}}",
     "bookmarkProfile": "{{profile}} · 书签",
     "volume": {
-      "115": {
-        "name": "115 网盘",
-        "numbered": "115 网盘 {{index}}"
-      },
       "system": {
         "name": "系统盘",
         "numbered": "系统盘 {{index}}"
@@ -4972,10 +4759,6 @@
       "local": {
         "name": "资源盘",
         "numbered": "资源盘 {{index}}"
-      },
-      "pikpak": {
-        "name": "PikPak 网盘",
-        "numbered": "PikPak 网盘 {{index}}"
       }
     },
     "qualityBand": {
@@ -5272,8 +5055,6 @@
         }
       },
       "posixMediaNote": "填写这台设备实际读取媒体的文件夹；Docker 部署填写容器内目录，例如 /media。",
-      "cloudHelp": "请先将 CloudDrive2 或 OpenList 中的网盘挂载为本机文件夹；Windows 读取 NAS 共享时，请先映射为盘符，再选择对应文件夹。本机安装提示仅适用于在本机运行 CloudDrive。文件操作需要挂载工具和网盘账号授予写入权限；光鸭云盘的上传、建文件夹、改名和移动需要 CloudDrive2 v1.1.0 或更高版本，删除和复制暂不支持。",
-      "cloudHelpLink": "挂载帮助",
       "mountMissing": "未检测到 {{name}}。"
     },
     "login": {

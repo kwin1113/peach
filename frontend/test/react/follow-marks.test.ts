@@ -32,8 +32,8 @@ describe('来源图标', () => {
   });
 
   it('只有图标一格的站标：图取不到时由回落脚本换成站名首字，没登记的站直接写首字', () => {
-    expect(sourceMark('gofile', 'Gofile')).toBe('<img data-follow-site-icon="" src="/source-icon?provider=gofile" alt="" '
-      + 'loading="lazy" data-drop="initial" data-initial="G" data-drop-class="follow-site-initial">');
+    expect(sourceMark('fanbox', 'Fanbox')).toBe('<img data-follow-site-icon="" src="/source-icon?provider=fanbox" alt="" '
+      + 'loading="lazy" data-drop="initial" data-initial="F" data-drop-class="follow-site-initial">');
     expect(sourceMark('itchio', 'itch.io')).toBe('<span class="follow-site-initial" aria-hidden="true">I</span>');
     expect(sourceMark('itchio')).toBe('<span class="follow-site-initial" aria-hidden="true">I</span>');
   });

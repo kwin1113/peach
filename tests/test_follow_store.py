@@ -1469,7 +1469,7 @@ class ImageDimsTests(_StoreCase):
         self.assertEqual((media_items[0]["width"], media_items[0]["height"]), (640, 480))
 
     def test_a_refetched_media_tuple_keeps_learned_dims(self):
-        """f95 的清单是附件与 gofile 两段拼成的 tuple，学到的尺寸照样对回。"""
+        """连接器给出的附件清单是 tuple，学到的尺寸照样对回。"""
         source_id = self._source(provider="kemono", ref="a")
         attachment = {"id": "f95-attachment-1", "media_kind": "image",
                       "url": "https://attachments.f95zone.to/2026/10/1_a.png"}
@@ -1727,7 +1727,7 @@ class EvidenceRetentionTests(_StoreCase):
 
         def item():
             with database.read_connection() as connection:
-                center = repair_center.snapshot(connection, {}, cloud_pending=0,
+                center = repair_center.snapshot(connection, {},
                                                 follow_evidence_status=reclaim.status())
             return next((row for row in center["items"] if row["id"] == "follow-evidence"), None), center
 
@@ -1836,13 +1836,13 @@ class EvidenceRetentionTests(_StoreCase):
         from peach.follow_evidence import Reclaim
         reclaim = Reclaim(self.root / "sources" / "follow", None)
         self.assertEqual(reclaim.status(), {"phase": "idle"})
-        center = repair_center.snapshot(self.connection, {}, cloud_pending=0,
+        center = repair_center.snapshot(self.connection, {},
                                         follow_evidence_status=reclaim.status())
         self.assertNotIn("follow-evidence", [row["id"] for row in center["items"]])
 
     def test_snapshot_cleanup_remains_visible_when_estimate_has_nothing_to_delete(self):
         from peach import repair_center
-        center = repair_center.snapshot(self.connection, {}, cloud_pending=0,
+        center = repair_center.snapshot(self.connection, {},
                                         follow_evidence_status={"phase": "ready", "files": 0, "bytes": 0})
         item = next(row for row in center["items"] if row["id"] == "follow-evidence")
         self.assertEqual(item["state"], "none")

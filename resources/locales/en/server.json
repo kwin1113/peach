@@ -10,9 +10,9 @@
       "not_accepted": "The downloader didn't accept the task",
       "not_landed": "Downloaded file not found in the target directory",
       "quota": "Download quota used up",
-      "rejected": "The cloud drive refused this download",
+      "rejected": "The downloader refused this download",
       "removed": "The task was deleted from the downloader",
-      "storage": "Cloud drive storage is full"
+      "storage": "downloader storage is full"
     },
     "postprocess": {
       "complete": "Organized",
@@ -28,8 +28,8 @@
       "failed": "Failed",
       "ingested": "Imported",
       "landed": "File available",
-      "remote_done": "Cloud download done",
-      "remote_running": "Downloading to cloud drive",
+      "remote_done": "download done",
+      "remote_running": "Downloading to downloader",
       "selected": "Selected",
       "stalled": "Stalled",
       "submit_pending": "Waiting to resubmit",
@@ -93,10 +93,8 @@
       },
       "message": "{{reason}}, paused; {{hint}}",
       "network": {
-        "connectionRefused": "CloudDrive2 refused the connection",
         "hint": "Resumes once the download service is back",
-        "timeout": "Connection to CloudDrive2 timed out",
-        "reason": "Can't reach CloudDrive2"
+        "reason": "Cannot connect to the downloader"
       },
       "quota": {
         "hint": "Resumes once the quota resets",
@@ -108,10 +106,10 @@
       },
       "storage": {
         "hint": "Resumes after you free up space or upgrade",
-        "reason": "Cloud drive storage is full"
+        "reason": "downloader storage is full"
       }
     },
-    "storageFull": "Cloud drive storage is full; free up space or upgrade, then retry"
+    "storageFull": "downloader storage is full; free up space or upgrade, then retry"
   },
   "nasSetup": {
     "invalidBind": "Enter the NAS LAN IP address or a loopback address.",
@@ -244,10 +242,6 @@
     "v0-57-0": {
       "headline": "More stable, faster, with storage limits",
       "items": {
-        "cloud-display-repair": {
-          "body": "Cloud drive videos weren't re-measured automatically, to keep the cloud drive cache small",
-          "title": "Re-measure cloud drive videos manually"
-        },
         "display-dimensions": {
           "body": "Fixes portrait and landscape detection in the background",
           "title": "Re-measure video dimensions"
@@ -439,7 +433,7 @@
       "tag-vocabulary": "Retired tags",
       "feed-bluray-duplicates": "Duplicate Blu-ray releases",
       "want-image-acquired": "Wanted videos marked acquired by a cover",
-      "download-text-codes": "Cloud download notes",
+      "download-text-codes": "download notes",
       "unconfirmed-fc2-cast": "Unverified cast on FC2 titles",
       "descriptive-performers": "Descriptions saved as performers",
       "code-folder-creators": "Code directories as creators",
@@ -460,10 +454,6 @@
       "dangling-candidates": {
         "summary": "Candidates left by deleted assets move to the file's new ID. Ones that don't match are withdrawn.",
         "title": "Stale review candidates"
-      },
-      "display-cloud": {
-        "summary": "Reads each cloud drive video, which adds cloud drive cache and traffic. Starts after you confirm.",
-        "title": "Cloud drive video dimensions"
       },
       "display-local": {
         "summary": "Rereads file headers of local and LAN videos to fix portrait and landscape detection.",
@@ -538,8 +528,8 @@
         "summary": "Wanted videos marked acquired because a cover image arrived first point to the video, or go back to Searching."
       },
       "download-text": {
-        "title": "Cloud download notes",
-        "summary": "Notes on older cloud downloads show in your interface language."
+        "title": "download notes",
+        "summary": "Notes on older downloads show in your interface language."
       },
       "unconfirmed-fc2-cast": {
         "title": "Unverified cast on FC2 titles",
@@ -634,7 +624,7 @@
       "previews": {
         "description": "Contact sheets, posters, and scrubber previews made from video frames",
         "label": "Previews",
-        "note": "Rebuilding previews reads each entire video and downloads cloud drive videos again"
+        "note": "Rebuilding previews reads each entire video and downloads downloader videos again"
       },
       "project_archives": {
         "description": "Locally archived project files such as builds, verification artifacts, and operations backups",
@@ -681,7 +671,7 @@
     "cover-artwork-repair": "Cover layout repair",
     "creator-identity": "Creator identity lookup",
     "diagnostic-export": "Diagnostic export",
-    "download-postprocess": "Cloud download post-processing",
+    "download-postprocess": "download post-processing",
     "entity-avatar": "Profile image fill-in",
     "face-models": "Face model download",
     "feed-check": "Subscription fetch",
@@ -1056,8 +1046,6 @@
       "clientErrorMissingMessage": "The error report has no reason.",
       "clientErrorRateLimited": "Too many error reports.",
       "clientErrorTooLong": "The error report is too long.",
-      "cloudProxiesUnconfirmed": "Couldn't confirm that CloudDrive2 saved it. Reload the settings and check.",
-      "cloudProxiesUnreadable": "Can't read the CloudDrive2 proxy settings. Check the connection and token permissions.",
       "configurationChanged": "Settings have changed. Refresh, then save again.",
       "configurationSaveFailed": "Couldn't save settings: {{error}}",
       "confirmDisablePassword": "Check the confirmation box before turning off the access password.",
@@ -1253,9 +1241,9 @@
       "sourceMissing": "Unknown source: (empty)",
       "unknownSource": "Unknown source: {{location}}",
       "confirmRequired": "Organizing needs confirmation",
-      "cloudRollbackRequired": "The previous PikPak batch has an unconfirmed file. Roll back that batch first.",
       "rollbackConfirmRequired": "Rolling back needs confirmation",
-      "noBatchToRollBack": "No batch to roll back"
+      "noBatchToRollBack": "No batch to roll back",
+      "legacyRollbackRequired": "An earlier batch needs verification."
     },
     "autoLandings": {
       "selectionRequired": "Select the metadata to revert",
@@ -1366,13 +1354,13 @@
       "invalidDataKey": "Invalid data-* key name: {{key}}"
     },
     "downloads": {
-      "disabled": "Cloud download isn't enabled.",
+      "disabled": "download isn't enabled.",
       "invalidCursor": "Invalid page position for download tasks.",
       "invalidPage": "Invalid page number for download tasks.",
       "bodyNotObject": "The request body must be an object.",
       "missingTaskId": "Missing task ID.",
       "settingsNotObject": "Settings must be an object.",
-      "writableDeviceOnly": "Cloud download is only available on a device that can change the database.",
+      "writableDeviceOnly": "download is only available on a device that can change the database.",
       "browserLoginDisabled": "Browser sign-in isn't enabled."
     },
     "javDiscovery": {
@@ -1443,7 +1431,7 @@
       "missingId": "Missing Wanted item ID."
     },
     "resourceSearch": {
-      "downloadsDisabled": "Cloud download service isn't enabled.",
+      "downloadsDisabled": "download service isn't enabled.",
       "invalidSizeRange": "The size range must be in bytes."
     },
     "timelineThumbnails": {
@@ -1697,7 +1685,7 @@
     },
     "tasteBrowsers": {
       "historyFormatUnsupported": "This browser history format is not supported. Choose a history file that contains page visits.",
-      "historyExUnsupported": "HistoryEx has no recognizable page visits. 115 download records cannot be used as browsing history. Choose the History file.",
+      "historyExUnsupported": "Select a History file with web visits.",
       "historyLocked": "The history file is in use. Quit the browser, then add it.",
       "historyUnreadable": "Could not read the browser history file. Check the profile directory.",
       "nameAndPathRequired": "Enter a profile directory or history file path. A custom name can contain up to 80 characters",
@@ -1730,85 +1718,38 @@
       "duplicateField": "Duplicate field in seed JSON: {{key}}",
       "previousNameTaken": "The previous canonical name is used by another entity, so the Chinese name was not reverted"
     },
-    "organizeClouddrive": {
-      "pikpakRootInvalid": "The PikPak root must be a declared absolute Windows path",
-      "cloudDirectoryInvalid": "The PikPak cloud directory format is invalid",
-      "mountMismatch": "The active CloudDrive mount does not uniquely match the configured cloud path.",
-      "accountMismatch": "CloudDrive could not confirm that this directory belongs to the same WebDAV account.",
-      "folderNotConfirmed": "The new directory could not be confirmed in the CloudDrive parent listing.",
-      "cloudPrefixIsRoot": "The PikPak cloud prefix cannot be the CloudDrive top-level root directory",
-      "pathOutsideSource": "The path is outside the declared PikPak source",
-      "sampleOutsideRoot": "The authentication sample is not under a declared PikPak root",
-      "prefixNotUnique": "Set a single CloudDrive path prefix for this PikPak root in push discovery",
-      "webdavResponseTooLarge": "The WebDAV response is over the size limit",
-      "webdavNoResponse": "No network response from WebDAV",
-      "webdavTreeTooLarge": "Scanning the WebDAV directories reached the limit or encountered a directory loop",
-      "webdavTooManyFiles": "The WebDAV directory has too many files",
-      "targetParentNotDirectory": "The target parent path is not a directory",
-      "webdavMkcolFailed": "WebDAV could not create the parent directory: HTTP {{status}}",
-      "crossParentRename": "The official API only accepts a rename in the same parent or a move that keeps the name; split a cross-directory rename into two steps",
-      "moveNotExecuted": "The official API rejected or did not run the move; the original is confirmed to still be in place",
-      "cloudPathTooDeep": "The official directory path is too deep",
-      "cloudListingInvalid": "The official directory listing has out-of-bounds entries, duplicate names, or invalid sizes",
-      "cloudListingTooLarge": "The official directory listing has too many entries",
-      "moveMismatch": "The official move source, parent directory, or file name does not match",
-      "renameOutsideParent": "The official rename only works within the same parent directory in a declared source",
-      "refreshFailed": "Could not refresh the directory cache: {{status}}",
-      "directLinkAuthMissing": "Could not get the existing CloudDrive direct-link authentication",
-      "directLinkMismatch": "The existing direct link source or path does not match",
-      "webdavAuthMissing": "Could not get the existing WebDAV authentication",
-      "authSampleMissing": "Could not get an existing CloudDrive authentication sample",
-      "tokenMissing": "Could not get the existing CloudDrive token",
-      "webdavSourceMissing": "Could not find the existing PikPak WebDAV source",
-      "tokenRootRestricted": "Cloud organizing needs a CloudDrive2 token whose root directory is /. This token can only access {{root}}",
-      "accountRootMissing": "CloudDrive did not return the WebDAV account root directory",
-      "prefixOutsideAccountRoot": "The CloudDrive path prefix is not under the returned account root directory",
-      "webdavUnavailable": "WebDAV is temporarily unavailable: {{status}}",
-      "cloudListingUnavailable": "Couldn't get the full official directory listing: {{status}}",
-      "webdavSourceNotFound": "WebDAV source not found",
-      "webdavTargetExists": "The WebDAV target already exists",
-      "cloudParentMissing": "The official parent directory doesn't list the required directory",
-      "moveUnconfirmed": "Couldn't confirm whether the files moved. Peach stopped and saved a record of the attempt, without moving the files again or updating the library"
-    },
     "downloads": {
       "infohashInvalid": "The infohash in the magnet link is not 40 hex characters or 32 base32 characters",
       "magnetRequired": "Paste a magnet link",
       "magnetNotBittorrent": "The magnet link has no urn:btih; Peach only accepts BitTorrent magnet links",
-      "targetIsRoot": "The target directory must be a specific directory in the cloud drive, not its root",
       "addressFormat": "Enter only the scheme, host, and port for the {{label}} address, for example http://127.0.0.1:19798",
       "addressPortInvalidIpv6": "The {{label}} port must be an integer from 1 to 65535; put IPv6 addresses in square brackets",
       "addressPortInvalid": "The {{label}} port must be an integer from 1 to 65535",
-      "notPikpakRoot": "{{root}} is not a declared PikPak root; known roots: {{known}}",
-      "notPikpakRootNoneDeclared": "{{root}} is not a declared PikPak root; the settings file has no pikpak storage",
       "invalidEditionPreferences": "Choose distinct editions in priority order",
       "waitHoursNotNumber": "Enter the wait limit in hours",
       "waitHoursOutOfRange": "The wait limit must be between 1 and {{max}} hours",
-      "writerOnly": "Cloud download is only available on a device that can modify the database",
-      "channelUnavailable": "Choose a cloud download channel available in the library",
+      "writerOnly": "download is only available on a device that can modify the database",
+      "channelUnavailable": "Choose a download channel available in the library",
       "targetOutsideLibrary": "The download target directory must be inside the selected library",
       "taskNotFound": "This download task does not exist",
       "taskFinished": "This task has already finished and cannot be canceled",
       "cancelFailed": "The remote did not cancel the task: {{detail}}",
       "nothingToRetry": "This task has no failed post-processing to retry",
       "remoteRejectedNoReason": "The remote side rejected this task without giving a reason",
-      "remoteBlocked": "115 blocked this resource (prohibited content, 50038), so it will not be retried: {{text}}",
-      "remoteQuota": "Not enough cloud download quota: {{text}}",
-      "remoteStorageFull": "Free up space on the cloud drive or upgrade it, then submit again",
-      "remoteDuplicate": "The same task already exists on the remote side: {{text}}",
-      "remoteInvalidLink": "The remote side does not accept this link: {{text}}",
+      "remoteStorageFull": "Free up space in the download directory",
       "remoteRejected": "The remote side rejected this task: {{text}}",
       "retriesExhausted": "{{detail}} (still not submitted after {{checks}} automatic retries)",
       "noSeeders": "Still not finished on the remote side after {{hours}} hours, most likely because nobody is seeding. Cancel it or try another magnet link",
-      "notAccepted": "The cloud drive did not accept this task: it never appeared in the cloud download list after submission, and there are no files in the target directory",
-      "remoteRemoved": "This task disappeared from the cloud drive: it is not in the cloud download list, and there are no files in the target directory",
-      "targetNotMapped": "The target directory does not map to a library directory. Check the library mounts and the cloud path mapping",
+      "notAccepted": "The downloader did not accept this task: it never appeared in the download list after submission, and there are no files in the target directory",
+      "remoteRemoved": "This task disappeared from the downloader: it is not in the download list, and there are no files in the target directory",
       "notLanded": "Finished on the remote side, but {{path}} never appeared in the mounted directory",
       "localNotAccepted": "The downloader did not accept this task: it never appeared in the list after submission",
       "localRemoved": "The task was removed before Peach confirmed completion; remaining files will not be imported as a completed download",
       "localTargetInvalid": "Enter a specific directory in the downloader as the save path, for example /vol1/media/Peach",
       "notLocalRoot": "{{root}} is not a declared local media root; known roots: {{known}}",
       "notLocalRootNoneDeclared": "{{root}} is not a declared local media root; the settings file has no local storage",
-      "localTargetMismatch": "qBittorrent already has this magnet, saved at {{target}}, outside the current download root {{root}}. Delete it in qBittorrent first, then submit again."
+      "localTargetMismatch": "qBittorrent already has this magnet, saved at {{target}}, outside the current download root {{root}}. Delete it in qBittorrent first, then submit again.",
+      "targetNotMapped": "Check the mapping between your download directory and local library."
     },
     "followStore": {
       "aliasNamesRequired": "Both the canonical creator name and the platform alias are required",
@@ -2056,7 +1997,7 @@
       "organizeIncomplete": "Organizing files didn't finish: {{reasons}}",
       "integrityBefore": "Database check failed before organizing: integrity={{integrity}}",
       "integrityAfter": "Database check failed after organizing: integrity={{integrity}} new_foreign_keys={{count}}",
-      "notIngested": "The cloud download hasn't been imported yet"
+      "notIngested": "The download hasn't been imported yet"
     },
     "subtitleMemory": {
       "invalidFields": "Invalid playback memory fields",
@@ -2158,38 +2099,6 @@
       "passwordLength": "The access password must be 8–256 characters",
       "invalidRememberDays": "Choose a valid stay-signed-in duration"
     },
-    "downloadsPikpak": {
-      "missingCredentials": "Enter your PikPak account and password",
-      "captchaRequired": "PikPak requires verification first: complete it on the verification page, then come back to Settings and sign in again",
-      "shapeNotJson": "PikPak returned an unexpected response (HTTP {{status}} is not JSON); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeNotObject": "PikPak returned an unexpected response (the response is not an object); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeHttpStatus": "PikPak returned an unexpected response (HTTP {{status}}); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeNoCaptchaToken": "PikPak returned an unexpected response (no captcha_token); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeNoLoginToken": "PikPak returned an unexpected response (no token in the sign-in response); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeAuthAfterRefresh": "PikPak returned an unexpected response (still not authenticated after refreshing the token); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeFileList": "PikPak returned an unexpected response (file list); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeNoTask": "PikPak returned an unexpected response (no task in the submit response); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeTaskList": "PikPak returned an unexpected response (task list); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeTaskPhase": "PikPak returned an unexpected response (task phase {{phase}}); its API may have changed. You can copy the magnet link and add it manually for now",
-      "shapeTaskPhaseEmpty": "PikPak returned an unexpected response (empty task phase); its API may have changed. You can copy the magnet link and add it manually for now",
-      "unreachable": "Cannot reach PikPak: {{error}}",
-      "serverUnavailable": "PikPak is temporarily unavailable (HTTP {{status}})",
-      "unknownWebClient": "PikPak's web client ID is {{client}}, and Peach has no signing constants for it, so it cannot submit cloud download tasks. You can copy the magnet link and add it manually for now",
-      "webSignatureRejected": "PikPak rejected the web client's request signature: {{description}} ({{code}}). The web signing constants may have changed. You can copy the magnet link and add it manually for now",
-      "notSignedIn": "Not signed in to PikPak yet",
-      "signInExpired": "PikPak sign-in has expired. Sign in again in Settings: {{description}} ({{code}})",
-      "webRefreshRejected": "PikPak refused to refresh the web sign-in token: {{description}} ({{code}}). In Settings, click Sign in with browser to sign in again",
-      "folderMissing": "There is no {{path}} directory in PikPak",
-      "targetNeedsFolder": "The target directory must be a specific directory in PikPak",
-      "signInInvalid": "PikPak sign-in is no longer valid. Sign in again in Settings: {{description}} ({{code}})",
-      "captchaDemanded": "PikPak requires verification. Sign in again in Settings: {{description}} ({{code}})",
-      "quotaExceeded": "Not enough PikPak cloud download quota or storage space: {{description}} ({{code}})",
-      "linkRejected": "PikPak does not accept this link: {{description}} ({{code}})",
-      "taskRejected": "PikPak rejected this task: {{description}} ({{code}})",
-      "noRemoteId": "This task has no PikPak task ID yet, so it cannot be canceled",
-      "signInFailed": "PikPak sign-in failed: {{description}} ({{code}})",
-      "offlineFailed": "The remote side rejected this task: PikPak reported that the cloud download failed"
-    },
     "upgradeRepairs": {
       "invalidReceipt": "The post-update processing record is invalid",
       "noDanglingReceipt": "No record of repairing candidate data with missing links",
@@ -2241,22 +2150,6 @@
     "certs": {
       "opensslFailed": "openssl {{command}} failed: {{detail}}",
       "opensslMissing": "OpenSSL not found. Install it, add it to PATH, then try again."
-    },
-    "clouddriveProxy": {
-      "accountChanged": "The cloud drive account has changed. Reload it.",
-      "chooseMode": "Choose direct, system, HTTP, or SOCKS5",
-      "chooseSettings": "Choose the proxy settings to save",
-      "clearPasswordNotBoolean": "Clear password must be a boolean",
-      "configChanged": "CloudDrive2 settings have changed. Reload them before saving.",
-      "hostOnly": "Enter only a host name or IP for the proxy address",
-      "hostUserNotText": "Proxy address and username must be text",
-      "invalidCredentials": "Invalid proxy credentials format",
-      "libraryChanged": "The library has changed. Reload it.",
-      "needsModifyPermission": "The CloudDrive2 API token needs the “Modify cloud drives” permission",
-      "needsViewPermission": "The CloudDrive2 API token needs the “View cloud drives” permission",
-      "notConfigured": "Enter the CloudDrive2 address and API token in download settings first",
-      "portRange": "Proxy port must be between 1 and 65535",
-      "tokenUnreadable": "The CloudDrive2 API token can't be read. Enter it again in download settings."
     },
     "customMetadata": {
       "chooseNetwork": "Choose direct connection or Peach proxy",
@@ -2577,8 +2470,6 @@
       "recentMiss": "The source media wasn't found just now. Try again later.",
       "noSuchMedia": "This media index doesn't exist.",
       "badMediaEntry": "The media entry has an unexpected format.",
-      "gofileUntrustedUrl": "Gofile returned an untrusted media URL.",
-      "gofileTokenMissing": "The Gofile API token isn't set up.",
       "fanboxUntrustedUrl": "FANBOX returned an untrusted image URL.",
       "f95UntrustedUrl": "F95 returned an untrusted image URL.",
       "f95NeedsSession": "F95 attachments need a signed-in session.",
@@ -2646,26 +2537,15 @@
       "mediaDirNested": "Already inside {{other}}; no need to add it"
     },
     "pushDiscovery": {
-      "badSegment": "✗ The cloud path has an unacceptable segment: {{segment}}",
-      "nothingAfterPrefix": "✗ The cloud path has nothing after the prefix.",
-      "noCloudPath": "✗ The request has no cloud path.",
-      "pathIsPrefix": "✗ The cloud path is the prefix itself, with no file.",
-      "noPrefixes": "✗ {{path}} isn't under any configured prefix. Known: (none configured)",
-      "notUnderPrefix": "✗ {{path}} isn't under any configured prefix. Known: {{known}}",
-      "noDeclaredRoots": "{{root}} isn't a declared media root. Known: (none in the settings file)",
-      "undeclaredRoot": "{{root}} isn't a declared media root. Known: {{known}}",
-      "duplicatePrefix": "Prefix {{prefix}} is added more than once.",
-      "cloudChannelOff": "✗ The cloud channel isn't turned on.",
-      "notUnderStorage": "✗ {{path}} isn't under any directory configured in storage.",
       "writerOnly": "Push discovery is only available on devices allowed to change the database."
     },
     "organize": {
-      "unverifiedBatch": "Renames on the mounted {{locations}} can't be verified in the cloud, so the whole batch was not run. Use the official verified channel (for example organize_library_dirs.py --pikpak-webdav)",
+      "unverifiedBatch": "Unsupported locations {{locations}}",
       "scopeNotDirectory": "The organize path must be a directory path.",
       "scopeTraversal": "The organize path can't contain parent-directory jumps or null characters.",
       "scopeNotAbsolute": "The organize path must be an absolute directory path inside the selected location, without parent-directory jumps.",
       "scopeOutsideLocation": "The organize path isn't inside the selected location.",
-      "unverifiedRename": "Renames on the mounted {{location}} can't be verified in the cloud. Use the official verified channel.",
+      "unverifiedRename": "Cannot verify renames for {{location}}",
       "smbSameRootOnly": "SMB organizing only works within the same media root directory.",
       "rowChanged": "This row has changed in the database."
     },
@@ -2725,15 +2605,6 @@
       "unsupportedPostType": "Unsupported FANBOX post type: {{type}}",
       "missingBody": "The public FANBOX post is missing its body."
     },
-    "storageExternalCache": {
-      "remoteNeedsManualPath": "For a remote CloudDrive, enter a cache mapping directory that Peach can reach.",
-      "tokenNeedsPermission": "Reading it automatically needs the “View system settings” permission on the CloudDrive API token.",
-      "noCacheDirectory": "CloudDrive didn't return a cache directory. Enter it manually."
-    },
-    "downloadsPikpakBrowser": {
-      "browserMissing": "Chrome or Edge was not found. Sign in with your account and password",
-      "proxyWithCredentials": "Browser sign-in does not support proxy addresses with credentials. Choose the system proxy or a proxy on this device that needs no authentication"
-    },
     "taskResources": {
       "ownersUnavailable": "Couldn't get the resource ownership record for this task run.",
       "ownersInvalid": "The resource ownership record for this task run is invalid."
@@ -2759,14 +2630,6 @@
       "invalidProvider": "Invalid provider name",
       "unreadable": "Couldn't parse the {{provider}} credentials file",
       "notObject": "The {{provider}} credentials file must be a JSON object"
-    },
-    "followGofile": {
-      "notPremium": "The Gofile file list API requires a Premium account. The token is valid, but the current plan doesn't support this endpoint",
-      "tokenRejected": "Gofile rejected the API token",
-      "httpStatus": "Gofile returned HTTP {{status}}",
-      "listUnavailable": "Gofile file list not found",
-      "requestFailed": "Gofile request failed",
-      "responseTooLarge": "Gofile response exceeds the size limit"
     },
     "followAvatar": {
       "unsupportedProfile": "This social profile isn't supported",
@@ -2945,25 +2808,6 @@
       "exitedAtStart": "The browser exited right after starting ({{code}})",
       "debugPortMissing": "The browser did not report a debugging port"
     },
-    "downloadsClouddrive": {
-      "addressEmpty": "The CloudDrive2 address is empty",
-      "noLocalAnswer": "No CloudDrive2 address is set, and nothing answered at {{tried}} on this device. Make sure CloudDrive2 is running, or enter its actual address",
-      "unreachable": "Cannot reach CloudDrive2 while {{action}}: {{details}}",
-      "tokenRejected": "CloudDrive2 rejected this API token while {{action}}: {{details}}",
-      "pathNotFound": "Path not found in CloudDrive2 while {{action}}",
-      "callFailed": "Failed while {{action}}: {{details}}",
-      "tokenMissing": "No CloudDrive2 API token is set yet",
-      "folderMissing": "There is no {{path}} directory in CloudDrive2",
-      "outsideTokenRoot": "The CloudDrive2 token can only access {{root}}, and {{path}} is not inside it. Choose a target directory under it",
-      "folderNotCreated": "CloudDrive2 did not create {{path}}: {{reason}}",
-      "folderNotCreatedNoReason": "CloudDrive2 did not create {{path}} and gave no reason",
-      "cancelRefused": "CloudDrive2 did not cancel this task: {{reason}}",
-      "addressMissing": "No CloudDrive2 address is set yet. Use Check in Settings to detect the port on this device, then save",
-      "offlineUnsupported": "The cloud drive that holds {{target}} does not support cloud downloads",
-      "quotaUsedUp": "Cloud download quota used up ({{used}}/{{total}})",
-      "cancelUnsupported": "This cloud drive does not support canceling cloud downloads from Peach. Handle it in the cloud drive",
-      "offlineFailed": "The remote side rejected this task: 115 reported that the cloud download failed, most likely because nobody is seeding or the resource was refused"
-    },
     "routesMedia": {
       "imageTimedOut": "This image was not found: the request timed out",
       "coverAddressUnusable": "The cover address is not usable",
@@ -2980,7 +2824,7 @@
     },
     "webDownloads": {
       "credentialsUnreadable": "Cannot read the credentials file on this device. Enter them again in Settings: {{error}}",
-      "unknownChannel": "Unknown cloud download channel: {{key}}"
+      "unknownChannel": "Unknown download channel: {{key}}"
     },
     "metadata": {
       "relayed": "{{detail}}",
@@ -3293,7 +3137,6 @@
       "rejected": "{{client}} rejected the RPC request. Check authentication and task status.",
       "unreachable": "Cannot reach the {{client}} RPC service.",
       "http": "{{client}} RPC returned HTTP {{status}}.",
-      "cloudAccountChanged": "Could not confirm this CloudDrive2 service is using the account associated with its token. Read the connection settings again.",
       "detectFailed": "Could not read the local downloader configuration. Enter the settings manually.",
       "invalidReply": "The {{client}} RPC response is missing required fields.",
       "invalidFiles": "The torrent has no identifiable content root.",
@@ -3303,9 +3146,6 @@
       "credentials": "Cannot read local connection settings for {{client}}.",
       "directory": "Choose or enter the save directory used by the downloader.",
       "address": "Enter the {{client}} address."
-    },
-    "cloud": {
-      "disabled": "Cloud download channels are disabled (PEACH_ENABLE_CLOUD_DOWNLOADS is off). Existing tasks and settings stay visible read-only; Peach will not contact 115/PikPak/CloudDrive2."
     }
   },
   "jobMessage": {
@@ -3585,59 +3425,13 @@
       "postprocessRetriesExhausted": "Still not finished after {{retries}} automatic retries; {{detail}}",
       "postprocessRequeued": "Waiting to process again",
       "reconcileUnexpected": "An unexpected error occurred while checking the task. Trying again later",
-      "settingsUnreadable": "Cannot read the cloud download settings. Check the settings file or enter them again.",
-      "settingsMalformed": "The cloud download settings have an invalid format. Check the settings file or enter them again.",
-      "settingsInvalid": "The cloud download settings contain invalid values. Check the target directory and the wait limit."
-    },
-    "downloadsClouddrive": {
-      "permission": {
-        "addOffline": "Submit cloud download tasks",
-        "listOffline": "View cloud download tasks and quota",
-        "modifyOffline": "Cancel cloud download tasks"
-      },
-      "publicNeedsToken": "Connected to CloudDrive2. Enter this service’s API token to read its cloud folders.",
-      "publicUnavailable": "Could not read CloudDrive2 system information from this address.",
-      "no115Prefix": "No 115 target directory is set, and none of the prefixes in Push discovery ({{known}}) are on 115. Add the 115 mount root in CloudDrive2 to the Push discovery card, then check again, or enter a target directory directly",
-      "noPrefixes": "No 115 target directory is set, and Push discovery has no cloud path prefixes. In the Push discovery card, add the 115 mount root in CloudDrive2 and its library directory, then check again, or enter a target directory directly",
-      "noPikpakRootPrefix": "No library directory is chosen for the PikPak root, and Push discovery has no PikPak root prefix to suggest one. Choose it in the list, or add the PikPak mount root in the Push discovery card",
-      "action": {
-        "verifyToken": "checking the API token",
-        "findTarget": "finding the target directory",
-        "refreshLanding": "refreshing the download directory",
-        "readQuota": "checking the cloud download quota",
-        "listOffline": "listing cloud download tasks",
-        "createFolder": "creating the directory",
-        "submitOffline": "submitting the cloud download task",
-        "cancelOffline": "canceling the cloud download task",
-        "findLandedFile": "looking for files in the target directory",
-        "findPrefix": "looking up the Push discovery cloud path prefix",
-        "readProxy": "reading the cloud drive proxy",
-        "readAccounts": "reading cloud drive accounts",
-        "saveProxy": "saving the cloud drive proxy",
-        "readMountPoints": "reading mount points",
-        "readLibraryMounts": "reading library mount points",
-        "readCacheDir": "reading the cache directory"
-      }
+      "settingsUnreadable": "Cannot read the download settings. Check the settings file or enter them again.",
+      "settingsMalformed": "The download settings have an invalid format. Check the settings file or enter them again.",
+      "settingsInvalid": "The download settings contain invalid values. Check the target directory and the wait limit."
     },
     "downloadsChannels": {
-      "clouddriveTokenUnreadable": "Cannot read the CloudDrive2 token. Enter it again.",
-      "pikpakSignInUnreadable": "Cannot read the PikPak sign-in. Sign in again.",
-      "tokenNeedsOffline": "The CloudDrive2 token needs permission to submit and view cloud download tasks.",
-      "libraryCapabilityUnavailable": "Could not get cloud download support for {{name}}.",
-      "libraryCapabilityCheckFailed": "Cloud download check failed for {{name}}: {{reason}}",
-      "clouddriveCapabilityUnavailable": "Could not get CloudDrive2 cloud download support. Check the connection and the token.",
-      "libraryNotMapped": "{{name}} is not linked to a cloud directory yet. Check the mounts or the Push discovery settings.",
       "qbittorrentCredentialsUnreadable": "Cannot read the qBittorrent sign-in. Enter it again.",
       "qbittorrentCredentialsMissing": "The qBittorrent username and password are not filled in yet."
-    },
-    "downloadsPikpakBrowser": {
-      "waiting": "The browser window is open. Sign in to PikPak there",
-      "cancelled": "Browser sign-in canceled",
-      "notOpened": "The browser did not open: {{error}}",
-      "failed": "Browser sign-in failed: {{type}}",
-      "windowClosed": "The browser window was closed before sign-in finished",
-      "done": "Signed in to PikPak with the browser",
-      "timeout": "Sign-in did not finish within {{minutes}} minutes, so the window was closed. Click Sign in with browser to try again"
     },
     "folderRules": {
       "conflict": {
@@ -3735,8 +3529,8 @@
         "link": "Open push settings"
       },
       "downloads": {
-        "title": "Couldn't update the status of {{count}} cloud downloads",
-        "link": "View cloud downloads"
+        "title": "Couldn't update the status of {{count}} downloads",
+        "link": "View downloads"
       },
       "followSchedule": {
         "title": "Automatic follow check failed",
@@ -4310,7 +4104,6 @@
       "readingMissing": "Resource readings from the running device unavailable",
       "transferMissing": "Transfer readings from the running device unavailable",
       "network": {
-        "cloudMount": "Cloud drive mount caching and read-ahead hide the real speed per task",
         "smb": "SMB caching and read-ahead hide the real speed per task",
         "fingerprint": "Data usage through the browser fingerprint transport isn't measured"
       }
@@ -4545,7 +4338,7 @@
       "comment": {
         "header": "Peach settings file. Priority: environment variables > this file > built-in defaults. Restart the server after editing by hand.\nThis file lives in the Peach data directory, which is set by PEACH_DATA_ROOT or the peach-data directory next to the project.\nDocker: this file is /data/config.toml. Keep /data on a volume and keep that volume when you recreate the container.\nIn Docker, /media is the media directory inside the container; Compose mounts the host directory there.\nDocker deployment guide: https://github.com/peach-mitao/peach/blob/master/docs/deploy/DOCKER.md\nCreated by: peach init (Peach data directory: {{dataRoot}})",
         "directories": "Subdirectories of the Peach data directory, such as database and logs. Omitted keys use a directory of the same name.\nAbsolute paths also work. In Docker, relative directories are under /data; other directories need their own mount to keep their data.",
-        "locations": "Usually you only enter the real directories under Media directories on the web page; Peach keeps this table and [media.mounts] up to date when it saves.\nThe notes below are for editing by hand. Existing videos are found through this table; a value that doesn't match makes them unreadable.\nKeys such as local, 115 and pikpak name the storage; values are the directory prefixes of video paths in the database.\nThe Peach database stores Windows-style paths on every system, for example R:\\media\\a.mp4.\nSo Docker, Linux and macOS use this table too; R:\\media doesn't need to exist on those systems.\nExample: this table has local = 'R:\\media' and [media.mounts] has local = '/media'.\nPeach turns R:\\media\\a.mp4 from the database into /media/a.mp4 before reading the file.\nThis table must match the paths in the database. When you move the real directory on Docker, Linux or macOS, keep this table and change [media.mounts].\nWindows example: local = ['D:\\Videos', 'E:\\Movies'] uses the media directories on this device directly.",
+        "locations": "Usually you only enter the real directories under Media directories on the web page; Peach keeps this table and [media.mounts] up to date when it saves.\nThe notes below are for editing by hand. Existing videos are found through this table; a value that doesn't match makes them unreadable.\nThe local key identifies the storage; values are the directory prefixes of video paths in the database.\nThe Peach database stores Windows-style paths on every system, for example R:\\media\\a.mp4.\nSo Docker, Linux and macOS use this table too; R:\\media doesn't need to exist on those systems.\nExample: this table has local = 'R:\\media' and [media.mounts] has local = '/media'.\nPeach turns R:\\media\\a.mp4 from the database into /media/a.mp4 before reading the file.\nThis table must match the paths in the database. When you move the real directory on Docker, Linux or macOS, keep this table and change [media.mounts].\nWindows example: local = ['D:\\Videos', 'E:\\Movies'] uses the media directories on this device directly.",
         "libraries": "Directory prefix from [media.locations] -> library name shown in the interface. Without an entry, the directory name is used.\nThe name and path tables mirror the identity settings for compatibility; library ownership follows library_catalog and storage_roots.",
         "libraryIcons": "Directory prefix from [media.locations] -> library icon. Values are icon names from peach.media_libraries.LIBRARY_ICONS;\nunknown values are ignored: a library on one storage falls back to that storage's icon, one spanning several uses database.",
         "costs": "Directory prefix from [media.locations] -> proxy traffic protection. free turns it off, metered turns it on.",
@@ -4600,7 +4393,6 @@
     "followSecrets": {
       "why": {
         "fanbox": "Public lists work without signing in. When FANBOX's verification page blocks a post, a browser session gets the text, all images, and external links.",
-        "gofile": "Used to expand Gofile pages into their image and video lists. Gofile currently requires Premium for the contents API; without it, the page link is still kept.",
         "iwara": "Public videos work without signing in. Restricted videos need an account with access and valid credentials.",
         "rule34xxx": "The website sits behind a Cloudflare CAPTCHA. Peach doesn't bypass CAPTCHAs, so it uses the official API.",
         "f95zone": "Finding updates works without signing in. Only attachments and masked download links need a session.",
@@ -4608,7 +4400,6 @@
       },
       "howto": {
         "fanbox": "Sign in to FANBOX, then copy the full Cookie request header from a successful api.fanbox.cc/post.info request.",
-        "gofile": "Sign in to a Premium Gofile account and copy the API token from the profile page.",
         "iwara": "Sign in to Iwara, then copy the value after Bearer in the Authorization header of a successful apiq.iwara.tv/video request into access_token. Copy it again when the token expires.",
         "rule34xxx": "Sign in, generate an API key in account settings, and put user_id and api_key in the credentials file.",
         "f95zone": "Sign in, copy the full Cookie request header from the browser, and put it in the cookie field of the credentials file.",
@@ -4822,7 +4613,7 @@
       "idle": "Can be added to your Peach collection",
       "queued": "Waiting to search for magnet links",
       "searching": "Searching for magnet links",
-      "submitted": "Cloud download in progress",
+      "submitted": "download in progress",
       "ingested": "Added to your Peach collection",
       "owned": "This code is already in your collection",
       "failed": "Couldn't add it. You can retry",
@@ -4832,8 +4623,8 @@
       "noOtherMagnet": "No other magnet link available. Pick one manually in Peach",
       "disabled": "Adding from the browser is turned off",
       "searchUnavailable": "Torrent search is unavailable right now. Check the sources in Peach, then retry",
-      "retriesExhausted": "Still not done after {{attempts}} automatic retries. The search or cloud download submission failed; check the sources and download channels in Peach, then retry",
-      "submitFailed": "The search or cloud download submission failed. Check the sources and download channels in Peach, then retry",
+      "retriesExhausted": "Still not done after {{attempts}} automatic retries. The search or download submission failed; check the sources and download channels in Peach, then retry",
+      "submitFailed": "The search or download submission failed. Check the sources and download channels in Peach, then retry",
       "retryWaiting": "Temporarily unavailable. Waiting to retry automatically",
       "sourcesWaiting": "Search failed on {{sources}}. Waiting to retry automatically",
       "sourcesUnfetched": "Search failed on {{sources}}",
@@ -4961,10 +4752,6 @@
     "refreshWarning": "{{browser}} · {{profile}}: {{reason}}",
     "bookmarkProfile": "{{profile}} · Bookmarks",
     "volume": {
-      "115": {
-        "name": "115 cloud drive",
-        "numbered": "115 cloud drive {{index}}"
-      },
       "system": {
         "name": "System drive",
         "numbered": "System drive {{index}}"
@@ -4972,10 +4759,6 @@
       "local": {
         "name": "Media drive",
         "numbered": "Media drive {{index}}"
-      },
-      "pikpak": {
-        "name": "PikPak cloud drive",
-        "numbered": "PikPak cloud drive {{index}}"
       }
     },
     "qualityBand": {
@@ -5272,8 +5055,6 @@
         }
       },
       "posixMediaNote": "Enter the directory this device actually reads media from. For Docker deployments, enter the directory inside the container, for example /media.",
-      "cloudHelp": "First mount the cloud drive from CloudDrive2 or OpenList as a directory on this device. To read a NAS share on Windows, map it to a drive letter first, then choose the matching directory. The install hint only applies when CloudDrive runs on this device. File operations need write permission from the mount tool and the cloud drive account. Uploading, creating directories, renaming and moving on Guangya Cloud need CloudDrive2 v1.1.0 or later; deleting and copying aren't supported yet.",
-      "cloudHelpLink": "Mount help",
       "mountMissing": "{{name}} not detected."
     },
     "login": {

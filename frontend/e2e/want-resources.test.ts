@@ -17,7 +17,7 @@ describe('JAV 入库作品卡', () => {
     const recovered = candidate('b'.repeat(40), '重试返回的候选');
     const opened = await visit(browser, '/jav?tab=wants', VIEWPORTS[0]!, async page => {
       await page.route('**/api/downloads?*', route => route.fulfill({ json: { available: true,
-        providers: [{ key: '115', label: '115', configured: true, target: '/下载' }], tasks: [] } }));
+        providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/下载' }], tasks: [] } }));
       await page.route('**/api/resources/search?*', route => {
         const source = new URL(route.request().url()).searchParams.get('retry_source');
         requests.push(source);
@@ -111,7 +111,7 @@ describe('JAV 入库作品卡', () => {
           }))],
         } }); });
         await page.route('**/api/downloads?*', route => route.fulfill({ json: { available: true,
-          providers: [{ key: '115', label: '115', configured: true, target: '/下载' }], tasks: [] } }));
+          providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/下载' }], tasks: [] } }));
         await page.getByRole('tab', { name: '想要', exact: true }).click();
         await page.locator('[data-want-magnets]').scrollIntoViewIfNeeded();
         await page.getByRole('heading', { name: '资源链接 · 8' }).waitFor();
@@ -156,7 +156,7 @@ describe('JAV 入库作品卡', () => {
         const add = card.getByRole('button', { name: '添加下载', exact: true }).first();
         const copy = card.getByRole('button', { name: '复制链接', exact: true }).first();
         assert.notEqual(await add.evaluate(el => getComputedStyle(el).backgroundColor), await copy.evaluate(el => getComputedStyle(el).backgroundColor));
-        assert.equal(await add.locator('img').count(), 1, '下载渠道使用对应的网盘图标');
+        assert.equal(await add.locator('img').count(), 1, '下载渠道使用对应的下载器图标');
         if (viewport.name === 'desktop') {
           const centers = await add.evaluate(el => {
             const row = el.closest('[data-resource-protocol]')!.getBoundingClientRect();

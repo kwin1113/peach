@@ -267,11 +267,11 @@ export async function openJunkWith(browser: Browser, items: ReturnType<typeof ju
 
 /** 一个重复文件。字段以 `/api/duplicates`（`src/peach/web_contract.py`）为准。 */
 export const duplicateFile = (id: number, location: string, patch: Record<string, unknown> = {}) => ({
-  id, name: `DUPE-${id}.mp4`, path: `R:\\media\\DUPE-${id}.mp4`, location, drive: location === '115' ? 'B:' : 'R:',
+  id, name: `DUPE-${id}.mp4`, path: `R:\\media\\DUPE-${id}.mp4`, location, drive: location === 'smb' ? 'B:' : 'R:',
   size: 1073741824, duration: 3600, is_largest: false, is_longest: false, ...patch,
 });
 
-/** 重复文件页按给定的两组打开：演示库里没有重复组。一组字节一致，一组本地与 115 混着。
+/** 重复文件页按给定的两组打开：演示库里没有重复组。一组字节一致，一组来自不同磁盘。
  *  文件是造出来的，抽帧那一趟必然取不到，给它一张能加载完的图。 */
 export async function openDuplicates(browser: Browser): Promise<Visit> {
   const opened = await visit(browser, '/duplicates', DESKTOP);
@@ -279,7 +279,7 @@ export async function openDuplicates(browser: Browser): Promise<Visit> {
     { code: 'DUPE-001', count: 2, identical: true, drives: ['R:'], cross_drive: false, reclaimable: 1073741824,
       files: [duplicateFile(9001, 'local', { is_largest: true }), duplicateFile(9002, 'local', { is_longest: true })] },
     { code: 'DUPE-002', count: 2, identical: false, drives: ['R:', 'B:'], cross_drive: true, reclaimable: 1073741824,
-      files: [duplicateFile(9003, 'local', { is_largest: true, is_longest: true }), duplicateFile(9004, '115')] },
+      files: [duplicateFile(9003, 'local', { is_largest: true, is_longest: true }), duplicateFile(9004, 'smb')] },
   ];
   await opened.page.route('**/api/duplicates?**', (route) => route.fulfill({
     status: 200, contentType: 'application/json',

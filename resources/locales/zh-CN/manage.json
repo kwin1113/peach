@@ -54,9 +54,8 @@
     "videoGone": "作品已不在账本中"
   },
   "backgroundIssues": {
-    "loadFailed": "后台服务问题读取失败",
-    "detectedAt": "发现于 {{time}}",
     "loadFailed": "后台问题读取失败",
+    "detectedAt": "发现于 {{time}}",
     "retryFailed": "{{moment}}\n没有重试：{{error}}",
     "since": "自 {{time}} 起",
     "title": "需要处理"
@@ -79,29 +78,6 @@
   "cleanupCards": {
     "repairText": "修复因缺时间戳表或索引而卡顿、打不开的视频文件。",
     "scanText": "发现新文件，补全新增及未完成影片的资料和预览。"
-  },
-  "cloudDownloadDialog": {
-    "adopted": "这个磁力已有任务，没有重复提交",
-    "adoptedRemote": "下载器里已有相同的任务，Peach 已开始跟踪进度",
-    "closePanel": "关闭资源面板",
-    "deferred": "网盘暂时没有响应，Peach 会自动重新提交，进度在任务中心",
-    "downloadTo": "下载到",
-    "failed": "提交没有成功。",
-    "failedReason": "提交没有成功：{{reason}}",
-    "magnetLink": "磁力链接",
-    "minutes": "{{count, number}} 分钟",
-    "noMetadata": "馆藏中没有这部作品的资料",
-    "loadingMetadata": "正在查找馆藏资料",
-    "metadataLookupFailed": "馆藏资料查询失败：{{error}}",
-    "optional": "可不填",
-    "primaryOnly": "下载只在允许修改数据库的设备上可用。",
-    "quotaHint": "每提交一次扣一条离线配额，重新提交也算。",
-    "refused": "这个资源被判为违规，不再提交。",
-    "settingsLoadFailed": "下载设置读取失败",
-    "submit": "提交下载",
-    "submitted": "已提交下载，进度在任务中心",
-    "targetDirectory": "目标目录",
-    "targetPlaceholder": "/云下载"
   },
   "completionPrompt": {
     "afterCurrentTask": "当前任务结束后可单独补全。",
@@ -297,8 +273,8 @@
   },
   "downloadsPanel": {
     "allDownloads": "查看全部下载",
-    "reconciliation": "等待更新状态的云下载",
-    "reconciliationEmpty": "当前没有等待更新状态的云下载。",
+    "reconciliation": "等待更新状态的下载",
+    "reconciliationEmpty": "当前没有等待更新状态的下载。",
     "refreshing": "正在刷新下载任务…",
     "cancelDownload": "取消",
     "channelAlert": "{{detail}}。浏览器添加已暂停，恢复后自动继续",
@@ -319,7 +295,7 @@
     "retryLater": "稍后自动重试 · {{detail}}",
     "retryPostprocess": "重试入库后整理",
     "search": "按番号或文件名查找",
-    "title": "云下载"
+    "title": "下载"
   },
   "duration": {
     "daysHours": "{{count, number}} 天 {{hours}} 小时",
@@ -472,7 +448,6 @@
   },
   "processingTraffic": {
     "approxSize": "约 {{size}}",
-    "cacheUnknown": "网盘缓存占用待确认",
     "confirmedProxy": "已确认代理",
     "connectionDirect": "直连",
     "connectionSystem": "跟随系统",
@@ -902,7 +877,6 @@
     "capacityNotFound": "容量未知",
     "climaxCount": "高潮计数",
     "climaxNote": "高潮 {{count, number}}",
-    "cloudAndLocal": "网盘与本地",
     "contentTagCoverage": "内容标签覆盖",
     "dailyPlays": "每日播放",
     "disliked": "明确不喜欢",
@@ -978,7 +952,8 @@
     "watchedShare": "真实观看 {{percent}}%",
     "watchedTerm": "观看",
     "hasContentTags": "有内容标签",
-    "missingContentTags": "无内容标签"
+    "missingContentTags": "无内容标签",
+    "bySource": "媒体来源"
   },
   "statsSkeleton": {
     "collection": "馆藏视频",
@@ -1133,8 +1108,7 @@
     "idle": "未使用",
     "network": "网络",
     "sampling": "采样中",
-    "unavailable": "读数不可用",
-    "viaCloudDrive": "网盘读取"
+    "unavailable": "读数不可用"
   },
   "taskStatus": {
     "canceling": "正在取消",
@@ -1845,5 +1819,27 @@
     "confirmRevert": "确认撤回",
     "allParts": "请选中全部分卷，配对字幕可单独选择。",
     "planPreparing": "正在核对下载器和文件…"
+  },
+  "downloadDialog": {
+    "adopted": "这个磁力已有任务，没有重复提交",
+    "adoptedRemote": "下载器里已有相同的任务，Peach 已开始跟踪进度",
+    "closePanel": "关闭资源面板",
+    "deferred": "下载器暂未返回结果，请到任务中心核对。",
+    "downloadTo": "下载到",
+    "failed": "提交没有成功。",
+    "failedReason": "提交没有成功：{{reason}}",
+    "magnetLink": "磁力链接",
+    "minutes": "{{count, number}} 分钟",
+    "noMetadata": "馆藏中没有这部作品的资料",
+    "loadingMetadata": "正在查找馆藏资料",
+    "metadataLookupFailed": "馆藏资料查询失败：{{error}}",
+    "optional": "可不填",
+    "primaryOnly": "下载只在允许修改数据库的设备上可用。",
+    "refused": "这个资源被判为违规，不再提交。",
+    "settingsLoadFailed": "下载设置读取失败",
+    "submit": "提交下载",
+    "submitted": "已提交下载，进度在任务中心",
+    "targetDirectory": "目标目录",
+    "targetPlaceholder": "/downloads/complete"
   }
 }

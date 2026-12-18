@@ -1,4 +1,4 @@
-/* 搜索只选择候选；真正提交由云下载表单确认。 */
+/* 搜索只选择候选；真正提交由下载表单确认。 */
 import { ActionSpinner } from '../components/action-spinner';
 import { useEffect, useRef, useState } from 'react';
 import { RiSearchLine } from '@remixicon/react';
@@ -10,7 +10,7 @@ import { ErrorText, FieldLabel, Help } from '../settings/section';
 import { useAction } from '../settings/use-action';
 import { coverUrl } from '@peach/card-art';
 import type { MediaPage } from '../catalog-grid/types';
-import type { DownloadPrefill } from './cloud-download-dialog';
+import type { DownloadPrefill } from './download-dialog';
 import { sameWorkCode } from './work-code';
 import { composingKey } from '../components/ime';
 import { useDatalistSuggest } from '../search/datalist-suggest';

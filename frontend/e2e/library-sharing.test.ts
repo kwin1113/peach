@@ -17,8 +17,8 @@ describe('馆藏与口味分享', () => {
           await route.fulfill({ json: { ...await response.json(), editable: false,
             media_sources: [
               { location: 'local', root: 'R:\\Media', path: 'R:\\Media', online: false },
-              { location: '115', root: 'B:\\', path: 'B:\\', online: true },
-              { location: 'pikpak', root: 'A:\\', path: 'A:\\' },
+              { location: 'smb', root: 'B:\\', path: 'B:\\', online: true },
+              { location: 'local', root: 'A:\\', path: 'A:\\' },
             ] } });
         });
       });

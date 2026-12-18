@@ -278,7 +278,7 @@ describe('设计决定：配置控件', () => {
           const data = await (await route.fetch()).json();
           const paths = ['R:\\media', 'B:\\', 'A:\\'];
           await route.fulfill({ json: { ...data, editable: true, windows: true, media_dirs: paths, media_sources: paths.map((path, index) => ({
-            path, location: ['local', '115', 'pikpak'][index], online: index > 0, library: ['media', '115', 'PikPak'][index],
+            path, location: 'local', online: index > 0, library: ['media', 'movies', 'series'][index],
           })) } });
         });
         await page.reload({ waitUntil: 'load' });

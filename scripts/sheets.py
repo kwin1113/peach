@@ -35,13 +35,14 @@ from peach.jobs import (
 from peach.platform import system_volume
 from peach.media import resolve_case_insensitive
 from peach.media_processing_policy import metadata_only
+from peach.media_sources import SCANNABLE_LOCATIONS
 from peach.strm import background_rows, skip_background_read
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=t("sheets.description"))
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--location")
+    parser.add_argument("--location", choices=SCANNABLE_LOCATIONS)
     parser.add_argument("--frames", type=int, default=9)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--min-free", type=float, default=40.0)
@@ -59,7 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--allow-metered", action="store_true")
     parser.add_argument("--db", type=Path, default=DATABASE_PATH)
-    parser.add_argument("--output-root", type=Path, default=GENERATED_DIR / "snapshots" / "cloud")
+    parser.add_argument("--output-root", type=Path, default=GENERATED_DIR / "snapshots")
     parser.add_argument("--log-dir", type=Path, default=LOG_DIR)
     parser.add_argument("--lock", type=Path, default=STATE_DIR / ".sheets.lock")
     return parser
@@ -174,18 +175,18 @@ def run(args: argparse.Namespace) -> int:
         connection = sqlite3.connect(args.db)
         if args.asset:
             # 点名重抽时不套 snapshot_path IS NULL：修完时长要重抽的那条，可能已经带着
-            # 上一次的错误结果。计费来源和 online 的边界照旧生效。
+            # 上一次的错误结果。点名也只处理本地媒体，不读取旧来源和 PT 暂存区。
             placeholders = ",".join("?" for _ in args.asset)
             sql = (
                 "SELECT id,location,path,duration FROM asset WHERE medium='video' "
-                f"AND id IN ({placeholders}) AND location != 'online' AND duration > 2"
+                f"AND id IN ({placeholders}) AND location = 'local' AND duration > 2"
                 + source_sql + " ORDER BY size DESC"
             )
             parameters: tuple[object, ...] = tuple(args.asset) + source_parameters
         else:
             sql = (
                 "SELECT id,location,path,duration FROM asset WHERE medium='video' "
-                "AND snapshot_path IS NULL AND location != 'online' AND duration > 2"
+                "AND snapshot_path IS NULL AND location = 'local' AND duration > 2"
                 f" AND {ACTIVE_ASSET_SQL}"
                 + source_sql + " ORDER BY size DESC"
             )

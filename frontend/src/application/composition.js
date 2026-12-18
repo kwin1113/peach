@@ -175,8 +175,8 @@ compositionState.shellActions = {
 
   // 目录用。
   catalog:{
-    /* 地址上没写来源时的缺省：本地加 115，离线的那一处摘掉。 */
-    defaultLoc:()=>onlineDefaultLoc('local,115'),
+    /* 地址上没写来源时的缺省：本地磁盘，离线时移出默认范围。 */
+    defaultLoc:()=>onlineDefaultLoc('local'),
     /* 整页打开：筛选已由目录元素照地址写进 `state`。`retitle` 是首页 `?state=ads` 改写成垃圾文件地址的那一下：
        改写认领了，标题、侧栏与教程状态在这里补；`entering` 是从别处回到首页，顶部三层的缓存作废。
        回收站清掉搜索框，别的页把地址上的搜索词摆回框里。 */

@@ -1,4 +1,4 @@
-"""CloudDrive 表单、来源映射与离线状态的隔离回归。"""
+"""本地目录、SMB 共享、路径映射与离线状态的隔离回归。"""
 from dataclasses import replace
 from contextlib import ExitStack
 import ntpath
@@ -55,7 +55,6 @@ class ConfigurationIsolationTests(unittest.TestCase):
             ("access", routes.access, "load", {}),
             ("media_sources", routes.media_configuration, "rows", []),
             ("library_count", routes.media_libraries, "libraries", []),
-            ("mount_dependencies", routes.media_configuration, "mount_dependencies", []),
             ("facts", routes, "runtime_fact_entries", []),
         )
         for failed, *_ in readers:
@@ -137,27 +136,27 @@ class ConfigurationIsolationTests(unittest.TestCase):
             self.assertEqual(routes.read_startup(object()), startup)
             probe.assert_called_once_with(self.config)
 
-    def test_generated_push_discovery_origins_support_ipv6_and_actual_ports(self):
+    def test_push_discovery_returns_local_monitor_snapshot(self):
         from peach import routes_configuration as routes
+        from unittest.mock import Mock
 
-        for address, port, tls, expected in (("::1", 443, True, "https://[::1]"),
-                                             ("::1", 8443, True, "https://[::1]:8443"),
-                                             ("192.0.2.1", 8900, False, "http://192.0.2.1:8900")):
-            with self.subTest(address=address, port=port):
-                state = SimpleNamespace(mdns=SimpleNamespace(address=address), settings=SimpleNamespace(
-                    mdns_address=None, mdns_port=port, tls_enabled=tls))
-                result = routes.push_discovery_payload(SimpleNamespace(app=SimpleNamespace(state=state)), {})
-                self.assertEqual(result["origin"], expected)
+        # 本地监听不依赖局域网入口或 TLS 配置。
+        snapshot = {"enabled": True, "watch_local": True, "local_running": True, "local_roots": ["/media"]}
+        discovery = Mock()
+        discovery.snapshot.return_value = snapshot
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(push_discovery=discovery)))
+        self.assertEqual(routes.push_discovery_payload(request), snapshot)
+        discovery.snapshot.assert_called_once_with()
 
 
 class MediaConfigurationTests(unittest.TestCase):
     def test_posix_paths_without_internal_prefixes_can_be_saved(self):
         sources = [{"location": "local", "path": "/media/local"},
-                   {"location": "115", "path": "/media/115"},
-                   {"location": "115", "path": "/media/115-more"}]
+                   {"location": "local", "path": "/media/movies"},
+                   {"location": "local", "path": "/media/movies-more"}]
         roots, mounts, errors = media_config.validate(sources, windows=False)
         self.assertEqual(errors, [])
-        self.assertEqual(mounts, {"local": ("/media/local",), "115": ("/media/115", "/media/115-more")})
+        self.assertEqual(mounts, {"local": ("/media/local", "/media/movies", "/media/movies-more")})
         declared = [PureWindowsPath(root) for group in roots.values() for root in group]
         self.assertTrue(all(path.is_absolute() for path in declared))
         for index, first in enumerate(declared):
@@ -167,15 +166,15 @@ class MediaConfigurationTests(unittest.TestCase):
 
     def test_existing_paths_keep_prefixes_and_names_when_rows_are_reordered(self):
         config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')),
-                         present=True, locations={"local": (r"D:\Videos",), "115": ("B:/",)},
-                         mounts={"local": ("/media/local",), "115": ("/media/115",)},
+                         present=True, locations={"local": (r"D:\Videos", "B:/")},
+                         mounts={"local": ("/media/local", "/media/movies")},
                          library_names={r"D:\Videos": "收藏"})
-        sources = [{"location": "115", "path": "/media/115"}, {"location": "local", "path": "/media/local"}]
+        sources = [{"location": "local", "path": "/media/movies"}, {"location": "local", "path": "/media/local"}]
         prepared = media_config.prepare_sources(sources, windows=False, config=config)
         roots, mounts, errors = media_config.validate(sources, windows=False, config=config)
         self.assertEqual(errors, [])
-        self.assertEqual(roots, {"115": ("B:\\",), "local": (r"D:\Videos",)})
-        self.assertEqual(mounts, {"115": ("/media/115",), "local": ("/media/local",)})
+        self.assertEqual(roots, {"local": ("B:\\", r"D:\Videos")})
+        self.assertEqual(mounts, {"local": ("/media/movies", "/media/local")})
         self.assertEqual(prepared[1]["library"], "收藏")
 
     def test_readding_an_automatic_path_keeps_its_identity_and_other_paths_differ(self):
@@ -195,10 +194,10 @@ class MediaConfigurationTests(unittest.TestCase):
         first = {"location": "local", "path": "/media/movies"}
         automatic = media_config.validate([first], windows=False)[0]["local"][0]
         roots, _, errors = media_config.validate(
-            [first, {"location": "115", "path": "/media/115", "root": automatic}], windows=False)
+            [first, {"location": "local", "path": "/media/series", "root": automatic}], windows=False)
         self.assertEqual(errors, [])
-        self.assertEqual(roots["115"], (automatic,))
-        self.assertNotEqual(roots["local"], (automatic,))
+        self.assertEqual(roots["local"][1], automatic)
+        self.assertNotEqual(roots["local"][0], automatic)
 
     def test_fully_occupied_drive_prefixes_return_a_row_error(self):
         config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')),
@@ -239,8 +238,8 @@ class MediaConfigurationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
             config = replace(settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)}), present=True,
-                             locations={"local": (r"D:\Movies", r"E:\Films"), "115": ("B:/",)},
-                             mounts={"local": ("/media/movies", "/media/films"), "115": ("/media/115",)})
+                             locations={"local": (r"D:\Movies", r"E:\Films")},
+                             mounts={"local": ("/media/movies", "/media/films")})
             settings_file.write(config)
             request = Request({"type": "http", "scheme": "http", "server": ("127.0.0.1", 8900),
                                "client": ("127.0.0.1", 1234), "path": "/api/configuration", "headers": [],
@@ -255,24 +254,26 @@ class MediaConfigurationTests(unittest.TestCase):
         self.assertTrue(receipt["saved"])
         self.assertEqual(loaded.locations["local"], (r"E:\Films", r"D:\Movies"))
         self.assertEqual(loaded.mounts["local"], ("/media/films", "/media/movies"))
-        self.assertEqual(loaded.mounts["115"], ("/media/115",))
+        self.assertEqual(set(loaded.mounts), {"local"})
 
-    def test_setup_can_save_a_cloud_folder_without_an_internal_path(self):
+    def test_setup_can_save_a_local_folder_without_an_internal_path(self):
         from peach.routes_pages import _read_answers
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
             config = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)})
-            submitted = {"data_root": str(base), "media_dir": ["/media/115"],
-                         "media_location": ["115"], "host": "1"}
+            media = base / "movies"
+            media.mkdir()
+            submitted = {"data_root": str(base), "media_dir": [str(media)],
+                         "media_location": ["local"], "host": "1"}
             answers, errors = _read_answers(config, submitted, windows=False)
             self.assertEqual(errors, {})
             prepared = onboarding.configure(config, answers, windows=False)
             settings_file.write(prepared)
             loaded = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)})
-        root = loaded.locations["115"][0]
+        root = loaded.locations["local"][0]
         self.assertTrue(PureWindowsPath(root).is_absolute())
-        self.assertEqual(loaded.mounts, {"115": ("/media/115",)})
-        self.assertEqual(loaded.library_names[root], "115")
+        self.assertEqual(loaded.mounts, {"local": (str(media),)})
+        self.assertEqual(loaded.library_names[root], "movies")
         self.assertFalse(loaded.replication.enabled)
 
     def test_setup_local_source_accepts_a_mapped_nas_drive(self):
@@ -281,7 +282,7 @@ class MediaConfigurationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
             config = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)})
-            mapped = r"Z:\CloudDrive2\115open\云下载"
+            mapped = r"Z:\媒体库\电影"
             submitted = {"data_root": str(base), "media_dir": [mapped],
                          "media_location": ["local"], "host": "1"}
             windows_abspath = ntpath.abspath
@@ -345,71 +346,81 @@ class MediaConfigurationTests(unittest.TestCase):
         self.assertEqual(managed["FFmpeg"]["value"], "已安装，版本 9.0.2")
         self.assertEqual(managed["untrunc"]["value"], "已安装在数据目录")
 
-    def test_windows_cloud_sources_keep_policy_ids_and_offline_roots(self):
+    def test_windows_local_drives_keep_declared_order(self):
         roots, mounts, errors = media_config.validate([
-            {"location": "115", "path": "B:/"}, {"location": "pikpak", "path": "A:/"},
+            {"location": "local", "path": "B:/"}, {"location": "local", "path": "A:/"},
         ], windows=True)
         self.assertFalse(errors)
-        self.assertEqual(roots, {"115": ("B:\\",), "pikpak": ("A:\\",)})
+        self.assertEqual(roots, {"local": ("B:\\", "A:\\")})
         self.assertEqual(mounts, {})
 
     def test_macos_multiple_mounts_preserve_declared_root_order(self):
         roots, mounts, errors = media_config.validate([
-            {"location": "115", "root": "B:/Movies", "path": "/Volumes/115/Movies"},
-            {"location": "115", "root": "B:/Photos", "path": "/Volumes/115/Photos"},
+            {"location": "local", "root": "B:/Movies", "path": "/Volumes/Media/Movies"},
+            {"location": "local", "root": "B:/Photos", "path": "/Volumes/Media/Photos"},
         ], windows=False)
         self.assertFalse(errors)
-        self.assertEqual(roots["115"], ("B:\\Movies", "B:\\Photos"))
-        self.assertEqual(mounts["115"], ("/Volumes/115/Movies", "/Volumes/115/Photos"))
+        self.assertEqual(roots["local"], ("B:\\Movies", "B:\\Photos"))
+        self.assertEqual(mounts["local"], ("/Volumes/Media/Movies", "/Volumes/Media/Photos"))
+
+    def test_mixed_local_and_smb_roots_use_separate_paths_without_credentials(self):
+        # 只验证路径解析，不访问共享或写入凭据。
+        sources = [
+            {"location": "local", "path": "/media/movies", "root": "M:/"},
+            {"location": "local", "transport": "smb", "path": "smb://nas.invalid/media/series", "root": "S:/"},
+        ]
+        roots, mounts, errors = media_config.validate(sources, windows=False)
+        self.assertFalse(errors)
+        self.assertEqual(roots, {"local": ("M:\\", "S:\\")})
+        self.assertEqual(mounts, {"local": ("/media/movies", "smb://nas.invalid/media/series")})
 
     def test_windows_network_shares_require_a_mapped_drive(self):
         roots, mounts, errors = media_config.validate([
-            {"location": "115", "path": r"\\nas\media\115"},
+            {"location": "local", "path": r"\\nas\media\movies"},
         ], windows=True)
         self.assertEqual(roots, {})
         self.assertEqual(mounts, {})
         self.assertIn("映射为 Windows 盘符", str(errors[0]))
         self.assertTrue(errors[0].code.startswith("errors.mediaConfiguration."))
-        with patch.object(media_config, "mount_dependencies", return_value=[]):
-            roots, mounts, errors = media_config.validate([
-                {"location": "115", "path": r"Z:\视频"},
-            ], windows=True)
+        roots, mounts, errors = media_config.validate([
+            {"location": "local", "path": r"Z:\视频"},
+        ], windows=True)
         self.assertFalse(errors)
-        self.assertEqual(roots, {"115": ("Z:\\视频",)})
+        self.assertEqual(roots, {"local": ("Z:\\视频",)})
         self.assertEqual(mounts, {})
 
     def test_invalid_and_overlapping_roots_return_row_errors(self):
         for rows in ([{"location": "bad", "path": "B:/"}],
                      [{"location": [], "path": "B:/"}],
-                     [{"location": "115", "path": "B:/bad\u0000file"}],
-                     [{"location": "115", "path": "../115"}],
-                     [{"location": "115", "path": "B:/"}, {"location": "local", "path": "b:/Movies"}]):
+                     [{"location": "local", "path": "B:/bad\u0000file"}],
+                     [{"location": "local", "path": "../movies"}],
+                     [{"location": "local", "path": "B:/"}, {"location": "local", "path": "b:/Movies"}]):
             self.assertTrue(media_config.validate(rows, windows=True)[2])
 
-    def test_cloud_only_setup_roundtrips_config_without_local_source(self):
+    def test_mapped_directory_roundtrips_an_explicit_root(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
             config = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)})
             answers = onboarding.Answers(base, (), "127.0.0.1", 8900, "peach", [
-                {"location": "115", "path": "/Volumes/115", "root": "B:/"}])
+                {"location": "local", "path": "/Volumes/Media", "root": "B:/"}])
             prepared = onboarding.configure(config, answers, windows=False)
             settings_file.write(prepared)
             loaded = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)})
-            self.assertEqual(loaded.locations, {"115": ("B:\\",)})
-            self.assertEqual(loaded.mounts, {"115": ("/Volumes/115",)})
+            self.assertEqual(loaded.locations, {"local": ("B:\\",)})
+            self.assertEqual(loaded.mounts, {"local": ("/Volumes/Media",)})
             self.assertFalse((base / "database" / "ledger.db").exists())
 
     def test_unreadable_existing_mount_is_offline(self):
-        config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')), locations={"115": ("B:/",)}, mounts={"115": ("/Volumes/115",)})
+        config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')), locations={"local": ("B:/",)}, mounts={"local": ("/Volumes/Media",)})
         with patch("peach.platform.os.scandir", side_effect=OSError("Device not configured")):
             self.assertFalse(media_config.rows(config, windows=False, probe=True)[0]["online"])
 
     def test_settings_read_mount_state_from_the_reachability_snapshot_without_listing_the_mount(self):
-        """所有设置页都等配置接口；网盘卡住时它不能跟着卡在列目录上。"""
+        """所有设置页都等配置接口；共享目录卡住时它不能跟着卡在列目录上。"""
         from peach.mount_reachability import MountReachability, MountRoot
         config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')),
-                         locations={"115": ("B:/",)}, mounts={"115": ("/Volumes/115",)})
-        monitor = MountReachability([MountRoot("115", "115", "B:/", Path("/Volumes/115"))],
+                         locations={"local": ("B:/",)}, mounts={"local": ("/Volumes/Media",)})
+        monitor = MountReachability([MountRoot("local", "local", "B:/", Path("/Volumes/Media"))],
                                     probe=lambda path: "ok")
         monitor.tick()
         for _ in range(200):
@@ -417,7 +428,7 @@ class MediaConfigurationTests(unittest.TestCase):
             if monitor.sources()[0]["online"] is not None:
                 break
             threading.Event().wait(0.01)
-        with patch("peach.platform.os.scandir", side_effect=AssertionError("配置接口不该列举网盘根")):
+        with patch("peach.platform.os.scandir", side_effect=AssertionError("配置接口不该列举共享目录根")):
             row = media_config.rows(config, windows=False, probe=True,
                                     known=media_config.reachability_states(monitor))[0]
         self.assertTrue(row["online"])
@@ -428,7 +439,7 @@ class MediaConfigurationTests(unittest.TestCase):
         now = [100.0]
         release = threading.Event()
         monitor = reachability.MountReachability(
-            [reachability.MountRoot("115", "115", "B:/", Path("/Volumes/115"))],
+            [reachability.MountRoot("local", "local", "B:/", Path("/Volumes/Media"))],
             probe=lambda path: release.wait(5) and "ok", clock=lambda: now[0], timeout=5.0)
         self.addCleanup(release.set)
         self.assertEqual(monitor.tick(), 5.0)
@@ -439,7 +450,7 @@ class MediaConfigurationTests(unittest.TestCase):
         self.assertEqual(monitor.sources()[0]["state"], "timeout")
         release.set()
         for _ in range(200):
-            if monitor._states[Path("/Volumes/115")].pending.done():
+            if monitor._states[Path("/Volumes/Media")].pending.done():
                 break
             threading.Event().wait(0.01)
         now[0] = 106.0
@@ -459,7 +470,7 @@ class MediaConfigurationTests(unittest.TestCase):
             release.wait(5)
             return "ok"
         # 冻结的时钟让超时点永远不到；状态能变成在线，只能是完成回调叫醒了调度线程。
-        monitor = MountReachability([MountRoot("115", "115", "B:/", Path("/Volumes/115"))],
+        monitor = MountReachability([MountRoot("local", "local", "B:/", Path("/Volumes/Media"))],
                                     probe=probe, clock=lambda: 0.0, timeout=30.0)
         monitor.start()
         self.addCleanup(monitor.stop)
@@ -480,8 +491,8 @@ class MediaConfigurationTests(unittest.TestCase):
         """服务刚启动、快照还没探完时，不能把在线的根报成未检测。"""
         from peach.mount_reachability import MountReachability, MountRoot
         config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')),
-                         locations={"115": ("B:/",)}, mounts={"115": ("/Volumes/115",)})
-        monitor = MountReachability([MountRoot("115", "115", "B:/", Path("/Volumes/115"))])
+                         locations={"local": ("B:/",)}, mounts={"local": ("/Volumes/Media",)})
+        monitor = MountReachability([MountRoot("local", "local", "B:/", Path("/Volumes/Media"))])
         self.assertIsNone(monitor.sources()[0]["online"])
         with patch("peach.platform.root_status", return_value="ok"):
             row = media_config.rows(config, windows=False, probe=True,
@@ -489,9 +500,9 @@ class MediaConfigurationTests(unittest.TestCase):
         self.assertTrue(row["online"])
 
     def test_a_root_missing_from_the_snapshot_is_probed_with_a_deadline(self):
-        """刚保存、服务还没重载的目录不在快照里：现场探测，网盘不回话时按时报未检测。"""
+        """刚保存、服务还没重载的目录不在快照里：现场探测，共享目录不回话时按时报未检测。"""
         config = replace(settings_file.PeachConfig(Path('/unused'), Path('/unused/config.toml')),
-                         locations={"115": ("B:/",)}, mounts={"115": ("/Volumes/115",)})
+                         locations={"local": ("B:/",)}, mounts={"local": ("/Volumes/Media",)})
         release = threading.Event()
         calls = []
 
@@ -508,16 +519,18 @@ class MediaConfigurationTests(unittest.TestCase):
         finally:
             release.set()
 
-    def test_setup_answers_keep_the_cloud_source_and_its_windows_root(self):
+    def test_setup_answers_keep_the_local_source_and_its_windows_root(self):
         from peach.routes_pages import _read_answers
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
             config = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)})
-            submitted = {"data_root": str(base), "media_dir": ["/Volumes/115"],
-                         "media_location": ["115"], "media_root": ["B:/"], "host": "1"}
+            media = base / "movies"
+            media.mkdir()
+            submitted = {"data_root": str(base), "media_dir": [str(media)],
+                         "media_location": ["local"], "media_root": ["B:/"], "host": "1"}
             answers, errors = _read_answers(config, submitted, windows=False)
             self.assertFalse(errors)
-            self.assertEqual(answers.media_sources[0]["location"], "115")
+            self.assertEqual(answers.media_sources[0]["location"], "local")
             self.assertEqual(answers.media_sources[0]["root"], "B:/")
 
     def test_setup_local_source_reports_native_directory_error_first(self):
@@ -539,9 +552,9 @@ class MediaConfigurationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
             config = replace(settings_file.load_config(environ={"PEACH_DATA_ROOT": str(base)}),
-                             locations={"115": ("B:/",)}, mounts={"115": ("/Volumes/115",)})
+                             locations={"local": ("B:/",)}, mounts={"local": ("/Volumes/Media",)})
             shown = " ".join(row["value"] for row in runtime_fact_entries(config))
-            for internal in ('/Volumes/115', 'peach scan configured', '本机 CA', '已应用 0 个迁移'):
+            for internal in ('/Volumes/Media', 'peach scan configured', '本机 CA', '已应用 0 个迁移'):
                 self.assertNotIn(internal, shown)
             with patch('peach.distribution.standalone', return_value=False):
                 self.assertEqual(_setup_destination(config, history_guide=False),

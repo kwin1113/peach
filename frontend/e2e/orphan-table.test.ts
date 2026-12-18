@@ -19,7 +19,7 @@ describe('孤儿记录数据表', () => {
       };
       const items = Array.from({ length: 23 }, (_, index) => ({
         id: index + 1, name: `作品 ${23 - index}・很长的作品名称用于复核截断和操作区域`,
-        code: '', location: 'pikpak', duration: 600, size: 10, vanished_at: 100,
+        code: '', location: 'local', duration: 600, size: 10, vanished_at: 100,
         has_thumb: false, records: { watch_queue: 1, last_played: 1 }, candidates: [],
       }));
       await page.route('**/api/orphan-records', (route) => route.fulfill({

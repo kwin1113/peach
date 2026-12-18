@@ -10,5 +10,14 @@
     "textOnly": ".txt ファイルを選んでください",
     "uploading": "アップロード中",
     "processing": "ファイルを処理中"
+  },
+  "setupForm": {
+    "welcomeLibrariesBody": "Organize media in local, NAS and shared network folders."
+  },
+  "storageOffline": {
+    "hint": "Check the folder, permissions and mount status."
+  },
+  "mediaDirectory": {
+    "timeout": "The folder timed out. Check the mount and retry."
   }
 }

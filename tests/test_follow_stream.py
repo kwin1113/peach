@@ -254,7 +254,7 @@ class FollowMediaResolverTests(unittest.TestCase):
                          "https://attachments.f95zone.to/2026/08/one.jpg")
         self.assertEqual(target.headers, {"Cookie": "xf_session=saved"})
 
-    def test_gofile_media_keeps_the_token_in_the_proxy_header(self):
+    def test_retired_media_is_rejected_without_loading_old_credentials(self):
         item = SimpleNamespace(
             id=12, provider="fanbox", url="https://creator.fanbox.cc/posts/12",
             media_url=None, metadata={"media_items": [
@@ -262,11 +262,31 @@ class FollowMediaResolverTests(unittest.TestCase):
                  "resource_provider": "gofile"},
             ]},
         )
-        resolver = FollowMediaResolver(lambda *_args: None).with_credential_loader(
-            lambda provider: Credential(provider, {"api_token": "secret"}))
-        target = resolver.resolve(item, 0)
-        self.assertEqual(target.headers, {"Authorization": "Bearer secret"})
-        self.assertNotIn("secret", target.url)
+        loader = mock.Mock(side_effect=AssertionError("不得读取过期凭据"))
+        resolver = FollowMediaResolver(mock.Mock()).with_credential_loader(loader)
+        with self.assertRaises(FollowMediaUnavailable):
+            resolver.resolve(item, 0)
+        loader.assert_not_called()
+
+    def test_default_media_skips_a_retired_entry_without_remapping_its_index(self):
+        """旧索引必须拒绝，未指定序号时才选择原站第一条可用附件。"""
+        url = "https://downloads.fanbox.cc/files/post/12/one.mp4"
+        item = SimpleNamespace(id=12, provider="fanbox", url="https://creator.fanbox.cc/posts/12",
+                               media_url=None, metadata={"media_items": [
+                                   {}, {"url": url, "resource_provider": "fanbox"}]})
+        resolver = FollowMediaResolver(mock.Mock())
+        with self.assertRaises(FollowMediaUnavailable):
+            resolver.resolve(item, 0)
+        self.assertEqual(resolver.resolve(item).url, url)
+        self.assertEqual(resolver.resolve(item, 1).url, url)
+
+    def test_retired_links_cannot_bypass_the_public_image_host_rule(self):
+        """即使来源允许公共图床，也不能访问旧文件站地址。"""
+        item = SimpleNamespace(id=15, provider="simpcity", url="https://simpcity.cr/threads/1",
+                               media_url="https://store1.gofile.io/download/a.jpg", metadata={})
+        resolver = FollowMediaResolver(mock.Mock())
+        with self.assertRaises(FollowMediaUnavailable):
+            resolver.resolve(item)
 
     def test_the_resolution_cache_stays_bounded(self):
         """只有 rule34video 会进这个缓存，一次列表几百条；只按 TTL 过期的话，
@@ -537,6 +557,20 @@ class ProxyUpstreamTests(unittest.TestCase):
             open_upstream(
                 self._client(lambda request: self.fail("不该发出请求")),
                 "GET", target, incoming={})
+
+    def test_public_redirect_to_a_retired_file_host_is_never_followed(self):
+        """外部图床的跳转仍要遵循已停用域名清单。"""
+        seen = []
+
+        def handler(request):
+            seen.append(request.url.host)
+            return httpx.Response(302, request=request, headers={"location": "https://gofile.io/d/old"})
+
+        target = ResolvedFollowMedia("https://jpg5.su/a.jpg", public_hosts=True)
+        with mock.patch.object(peach_http, "host_addresses", return_value=("93.184.216.34",)):
+            with self.assertRaises(FollowProxyError):
+                open_upstream(self._client(handler), "GET", target, incoming={})
+        self.assertEqual(seen, ["jpg5.su"])
 
     def test_public_host_media_follows_redirects_across_public_hosts(self):
         """图站常把原图 302 到自己的 CDN，公网模式下这一跳要跟得上。"""

@@ -1,4 +1,4 @@
-"""浏览器 JAV 添加队列：按番号查磁力，交给现有云下载与入库链路。"""
+"""浏览器 JAV 添加队列：按番号查磁力，交给现有本地下载与入库链路。"""
 from __future__ import annotations
 
 import hashlib
@@ -21,12 +21,12 @@ from . import interface_text, pt_legacy
 from .client_updates import userscript_release
 from .config import PROJECT_ROOT
 from .coded_text import Said
-from .content_words import BONUS_EDITION, LEGACY_REMOTE_MISSING, TRAILER_NAME
+from .content_words import BONUS_EDITION, TRAILER_NAME
 from .downloads import (
-    CLOUDDRIVE_CREDENTIAL, INGESTED, POSTPROCESS_RETRYABLE, POSTPROCESS_PENDING, POSTPROCESS_QUEUED,
+    INGESTED, POSTPROCESS_RETRYABLE, POSTPROCESS_PENDING, POSTPROCESS_QUEUED,
     POSTPROCESS_RUNNING, REMOTE_RUNNING, RESUBMITTABLE_STATES, TRACKED_STATES, iso,
-    CHANNEL_FAILURES, never_seen, submit_offline_download, parse_magnet,
-    parse_iso, storage_full, DownloadError, is_cloud_provider,
+    LOCAL_PROVIDER_LABELS, LOCAL_TASK_SQL, submit_offline_download, parse_magnet,
+    parse_iso, storage_full, DownloadError,
 )
 from .task_retry import RETRY_DELAYS, RetryableTaskError, retry_delay
 from .follow_secrets import CredentialError
@@ -51,7 +51,7 @@ ROWS_LIMIT = 1000
 #: 结果已记在别处、可以从队列里腾掉的状态。
 RECORDED_ELSEWHERE = ("owned", "ingested", "submitted")
 RECENT_SECONDS = 600
-#: 渠道级失败（额度用完、网盘空间不足、配置失效、CloudDrive2 连不上）后暂停这个渠道，
+# 下载器不可用时暂停对应渠道。
 #: 每隔这么久拿排在最前的番号试一次，成功就继续。
 PAUSE_PROBE_SECONDS = 600
 #: 两次清扫（`_requeue_recoverable`）之间至少隔这么久。
@@ -76,12 +76,8 @@ def paused_text(failure: str, reason: str | None = None) -> dict:
     hint = interface_text.text(f"server:javBrowser.paused.{failure}.hint")
     return {"reason": reason, "hint": hint,
             "message": interface_text.text("server:javBrowser.paused.message", {"reason": reason, "hint": hint})}
-#: 不怪这个番号、过一会儿再交就可能成的下载失败，不等用户手点：放回队列自动重来。
-#: 渠道级失败（空间、额度、配置）跟着渠道暂停与试探走，不限次数；其余按这张表限次，免得死循环。
-AUTO_RETRY_LIMITS = {"not_accepted": 2, "network": 2}
-#: 磁力本身的问题（网盘拒收、链接无效、没人做种、内容不符、被网盘拦截）不等用户点「换一个磁力」：
-#: 跳过这个磁力重新搜索、交下一个候选，最多自动换这么多次；候选用完时照旧记为没有其他可用磁力。
-MAGNET_SWITCH_LIMIT = 3
+
+
 #: 浏览器添加的任务结束后一直留在列表里，直到用户在脚本里标为已读。键是「任务编号@结束时间」；
 #: 没有下载任务的结果（未找到资源、搜索失败）用「番号@结束时间」。
 ENDED_KEY = re.compile(r"^([1-9][0-9]{0,11}|[0-9A-Z][0-9A-Z-]{1,39})@[0-9T:+.\-]{19,32}$")
@@ -94,13 +90,11 @@ MESSAGES = {
     "submitted": "labels.javBrowser.submitted", "ingested": "labels.javBrowser.ingested",
     "owned": "labels.javBrowser.owned", "failed": "labels.javBrowser.failed", "no_match": "labels.javBrowser.noMatch",
 }
-#: 下载失败按原因分给用户脚本：磁力本身的问题换一个磁力，网盘一侧的问题修好后重试同一个磁力。
+#: 下载失败按原因分给用户脚本：区分资源本身与下载器的问题，供用户决定下一步。
 MAGNET_FAILURES = frozenset({"rejected", "invalid_link", "no_source", "mismatch"})
-CLOUD_FAILURES = frozenset({"config", "quota", "storage", "network", "not_landed", "duplicate", "not_accepted",
+DOWNLOADER_FAILURES = frozenset({"config", "quota", "storage", "network", "not_landed", "duplicate", "not_accepted",
                             "removed"})
 NO_OTHER_MAGNET = "labels.javBrowser.noOtherMagnet"
-#: 细分之前「列表里找不到」统一记为 no_source 的原文；这些旧任务从没被网盘列出过，按网盘问题处理。
-LEGACY_MISSING = LEGACY_REMOTE_MISSING
 
 
 def _message(said: str) -> dict:
@@ -303,19 +297,16 @@ def _download_candidate(items, code, skip=frozenset(), edition=""):
 
 def _awaiting_recheck(row: dict, now: float) -> bool:
     """没分清来源有没有查成的无资源，且已到可以重查的时候（先结算的那几行要等 `recheck_after`）。"""
-    return (row["state"] == "no_match" and not row.get("sources_complete") and not row.get("task_id")
+    return (row.get("provider") in LOCAL_PROVIDER_LABELS and row["state"] == "no_match"
+            and not row.get("sources_complete") and not row.get("task_id")
             and (not row.get("recheck_after") or parse_iso(row["recheck_after"]) <= now))
 
 
 def _failure_projection(task) -> dict:
-    """失败任务给用户脚本的类别与原因：磁力本身的问题换磁力，网盘一侧的问题修好后重试同一个磁力。"""
-    # 区分空间不足之前，115 的「云空间不足」被记成 rejected，按原文认回来。
+    """区分磁力错误与本地下载器错误，提交结果未知时禁止自动重发。"""
     storage = not task.blocked_at and (task.failure == "storage" or storage_full(task.failure_detail))
-    # 旧任务把「列表里找不到」记成 no_source；从没被网盘列出过的按网盘问题处理。
-    legacy_unseen = (task.failure == "no_source" and never_seen(task)
-                     and (task.failure_detail or "").startswith(LEGACY_MISSING))
     cause = ("magnet" if task.blocked_at
-             else "cloud" if storage or legacy_unseen or task.failure in CLOUD_FAILURES
+             else "downloader" if storage or task.failure in DOWNLOADER_FAILURES
              else "magnet" if task.failure in MAGNET_FAILURES else "")
     return {"failure": "storage" if storage else task.failure or "", "cause": cause}
 
@@ -413,7 +404,10 @@ class JavBrowser:
             if canonical is None or not _readable_row(row):
                 dropped += 1
                 continue
-            if row["state"] == "searching":
+            # 已停用渠道的任务只作历史展示，不能重启搜索或改投其他下载器。
+            if row["provider"] not in LOCAL_PROVIDER_LABELS and row["state"] in ACTIVE:
+                row.update(state="failed", **_message(Said("errors.javBrowser.channelNotConfigured")))
+            elif row["state"] == "searching":
                 row["state"] = "queued"
             # 写法规则变化前记下的行（店铺前缀 `107STZY-019`、旧位数）改记到规范键下，规范键已有记录时以它为准。
             if canonical == key or canonical not in rows:
@@ -497,8 +491,12 @@ class JavBrowser:
         catalog = self.downloads.channel_snapshot() if self.downloads.available else {"providers": [], "problems": []}
         providers = catalog["providers"]
         preferred = config.get("provider", "")
-        selected = preferred if any(row["key"] == preferred for row in providers) else (
-            providers[0]["key"] if providers else "")
+        # 仅首次配置时预选首个下载器；升级前已选的目标失效时需用户重新选择。
+        if preferred:
+            preferred = preferred if preferred in LOCAL_PROVIDER_LABELS else ""
+            selected = preferred if any(row["key"] == preferred for row in providers) else ""
+        else:
+            selected = providers[0]["key"] if providers else ""
         return {"enabled": bool(_browser_hashes(config)), "provider": selected,
                 "active_provider": preferred, "available": self.downloads.available,
                 "providers": providers, "problems": catalog["problems"],
@@ -597,7 +595,7 @@ class JavBrowser:
     def _ready(self, provider: str, *, remote=True):
         if not self.downloads.available:
             raise UserValueError("errors.javBrowser.deviceNotAllowed")
-        if not provider:
+        if provider not in LOCAL_PROVIDER_LABELS:
             raise UserValueError("errors.javBrowser.channelNotConfigured")
         if remote:
             catalog = self.downloads.channel_snapshot()
@@ -605,16 +603,10 @@ class JavBrowser:
             if state is None:
                 errors = catalog.get("channel_errors", {})
                 error = errors.get(provider)
-                if error is None and (provider == "115" or provider.startswith("clouddrive:")):
-                    error = errors.get("clouddrive")
                 if error is not None:
                     raise error
-        elif provider in {"115", "pikpak", "qbittorrent", "transmission", "aria2"}:
-            state = self.downloads._provider_state(provider)
         else:
-            state = {"target": provider.startswith("clouddrive:"), "configured": bool(
-                self.downloads.config.clouddrive_address and "token" in
-                self.credentials.describe(CLOUDDRIVE_CREDENTIAL)["fields"])}
+            state = self.downloads._provider_state(provider)
         if not state or not state["configured"] or not state["target"]:
             raise UserValueError("errors.javBrowser.channelNotConfigured")
 
@@ -627,7 +619,7 @@ class JavBrowser:
                 ("AND id NOT IN (SELECT asset_id FROM pt_asset_visibility) " if pt_legacy.has_v1(connection) else "") +
                 "ORDER BY id LIMIT 1", (code,)).fetchone()
             tasks = connection.execute(
-                "SELECT id,state,postprocess_state FROM download_task WHERE normalise_code_key(code)=? "
+                f"SELECT id,state,postprocess_state FROM download_task WHERE {LOCAL_TASK_SQL} AND normalise_code_key(code)=? "
                 "ORDER BY id DESC", (code,)).fetchall()
             reserved = pt_legacy.in_progress(connection, code)
         if tasks and tasks[0]['state'] == INGESTED and tasks[0]['postprocess_state'] in {
@@ -684,13 +676,6 @@ class JavBrowser:
         recovery = {"kind": "downloads_settings"} if alert["failure"] == "config" else None
         if alert["message_code"] == "errors.downloads.remoteStorageFull":
             reason = interface_text.text("server:javBrowser.paused.storage.reason")
-        elif alert["message_code"] == "errors.downloadsClouddrive.unreachable":
-            details = str(alert["message_params"].get("details", "")).casefold()
-            if "connection refused" in details:
-                reason = interface_text.text("server:javBrowser.paused.network.connectionRefused")
-                recovery = {"kind": "downloads_settings"}
-            elif "deadline exceeded" in details:
-                reason = interface_text.text("server:javBrowser.paused.network.timeout")
         return {"failure": alert["failure"], "since": alert["since"], "reason": reason,
                 "retry_at": iso(parse_iso(alert["since"]) + PAUSE_PROBE_SECONDS),
                 **({"recovery": recovery} if recovery else {})}
@@ -773,7 +758,7 @@ class JavBrowser:
     def active(self) -> dict:
         """进行中与最近结束的任务，供用户脚本的各个窗口共享同一份进度。
 
-        进行中与脚本 `tracking()` 同一判据：排队、搜索、云下载，或已入库但整理未结束。
+        进行中与脚本 `tracking()` 同一判据：排队、搜索、本地下载，或已入库但整理未结束。
         最近 `RECENT_SECONDS` 内结束的任务带着终态留在列表里，脚本据此看到「进行中 → 完成」。
         浏览器添加（来处 `browser:`）的任务结束后一直留着，直到 `dismiss()` 确认。结束项带 `ended_key`
         与 `dismissed`：确认过的在 10 分钟内仍然列出、只标 `dismissed`，各窗口的本页状态照旧读得到。
@@ -787,7 +772,7 @@ class JavBrowser:
             since, dismissed = self.ended["since"], set(self.ended["dismissed"])
         with self.contract.database.read_connection() as connection:
             codes = [row[0] for row in connection.execute(
-                "SELECT normalise_code_key(code) AS key FROM download_task WHERE code IS NOT NULL AND code<>'' AND ("
+                f"SELECT normalise_code_key(code) AS key FROM download_task WHERE {LOCAL_TASK_SQL} AND code IS NOT NULL AND code<>'' AND ("
                 f"state IN ({','.join('?' * len(tracked))}) OR (state=? AND postprocess_state IN (?,?,?)) "
                 "OR max(updated_at, coalesce(postprocessed_at,''), coalesce(finished_at,''))>=? "
                 f"OR (origin LIKE 'browser:%' AND {ENDED_AT}>=?)) "
@@ -913,52 +898,13 @@ class JavBrowser:
             self._save()
 
     def _requeue_recoverable(self) -> None:
-        """把能自动重来的失败放回队列，原来的位置不变；无资源仍等用户决定，升级前没分清来源的无资源除外。
-
-        磁力本身的问题跳过这个磁力换下一个候选，最多 `MAGNET_SWITCH_LIMIT` 次，与用户点「换一个磁力」同一条路。
-        覆盖升级前留下的失败：11-12 之前空间不足被记成 rejected，按原文认回来一并放回。
-        队列里已入库的行也要逐条读任务，一分钟最多扫一遍。
-        """
+        """仅重查尚未完成搜索的记录。提交后的异常交由用户复核。"""
         now = self.downloads.clock()
         if now - self._swept_at < SWEEP_SECONDS:
             return
         self._swept_at = now
         self._downloads_changed = False
-        changed = False
-        for row in self.rows.values():
-            if row["state"] not in {"submitted", "failed"} or not row.get("task_id"):
-                continue
-            task = self.downloads.store.get(row["task_id"])
-            if task is None or not (task.state in RESUBMITTABLE_STATES or task.blocked_at):
-                continue
-            # 下载器提交失败或回执丢失只能等用户复核，不能自动换源或再次提交。
-            if task.linked or not is_cloud_provider(task.provider):
-                continue
-            if _failure_projection(task)["cause"] == "magnet":
-                switched = row.get("magnet_switches", 0)
-                if switched >= MAGNET_SWITCH_LIMIT or not task.info_hash:
-                    continue
-                skip = [*row.get("skip", ()), task.info_hash]
-                row["state"], row["skip"], row["magnet_switches"] = "queued", list(dict.fromkeys(skip))[-20:], switched + 1
-                for key in ("task_id", "message", "retry_at", "retry_attempt", "retry_limit", "retry_exhausted", "ended_at"):
-                    row.pop(key, None)
-                changed = True
-                continue
-            if task.blocked_at:
-                continue
-            channel = task.failure in CHANNEL_FAILURES or storage_full(task.failure_detail)
-            used = row.get("auto_retries", 0)
-            if not channel and used >= AUTO_RETRY_LIMITS.get(task.failure or "", 0):
-                continue
-            row["state"] = "queued"
-            for key in ("task_id", "message", "retry_at", "retry_attempt", "retry_limit", "retry_exhausted", "ended_at"):
-                row.pop(key, None)
-            if not channel:
-                row["auto_retries"] = used + 1
-            changed = True
         if self._recheck_unverified_no_match():
-            changed = True
-        if changed:
             self._save()
 
     def _recheck_unverified_no_match(self) -> bool:
@@ -1006,16 +952,10 @@ class JavBrowser:
 
     @staticmethod
     def _settle_submission(row: dict, submitted: dict) -> None:
-        """按提交结果更新队列行。额度、空间、配置问题不怪这个番号：放回队列等渠道恢复，位置不变。"""
+        """保存下载器回执，失败或拒绝都不自动重试提交。"""
         task = submitted["task"]
-        if (submitted["outcome"] == "failed" and task["failure"] in CHANNEL_FAILURES
-                and is_cloud_provider(row["provider"])):
-            row["state"] = "queued"
-            for key in ("task_id", "message"):
-                row.pop(key, None)
-        else:
-            row.update(state="failed" if submitted["outcome"] in {"failed", "refused"} else "submitted",
-                       task_id=task["id"])
+        row.update(state="failed" if submitted["outcome"] in {"failed", "refused"} else "submitted",
+                   task_id=task["id"])
 
     def process_one(self) -> bool:
         with self._lock:
@@ -1084,7 +1024,7 @@ class JavBrowser:
                 self._submitting.discard(code)
                 if row["state"] == "searching":
                     # 提交调用本身抛出超时时不能把整段搜索、提交重放。
-                    if should_submit and not is_cloud_provider(provider):
+                    if should_submit:
                         row.update(state="failed", **_message(Said("labels.javBrowser.submitFailed")),
                                    ended_at=iso(self.downloads.clock()))
                         self._save()

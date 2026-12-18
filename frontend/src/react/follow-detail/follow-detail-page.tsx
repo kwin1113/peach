@@ -19,7 +19,7 @@ import { textLang } from '../../core/text-lang';
 import { DetailFailure } from '../components/detail-failure';
 import { Note } from '../components/note';
 import { DetailTitle } from '../components/detail-title';
-import { MixGroupLabel, MixQueue, MixQueueRow } from '../components/mix-queue';
+import { MixQueue, MixQueueRow } from '../components/mix-queue';
 import { RelatedSection } from '../components/related-section';
 import { DetailContinuation } from '../components/detail-continuation';
 import { MediaCarousel } from '../components/media-carousel';
@@ -39,8 +39,8 @@ import { queryClient } from '../query';
 import { addWant, fetchFollowWant, invalidateWants, removeWants, wantFollowKey, type Want } from '../wants/wants';
 import {
   FOLLOW_MEDIA_HIDE_URL, FOLLOW_SAVE_URL, FollowItemGone, authorSources, collectionCopy, detailContext, detailMedia, detailSlides,
-  fetchFollowItem, followItemKey, groupedMediaOwner, mediaName, resourceLabel, statusReceipt,
-  type DetailMedia, type FollowDetailActions, type FollowDetailData, type FollowDetailItem, type FollowDetailMedia,
+  fetchFollowItem, followItemKey, mediaName, statusReceipt,
+  type DetailMedia, type FollowDetailActions, type FollowDetailData, type FollowDetailItem,
   type FollowDetailProps,
 } from './follow-detail';
 import { fetchFollowRelated, followRelatedGroups, followRelatedKey, followRelatedReasons } from './follow-related';
@@ -55,7 +55,6 @@ const Glyph = ({ name }: { name: string }) => (
   <span className="contents" dangerouslySetInnerHTML={{ __html: icon(name) }} />
 );
 /** 资源链接使用全站的行内外链标。 */
-const EXTERNAL_MARK = icon('external-link', 'ui-externalmark');
 
 export function FollowDetailPage(props: FollowDetailProps) {
   const { id, actions } = props;
@@ -123,13 +122,10 @@ function Detail({ data, context, mediaIndex, onMedia, mediaView, relatedLimit, h
 
   useLayoutEffect(() => { actions.present(item, media.kind) }, [actions, item, media.kind]);
 
-  const owner = !media.embedded.length && media.collection ? groupedMediaOwner(media.collection) : undefined;
   const queue = media.embeddedQueue
     ? <MediaQueue item={item} current={media.selected!.index} helpers={helpers} actions={actions} onMedia={onMedia} />
     : media.collection
-      ? owner
-        ? <MediaQueue item={owner} current={null} helpers={helpers} actions={actions} onMedia={onMedia} currentId={item.id} />
-        : <CollectionQueue group={media.collection} itemId={item.id} helpers={helpers} actions={actions} />
+      ? <CollectionQueue group={media.collection} itemId={item.id} helpers={helpers} actions={actions} />
       : null;
 
   return (
@@ -217,7 +213,7 @@ function MediaFrame({ item, media, actions, onMedia, issues }: {
           }} />
       ) : (
         <div data-follow-detail-placeholder="">
-          <span className="contents" dangerouslySetInnerHTML={{ __html: sourceIcon(item.resource_provider || item.provider) }} />
+          <span className="contents" dangerouslySetInnerHTML={{ __html: sourceIcon(item.provider) }} />
           <span>{t('follow:followDetail.noPreview')}</span>
         </div>
       )}
@@ -283,36 +279,24 @@ function CollectionQueue({ group, itemId, helpers, actions }: {
   );
 }
 
-/** 多媒体队列：一条帖子里的全部图与视频，按网盘分组。`currentId` 是舞台上正看着的那一条——
- *  合集改列组里挂着网盘分组的那一条时，它和队列的主人不是同一条。 */
-function MediaQueue({ item, current, currentId = item.id, helpers, actions, onMedia }: {
-  item: FollowDetailItem; current: number | null; currentId?: number; helpers: FollowFeedHelpers;
+/** 同一帖的原站附件依照原始顺序展示，切换时保持当前帖子。 */
+function MediaQueue({ item, current, helpers, actions, onMedia }: {
+  item: FollowDetailItem; current: number; helpers: FollowFeedHelpers;
   actions: FollowDetailActions; onMedia(index: number | null): void;
 }) {
   const items = item.media_items || [];
   const listRef = useDragRow(helpers);
-  const groups: { key: string; label: string; items: FollowDetailMedia[] }[] = [];
-  items.forEach((media) => {
-    const key = media.resource_group || 'ungrouped';
-    let row = groups.find((entry) => entry.key === key);
-    if (!row) { row = { key, label: media.resource_group_label || '', items: [] }; groups.push(row) }
-    row.items.push(media);
-  });
-  const pick = (media: FollowDetailMedia) => (item.id === currentId ? onMedia(media.index) : actions.openItem(item.id, media.index));
   return (
     <MixQueue kind="media" data-follow-queue="" title={t('follow:followDetail.mixedMediaQueue')} onClose={actions.close} listRef={listRef}
       summary={t('follow:followDetail.mixedMediaSummary', { title: followTitle(item), count: items.length })}>
-      {groups.map((row) => [
-        row.label ? <MixGroupLabel key={`label:${row.key}`} label={row.label} count={row.items.length} /> : null,
-        ...row.items.map((media) => (
-          <MixQueueRow key={media.index} current={media.index === current} data-follow-media-owner={item.id}
-            data-follow-media-item={media.index} data-media-kind={media.media_kind || ''} onClick={() => pick(media)}
-            pic={media.thumb_url ? <QueueThumb src={media.thumb_url} /> : <NoThumb kind={media.media_kind || ''} />}>
-            <b data-middle-truncate="">{mediaName(media)}</b>
-            <span data-truncate-end="">{media.media_kind === 'image' ? t('follow:shared.image') : t('follow:shared.video')}</span>
-          </MixQueueRow>
-        )),
-      ])}
+      {items.map(media => (
+        <MixQueueRow key={media.index} current={media.index === current} data-follow-media-owner={item.id}
+          data-follow-media-item={media.index} data-media-kind={media.media_kind || ''} onClick={() => onMedia(media.index)}
+          pic={media.thumb_url ? <QueueThumb src={media.thumb_url} /> : <NoThumb kind={media.media_kind || ''} />}>
+          <b data-middle-truncate="">{mediaName(media)}</b>
+          <span data-truncate-end="">{media.media_kind === 'image' ? t('follow:shared.image') : t('follow:shared.video')}</span>
+        </MixQueueRow>
+      ))}
     </MixQueue>
   );
 }
@@ -399,15 +383,6 @@ function Side({ item, data, context, media, write, issue, helpers, actions }: {
         <div data-follow-media-issue="" data-media-thumb-fallback="" hidden={issue !== 'thumb'}>
           <Note tone="neutral">{t('follow:followDetail.thumbFallback')}</Note>
         </div>
-        {item.resource_urls?.length ? (
-          <div data-follow-resources="">
-            {item.resource_urls.map((url) => (
-              <a key={url} href={url} target="_blank" rel="noreferrer noopener">
-                <span data-external-link-label="">{resourceLabel(url)}</span><span className="contents" dangerouslySetInnerHTML={{ __html: EXTERNAL_MARK }} />
-              </a>
-            ))}
-          </div>
-        ) : null}
         <div data-stage-actions="" data-follow-detail-actions="">
           <button type="button" data-stage-action="later" data-follow-detail-save="" aria-label={saved ? t('follow:shared.saved') : t('follow:followDetail.saveToDatabase')}
             title={saved ? t('follow:shared.saved') : t('follow:followDetail.saveToDatabase')} disabled={saved} {...busyAttrs('save')}

@@ -7,7 +7,7 @@ import { appSettingsStore, javLayout, storeJavLayout, JAV_LAYOUTS, cardRatio, gr
 import { wireHorizontalScroller } from '../../ui-kit/scroll';
 import { javContentSkeleton, javFacetTiersHtml, javTagPlaceholdersHtml, JAV_CATALOG_TIERS, JAV_PAGE_BODY, JAV_RECOMMENDATION_GRID, JAV_TAG_STRIP_SKELETON } from '../../jav-skeleton';
 import { discoveryCast } from '../components/cast-popover';
-import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
+import { DownloadDialog, type DownloadPrefill } from '../activity/download-dialog';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
 import { EmptyState } from '../components/empty-state';
@@ -72,7 +72,7 @@ export function JavPage({ tab, readOnly, navigate, receipt }: {
       ? <Discover readOnly={readOnly} receipt={receipt} resource={setDownload} query={text.trim()} navigate={navigate} clearText={() => setText('')} />
       : tab === 'online' ? <OnlineCatalog navigate={navigate} query={text.trim()} />
       : <WantList readOnly={readOnly} toast={receipt} query={text.trim()} clearQuery={() => setText('')} />}
-    <CloudDownloadDialog prefill={download} close={() => setDownload(null)} receipt={receipt} />
+    <DownloadDialog prefill={download} close={() => setDownload(null)} receipt={receipt} />
   </div></JavSelectionProvider>;
 }
 

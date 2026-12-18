@@ -48,7 +48,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
       const volumes = [
         { kind: 'system', label: '系统盘', root: 'C:\\', online: true, total: 2 * TB, used: 1.8 * TB, free: .2 * TB },
         { kind: 'media', label: '资源盘', root: 'R:\\media', online: false, total: null, used: null, free: null },
-        { kind: 'media', label: 'PikPak 网盘', root: 'A:\\', online: true, total: 10240 * TB, used: 0, free: 10240 * TB },
+        { kind: 'media', label: 'NAS 共享', root: 'A:\\', online: true, total: 10240 * TB, used: 0, free: 10240 * TB },
       ];
       await page.route(/\/api\/stats(?:\?|$)/, async (route) => {
         const json = await (await route.fetch()).json();
@@ -81,7 +81,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
       assert.deepEqual(shown.filled, [90, 0], '进度条画出来的已用比例不对');
       assert.deepEqual(shown.rows, ['1px', '1px', '0px'], '卷与卷之间没有覆盖率那样的分隔线');
       assert.ok(shown.overflow <= .5, `使用空间的详情越出卡片内边距 ${shown.overflow}px`);
-      assert.ok(shown.text.includes('10.00 PB'), '网盘容量没按 PB 写');
+      assert.ok(shown.text.includes('10.00 PB'), '共享容量没按 PB 写');
       assert.deepEqual(opened.problems, []);
     } finally {
       await opened.close();

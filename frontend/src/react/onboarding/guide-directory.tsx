@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import type { RemixiconComponentType } from '@remixicon/react';
-import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSearchLine, RiPlayCircleLine, RiSettings3Line, RiPaletteLine, RiRssLine, RiDatabase2Line, RiUser3Line, RiFilmLine, RiBarChartLine, RiDownloadCloudLine, RiSmartphoneLine, RiToolsLine, RiEyeLine, RiPulseLine } from '@remixicon/react';
+import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSearchLine, RiPlayCircleLine, RiSettings3Line, RiPaletteLine, RiRssLine, RiDatabase2Line, RiUser3Line, RiFilmLine, RiBarChartLine, RiDownloadLine, RiSmartphoneLine, RiToolsLine, RiEyeLine, RiPulseLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { SearchField } from '@/components/base/search-field/search-field';
 import { cx } from '@/utils/cx';
 import type { ConfigurationData } from '../bundle';
-import { CLOUD_LOCATIONS } from '../../core/media-sources';
 import { GUIDE_CHAPTERS, GUIDE_PROBLEMS, GUIDE_TOPICS, type GuideChapter } from '../../onboarding/guide-catalog';
 import { guideChapterComplete, type GuideProgress } from '../../onboarding/guide-state';
 import { RiCheckboxCircleLine } from '@remixicon/react';
@@ -22,10 +21,10 @@ const ICONS: Record<string, Glyph> = {
 const CHAPTER_ICONS: Record<string, Glyph> = {
   basics: RiCompass3Line, 'find-play': RiSearchLine, entities: RiUser3Line, jav: RiFilmLine,
   save: RiBookmarkLine, follow: RiRssLine, insights: RiBarChartLine, viewing: RiPlayCircleLine,
-  devices: RiSmartphoneLine, external: RiDownloadCloudLine, maintenance: RiToolsLine,
+  devices: RiSmartphoneLine, external: RiDownloadLine, maintenance: RiToolsLine,
   appearance: RiPaletteLine, playback: RiPlayCircleLine, content: RiEyeLine,
   'search-settings': RiSearchLine, 'jav-settings': RiFilmLine, subscriptions: RiRssLine,
-  library: RiDatabase2Line, downloads: RiDownloadCloudLine, network: RiSmartphoneLine,
+  library: RiDatabase2Line, downloads: RiDownloadLine, network: RiSmartphoneLine,
   'app-maintenance': RiToolsLine, diagnostics: RiPulseLine,
 };
 export function ChapterIcon({ chapter, className = 'size-5' }: { chapter: string; className?: string }) {
@@ -65,17 +64,14 @@ function CompletedLabel() {
 }
 
 export function needsGuideConfiguration(chapter: GuideChapter): boolean {
-  return ['app-maintenance', 'library', 'downloads'].includes(chapter.id);
+  return ['app-maintenance'].includes(chapter.id);
 }
 
 export function guideForConfiguration(chapter: GuideChapter, config?: ConfigurationData): GuideChapter {
   if (!needsGuideConfiguration(chapter)) return chapter;
-  const sources = config?.downloads?.media_sources ?? [];
   const enabled: Record<string, boolean> = {
     startup: Boolean(config?.startup_supported), uninstall: Boolean(config?.uninstall?.available),
     'automatic-updates': Boolean(config?.automatic_updates?.available),
-    download: sources.some(source => CLOUD_LOCATIONS.includes(source)), pikpak: sources.includes('pikpak'),
-    'cloud-proxy': Boolean(config?.media_sources?.some(row => CLOUD_LOCATIONS.includes(row.location))),
   };
   const hiddenDetails = new Set([
     !config?.windows && t('onboarding:guideAppMaintenance.desktopShortcutTitle'),

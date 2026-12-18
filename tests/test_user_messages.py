@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from support.ledger import fresh_ledger
 
-from peach import (code_creators, data_storage, downloads, downloads_clouddrive, entity_classification, feed_followup,
+from peach import (code_creators, data_storage, downloads, entity_classification, feed_followup,
                    follow_discovery, ledger_backups, library_processing, previews, release_notices, release_updates,
                    repair_center, task_outcomes, task_runs, task_stages, taste_history, taste_preferences, web_entry,
                    web_stats)
@@ -143,7 +143,6 @@ def registered_keys() -> set[str]:
         "title", "generatedAt", "range", "none", "visits", "bookmarks", "sources", "privacy", "candidate", "signals",
         "nothingExtracted", "section.categories", "section.tags", "section.creators", "section.domains")}
     # 其余按 id 拼出、`used_codes` 扫不到的。
-    keys |= {f"labels.downloadsClouddrive.action.{action}" for action in downloads_clouddrive.CALL_ACTIONS}
     keys |= {f"labels.runtimeFacts.{term}" for term in web_entry._FACT_TERMS}
     keys |= {f"labels.runtimePrepare.writer.{reason}"
              for reason in ("standalone", "noDeviceId", "noWriter", "otherWriter", "thisDevice")}

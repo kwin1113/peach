@@ -13,7 +13,6 @@
     "frontend/e2e/catalog-list-widths.test.ts": 8.4,
     "frontend/e2e/catalog-list.test.ts": 25.5,
     "frontend/e2e/catalog-table-layout.test.ts": 12.4,
-    "frontend/e2e/cloud-proxy-settings.test.ts": 12.3,
     "frontend/e2e/code-samples.test.ts": 4.9,
     "frontend/e2e/collapse-motion.test.ts": 13.5,
     "frontend/e2e/configuration-layout.test.ts": 46.4,

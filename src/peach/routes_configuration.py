@@ -22,7 +22,6 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-import httpx
 import qrcode
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -30,7 +29,7 @@ from filelock import FileLock, Timeout
 from itsdangerous import BadData, URLSafeTimedSerializer
 
 from . import (access, auth, certs, data_storage, distribution, entry_links, error_reporting, folder_picker,
-               ledger_backups, media_libraries, onboarding, push_discovery, settings_file, media_configuration, tunnel,
+               ledger_backups, media_libraries, onboarding, settings_file, media_configuration, tunnel,
                web_downloads)
 from .config import REPLICATION_ENABLED
 from .jobs import JobAlreadyRunning
@@ -311,7 +310,7 @@ def snapshot(config, reachability=None, *, include_startup: bool = True) -> dict
     """配置页首屏要的一切：当前值、修订号、可写与否，以及这台机器的运行信息。
 
     所有设置页都等这一份。媒体目录的在线状态读 `reachability`（`MountReachability`）的快照，
-    不在请求里同步列举网盘根：网盘一卡住，整个设置区就停在加载。
+    不在请求里同步列举共享目录根：共享目录一卡住，整个设置区就停在加载。
     """
     editable = managed_configuration()
     from . import remote_reporting, library_sharing
@@ -346,7 +345,6 @@ def snapshot(config, reachability=None, *, include_startup: bool = True) -> dict
             config, windows=os.name == "nt", probe=True,
             known=media_configuration.reachability_states(reachability))),
         ("library_count", lambda: len(media_libraries.libraries(config))),
-        ("mount_dependencies", media_configuration.mount_dependencies),
         ("facts", lambda: runtime_fact_entries(config)),
     )
     for key, reader in readers:
@@ -380,29 +378,8 @@ def tunnel_payload(config, state: tunnel.TunnelSnapshot, enabled: bool) -> dict[
 
 
 def push_discovery_payload(request: Request, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    """推送发现的状态，外加一段能整个抄进 CloudDrive2 的配置。
-
-    读接口和两条写回接口用同一份形状：页面收到写回响应后整块替换本地状态，这里少一个
-    字段就等于把刚换完的密钥那段配置置空。
-
-    地址不取这次请求的 origin：配置页多半是从回环地址打开的，而 TLS 那条服务只绑在
-    局域网地址上，把 `127.0.0.1` 抄过去 CloudDrive2 连不上。取这台机器对外公布的那个
-    地址，也就是 mDNS 登记的同一个。协议与端口取实际应用服务的设置；独立版的局域网
-    服务使用 HTTP，启用 TLS 的服务使用 HTTPS。不知道自己的地址时给空串。
-    """
-    if payload is None:
-        payload = request.app.state.push_discovery.snapshot(reveal=True)
-    mdns = getattr(request.app.state, "mdns", None)
-    settings = request.app.state.settings
-    address = str(getattr(mdns, "address", "") or settings.mdns_address or "").strip()
-    port = int(settings.mdns_port or 0)
-    origin = ""
-    if address:
-        scheme, default_port = ("https", 443) if settings.tls_enabled else ("http", 80)
-        origin = str(httpx.URL(scheme=scheme, host=address, port=port or default_port))
-    payload["origin"] = origin
-    payload["config_toml"] = push_discovery.clouddrive_config(origin, payload.get("secret", ""))
-    return payload
+    """仅返回本地监听状态，旧凭据不进入接口。"""
+    return payload if payload is not None else request.app.state.push_discovery.snapshot()
 
 
 def network_payload(request: Request, config) -> dict[str, Any]:
@@ -448,7 +425,6 @@ def read_configuration(request: Request, include_startup: bool = True, _args=Dep
     _read_section(result, "tunnel", lambda: tunnel_payload(
         config, request.app.state.tunnel.snapshot(), config.tunnel.enabled))
     _read_section(result, "automatic_updates", lambda: request.app.state.automatic_updates.snapshot())
-    # 这一路已经过了 `local_only`，密钥可以给出来：用户要把它抄进 CloudDrive2。
     _read_section(result, "push_discovery", lambda: push_discovery_payload(request))
     _read_section(result, "downloads", lambda: web_downloads.settings_payload(*_downloads(request)))
     if result.get("automatic_updates", {}).get("result"):
@@ -627,61 +603,10 @@ def save_push_discovery(request: Request, body: dict = Body(...), _args=Depends(
         raise HTTPException(400, error_detail(exc)) from exc
 
 
-@router.post("/api/configuration/push-discovery/secret")
-def rotate_push_discovery_secret(request: Request, _args=Depends(require_auth)):
-    """换一份共享密钥。换完之后 CloudDrive2 那一侧要跟着填新的，否则它推来的一律被拒。"""
-    local_only(request)
-    same_origin(request)
-    try:
-        return push_discovery_payload(request, request.app.state.push_discovery.rotate_secret())
-    except (ValueError, OSError) as exc:
-        raise HTTPException(400, error_detail(exc)) from exc
-
-
 def _downloads(request: Request):
-    """取得云下载服务，以及推送发现使用的同一份数据库路径前缀配置。"""
+    """获取本机下载器与媒体目录。"""
     return (request.app.state.downloads,
             getattr(request.app.state.push_discovery, "declared_roots", {}))
-
-
-def _require_cloud_downloads() -> None:
-    """云下载停用时给具名云路由的统一回应：明确的停用状态（message_code），不导入云依赖。"""
-    from .downloads import cloud_downloads_enabled
-    if not cloud_downloads_enabled():
-        raise HTTPException(503, message_fields("errors.cloud.disabled"))
-
-
-@router.get("/api/configuration/cloud-proxies")
-def read_cloud_proxies(request: Request, _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    from . import clouddrive_proxy
-    from .downloads import DownloadError
-    local_only(request)
-    try:
-        result = clouddrive_proxy.read(settings_file.load_config())
-    except DownloadError:
-        raise HTTPException(502, message_fields("api.configuration.cloudProxiesUnreadable")) from None
-    except (ValueError, OSError) as error:
-        raise HTTPException(400, error_detail(error)) from None
-    return JSONResponse(result, headers={"Cache-Control": "no-store"})
-
-
-@router.post("/api/configuration/cloud-proxies")
-def save_cloud_proxies(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    from . import clouddrive_proxy
-    from .downloads import DownloadError
-    local_only(request)
-    same_origin(request)
-    try:
-        result = clouddrive_proxy.save(settings_file.load_config(), body)
-    except clouddrive_proxy.ProxyConflict as error:
-        raise HTTPException(409, error_detail(error)) from None
-    except DownloadError:
-        raise HTTPException(502, message_fields("api.configuration.cloudProxiesUnconfirmed")) from None
-    except (ValueError, OSError) as error:
-        raise HTTPException(400, error_detail(error)) from None
-    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/configuration/indexers")
@@ -707,60 +632,18 @@ def save_indexers(request: Request, body: dict = Body(...), _args=Depends(requir
         raise HTTPException(400, message_fields("api.configuration.indexersNotSaved")) from None
 
 
-@router.post("/api/configuration/downloads/cloud/save")
 @router.post("/api/configuration/downloads")
 def save_downloads(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
-    """地址、目标目录、等待上限与 CloudDrive2 令牌。令牌只写本机凭据文件。
-
-    有令牌时随响应回一份按已保存配置做的检查报告；115 目标目录留空时按推送发现填上。"""
+    """保存下载偏好，下载器配置另走各自接口。"""
     local_only(request)
     same_origin(request)
     service, roots = _downloads(request)
     try:
-        return web_downloads.save_settings(service, body, roots, section="cloud" if request.url.path.endswith("/cloud/save") else "legacy")
+        return web_downloads.save_settings(service, body, roots, section="legacy")
     except (ValueError, OSError) as exc:
         raise HTTPException(400, error_detail(exc)) from exc
 
 
-@router.get("/api/configuration/mount-dependencies")
-def read_mount_dependencies(request: Request, _args=Depends(require_auth)):
-    local_only(request)
-    return media_configuration.mount_dependencies()
-
-
-@router.get("/api/configuration/downloads/clouddrive/local")
-def local_clouddrive(request: Request, _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    from .downloads_clouddrive import local_address
-    local_only(request)
-    service, _roots = _downloads(request)
-    if not service.available:
-        raise HTTPException(403, error_detail(UserValueError("errors.javBrowser.deviceNotAllowed")))
-    return {"address": local_address(preferred=request.query_params.get("address") or service.config.clouddrive_address)}
-
-
-@router.get("/api/configuration/downloads/check")
-def check_saved_downloads(request: Request, _args=Depends(require_auth)):
-    """按已保存的地址、令牌与目录检查，页面打开时用。令牌只从本机凭据文件取，不经页面。"""
-    local_only(request)
-    service, _roots = _downloads(request)
-    try:
-        return web_downloads.check_clouddrive(service, {})
-    except ValueError as exc:
-        raise HTTPException(400, error_detail(exc)) from exc
-
-
-@router.post("/api/configuration/downloads/check")
-def check_downloads(request: Request, body: dict = Body(default={}), _args=Depends(require_auth)):
-    """调 CloudDrive2 的 `GetApiTokenInfo` 等只读接口：离线权限、目标目录、115 剩余配额，
-    目标目录与 PikPak 根留空时按推送发现推建议值。云下载停用时回带停用问题的空报告。"""
-    local_only(request)
-    same_origin(request)
-    service, _roots = _downloads(request)
-    try:
-        return web_downloads.check_clouddrive(service, body)
-    except ValueError as exc:
-        raise HTTPException(400, error_detail(exc)) from exc
 
 
 @router.get("/api/configuration/downloads/qbittorrent/check")
@@ -804,68 +687,6 @@ def configure_local_client(client: str, action: str, request: Request, body: dic
         return web_downloads.configure_local_client(service, roots, client, action, body)
     except (ValueError, OSError) as exc:
         raise HTTPException(400, error_detail(exc)) from exc
-
-
-@router.post("/api/configuration/downloads/folder")
-def create_download_folder(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
-    """调 CloudDrive2 的 `CreateFolder` 建 115 目标目录。只在用户点「新建这个目录」时发。"""
-    local_only(request)
-    same_origin(request)
-    service, _roots = _downloads(request)
-    try:
-        return web_downloads.create_clouddrive_folder(service, body)
-    except ValueError as exc:
-        raise HTTPException(400, error_detail(exc)) from exc
-
-
-@router.post("/api/configuration/downloads/pikpak/login")
-def login_pikpak(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    local_only(request)
-    same_origin(request)
-    service, roots = _downloads(request)
-    try:
-        return web_downloads.pikpak_login(service, body, roots)
-    except (ValueError, OSError) as exc:
-        raise HTTPException(400, error_detail(exc)) from exc
-
-
-@router.post("/api/configuration/downloads/pikpak/browser-login")
-def start_pikpak_browser_login(request: Request, _args=Depends(require_auth)):
-    """拉起 PikPak 登录窗口（ADR-0093），立刻回设置块；登录在后台等，页面轮询下面那条读接口。"""
-    _require_cloud_downloads()
-    local_only(request)
-    same_origin(request)
-    service, roots = _downloads(request)
-    try:
-        return web_downloads.pikpak_browser_start(service, roots)
-    except (ValueError, OSError) as exc:
-        raise HTTPException(400, error_detail(exc)) from exc
-
-
-@router.get("/api/configuration/downloads/pikpak/browser-login")
-def pikpak_browser_login_status(request: Request, _args=Depends(require_auth)):
-    local_only(request)
-    service, roots = _downloads(request)
-    return web_downloads.settings_payload(service, roots)
-
-
-@router.post("/api/configuration/downloads/pikpak/browser-login/cancel")
-def cancel_pikpak_browser_login(request: Request, _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    local_only(request)
-    same_origin(request)
-    service, roots = _downloads(request)
-    return web_downloads.pikpak_browser_cancel(service, roots)
-
-
-@router.post("/api/configuration/downloads/pikpak/logout")
-def logout_pikpak(request: Request, _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    local_only(request)
-    same_origin(request)
-    service, roots = _downloads(request)
-    return web_downloads.pikpak_logout(service, roots)
 
 
 def _javdb_browser_login(request: Request):
@@ -1062,18 +883,6 @@ def save_storage_policy(request: Request, body: dict[str, Any] = Body(default_fa
     return data_storage.snapshot(config)
 
 
-@router.get("/api/configuration/storage/external-cache")
-def read_external_cache(request: Request, _args=Depends(require_auth)):
-    _require_cloud_downloads()
-    from . import storage_external_cache
-    from .downloads import DownloadError
-    local_only(request)
-    try:
-        return storage_external_cache.read(_storage_config())
-    except (ValueError, OSError, DownloadError) as error:
-        raise HTTPException(400, error_detail(error)) from error
-
-
 @router.post("/api/configuration/storage/clean")
 def clean_storage(request: Request, body: dict[str, Any] = Body(default_factory=dict),
                   _args=Depends(require_auth)):
@@ -1245,8 +1054,6 @@ def _release_notice_facts(request: Request, connection) -> dict:
     javdb = json.loads(row[0]) if row else {}
     if hidden := len(javdb.get('hidden') or ()) + len(javdb.get('disabled_feeds') or ()):
         facts['javdb_entries'] = {'count': hidden}
-    if service.available and (cloud := service.cloud_display_videos()):
-        facts['display_cloud_pending'] = {'count': cloud}
     return facts
 
 
@@ -1308,7 +1115,6 @@ def _repair_center(request: Request) -> dict:
     covers = getattr(request.app.state, 'cover_repair', None)
     with request.app.state.web_contract.read_connection() as connection:
         result = repair_center.snapshot(connection, receipt, backup_directories=directories,
-                                        cloud_pending=service.cloud_display_videos() if service.available else 0,
                                         follow_evidence_status=reclaim.status() if reclaim and service.available else None,
                                         confirm_pending=legacy_repairs.confirm_pending(
                                             connection, service.contract,
@@ -1326,22 +1132,6 @@ def read_repair_center(request: Request, _args=Depends(require_auth)):
     """「修复与迁移」：各项修复的结果、修复前的备份，以及等用户确认的项。"""
     local_only(request)
     return _repair_center(request)
-
-
-@router.post('/api/configuration/repairs/display-cloud')
-async def include_cloud_display_dimensions(request: Request, _args=Depends(require_auth)):
-    """网盘视频的显示尺寸不在升级时自动补测，由用户在「修复与迁移」里确认后开始。"""
-    import asyncio
-    from .api import _installation_in_progress
-    local_only(request)
-    same_origin(request)
-    try:
-        if await asyncio.to_thread(_installation_in_progress, request.app.state.settings.db_path):
-            raise UserValueError('api.configuration.updateInstalling')
-        await asyncio.to_thread(request.app.state.upgrade_repairs.include_cloud_display_dimensions)
-        return _repair_center(request)
-    except (ValueError, OSError, Timeout) as exc:
-        raise HTTPException(409, error_detail(exc)) from exc
 
 
 @router.post('/api/configuration/repairs/follow-evidence')

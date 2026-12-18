@@ -10,7 +10,7 @@ async function load(language: 'en' | 'zh-CN') {
   vi.resetModules();
   localStorage.setItem(SETTINGS_KEY, JSON.stringify({ interfaceLanguage: language }));
   vi.doMock('../../resources/locales/en/server.json', () => ({
-    default: { ...enServer, sample: { withParams: 'Peach found {{count}} files in {{folder}}.' } },
+    default: { ...enServer, sample: { find: 'find directory', failure: 'Cannot {{action}}: {{details}}', withParams: 'Peach found {{count}} files in {{folder}}.' } },
   }));
   const [server, request, api, core] = await Promise.all([
     import('../src/core/server-text'), import('../src/core/request-error'), import('../src/api'), import('../src/core'),
@@ -93,21 +93,19 @@ describe('codedText 与字段错误', () => {
 describe('嵌套参数与列表参数', () => {
   it('参数是另一句带 code 的话时按同一语言渲染，列表按界面的列表分隔符连', async () => {
     const { serverLabel } = await load('en');
-    const params = { action: { code: 'labels.downloadsClouddrive.action.findTarget' }, details: 'timeout' };
-    expect(serverLabel('errors.downloadsClouddrive.unreachable', '查找目标目录时连不上 CloudDrive2：timeout', params))
-      .toBe('Cannot reach CloudDrive2 while finding the target directory: timeout');
+    const params = { action: { code: 'sample.find' }, details: 'timeout' };
+    expect(serverLabel('sample.failure', '查找目录失败：timeout', params)).toBe('Cannot find directory: timeout');
     expect(serverLabel('sample.withParams', '原文', { count: 2, folder: ['R:', 'S:'] })).toBe('Peach found 2 files in R:, S:.');
   });
 
   it('中文界面与服务端渲染的原句逐字相同', async () => {
     const { serverLabel } = await load('zh-CN');
-    expect(serverLabel('errors.downloadsClouddrive.callFailed', '',
-      { action: { code: 'labels.downloadsClouddrive.action.readCacheDir', params: {} }, details: 'x' })).toBe('读取缓存目录失败：x');
+    expect(serverLabel('http.notFound', '')).toBe('这个地址下没有页面。');
   });
 
   it('嵌套的那句缺译文时整句用服务端原文', async () => {
     const { serverLabel } = await load('en');
-    expect(serverLabel('errors.downloadsClouddrive.unreachable', '整句原文',
+    expect(serverLabel('sample.failure', '整句原文',
       { action: { code: 'labels.notYetTranslated' }, details: 'x' })).toBe('整句原文');
   });
 });

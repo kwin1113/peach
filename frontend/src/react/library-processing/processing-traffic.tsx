@@ -69,7 +69,6 @@ export function TrafficProgress({ traffic, initial = false, compact = false, det
             : t('manage:processingTraffic.volumeFree', { path: volume.path, size: size(volume.free_bytes) })}</p>
           {volume.can_fit === false ? <p role="status">{t('manage:processingTraffic.shortfallSize', { size: size(volume.shortfall_bytes || 0) })}</p> : null}
         </div>)}
-        {traffic.disk.cache_unknown ? <p role="status">{t('manage:processingTraffic.cacheUnknown')}</p> : null}
       </section> : null}
     </div>
     <Button variant="secondary" size="small" className="self-start" aria-expanded={open} aria-controls={detailsId}

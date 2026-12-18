@@ -6,25 +6,23 @@ import { buttonNamed, click, mount } from './render';
 const trigger = (root: ParentNode) => root.querySelector('[aria-haspopup="dialog"]');
 const radio = (value: string) => document.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`);
 
-it('42 枚候选各不相同；不另选时网盘库用站标，本地路径就是默认磁盘', async () => {
+it('42 枚候选各不相同；不另选时SMB 共享用网络图标，本地路径就是默认磁盘', async () => {
   const keys: string[] = LIBRARY_ICON_CHOICES.map(([key]) => key);
   expect(keys).toHaveLength(42);
   expect(new Set(keys).size).toBe(42);
-  expect(keys).not.toContain('115');
-  expect(keys).not.toContain('pikpak');
   expect(libraryAutoChoice('local')).toEqual(['hard-drive', '默认']);
-  expect(libraryAutoChoice('115')).toEqual(['fixture-115', '自动识别']);
+  expect(libraryAutoChoice('smb')).toEqual(['network', '自动识别']);
   const local = await mount(<LibraryIconPicker label="媒体库图标 1" value="" kind="local" onChange={vi.fn()} />);
   expect(trigger(local)?.textContent).toBe('默认');
   expect(trigger(local)?.querySelector('use')?.getAttribute('href')).toBe('#i-hard-drive');
-  const cloud = await mount(<LibraryIconPicker label="媒体库图标 2" value="" kind="115" onChange={vi.fn()} />);
-  expect(trigger(cloud)?.textContent).toBe('自动识别');
-  await click(trigger(cloud));
+  const share = await mount(<LibraryIconPicker label="媒体库图标 2" value="" kind="smb" onChange={vi.fn()} />);
+  expect(trigger(share)?.textContent).toBe('自动识别');
+  await click(trigger(share));
   // 格子里只放图标，名字在无障碍名称上。
   expect(document.querySelectorAll('input[type="radio"]')).toHaveLength(42);
   expect(radio('auto')?.getAttribute('aria-label')).toBe('自动识别');
   expect(radio('auto')?.checked).toBe(true);
-  expect(radio('auto')?.closest('label')?.querySelector('use')?.getAttribute('href')).toBe('#i-fixture-115');
+  expect(radio('auto')?.closest('label')?.querySelector('use')?.getAttribute('href')).toBe('#i-network');
   expect(radio('cherry')?.getAttribute('aria-label')).toBe('樱桃');
 });
 

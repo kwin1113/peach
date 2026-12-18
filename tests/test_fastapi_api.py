@@ -3308,10 +3308,10 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
                 "INSERT INTO follow_item(id,source_id,external_id,title,url,release_key,metadata_json,"
                 "first_seen_at,last_seen_at) VALUES(7,3,'7','Remote',"
                 "'https://creator.fanbox.cc/posts/7','remote',?,'x','x')",
-                (json.dumps({"media_items": [{"url": "https://media.gofile.io/7.mp4",
-                                             "thumb_url": "https://media.gofile.io/7.jpg",
-                                             "resource_provider": "gofile"}]}),))
-        target = ResolvedFollowMedia("https://media.gofile.io/7.mp4", allowed_hosts=("gofile.io",))
+                (json.dumps({"media_items": [{"url": "https://media.example.org/7.mp4",
+                                             "thumb_url": "https://media.example.org/7.jpg",
+                                             "resource_provider": "fanbox"}]}),))
+        target = ResolvedFollowMedia("https://media.example.org/7.mp4", allowed_hosts=("media.example.org",))
         original = self.app.state.http_transport.client
         fake = httpx.Client(transport=httpx.MockTransport(
             lambda request: httpx.Response(403, request=request, content=b"private upstream error")))
@@ -3331,7 +3331,7 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(response.status_code, status)
                         fields = emit.call_args.kwargs
                         self.assertEqual(fields["provider"], "fanbox")
-                        self.assertEqual(fields["resource_provider"], "gofile")
+                        self.assertEqual(fields["resource_provider"], "fanbox")
                         self.assertEqual(fields["item_id"], 7)
                         self.assertEqual(fields["source_id"], 3)
                         self.assertEqual(fields["operation"], operation)
@@ -3916,9 +3916,21 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.headers["content-range"], "bytes 0-9/10")
         self.assertEqual(response.headers["content-length"], "10")
 
-    async def test_remote_stream_plan_and_hls_playlist_are_segmented(self):
+    def _enable_segment_plan(self):
+        """按需分片已不由旧来源触发，独立模拟播放计划以继续覆盖缓存与切片。"""
+        from peach.media import StreamPlan
+        engine = self.app.state.media_engine
+        original = engine.plan_for
+        def plan(asset, *, mode="auto"):
+            """只对本测试显式请求的 HLS 开启分片。"""
+            return (StreamPlan("hls", "application/vnd.apple.mpegurl", 6)
+                    if mode == "hls" else original(asset, mode=mode))
+        self.enterContext(patch.object(engine, 'plan_for', side_effect=plan))
+
+    async def test_stream_plan_and_hls_playlist_are_segmented(self):
+        self._enable_segment_plan()
         con = sqlite3.connect(self.db)
-        con.execute("UPDATE asset SET location='115', duration=13.5, path=? WHERE id=1",
+        con.execute("UPDATE asset SET location='local', duration=13.5, path=? WHERE id=1",
                     (str(self.hls_file),))
         con.commit()
         con.close()
@@ -4176,8 +4188,9 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(playlist.status_code, 404)
 
     async def test_hls_segment_is_generated_for_one_requested_time_slice(self):
+        self._enable_segment_plan()
         con = sqlite3.connect(self.db)
-        con.execute("UPDATE asset SET location='115', duration=13.5, path=? WHERE id=1",
+        con.execute("UPDATE asset SET location='local', duration=13.5, path=? WHERE id=1",
                     (str(self.hls_file),))
         con.commit()
         con.close()
@@ -4209,8 +4222,9 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_segments_reuse_the_plan_the_playlist_resolved_for_the_session(self):
         """播放列表算好的计划记在会话上：之后每个分片不再读账本、问画像、排进计划执行器。"""
         from peach import routes_media
+        self._enable_segment_plan()
         con = sqlite3.connect(self.db)
-        con.execute("UPDATE asset SET location='115', duration=13.5, path=? WHERE id=1",
+        con.execute("UPDATE asset SET location='local', duration=13.5, path=? WHERE id=1",
                     (str(self.hls_file),))
         con.commit()
         con.close()
@@ -5100,7 +5114,6 @@ PUBLIC_ROUTES = {
     # 主机名 403；提交再看 Origin（403）与设置文件已存在（409）。配置完成后读题也是 404，
     # 平台、打包形态与挂载软件这些运行事实不外露。
     ("GET", "/api/setup/questions"),
-    ("GET", "/api/setup/mount-dependencies"),
     ("POST", "/api/setup"),
     ("POST", "/api/setup/restore"),
     # Docker 首次访问设置的提交（ADR-0149）。这时还没有访问策略，没有密码可验；只在 Docker 且
@@ -5125,10 +5138,6 @@ PUBLIC_ROUTES = {
     ("GET", "/integrations/peach-jav.user.js"),
     # 拒绝收录的声明。爬虫没有会话，被 401 挡住等于这份声明根本没被读到。
     ("GET,HEAD", "/robots.txt"),
-    # CloudDrive2 的文件通知。推送方是另一个进程，没有也不该有 Peach 的会话，所以它带的
-    # 是独立共享密钥（ADR-0041）。这一条因此不挂 require_*，但自己有三道门：通道没开、
-    # 来源不在回环与私网、密钥对不上，任意一条不成立都回 404，见 `test_push_discovery`。
-    ("POST", "/api/inbox/clouddrive"),
     # 外部播放器没有浏览器会话；两条路由各自验证进程密钥签发的限时 HMAC，
     # 绑定单个资产与公开 Origin，验证后仍逐次检查媒体根目录。
     ("GET,HEAD", "/external-stream/{id}"),

@@ -11,15 +11,15 @@ const initial = (pathname = '/', search = '') => initialCatalogFilters({ pathnam
 
 describe('目录地址与默认范围', () => {
   it('发行年份多选随分享地址恢复，重置清除年份', () => {
-    const filters = initial('/', '?loc=115&year=2024,none&q=作品');
+    const filters = initial('/', '?loc=smb&year=2024,none&q=作品');
     const address = new URL(homePath(filters), 'https://peach.test');
     expect(initial(address.pathname, address.search).year).toBe('2024,none');
     expect(resetCatalogFilters(filters, preferences, seed).year).toBe('');
     expect(initial('/follow', '?year=2024').year).toBe('');
   });
   it('只在目录地址读取筛选，非目录地址仍可指定来源范围', () => {
-    expect(initial('/follow', '?loc=115&tag=blender&owner=none&q=other&sort=rating&seed=foreign')).toMatchObject({
-      loc: '115', tag: '', owner: '', q: '', sort: 'new', dir: 'asc', seed: 'fresh-seed',
+    expect(initial('/follow', '?loc=smb&tag=blender&owner=none&q=other&sort=rating&seed=foreign')).toMatchObject({
+      loc: 'smb', tag: '', owner: '', q: '', sort: 'new', dir: 'asc', seed: 'fresh-seed',
     });
     expect(initial('/unseen', '?state=later&owner=none&tag=blender&tag_match=any')).toMatchObject({
       state: 'fresh', owner: 'none', tag: 'blender', tag_match: 'any',
@@ -36,11 +36,11 @@ describe('目录地址与默认范围', () => {
   });
 
   it('分享地址包含 owner=none 与非默认方向，省略种子和缩略图开关', () => {
-    const filters = initial('/watch-later', '?loc=115&owner=none&sort=new&dir=asc&seed=old&thumb=1&tag_match=all');
+    const filters = initial('/watch-later', '?loc=smb&owner=none&sort=new&dir=asc&seed=old&thumb=1&tag_match=all');
     const path = homePath(filters);
     const address = new URL(path, 'https://peach.test');
     expect(address.pathname).toBe('/watch-later');
-    expect(Object.fromEntries(address.searchParams)).toEqual({ loc: '115', owner: 'none', sort: 'new', dir: 'asc' });
+    expect(Object.fromEntries(address.searchParams)).toEqual({ loc: 'smb', owner: 'none', sort: 'new', dir: 'asc' });
     expect(initial(address.pathname, address.search)).toMatchObject({ ...filters, seed: 'fresh-seed', thumb: '0' });
   });
 
@@ -63,12 +63,12 @@ describe('目录地址与默认范围', () => {
   });
 
   it('默认范围剔除明确离线来源，全部离线时仍保留原范围', () => {
-    expect(onlineDefaultLoc('local,115,pikpak', { local: true, '115': false })).toBe('local,pikpak');
-    expect(onlineDefaultLoc('local,115', { local: false, '115': false })).toBe('local,115');
+    expect(onlineDefaultLoc('local,smb,online', { local: true, 'smb': false })).toBe('local,online');
+    expect(onlineDefaultLoc('local,smb', { local: false, 'smb': false })).toBe('local,smb');
     expect(onlineDefaultLoc('', { local: true })).toBe('');
-    expect(defaultCatalogLoc('local,115', '?loc=', { '115': false })).toBe('local,115');
-    expect(defaultCatalogLoc('', '?loc=', { '115': false })).toBe('');
-    expect(defaultCatalogLoc('local,115', '?q=test', { '115': false })).toBe('local');
+    expect(defaultCatalogLoc('local,smb', '?loc=', { 'smb': false })).toBe('local,smb');
+    expect(defaultCatalogLoc('', '?loc=', { 'smb': false })).toBe('');
+    expect(defaultCatalogLoc('local,smb', '?q=test', { 'smb': false })).toBe('local');
   });
 
   it('回收站默认含所有来源并保留显式来源，首页仍使用原有默认范围', () => {
@@ -76,15 +76,15 @@ describe('目录地址与默认范围', () => {
     expect(initial('/', '?state=trash')).toMatchObject({ state: 'trash', loc: '' });
     expect(initial('/trash', '?loc=mounted')).toMatchObject({ state: 'trash', loc: 'mounted' });
     expect(initial('/trash', '?loc=')).toMatchObject({ state: 'trash', loc: '' });
-    expect(initial('/')).toMatchObject({ state: '', loc: 'local,115' });
+    expect(initial('/')).toMatchObject({ state: '', loc: 'local' });
   });
 
   it('重置保留来源并更新种子，首页筛选条与目录状态共用对象', () => {
-    const previous = initial('/flagged', '?loc=pikpak&owner=none&creator=x&region=CN&jav=1&thumb=1');
+    const previous = initial('/flagged', '?loc=online&owner=none&creator=x&region=CN&jav=1&thumb=1');
     const state = resetCatalogFilters(previous, preferences, seed);
     expect(state).toEqual({
       column_filters: '', exclude_vertical: '', q_any: '', performer_any: '', studio_any: '', state_any: '', translation_missing_any: '',
-      loc: 'pikpak', creator: '', performer: '', studio: '', owner: '', tag: '', tag_match: 'all', len: '',
+      loc: 'online', creator: '', performer: '', studio: '', owner: '', tag: '', tag_match: 'all', len: '',
       dur_min: '', dur_max: '', orient: '', region: '', year: '', state: '', sort: 'new', dir: 'asc',
       seed: 'fresh-seed', q: '', jav: '', thumb: '0',
       browse: '', folder: '', folder_recursive: '', translation_missing: '',

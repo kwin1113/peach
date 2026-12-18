@@ -39,7 +39,7 @@ media = [
     "test_mp4recover.py", "test_web_media_repair.py", "test_previews.py", "test_preview_transport.py",
     "test_providers.py", "test_segments.py", "test_streaming.py", "test_stream_lifecycle.py",
     "test_subtitles.py", "test_transcodes.py", "test_hardware_transcode.py", "test_strm.py",
-    "test_guangya_sources.py", "test_media_sources.py", "test_smb*.py", "test_mkvindex.py",
+    "test_nas_sources.py", "test_media_sources.py", "test_smb*.py", "test_mkvindex.py",
 ]
 sync = [
     "test_sync*.py", "test_platform.py", "test_mount.py", "test_tray*.py", "test_macos_standalone.py",
@@ -77,7 +77,7 @@ tooling = [
     "test_reporting_*.py", "test_library_sharing.py", "test_research_archive.py",
     "test_library_diagnostics.py", "test_script_policy.py", "test_scan.py", "test_record_rehome.py",
     "test_wants.py", "test_push_discovery.py", "test_media_probe.py", "test_subtitles.py",
-    "test_onboarding.py", "test_configuration_sources.py", "test_clouddrive_proxy.py",
+    "test_onboarding.py", "test_configuration_sources.py",
     "test_folder_picker.py", "test_ledger_backups.py", "test_clear_camera_filename_codes.py",
     "test_check_public_text.py",
     "test_issue_intake.py", "test_issue_lifecycle.py", "test_star_history.py", "test_test_history.py",
@@ -125,9 +125,9 @@ web = [
     "test_label_maker.py", "test_dependency_policy.py", "test_desktop_settings.py", "test_dev_copy.py",
     "test_fastapi_api.py", "test_follow_assets.py", "test_follow_web.py", "test_metadata_library.py",
     "test_processing_control.py", "test_processing_traffic.py", "test_processing_inventory.py",
-    "test_clouddrive_proxy.py", "test_studio_icon_variants.py", "test_web_settings.py",
+    "test_studio_icon_variants.py", "test_web_settings.py",
     "test_web_library_shortcuts.py", "test_web_tutorial.py", "test_company_profiles.py",
-    "test_cloud_decouple.py",
+    "test_cloud_decouple.py", "test_local_only.py",
 ]
 core = [
     "test_access.py", "test_auth.py", "test_config.py", "test_field_owners.py",
@@ -241,8 +241,6 @@ follow = [
 "src/peach/web_v1_tasks.py" = ["core", "web"]
 "src/peach/routes_v1_tasks.py" = ["core", "web"]
 "src/peach/proxy_trust.py" = ["web", "core"]
-# T003 P01 云通道探测拆分：行为验收在 test_downloads_channels.py 与 test_cloud_decouple.py（catalog）。
-"src/peach/downloads_channels_cloud.py" = ["catalog"]
 # 文档检查器的规则，只由 checks 里的文案终态检查读取。
 "seiso.toml" = ["checks"]
 "src/peach/attended_browser_login.py" = ["catalog", "follow", "metadata"]
@@ -393,7 +391,7 @@ follow = [
 "src/peach/performer_header.py" = ["metadata", "catalog", "web"]
 # 推送发现横跨扫描登记（tooling）与 HTTP 端点（catalog），按名字只推得出一个域。
 "src/peach/push_discovery.py" = ["tooling", "catalog"]
-# 入库通知由推送发现、云下载整理与任务接口共用，测试分在 catalog 与 tooling，按名字推不出来。
+# 入库通知由本地文件监视、下载整理与任务接口共用，测试分在 catalog 与 tooling，按名字推不出来。
 "src/peach/ingest_notices.py" = ["catalog", "tooling"]
 # 个人记录的判据与搬运（ADR-0087）：资源同步与列表在 catalog，扫描登记与撤回脚本在 tooling。
 "src/peach/personal_records.py" = ["catalog", "tooling"]
@@ -615,7 +613,7 @@ scopes = ["catalog"]
 prefix = "src/peach/feed_followup.py"
 scopes = ["catalog"]
 
-# 云下载的任务模型、两个客户端与生成的 protobuf 代码，测试都是 `test_downloads*.py`。
+# 本地下载任务模型与下载器客户端，测试都是 `test_downloads*.py`。
 [[auto_scope_prefixes]]
 prefix = "src/peach/downloads"
 scopes = ["catalog"]

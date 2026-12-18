@@ -124,7 +124,7 @@ it('艺人选项按完整范围延迟读取，切换时保留其它列条件', a
       column_filters: JSON.stringify({ people: ['creator:Creator'], tags: ['Tag'] }),
     });
     return <CatalogColumnFilter column="people" label="艺人" filters={filters}
-      scope={{ scope_kind: 'studio', scope_name: 'Studio', loc: '115' }} revision={1} tagLabel={value => value}
+      scope={{ scope_kind: 'studio', scope_name: 'Studio', loc: 'smb' }} revision={1} tagLabel={value => value}
       onChange={next => { changed(next); setFilters(next) }} />;
   }
   const host = await mount(<QueryClientProvider client={queryClient}><Probe /></QueryClientProvider>);
@@ -132,7 +132,7 @@ it('艺人选项按完整范围延迟读取，切换时保留其它列条件', a
   await click(buttonNamed('艺人', host));
   await settle();
   const params = new URL(String(fetcher.mock.calls[0]![0]), 'http://peach.test').searchParams;
-  expect(Object.fromEntries(params)).toMatchObject({ column: 'people', scope_kind: 'studio', scope_name: 'Studio', loc: '115' });
+  expect(Object.fromEntries(params)).toMatchObject({ column: 'people', scope_kind: 'studio', scope_name: 'Studio', loc: 'smb' });
   expect(JSON.parse(params.get('column_filters')!)).toEqual({ tags: ['Tag'] });
   expect(params.has('creator')).toBe(false);
   await vi.waitFor(() => expect(document.querySelector('input[aria-label="Another Person"]')).not.toBeNull());

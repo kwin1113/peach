@@ -1901,3 +1901,18 @@ it('全部标为已看：写失败的那批记进失败数，不反复重取同�
   expect(String((result.error as Error).message)).toContain('数据库忙');
   expect(fetcher.mock.calls.filter(([url]) => new URL(url, location.origin).pathname === FOLLOW_URL)).toHaveLength(2);
 });
+
+it('升级后不展示已移除渠道的旧凭据，保留关注站点的凭据和待办数', async () => {
+  // 模拟旧服务留下的第三方文件站凭据，不能渲染名称、保存位置或清除按钮。
+  const retired = credential({ provider: 'gofile', provider_label: 'Gofile', followable: false,
+    requirement: 'optional', present: true, needs: ['api_token'], fields: ['api_token'], missing: [],
+    path: '/obsolete/credentials.json', world_readable: true });
+  const creds = { ...CREDENTIAL_CAST, providers: [...CREDENTIAL_CAST.providers, retired] };
+  const { host } = await open({ creds }, { tab: 'source' });
+  expect(host.querySelector('[data-credential-provider="gofile"]')).toBeNull();
+  expect(host.textContent).not.toContain('Gofile');
+  expect(host.textContent).not.toContain(retired.path);
+  expect(host.textContent).toContain('1 个待配置');
+  expect(credentialRow(host, 'Fanbox')).toBeTruthy();
+  expect(credentialRow(host, 'Patreon')).toBeTruthy();
+});

@@ -25,18 +25,18 @@ interface State {
   providers: { key: string; label: string; configured: boolean; target: string }[];
 }
 
-export function JavBrowserSettings({ receipt, refreshKey, hasCloud, active }: { receipt(message: string): void; refreshKey: string; hasCloud: boolean; active: boolean }) {
+export function JavBrowserSettings({ receipt, refreshKey, active }: { receipt(message: string): void; refreshKey: string; active: boolean }) {
   const query = useQuery({ queryKey: ['jav-browser-settings', refreshKey],
     queryFn: ({ signal }) => apiGet<State>(URL, signal), enabled: active, refetchOnMount: 'always', refetchOnWindowFocus: 'always' });
   if (query.error && !query.data) return <QueryErrorNote titleKey="settings:browserAdd.loadFailed" query={query} />;
   if (query.isFetching && !query.data) return <SectionSkeleton label={t('settings:browserAdd.loading')} html={javBrowserSkeleton} />;
   return query.data ? <>
     {query.error ? <QueryErrorNote titleKey="settings:browserAdd.loadFailed" query={query} /> : null}
-    <BrowserForm initial={query.data} receipt={receipt} hasCloud={hasCloud} active={active} />
+    <BrowserForm initial={query.data} receipt={receipt} active={active} />
   </> : null;
 }
 
-function BrowserForm({ initial, receipt, hasCloud, active }: { initial: State; receipt(message: string): void; hasCloud: boolean; active: boolean }) {
+function BrowserForm({ initial, receipt, active }: { initial: State; receipt(message: string): void; active: boolean }) {
   const [state, setState] = useState(initial);
   const action = useAction();
   const probe = useUserscriptProbe();
@@ -44,12 +44,12 @@ function BrowserForm({ initial, receipt, hasCloud, active }: { initial: State; r
     queryFn: ({ signal }) => apiGet<{ version: string | null }>(URL + '/release', signal), enabled:active, staleTime:60_000, retry:false });
   const release = { ...state.userscript, version:published.isError ? null : published.data?.version };
   useEffect(() => { setState(initial); }, [initial]);
-  const channels = state.providers.filter(item => item.configured && item.target);
+  const channels = state.providers.filter(item => isLocalClient(item.key) && item.configured && item.target);
   const hasChannels = channels.length > 0;
   const display = userscriptDisplayState(probe.status, release, state.enabled);
   useEffect(() => {
-    if (display !== 'checking') rememberShape('javBrowser', { enabled:state.enabled, ready:hasChannels, display, hasCloud });
-  }, [state.enabled, hasChannels, display, hasCloud]);
+    if (display !== 'checking') rememberShape('javBrowser', { enabled:state.enabled, ready:hasChannels, display });
+  }, [state.enabled, hasChannels, display]);
   const connect = () => {
     void action.run('pair', async signal => {
       const key = 'peach.userscript.browser';
@@ -91,7 +91,7 @@ function BrowserForm({ initial, receipt, hasCloud, active }: { initial: State; r
         onSelectionChange={key => { if (key !== null) save('destination', String(key)); }}
         isDisabled={!state.available || Boolean(action.busy)}>
         {channels.map(item => {
-          const label = t(isLocalClient(item.key) ? 'settings:browserAdd.localDestination' : 'settings:browserAdd.cloudDestination', { name:item.label });
+          const label = t('settings:browserAdd.localDestination', { name:item.label });
           return <SelectItem key={item.key} id={item.key} textValue={label}><SourceLabel source={item.key} label={label} /></SelectItem>;
         })}
       </Select>{selected ? <Help>{t('settings:browserAdd.target', { path:selected.target })}</Help> : null}
@@ -99,9 +99,8 @@ function BrowserForm({ initial, receipt, hasCloud, active }: { initial: State; r
         onClick={() => save('destination')}>{t('settings:browserAdd.clearChannel')}</Button></div>}
       </div> : null}
       {!hasChannels ? <div className="flex flex-col gap-2">
-        <Help>{t('settings:browserAdd.needsCloudDrive')}</Help>
+        <Help>{t('settings:browserAdd.needsLocalClient')}</Help>
         <div className="flex flex-wrap items-center gap-2">
-          {hasCloud ? <ButtonLink href="#downloads-cloud" variant="secondary" size="small">{t('settings:cloudDownload.title')}</ButtonLink> : null}
           <ButtonLink href="#downloads-local" variant="secondary" size="small">{t('settings:localDownload.title')}</ButtonLink>
         </div>
       </div> : null}

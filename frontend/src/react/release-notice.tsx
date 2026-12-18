@@ -6,7 +6,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  RiArrowLeftRightLine, RiAspectRatioLine, RiDatabase2Line, RiDownloadCloud2Line, RiDraggable,
+  RiArrowLeftRightLine, RiAspectRatioLine, RiDatabase2Line, RiDownload2Line, RiDraggable,
   RiEditLine, RiFeedbackLine, RiFilter3Line, RiFolderLine, RiHardDrive3Line, RiNotification3Line, RiRefreshLine, RiServerLine,
   RiShieldCheckLine, RiSparklingLine, RiSpeedUpLine,
   RiStackLine, RiTranslate2, RiUserLine,
@@ -59,7 +59,7 @@ const ICONS: Record<string, Glyph> = {
   storage: RiHardDrive3Line, reorder: RiDraggable, library: RiFolderLine, select: SelectItemsIcon,
   resize: RiAspectRatioLine, server: RiServerLine, person: RiUserLine, shield: RiShieldCheckLine,
   stack: RiStackLine, switch: RiArrowLeftRightLine, speed: RiSpeedUpLine, refresh: RiRefreshLine,
-  database: RiDatabase2Line, sparkle: RiSparklingLine, translate: RiTranslate2, download: RiDownloadCloud2Line,
+  database: RiDatabase2Line, sparkle: RiSparklingLine, translate: RiTranslate2, download: RiDownload2Line,
   filter: RiFilter3Line, edit: RiEditLine,
   feedback: RiFeedbackLine, notifications: RiNotification3Line,
 };

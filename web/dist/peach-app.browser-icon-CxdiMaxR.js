@@ -1,11 +1,11 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e1652d92-1813-4e39-87aa-2ce7e7edc712", e._sentryDebugIdIdentifier = "sentry-dbid-e1652d92-1813-4e39-87aa-2ce7e7edc712");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2f633fb0-e683-44cc-8690-ccbdc7223532", e._sentryDebugIdIdentifier = "sentry-dbid-2f633fb0-e683-44cc-8690-ccbdc7223532");
 	} catch {}
 })();
 import { E3 as e, ErrorText as t, HintText as n, IconButton as r, InputBase as i, Label as a, PICK_FOLDER_URL as o, TextField as s, __toESM as c, apiSend as l, busyProps as u, cx as d, pickServerFolder as f, require_jsx_runtime as p, require_react as m, t as h, useAction$1 as g } from "./peach-app.js";
-import { FolderSearchIcon as _ } from "./peach-app.folder-rows-DnYZvEtf.js";
+import { FolderSearchIcon as _ } from "./peach-app.folder-rows-C4s5epgP.js";
 // src/react/settings/directory-input.tsx
 var v = p();
 function y({ label: e, hint: c, placeholder: d, value: p, onChange: m, canBrowse: y = !0, ...b }) {
@@ -875,4 +875,4 @@ function T({ name: t, className: n }) {
 }
 export { T as BrowserIcon, y as DirectoryInput, w as browserIconId };
 
-//# debugId=e1652d92-1813-4e39-87aa-2ce7e7edc712
+//# debugId=2f633fb0-e683-44cc-8690-ccbdc7223532

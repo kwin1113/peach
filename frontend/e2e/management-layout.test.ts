@@ -146,7 +146,7 @@ describe('管理页面容器与骨架', () => {
             const metrics = document.querySelector('[role="tablist"][aria-label="统计视图"]');
             const dimensions = document.querySelector('[role="tablist"][aria-label="统计维度"]');
             if (metrics && dimensions) frames.push({
-              inventory: !!document.querySelector('[role="img"][aria-label="网盘与本地"]'),
+              inventory: !!document.querySelector('[role="img"][aria-label="媒体来源"]'),
               ranking: !!document.querySelector('[role="tabpanel"][id$="tags"]'),
               metricsY: metrics.getBoundingClientRect().y,
               dimensionsY: dimensions.getBoundingClientRect().y,
@@ -166,7 +166,7 @@ describe('管理页面容器与骨架', () => {
         await page.getByRole('tablist', { name: '统计视图' }).waitFor();
         await settle(page);
         aligned(metrics, await box(page.getByRole('tablist', { name: '统计视图' })));
-        aligned(chart, await box(page.getByRole('img', { name: '网盘与本地', exact: true }).locator('..')), ['x', 'y', 'width']);
+        aligned(chart, await box(page.getByRole('img', { name: '媒体来源', exact: true }).locator('..')), ['x', 'y', 'width']);
         await page.waitForFunction(() => (window as unknown as { statsPaintFrames: unknown[] }).statsPaintFrames.length >= 12);
         const frames = await page.evaluate(() => (window as unknown as {
           statsPaintFrames: { inventory: boolean; ranking: boolean; metricsY: number; dimensionsY: number }[];

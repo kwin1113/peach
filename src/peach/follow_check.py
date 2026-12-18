@@ -136,9 +136,6 @@ def build_connector_for(provider: str, credentials, connector_factory, *,
     直接引用：那样调用方替换它才有效，测试也才能只替自己那一处。
     """
     kwargs = {"credential": credentials.load(provider)}
-    gofile_credential = credentials.load("gofile")
-    if gofile_credential is not None:
-        kwargs["gofile_credential"] = gofile_credential
     if enrich_skip:
         kwargs["enrich_skip"] = enrich_skip
     return connector_factory(provider, **kwargs)

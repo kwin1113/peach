@@ -25,7 +25,7 @@ import { queryClient } from '../query';
 import { busyProps } from '../settings/use-action';
 import { Disclosure, ErrorText, ExternalLink, Help, Section, Stack } from '../settings/section';
 import {
-  CREDENTIAL_STATE, credentialDone, FOLLOW_CREDENTIALS_KEY, saveCredential,
+  activeCredentialRows, CREDENTIAL_STATE, credentialDone, FOLLOW_CREDENTIALS_KEY, saveCredential,
   type CredentialData, type CredentialRow,
 } from './follow-manage';
 import { SourceIcon } from './source-view';
@@ -183,7 +183,7 @@ export function Credentials(
   { data, readOnly, toast, embedded = false }:
   { data: CredentialData; readOnly: boolean; toast(message: string): void; embedded?: boolean },
 ) {
-  const rows = data.providers || [];
+  const rows = activeCredentialRows(data.providers);
   const pending = rows.filter(opensByDefault);
   /* 各来源的展开状态记在这里，「N 个待配置」才展得开第一条。每条来源第一次出现时按默认值记下，
      之后只随用户开合变：保存成功后它变成已配置，表单也不会自己收起来。 */

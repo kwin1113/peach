@@ -5,6 +5,7 @@ import { ImageWithFallback } from '../components/image-with-fallback';
 import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { QueryErrorNote } from '../components/query-error-note';
 import { WantMagnets } from '../wants/want-magnets';
+import { configuredClients } from '../activity/tasks';
 import { DOWNLOADS_KEY, DOWNLOADS_URL } from '../activity/downloads-panel';
 import type { DownloadsSnapshot } from '../bundle';
 import type { Discovery } from './jav';
@@ -51,13 +52,13 @@ export function JavBatchResources({ items, close, readOnly, receipt }: {
 }) {
   const downloads = useQuery({ queryKey: DOWNLOADS_KEY,
     queryFn: ({ signal }) => apiGet<DownloadsSnapshot>(`${DOWNLOADS_URL}?limit=50`, signal), enabled: Boolean(items) });
-  const provider = downloads.data?.providers.find(row => row.configured)?.key || '';
+  const provider = configuredClients(downloads.data)[0]?.key || '';
   return <ModalFrame isOpen={Boolean(items)} onOpenChange={open => { if (!open) close() }} width="collections">
     <ModalHeader title={<span data-copy-key="jav.resources.title">{t('catalog:javBatch.title')}</span>}
       meta={<span className="text-caption-1-regular text-text-secondary">{t('catalog:countLabel.works', { count: items?.length || 0 })}</span>}
       closeLabel={t('catalog:javBatch.close')} onClose={close} />
     <div data-modal-body="" data-modal-content="" className="flex min-w-0 flex-col gap-4 overflow-y-auto">
-      {downloads.error ? <QueryErrorNote titleKey="manage:cloudDownloadDialog.settingsLoadFailed" query={downloads} /> : null}
+      {downloads.error ? <QueryErrorNote titleKey="manage:downloadDialog.settingsLoadFailed" query={downloads} /> : null}
       {items?.map(item => <section key={item.id + ':' + item.code} aria-label={item.code}
         className={cardClass({ radius: 'plain', padding: 'none', className: 'flex shrink-0 flex-col gap-4 p-3 sm:p-4' })}>
         <ResourceWorkIdentity item={item} />

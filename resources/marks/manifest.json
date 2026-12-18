@@ -3,17 +3,6 @@
   "note": "ADR-0026：法人实体标识随仓库分发。由 scripts/sync_brand_marks.py 生成。",
   "marks": [
     {
-      "file": "115.png",
-      "studio": "115",
-      "variant": "",
-      "source": "115 official website",
-      "source_url": "https://115.com/apple-touch-icon.png",
-      "sha256": "8eeb905f0dfb80771de08afb9b95eb9efba785b61265959acd1a907b6b620071",
-      "bytes": 2892,
-      "content_type": "image/png",
-      "imported_at": "2026-08-14T23:40:00+08:00"
-    },
-    {
       "file": "ABC_妄想族.png",
       "studio": "ABC_妄想族",
       "variant": "",
@@ -1464,17 +1453,6 @@
       "bytes": 11689,
       "content_type": "image/png",
       "imported_at": "2026-09-23T08:53:28Z"
-    },
-    {
-      "file": "pikpak.png",
-      "studio": "pikpak",
-      "variant": "",
-      "source": "PikPak official website",
-      "source_url": "user-provided official PikPak brand asset (local import)",
-      "sha256": "64044a6bd37ebdadb04452cd6e308237e8c699fa10ffc9ae0c9d149cafc8d287",
-      "bytes": 1744,
-      "content_type": "image/png",
-      "imported_at": "2026-08-14T23:40:00+08:00"
     },
     {
       "file": "いんすた.png",

@@ -160,7 +160,7 @@ function InventoryDetail({ data }: { data: StatsData } & StatsProps) {
   return (
     <div className="flex flex-col gap-5">
       <div className="inline-grid w-full gap-5 md:grid-cols-2">
-        <RadialCard title={t('manage:stats.cloudAndLocal')} empty={NO_VIDEO_HINT} rows={data.by_loc.map((row) => (
+        <RadialCard title={t('manage:stats.bySource')} empty={NO_VIDEO_HINT} rows={data.by_loc.map((row) => (
           { name: LOC[row.k] ?? row.k, value: row.videos, bytes: row.bytes, mark: MEDIA_SOURCE_ICONS[row.k] || 'database',
             href: catalogHref({ loc: row.k }) }))} />
         <RadialCard title={t('manage:shared.library')} empty={NO_LIBRARY_HINT} rows={data.by_library.map((row) => (

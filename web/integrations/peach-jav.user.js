@@ -361,7 +361,7 @@
   const ACTIVE = new Set(['queued', 'searching', 'submitted']);
   const STATES = new Set([...ACTIVE, 'ingested', 'owned', 'failed', 'no_match', 'idle']);
   const LABELS = {
-    queued: '已排队', searching: '正在搜磁力', submitted: '云下载中',
+    queued: '已排队', searching: '正在搜磁力', submitted: '下载中',
     ingested: '已加入 Peach 馆藏', owned: '馆藏已有该番号影片', failed: '任务失败', no_match: '未找到资源', idle: '可以加入 Peach 馆藏',
   };
   // 本页番号的行状态：短标签与 BoardUI Chip 颜色，配色沿用 Peach 活动页 StatusBadge
@@ -399,17 +399,17 @@
     } catch { /* 浏览器不允许出声时静默跳过。 */ }
   }
 
-  // 云下载可能要几十分钟：前 1 分钟每 2 秒查一次，之后每 15 秒一次，最长跟踪 1 小时；页面在后台时暂停。
+  // 下载可能要几十分钟：前 1 分钟每 2 秒查一次，之后每 15 秒一次，最长跟踪 1 小时；页面在后台时暂停。
   const POLL_LIMIT = 60 * 60_000;
   async function pollWait(count) {
     await new Promise(resolve => setTimeout(resolve, count < 30 ? 2000 : 15_000));
     while (document.hidden) await new Promise(resolve => document.addEventListener('visibilitychange', resolve, {once:true}));
   }
-  // 失败原因来自 Peach 下载任务：磁力本身的问题换一个磁力，网盘一侧的问题修好后重试。
+  // 失败原因来自 Peach 下载任务：磁力本身的问题换一个磁力，下载器一侧的问题修好后重试。
   function failureText(body) {
     const detail = typeof body.message === 'string' ? body.message.slice(0, 120) : LABELS[body.state];
     return body.cause === 'magnet' ? `磁力问题：${detail}。可以换一个磁力。`
-      : body.cause === 'cloud' ? `网盘问题：${detail}。请在 Peach 检查网盘后重试。` : detail;
+      : body.cause === 'downloader' ? `下载器问题：${detail}。请在 Peach 检查下载器后重试。` : detail;
   }
   function errorLabel(error) {
     if (error?.kind === 'http') return [401, 403].includes(error.status) ? '令牌无效' : error.status >= 500 ? '服务不可用'
@@ -2234,7 +2234,7 @@
     if (paused) return ['paused', paused];
     const retry = automaticRetryText(body);
     if (retry) return [body.state === 'ingested' ? 'organizing' : 'queued', retry, '待自动重试'];
-    if (body.state === 'failed') return ['failed', failureText(body), {magnet:'磁力失效', cloud:'网盘问题'}[body.cause] || '失败'];
+    if (body.state === 'failed') return ['failed', failureText(body), {magnet:'磁力失效', downloader:'下载器问题'}[body.cause] || '失败'];
     if (body.state === 'no_match') return ['no_match', failureText(body)];
     if (organizeFailed(body)) return ['failed', body.retry_exhausted === true
       ? '影片已入库，整理自动重试已用尽，可在任务进度页手动重试整理。'
@@ -2243,7 +2243,7 @@
     if (body.state === 'submitted' && download?.state === 'submit_pending') return ['submitted', '等待自动重新提交', '待重新提交'];
     if (body.state === 'submitted' && download?.state === 'remote_running' && typeof download.progress === 'number' && Number.isFinite(download.progress)) {
       const percent = Math.round(Math.min(1, Math.max(0, download.progress)) * 100);
-      return ['submitted', `网盘下载中 ${percent}%`, `下载中 ${percent}%`];
+      return ['submitted', `下载中 ${percent}%`, `下载中 ${percent}%`];
     }
     if (tracking(body) && body.state === 'ingested') return ['organizing', download?.postprocess_label || '整理中'];
     return [body.state, LABELS[body.state]];
@@ -3840,7 +3840,7 @@
     if (retry) return retry;
     const download = body.download;
     const known = download && ['submit_pending', 'submitted', 'remote_running', 'remote_done', 'landed', 'ingested', 'failed', 'cancelled', 'stalled'].includes(download.state);
-    let label = body.stage === 'submitting' ? '正在提交网盘' : LABELS[body.state];
+    let label = body.stage === 'submitting' ? '正在提交到下载器' : LABELS[body.state];
     if (known && typeof download.label === 'string') {
       label = download.label.slice(0, 80);
       if (download.state === 'ingested' && download.postprocess_state !== 'not_requested'

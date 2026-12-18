@@ -8,6 +8,7 @@ import { requestErrorMessage } from '../../core/request-error';
 import { codedText, partsLabel, partsText, serverLabel, stageText, type TextPart } from '../../core/server-text';
 import { queryClient } from '../query';
 import type { DownloadsSnapshot } from '../bundle';
+import { isLocalClient } from '../../core/local-download-clients';
 import type { ProcessingSpeed } from '../library-processing/library-processing';
 import { interfaceLanguage, t } from '../../i18n';
 
@@ -18,6 +19,10 @@ export const BACKGROUND_ISSUES_URL = '/api/background-issues';
 export const BACKGROUND_ISSUES_KEY = ['background-issues'] as const;
 export const DOWNLOADS_URL = '/api/downloads';
 export const DOWNLOADS_KEY = ['downloads'] as const;
+
+/** 升级时缓存中可能还有废弃渠道。所有提交入口只允许已配置的本地下载器。 */
+export const configuredClients = (snapshot?: DownloadsSnapshot) =>
+  snapshot?.providers.filter(row => row.configured && isLocalClient(row.key)) ?? [];
 
 export interface BackgroundIssue {
   key: string;
@@ -46,8 +51,8 @@ export const downloadsPageQuery = (page = 1, limit = 20, search = '', reconcilia
 export type TaskControlAction = 'pause' | 'resume' | 'cancel';
 export type TaskControlState = 'running' | 'pausing' | 'paused' | 'cancelling';
 export type TaskResourceState = 'ready' | 'sampling' | 'unavailable';
-/** `via` 只出现在未取得的网络读数上：`cloud` 是从网盘挂载读的，网速无法按任务计量。 */
-export interface TaskResourceMetric { state: TaskResourceState; high: boolean; reason?: string; via?: 'cloud' }
+/** 资源读数不可用时由服务端提供原因。 */
+export interface TaskResourceMetric { state: TaskResourceState; high: boolean; reason?: string }
 export interface TaskPercentMetric extends TaskResourceMetric { percent: number | null }
 export interface TaskResourcesPayload {
   cpu: TaskPercentMetric;
@@ -103,7 +108,7 @@ export interface ActivityData {
   working_parents?: TaskRunPayload[];
   /** 父任务 id → 它直接派出的后继按状态各几条。下发的后继只是一部分，进度与「还在不在跑」看这份。 */
   followup_counts?: FollowupCounts;
-  /** 逐部到来的入库通知：云下载整理完成、推送发现登记的新影片。`epoch` 换了表示服务重启过。 */
+  /** 逐部到来的入库通知：下载整理完成、推送发现登记的新影片。`epoch` 换了表示服务重启过。 */
   ingest_notices?: { epoch: string; items: IngestNotice[] };
 }
 
@@ -172,7 +177,7 @@ export async function prefetchActivity(signal: AbortSignal): Promise<void> {
   const issues = queryClient.prefetchQuery({ queryKey: BACKGROUND_ISSUES_KEY, queryFn: () => fetchBackgroundIssues(signal) });
   const downloads = downloadsPageQuery(1, 20, '', new URLSearchParams(location.search).get('downloads') === 'reconciliation');
   void queryClient.prefetchQuery({ ...downloads, queryFn: () => downloads.queryFn({ signal }) });
-  // 页首告警会改变首屏布局，末尾的云下载可以独立就绪。
+  // 页首告警会改变首屏布局，末尾的下载可以独立就绪。
   await Promise.allSettled([tasks, issues]);
 }
 
