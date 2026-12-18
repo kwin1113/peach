@@ -484,6 +484,7 @@ class DesktopSmokeTests(unittest.TestCase):
             self.assertIn("setup failed", failure)
 
 
+@unittest.skipUnless(sys.platform == "win32" and shutil.which("pwsh"), "需要 Windows PowerShell 7")
 class LocalTlsDirectoryTests(unittest.TestCase):
     def resolve_directory(self, root, override=""):
         harness = root / "resolve-tls.ps1"
