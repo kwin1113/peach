@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "b5f546e2-21c1-4ca3-93c0-13491d603ba6", e._sentryDebugIdIdentifier = "sentry-dbid-b5f546e2-21c1-4ca3-93c0-13491d603ba6");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e74a6549-57d3-4514-9967-034d01a576e6", e._sentryDebugIdIdentifier = "sentry-dbid-e74a6549-57d3-4514-9967-034d01a576e6");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -6454,6 +6454,8 @@ var We = "peach.settings.v1", Ge = {
 		title: "Subscription updates"
 	},
 	followSchedule: {
+		consecutiveFailures_one: "Failed {{count, number}} time in a row",
+		consecutiveFailures_other: "Failed {{count, number}} times in a row",
 		feedScheduleHelp: "Each run checks your subscriptions for new releases and searches for wanted videos. Checking 5 subscriptions every 6 hours adds up to 20 checks a day, plus the searches.",
 		feedScheduleInterval: "Subscription fetch interval",
 		fetchingFeeds: "Fetching subscriptions",
@@ -61747,4 +61749,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=b5f546e2-21c1-4ca3-93c0-13491d603ba6
+//# debugId=e74a6549-57d3-4514-9967-034d01a576e6

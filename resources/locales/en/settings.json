@@ -683,6 +683,8 @@
     "title": "Subscription updates"
   },
   "followSchedule": {
+    "consecutiveFailures_one": "Failed {{count, number}} time in a row",
+    "consecutiveFailures_other": "Failed {{count, number}} times in a row",
     "feedScheduleHelp": "Each run checks your subscriptions for new releases and searches for wanted videos. Checking 5 subscriptions every 6 hours adds up to 20 checks a day, plus the searches.",
     "feedScheduleInterval": "Subscription fetch interval",
     "fetchingFeeds": "Fetching subscriptions",
