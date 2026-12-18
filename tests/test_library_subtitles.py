@@ -230,17 +230,17 @@ class SubtitleFlow(unittest.TestCase):
         self.load.side_effect = ['WEBVTT\n\n00:00:01.000 --> 00:00:22.000\n中文短版',
                                  'WEBVTT\n\n00:00:02.000 --> 00:09:50.000\n中文長版'] * 2
         self.flow.tick()
-        self.assertIn('長版', self.track.read_text())
+        self.assertIn('長版', self.video.with_suffix('.cht.srt').read_text())
         versions = sorted(self.video.parent.glob('*.srt'))
         self.assertEqual(len(versions), 2)
-        other = next(path for path in versions if path != self.track)
+        other = next(path for path in versions if path != self.video.with_suffix('.cht.srt'))
         self.assertIn('短版', other.read_text())
         self.assertEqual(self.lib.subtitles.pair(other.name, [self.video.name])[0], self.video.name)
         reply = self.flow.run(1)
         self.assertEqual(reply['choices'][0]['recommended'], True)
         saved = self.flow.run(1, reply['choices'][1]['token'])
         self.assertEqual(saved['status'], 'saved')
-        self.assertIn('長版', self.track.read_text())
+        self.assertIn('長版', self.video.with_suffix('.cht.srt').read_text())
         self.assertEqual(sorted(self.video.parent.glob('*.srt')), versions)
         memory = SubtitleMemory(self.flow.root.parent / 'player-subtitles', 'item:1')
         self.assertEqual(memory.read()['selected'], 'sidecar:' + self.lib.subtitles.file_key(other.name))
@@ -277,3 +277,15 @@ class SubtitleFlow(unittest.TestCase):
         self.assertIsNone(self.lib.subtitle_ranking.assess(data, None, 'zh-Hans')['coverage'])
         late = self.lib._srt('WEBVTT\n\n00:50:00.000 --> 00:50:01.000\n中文')
         self.assertIsNone(self.lib.subtitle_ranking.assess(late, 60, 'zh-Hans'))
+
+    def test_emby_traditional_language_suffix(self):
+        """Emby 4.7 按后缀区分简繁，不能把繁体轨标成通用 zh。"""
+        self.flow.configure(True)
+        self.load.side_effect = ['WEBVTT\n\n00:00:01.000 --> 00:09:55.000\n中文简体',
+                                 'WEBVTT\n\n00:00:02.000 --> 00:09:50.000\n中文繁體']
+        self.flow.tick()
+        extra = self.video.with_suffix('.SC02.cht.srt')
+        self.assertTrue(extra.exists())
+        self.assertEqual(self.lib.subtitles.language_of(extra.name), 'zh-Hant')
+        with self.db.read_connection() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM asset_subtitle WHERE language='zh-Hant'").fetchone()[0], 1)

@@ -154,7 +154,7 @@ def track_label(name: str, language: str, video_name: str | None) -> str:
     `SRT` 比一行四十个字的文件名好读，而这种情况下文件名一个字也没多说。
     """
     label = language_label(language)
-    variant = re.search(r"\.SC(\d{2})\.zh\.srt$", name, re.I)
+    variant = re.search(r"\.SC(\d{2})\.(?:zh|cht)\.srt$", name, re.I)
     if label and variant:
         return f"{label} · SC{variant[1]}"
     if label:

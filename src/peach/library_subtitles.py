@@ -124,18 +124,21 @@ def _publish(db, target, entries, existing):
         return dict(status='exists')
     occupied, known = _inventory(video)
     # 首选轨沿用历史命名，备选轨带有独立编号，便于 Emby 区分语言相同的版本。
-    primary = video.with_suffix('.zh.srt')
-    paths = [primary] + [video.with_suffix(f'.SC{i:02d}.zh.srt') for i in range(2, 100)]
-    available = iter(p for p in paths if p.name.casefold() not in occupied)
+    # Emby 4.7 把 zh 解释为简体。繁体使用该实例识别的 cht，编号跨语种共享。
+    slots = (n for n in range(1, 100) if all(
+        video.with_suffix(('' if n == 1 else f'.SC{n:02d}') + lang).name.casefold() not in occupied
+        for lang in ('.zh.srt', '.cht.srt', '.chs.srt')))
     pending = []
     retained = []
     with tempfile.TemporaryDirectory(dir=video.parent, prefix='.peach-sub-') as tmp:
-        for _, data in entries:
+        for choice, data in entries:
             path = known.get(subtitle_ranking.fingerprint(data))
             if path is None:
-                path = next(available, None)
-                if path is None:
+                slot = next(slots, None)
+                if slot is None:
                     return dict(status='unavailable')
+                suffix = '.cht.srt' if choice['language'] == 'zh-Hant' else '.zh.srt'
+                path = video.with_suffix(('' if slot == 1 else f'.SC{slot:02d}') + suffix)
                 staged = Path(tmp) / str(len(pending))
                 with staged.open('xb') as f:
                     f.write(data)
@@ -177,7 +180,7 @@ def _publish(db, target, entries, existing):
     # 只保留本地播放标识和评分依据，避免将下载票据、路径或站点标题带入持久层。
     versions = []
     for name, (choice, _) in zip(retained, entries):
-        variant = re.search(r'\.SC(\d{2})\.zh\.srt$', name, re.I)
+        variant = re.search(r'\.SC(\d{2})\.(?:zh|cht)\.srt$', name, re.I)
         details = {k: choice[k] for k in ('language', 'score', 'coverage', 'lines', 'recommended')}
         versions.append(dict(details, key=subtitles.file_key(name), version=variant[1] if variant else '01'))
     return dict(status='saved', added=len(pending), retained=len(retained), versions=versions)
