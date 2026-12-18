@@ -2431,6 +2431,15 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.status_code, 307, (index, method))
                 self.assertEqual(response.headers['location'], f'/{index}?q=A%2FB&view=cloud')
 
+    async def test_retired_creator_list_never_opens_empty_entity(self):
+        """旧收藏夹中的卖家列表不能被空的档案路径接管，历史人物深链另测。"""
+        await self.client.post('/login', content='token=secret&next=%2F',
+                               headers={'Content-Type': 'application/x-www-form-urlencoded'})
+        for path in ('/creators', '/creators/', '/creators/%20', '/follow'):
+            for method in ('GET', 'HEAD'):
+                response = await self.client.request(method, path, follow_redirects=True)
+                self.assertEqual(response.status_code, 404, (path, method))
+
     async def test_entity_name_urls_redirect_to_ids_and_keep_query(self):
         await self.client.post('/login', content='token=secret&next=%2F',
                                headers={'Content-Type': 'application/x-www-form-urlencoded'})

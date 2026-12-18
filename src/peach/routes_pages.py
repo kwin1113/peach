@@ -1033,6 +1033,9 @@ def settings_section_route(request: Request, section: str,
 @router.api_route("/tags/{name:path}", methods=["GET", "HEAD"])
 def entity_route(request: Request, name: str,
                  args: dict[str, str] = Depends(require_page_auth)):
+    # Starlette 会把 /creators 补上尾斜杠，path 转换器也接受空串。只保留有名字或 ID 的旧档案。
+    if request.url.path.startswith("/creators/") and not name.strip(" /"):
+        raise HTTPException(404, "not found")
     if not request.app.state.settings.configured or _ledger_migrating(request):
         # 启动迁移期间不查实体：给页面壳，页面自己的请求会拿到「正在更新本地数据库」。
         return index(request, args)
