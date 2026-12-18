@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from . import library_subtitles, subtitle_memory, subtitle_search, subtitles, web_v1_common
+from . import library_subtitles, subtitle_memory, subtitle_ranking, subtitle_search, subtitles, web_v1_common
 from .routes_auth import require_auth
 from .user_messages import error_fields, message_fields
 
@@ -161,12 +161,14 @@ class AutoSubtitles(BaseModel):
     """只接受明确布尔值，不允许传入任意站点或目录。"""
     model_config = ConfigDict(extra="forbid", strict=True)
     enabled: bool
+    limit: int | None = Field(default=None, ge=1, le=subtitle_ranking.MAX_LIMIT)
 
 
 class SaveSubtitle(BaseModel):
     """候选仅对服务端搜索的那一部影片有效。"""
     model_config = ConfigDict(extra="forbid", strict=True)
     token: str = Field(min_length=1, max_length=64)
+    keep_all: bool = False
 
 
 _READ = [Depends(web_v1_common.require_v1_read)]
@@ -182,7 +184,7 @@ def library_status(request: Request, asset_id: int | None = None):
 @router.post("/api/subtitles/library", dependencies=[Depends(web_v1_common.require_v1_config)])
 def library_auto(request: Request, body: AutoSubtitles):
     """全库设置按配置变更校验来源。"""
-    return library_subtitles.service(request.app.state).configure(body.enabled)
+    return library_subtitles.service(request.app.state).configure(body.enabled, body.limit)
 
 
 @router.post("/api/subtitles/library/{asset_id}/search", dependencies=_WRITE)
@@ -194,4 +196,4 @@ def library_search(request: Request, asset_id: int):
 @router.post("/api/subtitles/library/{asset_id}/save", dependencies=_WRITE)
 def library_save(request: Request, asset_id: int, body: SaveSubtitle):
     """把选中的中文轨持久化到影片所在目录。"""
-    return library_subtitles.service(request.app.state).run(asset_id, body.token)
+    return library_subtitles.service(request.app.state).run(asset_id, body.token, keep_all=body.keep_all)

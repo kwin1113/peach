@@ -141,11 +141,19 @@ def search(query: str, offset: int = 0, language: str = "zh") -> dict:
                 continue
             candidates.setdefault(url, title)
         results = []
+        failure = None
         for url, title in list(candidates.items())[offset:offset + PAGE_SIZE]:
-            files = _files(client, url, language)
+            # 某一版本失效不影响其它候选。全部失败时保留站点错误，避免误报无字幕。
+            try:
+                files = _files(client, url, language)
+            except SubtitleSearchError as exc:
+                failure = exc
+                continue
             if files:
                 results.append({"id": _id(url), "title": title,
                                 "languages": [row["language"] for row in files], "format": "SRT"})
+        if failure and not results and offset + PAGE_SIZE >= min(len(candidates), 60):
+            raise failure
     return {"results": results, "more": offset + PAGE_SIZE < min(len(candidates), 60), "source": "SubtitleCat"}
 
 

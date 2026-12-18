@@ -32,6 +32,20 @@ class SubtitleSearchTests(unittest.TestCase):
         self.assertEqual([(row['title'], row['languages']) for row in payload['results']], [('ABP-758', ['zh-Hans', 'zh-Hant'])])
         self.assertEqual(source._detail(payload['results'][0]['id']), source.SITE + '/subs/42/ABP-758.html')
 
+    def test_bad_detail_does_not_discard_remaining_subtitles(self):
+        """一个详情页失效时仍能返回同一作品的其他字幕。"""
+        def respond(request):
+            """同番号两个版本，第一个已下架。"""
+            if request.url.path == '/index.php':
+                return httpx.Response(200, text=SEARCH.replace('English', 'ABP-758'))
+            if '/42/' in request.url.path:
+                return httpx.Response(404)
+            return httpx.Response(200, text=DETAIL.replace('/42/', '/43/'))
+        with self.client(respond):
+            payload = source.search('ABP-758')
+        self.assertEqual(len(payload['results']), 1)
+        self.assertIn('/43/', source._detail(payload['results'][0]['id']))
+
     def test_files_expose_language_choices_without_download_urls(self):
         with self.client(lambda request: httpx.Response(200, text=DETAIL)):
             rows = source.files(source._id('/subs/42/ABP-758.html'))['files']

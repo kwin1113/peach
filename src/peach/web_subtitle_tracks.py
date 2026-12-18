@@ -130,5 +130,13 @@ def preferred_chinese(state, asset_id: int) -> str | None:
     candidates = [track for track in subtitle_tracks(state, asset_id)
                   if track["playable"] and (track["language"] or "").lower().split("-")[0] == "zh"]
     order = {"zh-hans": 0, "zh-cn": 0, "zh-sg": 0, "zh": 1}
+    # SC 备选文件按名字可能排在主轨之前，自动选轨时优先同片评分最高且仍可播放的一份。
+    if len(candidates) > 1 and getattr(state, "web_contract", None):
+        from .library_subtitles import service
+        for version in service(state).info(asset_id)["versions"]:
+            if version["recommended"]:
+                preferred = "sidecar:" + version["key"]
+                if any(track["id"] == preferred for track in candidates):
+                    return preferred
     chosen = min(candidates, key=lambda track: order.get(track["language"].lower(), 2), default=None)
     return chosen["id"] if chosen else None

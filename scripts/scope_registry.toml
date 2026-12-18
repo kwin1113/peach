@@ -435,6 +435,10 @@ prefix = "src/peach/listening.py"
 scopes = ["sync", "tooling"]
 
 [[auto_scope_prefixes]]
+prefix = "src/peach/subtitle_ranking.py"
+scopes = ["media"]
+
+[[auto_scope_prefixes]]
 prefix = "src/peach/library_subtitles.py"
 scopes = ["media"]
 

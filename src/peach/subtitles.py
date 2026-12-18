@@ -65,7 +65,9 @@ LANGUAGE_LABEL_CODES = {
 #: 剥去之后仍应与正片同名的 token：语言之外，还有 `catalog_rules` 已经认定的版次标记
 #: （`-C` 中文字幕版、`-UC` 无码、画质词）。版次表只此一份，不在这里重抄。
 _STRIPPABLE = (frozenset(LANGUAGE_TOKENS) | frozenset(VERSION_TAIL_TOKENS)
-               | {"forced", "sdh", "default"})
+               | {"forced", "sdh", "default"}
+               # 同片的 SubtitleCat 备选版本必须仍能剥离编号，精确配给对应分卷。
+               | {f"sc{i:02d}" for i in range(2, 100)})
 _SEPARATORS = ".-_ "
 _COMPOUND_LANGUAGES = sorted((token for token in LANGUAGE_TOKENS if "-" in token), key=len, reverse=True)
 #: 一个 stem 最多剥几层：`ABP-758.chs.forced` 是两层，再多就不像是 sidecar 命名了。
@@ -152,6 +154,9 @@ def track_label(name: str, language: str, video_name: str | None) -> str:
     `SRT` 比一行四十个字的文件名好读，而这种情况下文件名一个字也没多说。
     """
     label = language_label(language)
+    variant = re.search(r"\.SC(\d{2})\.zh\.srt$", name, re.I)
+    if label and variant:
+        return f"{label} · SC{variant[1]}"
     if label:
         return label
     stem, video_stem = _stem(name), _stem(video_name or "")

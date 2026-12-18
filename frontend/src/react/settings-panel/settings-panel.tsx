@@ -853,17 +853,28 @@ const HOLD_RATES = [1.5, 2, 3, 4] as const;
 /** 全库下载由服务器调度，与本设备的播放器自动选轨分开。 */
 function SubtitleDownloadRow() {
   const path = '/api/subtitles/library';
+  type Config = { enabled: boolean; limit: number };
   const key = ['subtitle-download-settings'];
   const setting = useQuery({ queryKey: key, retry: false,
-    queryFn: ({ signal }) => apiGet<{ enabled: boolean }>(path, signal) });
+    queryFn: ({ signal }) => apiGet<Config>(path, signal) });
   const save = useMutation({
-    mutationFn: (enabled: boolean) => apiSend<{ enabled: boolean }>(path, { enabled }),
+    mutationFn: (body: Config) => apiSend<Config>(path, body),
     onSuccess: value => queryClient.setQueryData(key, value),
   });
   return <>
     <ToggleRow id="librarySubtitleSetting" title={t('catalog:librarySub.auto')}
       description={t('catalog:librarySub.autoHelp')} checked={setting.data?.enabled === true}
-      disabled={!setting.data} busy={save.isPending} onToggle={on => save.mutate(on)} />
+      disabled={!setting.data} busy={save.isPending}
+      onToggle={on => save.mutate({ enabled: on, limit: setting.data?.limit ?? 6 })} />
+    <Row title={t('catalog:librarySub.limit')} description={t('catalog:librarySub.limitHelp')}>
+      <div id="subtitleLimitSetting">
+        <NumberSetting key={String(setting.data?.limit) + ':' + save.failureCount} id="subtitleLimitSetting"
+          label={t('catalog:librarySub.limit')} value={setting.data?.limit ?? 6} disabled={!setting.data || save.isPending}
+          onApply={limit => {
+            if (setting.data && !save.isPending && limit !== setting.data.limit) save.mutate({ enabled: setting.data.enabled, limit });
+          }} />
+      </div>
+    </Row>
     {save.error || setting.error ? <Row title={errorMessage(save.error || setting.error)} /> : null}
   </>;
 }

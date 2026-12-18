@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a90d2b96-ecf2-4911-a697-4596fe17c8bd", e._sentryDebugIdIdentifier = "sentry-dbid-a90d2b96-ecf2-4911-a697-4596fe17c8bd");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "78e78a2d-af36-46c8-9030-3c34e86baec0", e._sentryDebugIdIdentifier = "sentry-dbid-78e78a2d-af36-46c8-9030-3c34e86baec0");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1520,10 +1520,11 @@ Ue.createInstance, Ue.dir, Ue.init, Ue.loadResources, Ue.reloadResources, Ue.use
 // src/settings-key.ts
 var We = "peach.settings.v1", Ge = {
 	librarySub: {
+		primary: "Primary",
 		title: "Download Chinese subtitles",
-		hint: "Search by release code and save next to the video. Existing subtitles are kept. Translation and timing may vary.",
+		hint: "Fetch up to {{limit}} candidates by release code. Scores use cue counts, timing span and anomalies, not translation quality or dialogue sync. Existing files are kept.",
 		idle: "Not searched yet",
-		found: "Choose a subtitle to save",
+		found: "Sorted by score. Reopen the video after selecting a track.",
 		saved: "Chinese subtitles saved. Reopen the video to select them.",
 		missing: "No results. Automatic downloads will try again tomorrow if enabled.",
 		exists: "Chinese or matching subtitles already exist. Original files were kept.",
@@ -1533,12 +1534,21 @@ var We = "peach.settings.v1", Ge = {
 		offline: "Could not fetch subtitles. Check the connection or try again later.",
 		failed: "Cannot read the video or write subtitles. Check mounts and permissions.",
 		saving: "Saving subtitles…",
-		searching: "Searching SubtitleCat…",
+		searching: "Downloading and ranking subtitles…",
 		hans: "Simplified Chinese",
 		hant: "Traditional Chinese",
-		save: "Save to library",
+		save: "Save and select",
 		auto: "Automatically download Chinese subtitles",
-		autoHelp: "Send release codes for current and new library items to SubtitleCat. Prefer Simplified Chinese and keep existing subtitles."
+		autoHelp: "Send release codes to SubtitleCat and save distinct versions. Skip videos with Chinese or matching subtitles.",
+		all: "Save all and select top result",
+		counts: "Attempted {{attempted}}, valid and distinct {{valid}}",
+		added: "Added {{added}}. Existing subtitles were reused.",
+		busy: "This video is being processed. Try again later.",
+		metrics: "{{score}} points · {{lines}} cues · span {{span}}",
+		unknown: "unknown",
+		best: "Recommended",
+		limit: "Candidates per video",
+		limitHelp: "Applies to manual and automatic downloads. Choose 1–12, default 6. Invalid files, failures and duplicates are skipped."
 	},
 	aiLibrary: {
 		reviewTranslation: "Review the text before saving the translation.",
@@ -9845,10 +9855,11 @@ var We = "peach.settings.v1", Ge = {
 	}
 }, et = {
 	librarySub: {
+		primary: "主轨",
 		title: "下载中文字幕",
-		hint: "按番号搜索，字幕保存在影片旁边。已有字幕会保留，机器翻译和时间轴可能不准确。",
+		hint: "按番号下载最多 {{limit}} 份候选。评分参考条数、时间轴跨度和异常时间，不代表翻译质量或对白同步。已有文件会保留。",
 		idle: "尚未查询",
-		found: "选择要保存的字幕",
+		found: "按评分排序，选择后重新打开影片生效。",
 		saved: "已保存中文字幕。重新打开影片即可选用。",
 		missing: "暂未找到中文字幕。开启自动下载后，明天会再次尝试。",
 		exists: "已有中文字幕或同名字幕，已保留原文件。",
@@ -9858,12 +9869,21 @@ var We = "peach.settings.v1", Ge = {
 		offline: "无法获取字幕，请检查站点连接或稍后重试。",
 		failed: "读取影片或写入字幕失败，请检查挂载和权限。",
 		saving: "正在保存字幕…",
-		searching: "正在搜索 SubtitleCat…",
+		searching: "正在下载候选并评分…",
 		hans: "简体中文",
 		hant: "繁体中文",
-		save: "下载到媒体库",
+		save: "保存并选用",
 		auto: "自动下载中文字幕",
-		autoHelp: "将现有和新入库作品的番号发送至 SubtitleCat，优先下载简体字幕。已有字幕会保留。"
+		autoHelp: "向 SubtitleCat 发送番号，保存评分后的不同版本。已有中文轨或同名字幕时自动跳过。",
+		all: "全部保存并选用推荐版",
+		counts: "尝试 {{attempted}} 份，校验去重后可选 {{valid}} 份",
+		added: "新增 {{added}} 份，已存在的字幕直接复用。",
+		busy: "这部影片正在处理，请稍后再试。",
+		metrics: "{{score}} 分 · {{lines}} 条 · 跨度 {{span}}",
+		unknown: "未知",
+		best: "推荐",
+		limit: "每部候选字幕数",
+		limitHelp: "手动搜索和自动下载共用。范围 1–12，默认 6。重复、无效或下载失败的版本不会保存。"
 	},
 	aiLibrary: {
 		reviewTranslation: "请核对文字后保存译文。",
@@ -61803,4 +61823,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=a90d2b96-ecf2-4911-a697-4596fe17c8bd
+//# debugId=78e78a2d-af36-46c8-9030-3c34e86baec0

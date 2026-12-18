@@ -27,6 +27,7 @@ const UNIT_LABELS: Record<NumberUnit, string> = {
 };
 
 export const NUMBER_SPECS = {
+  subtitleLimitSetting: { min: 1, max: 12, unit: 'items', fallback: 6 },
   batchSizeSetting: { min: 1, max: 200, unit: 'items', fallback: 60 },
   hoverDelaySetting: { min: 1, max: 60, unit: 'seconds', optional: true, fallback: 5 },
   seekSecondsSetting: { min: 1, max: 300, unit: 'seconds', fallback: 10 },

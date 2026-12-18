@@ -808,7 +808,7 @@ it('硬链接或复制入库后仍展示血缘，仅可控制媒体库显示，�
 
 it('作品字幕只在明确搜索后出站，保存时只提交候选票据', async () => {
   const fetcher = serve((url) => url.endsWith('/search')
-    ? { status: 'found', choices: [{ title: 'ABC-123', language: 'zh-Hans', token: 'only-this' }] }
+    ? { status: 'found', attempted: 6, choices: [{ title: 'ABC-123', language: 'zh-Hans', token: 'only-this', recommended: true, score: 90.1, lines: 123, coverage: 92.3 }] }
     : { status: 'saved' }, { '/api/subtitles/library': { enabled: true, status: 'idle' } });
   const { host } = await show(item(17, { code: 'ABC-123' }));
   const trigger = host.querySelector<HTMLButtonElement>('[data-library-subtitles]');
@@ -818,6 +818,9 @@ it('作品字幕只在明确搜索后出站，保存时只提交候选票据', a
   expect(posts(fetcher)).toEqual([]);
   await click(document.querySelector<HTMLButtonElement>('[data-sub-search]')!);
   await settle();
+  expect(document.body.textContent).toContain('90.1')
+  expect(document.body.textContent).toContain('92.3%')
+  expect(document.body.textContent).toContain('推荐')
   await click(document.querySelector<HTMLButtonElement>('[data-sub-save]')!);
   await settle();
   expect(posts(fetcher)).toEqual([['/api/subtitles/library/17/search', {}],
