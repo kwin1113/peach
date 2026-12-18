@@ -1,0 +1,129 @@
+"""以临时账本、真实硬链接和模拟通知验证 Emby 导出。"""
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import Mock
+from xml.etree import ElementTree as ET
+
+from PIL import Image
+from support.ledger import fresh_ledger
+
+
+class ExportTests(unittest.TestCase):
+    def setUp(self):
+        """准备与 NAS 相同的盘符映射和已刮削单片。"""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = root = Path(tmp.name).resolve()
+        self.db = sqlite3.connect(fresh_ledger(root))
+        self.addCleanup(self.db.close)
+        self.folder = root / "library" / "ABC-123"
+        self.folder.mkdir(parents=True)
+        self.video = self.folder / "ABC-123.mp4"
+        self.video.write_bytes(b"video")
+        os.link(self.video, root / "seed.mp4")
+        self.db.execute(r"""INSERT INTO asset(id,location,path,medium,code,catalog_title,release_date,studio,rating)
+                         VALUES(1,'local','L:\Library\ABC-123\ABC-123.mp4','video','ABC-123','A & B','2024-03-01','Studio',80)""")
+        self.db.execute("""INSERT INTO entity(id,kind,canonical_name,normalized_name,created_at,updated_at)
+                         VALUES(1,'performer','演员','demo','now','now')""")
+        self.db.execute("INSERT INTO asset_entity(asset_id,entity_id,role,source) VALUES(1,1,'performer','manual')")
+        self.db.execute("INSERT INTO asset_tag(asset_id,tag) VALUES(1,'剧情')")
+        self.db.commit()
+        (root / "covers/front").mkdir(parents=True)
+        (root / "metadata").mkdir()
+        (root / "metadata/ABC-123-test.json").write_text(json.dumps({"plot": "简介 <&>"}))
+        for name, size in [("front/ABC-123.jpg", (40, 60)), ("ABC-123.jpg", (90, 60))]:
+            Image.new("RGB", size).save(root / "covers" / name)
+        self.notify = Mock()
+
+    def sync(self):
+        """每轮从磁盘重新读取状态，模拟容器重启。"""
+        from peach.emby_export import sync
+        return sync(self.root / "ledger.db", self.root / "library", self.root / "covers",
+                    self.root / "metadata", self.root / "state.json", self.notify)
+
+    def test_history_and_updates(self):
+        """历史补写、幂等、更新和保种。"""
+        self.sync()
+        movie = ET.parse(self.video.with_suffix(".nfo"))
+        self.assertEqual(movie.findtext("title"), "ABC-123 A & B")
+        self.assertEqual(movie.findtext("actor/name"), "演员")
+        self.assertEqual(movie.findtext("genre"), "剧情")
+        self.assertEqual(movie.findtext("studio"), "Studio")
+        self.assertEqual(movie.findtext("year"), "2024")
+        self.assertEqual(movie.findtext("userrating"), "8")
+        self.assertEqual(movie.findtext("plot"), "简介 <&>")
+        for name, width in (("poster.jpg", 40), ("fanart.jpg", 90)):
+            with Image.open(self.folder / name) as img:
+                self.assertEqual(img.width, width)
+        self.sync()
+        self.notify.assert_called_once()
+        self.db.execute("UPDATE asset SET catalog_title='更新'")
+        self.db.commit()
+        self.sync()
+        self.assertIn("更新", self.video.with_suffix(".nfo").read_text())
+        self.assertEqual(self.notify.call_count, 2)
+        self.assertTrue(self.video.samefile(self.root / "seed.mp4"))
+        self.assertEqual(self.video.read_bytes(), b"video")
+
+    def test_manual_files_and_retry(self):
+        """尊重手选、手改文件，通知出错后保留待刷新状态。"""
+        poster = self.folder / "poster.jpg"
+        poster.write_bytes(b"mine")
+        self.notify.side_effect = OSError("offline")
+        with self.assertRaises(OSError):
+            self.sync()
+        self.video.with_suffix(".nfo").write_text("personal")
+        self.notify.side_effect = None
+        self.sync()
+        self.assertEqual(self.notify.call_count, 2)
+        self.assertEqual(poster.read_bytes(), b"mine")
+        self.assertEqual(self.video.with_suffix(".nfo").read_text(), "personal")
+
+    def test_filtered_and_unsafe_entries(self):
+        """拒绝非目标目录、回收记录和符号链接。"""
+        for operation in ["UPDATE asset SET disposal='trash'",
+                          r"UPDATE asset SET disposal=NULL,path='L:\Library\..\ABC-123\ABC-123.mp4'"]:
+            self.db.execute(operation)
+            self.db.commit()
+            self.sync()
+            self.assertFalse(self.video.with_suffix(".nfo").exists())
+        self.db.execute(r"UPDATE asset SET path='L:\Library\ABC-123\ABC-123.mp4'")
+        self.db.commit()
+        self.folder.rename(self.root / "outside")
+        self.folder.symlink_to(self.root / "outside", target_is_directory=True)
+        self.sync()
+        self.notify.assert_not_called()
+        self.assertFalse(self.video.with_suffix(".nfo").exists())
+
+    def test_arrival_without_front_and_hidden_tag(self):
+        """后续入库缺竖图时先展示完整封面，避免将已隐藏标签导出。"""
+        from peach.web_catalog import DEFAULT_PROFILE_ID
+        self.db.execute("UPDATE asset SET catalog_title=NULL")
+        self.db.commit()
+        self.sync()
+        self.notify.assert_not_called()
+        (self.root / "covers/front/ABC-123.jpg").unlink()
+        self.db.execute("UPDATE asset SET catalog_title='新片'")
+        self.db.execute("""INSERT INTO asset_tag_preference(profile_id,asset_id,normalized_tag,hidden,updated_at)
+                           VALUES(?,1,'剧情',1,'now')""", (DEFAULT_PROFILE_ID,))
+        self.db.commit()
+        self.sync()
+        self.assertIsNone(ET.parse(self.video.with_suffix(".nfo")).find("genre"))
+        self.assertEqual((self.folder / "poster.jpg").read_bytes(), (self.folder / "fanart.jpg").read_bytes())
+        self.notify.assert_called_once()
+
+    def test_unchanged_covers_are_not_reloaded(self):
+        """增量扫描跳过未变化的图片，目标丢失或源图变化时仍补写。"""
+        from unittest.mock import patch
+        self.sync()
+        with patch.object(Path, "read_bytes", side_effect=AssertionError("不应重复读取图片")):
+            self.assertEqual(self.sync()["written"], 0)
+        (self.folder / "poster.jpg").unlink()
+        Image.new("RGB", (200, 90)).save(self.root / "covers/ABC-123.jpg")
+        self.assertEqual(self.sync()["written"], 2)
+        with Image.open(self.folder / "fanart.jpg") as img:
+            self.assertEqual(img.width, 200)
