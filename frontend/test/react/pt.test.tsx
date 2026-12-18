@@ -136,6 +136,25 @@ it('只读模式仍可看任务和 Tracker，不出现搜索、下载控制和�
   expect(writes).toEqual([]);
 });
 
+it('取种地址被拒时说明具体原因，二次确认才重试原任务', async () => {
+  const { host, press, writes } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
+      intent_id: 'I3', revision: 4, submission_state: 'acquisition_unknown',
+      reason: 'DOWNLOAD_ADDRESS_REJECTED', allowed_actions: ['retry_acquire', 'cancel'],
+    }] },
+    'intents/I3/actions': { intent_id: 'I3' },
+  });
+  expect(host.textContent).toContain('取种地址未通过安全校验');
+  expect(host.textContent).not.toContain('依赖服务离线');
+  await press('再次取种');
+  expect(writes).toEqual([]);
+  expect(host.textContent).toContain('可能重复消耗配额');
+  await press('确认再次取种');
+  expect(writes).toEqual([{ path: 'intents/I3/actions', body: {
+    action: 'retry_acquire', expected_revision: 4, idempotency_key: expect.any(String),
+  } }]);
+});
+
 it('普通任务控制直接发动作，未知提交只展示核对按钮', async () => {
   const { press, host, writes } = await render(<PtActivity />, {
     'activity-downloads': { client_tasks: { items: [task] }, pending_intents: [{ intent_id: 'I2', revision: 4,

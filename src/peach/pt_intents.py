@@ -21,7 +21,7 @@ from .pt_decision import decide
 from .pt_search import clean_release
 from .pt_site_requests import charge, connection, reserve_read, site_slot
 from .pt_sites.base import (
-    AcquireAttempt, SiteRelease, parse_utc_text, utc_now_text,
+    AcquireAttempt, SiteProtocolDrift, SiteRelease, parse_utc_text, utc_now_text,
 )
 from .pt_sites.bencode_strict import TorrentRejected
 from .pt_sites.presets import tracker_hosts
@@ -65,6 +65,9 @@ def _error_reason(exc):
     """只保存稳定原因码。底层异常可能夹带端点、地址或身份信息。"""
     if isinstance(exc, (TorrentRejected, V1Error)):
         return exc.reason
+    # 只有通用协议异常需要重分类，下载地址被拒等具体原因必须原样保留。
+    if isinstance(exc, SiteProtocolDrift) and exc.v1_reason == "DEPENDENCY_OFFLINE":
+        return "SOURCE_INCOMPLETE"
     return getattr(exc, "v1_reason", "DEPENDENCY_OFFLINE")
 
 

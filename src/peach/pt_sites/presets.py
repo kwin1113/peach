@@ -11,9 +11,12 @@ class SitePreset:
     api_root: str
     download_hosts: tuple[str, ...]
     tracker_hosts: tuple[str, ...]
+    # 仅信任这些精确的跳转边，不把交付域用作 API、首跳下载域或 Tracker。
+    redirects: tuple[tuple[str, str], ...] = ()
 
 
-MTEAM = SitePreset("https://api.m-team.cc/api", ("m-team.cc",), ("tracker.m-team.cc",))
+MTEAM = SitePreset("https://api.m-team.cc/api", ("m-team.cc",), ("tracker.m-team.cc",),
+                   redirects=(("api.m-team.cc", "fr1.halomt.com"),))
 PRESETS = {"mteam": MTEAM}
 _HOST = re.compile(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?")
 

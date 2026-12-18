@@ -61,7 +61,6 @@ from .base import (
     SiteRelease,
     parse_utc_text,
     redact_text,
-    redact_url,
     utc_now_text,
 )
 from .presets import MTEAM
@@ -276,6 +275,12 @@ def _mall_window_contains(mall: Mapping[str, Any], *, now: datetime,
     if start is None and end is None:
         return None
     return True
+
+
+class DownloadAddressRejected(SiteProtocolDrift):
+    """地址不在授权范围内，只向任务中心返回固定原因，不保留签名地址。"""
+
+    v1_reason = "DOWNLOAD_ADDRESS_REJECTED"
 
 
 class InvalidApiKey(SiteAuthError):
@@ -595,21 +600,26 @@ class MTeamAdapter(SiteAdapter):
             raise SiteProtocolDrift("genDlToken data is not a non-empty string")
         return data.strip()
 
-    def _validate_download_url(self, url: str, where: str) -> str:
+    def _validate_download_url(self, url: str, where: str, *, previous: str = "") -> str:
         """校验地址与允许的端口、主机；禁止用户信息与非 HTTPS 协议。"""
         try:
             parts = urlsplit(url)
-        except ValueError as error:
-            raise SiteProtocolDrift(f"{where}: unparseable address") from error
-        host = (parts.hostname or "").lower()
-        port = parts.port or 443
+            host = (parts.hostname or "").lower()
+            port = 443 if parts.port is None else parts.port
+            # 让实际发送请求的解析器也确认同一目标，避免两种 URL 解析方式出现分歧。
+            request_url = httpx.URL(url)
+        except (ValueError, httpx.InvalidURL):
+            raise DownloadAddressRejected(f"{where}: invalid address") from None
         allowed_hosts = self._allowed_download_hosts()
         host_ok = any(host == entry or host.endswith(f".{entry}") for entry in allowed_hosts)
+        # 独立交付域只能从已通过校验的官方 API 跳入。显式下载名单完全覆盖默认授权。
+        if previous and not self._config.profile.get("download_hosts"):
+            host_ok |= (urlsplit(previous).hostname, host) in MTEAM.redirects
         allowed_ports = self._allowed_ports()
         if (parts.scheme != "https" or not host or not host_ok
-                or parts.username or parts.password or port not in allowed_ports):
-            raise SiteProtocolDrift(
-                f"{where}: address outside the approved download surface ({redact_url(url)})")
+                or parts.username is not None or parts.password is not None or port not in allowed_ports
+                or request_url.host != host or request_url.scheme != "https" or request_url.userinfo):
+            raise DownloadAddressRejected(f"{where}: address outside the approved download surface")
         return url
 
     def _allowed_download_hosts(self) -> tuple[str, ...]:
@@ -635,9 +645,15 @@ class MTeamAdapter(SiteAdapter):
                     with client.stream("GET", current) as response:
                         if response.status_code in (301, 302, 303, 307, 308):
                             location = response.headers.get("location", "")
-                            target = self._validate_download_url(
-                                urljoin(current, location), "download redirect")
-                            current = target
+                            try:
+                                if not location.strip():
+                                    raise ValueError
+                                target = urljoin(current, location)
+                            except ValueError:
+                                raise DownloadAddressRejected("invalid download redirect") from None
+                            current = self._validate_download_url(target, "download redirect", previous=current)
+                            # 请求只使用本跳地址的签名，不向下一跳附送站点返回的 Cookie。
+                            client.cookies.clear()
                             continue
                         if response.status_code != 200:
                             status = response.status_code
@@ -646,8 +662,11 @@ class MTeamAdapter(SiteAdapter):
                                 f"torrent fetch ended with HTTP {status}", definite=definite)
                         return _bounded_read(response, bencode_strict.MAX_TORRENT_BYTES)
         except httpx.HTTPError as error:
-            raise AcquisitionUnknown(f"torrent fetch failed: {type(error).__name__}") from error
-        raise SiteError("torrent address exceeded the manual redirect budget")
+            # httpx 即使禁用自动跳转也会预解析 Location，畸形端口可能在读响应前就被拒绝。
+            if isinstance(error, httpx.RemoteProtocolError) and isinstance(error.__context__, httpx.InvalidURL):
+                raise DownloadAddressRejected("invalid download redirect") from None
+            raise AcquisitionUnknown(f"torrent fetch failed: {type(error).__name__}") from None
+        raise DownloadAddressRejected("torrent address exceeded the manual redirect budget")
 
     # 搜索路径不经过这里：结构上 probe/search/latest/detail 都不会触碰
     # genDlToken 与原始种子下载，取种只发生在 resolve。

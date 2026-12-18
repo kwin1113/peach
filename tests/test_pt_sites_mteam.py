@@ -22,6 +22,7 @@ from peach.pt_sites.base import (
     USER_AGENT,
     AcquireAttempt,
     PagingMonitor,
+    redact_url,
     SiteAuthError,
     SiteConnectionConfig,
     SiteError,
@@ -419,11 +420,51 @@ class ResolveTests(MTeamTestCase):
         self.assertEqual(fetch_request.url.host, "dl.m-team.cc")
         self.log_capture.assert_absent(API_KEY, DOWNLOAD_TOKEN)
 
+    def test_mteam_api_redirects_to_signed_delivery_host(self):
+        """复现 NAS 上 API 跳往无路径的签名交付地址，取种不携带站点凭据。"""
+        target = "https://fr1.halomt.com?ticket=" + DOWNLOAD_TOKEN
+        adapter, recorder = self.make_adapter(routes={
+            "genDlToken": [self.token_response("https://api.m-team.cc/download?ticket=example")],
+            "download": [httpx.Response(302, headers={"Location": target})],
+            "": [httpx.Response(200, content=b"fixture")],
+        })
+        self.assertEqual(adapter.resolve(self.attempt(adapter)), b"fixture")
+        self.assertEqual(len(recorder.requests), 3)
+        self.assertEqual(recorder.last().url.host, "fr1.halomt.com")
+        self.assertEqual(recorder.last().url.query, ("ticket=" + DOWNLOAD_TOKEN).encode())
+        for key in ("x-api-key", "cookie", "referer"):
+            self.assertNotIn(key, recorder.last().headers)
+        self.log_capture.assert_absent(API_KEY, DOWNLOAD_TOKEN)
+
+    def test_delivery_host_is_not_a_general_download_or_redirect_permission(self):
+        """限制入口、目标、端口和自定义授权，拒绝时绝不请求目标或回显签名。"""
+        api = "https://api.m-team.cc/start"
+        cdn = "https://fr1.halomt.com"
+        for source, target, profile in (
+            (None, cdn, {}), ("https://other.m-team.cc/start", cdn, {}),
+            (api, cdn, {"download_hosts": ["api.m-team.cc"]}),
+            (api, cdn + ".example", {}), (api, "https://sub.fr1.halomt.com", {}),
+            (api, "http://fr1.halomt.com", {}), (api, "https://name@fr1.halomt.com", {}),
+            (api, cdn + ":444", {}), (api, cdn + ":bad", {}), (api, cdn + ":0", {}),
+        ):
+            with self.subTest(source=source, target=target, profile=profile):
+                signed = target + "?ticket=" + DOWNLOAD_TOKEN
+                adapter, recorder = self.make_adapter(profile=profile, routes={
+                    "genDlToken": [self.token_response(source or signed)],
+                    "start": [httpx.Response(302, headers={"Location": signed})],
+                })
+                with self.assertRaises(SiteProtocolDrift) as caught:
+                    adapter.resolve(self.attempt(adapter))
+                self.assertEqual(len(recorder.requests), 2 if source else 1)
+                self.assertNotIn(DOWNLOAD_TOKEN, str(caught.exception))
+                self.assertEqual(caught.exception.v1_reason, "DOWNLOAD_ADDRESS_REJECTED")
+        self.log_capture.assert_absent(API_KEY, DOWNLOAD_TOKEN)
+
     def test_resolve_rejects_addresses_outside_the_approved_surface(self):
         for address in ("http://dl.m-team.cc/download/42",      # 非 HTTPS
                         "https://evil.example-test.net/x",      # 未登记主机
                         "https://user:pw@dl.m-team.cc/x"):      # 携带用户信息
-            with self.subTest(address=mteam.redact_url(address)):
+            with self.subTest(address=redact_url(address)):
                 adapter, _ = self.make_adapter(
                     routes={"genDlToken": [self.token_response(address)]})
                 with self.assertRaises(SiteProtocolDrift):

@@ -1864,6 +1864,7 @@
     "COMPILATION": "Compilation",
     "CONFIG_SOURCE_UNVERIFIED": "Unverified site",
     "VERIFY_UNCONFIRMED": "Verification unconfirmed. The downloader still reports complete files.",
+    "DOWNLOAD_ADDRESS_REJECTED": "Torrent URL rejected. Check the download hosts and redirects for this site.",
     "DEPENDENCY_OFFLINE": "Required service offline",
     "EDITION_MISMATCH": "Edition mismatch",
     "END_TIME_REQUIRED": "Missing promotion end time",

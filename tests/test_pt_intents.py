@@ -17,7 +17,8 @@ from peach.pt_clients.base import (
 )
 from peach.pt_intents import IntentEngine
 from peach.pt_search import save_observation
-from peach.pt_sites.base import SiteRelease, utc_now_text
+from peach.pt_sites.base import SiteProtocolDrift, SiteRelease, utc_now_text
+from peach.pt_sites.mteam import DownloadAddressRejected
 from peach.pt_sites.bencode_strict import validate_torrent
 from peach.pt_types import DownloadState, SeedingState, TrackerState, V1Error
 from peach.repository import LedgerDatabase
@@ -93,6 +94,8 @@ class IntentTests(unittest.TestCase):
         """取种前直接读取本次尝试与预算。"""
         self.no_write_lock()
         self.resolves.append(attempt)
+        if isinstance(self.fault, SiteProtocolDrift):
+            raise self.fault
         return self.torrent
 
     def client(self, idx, **kw):
@@ -352,6 +355,36 @@ class IntentTests(unittest.TestCase):
         self.engine.tick()
         self.assertEqual(self.engine.get(1)["submission_state"], "blocked")
         self.assertFalse(self.adds)
+
+    def test_acquisition_protocol_error_is_not_offline(self):
+        """无法解析取种响应时显示站点响应异常，不回传底层消息，不自动再取。"""
+        self.fault = SiteProtocolDrift("sensitive-response")
+        self.submit()
+        self.engine.tick()
+        self.engine.tick()
+        result = self.engine.get(1)
+        self.assertEqual(result["reason"], "SOURCE_INCOMPLETE")
+        self.assertNotIn("sensitive-response", str(result))
+        self.assertEqual(len(self.resolves), 1)
+        self.assertFalse(self.adds)
+
+    def test_redirect_failure_retries_once_on_original_intent(self):
+        """不允许的跳转不得投递，人工同键重放只产生一次重新取种和一次添加。"""
+        self.fault = DownloadAddressRejected("sensitive-address")
+        self.submit()
+        self.engine.tick()
+        current = self.engine.get(1)
+        self.assertEqual(current["reason"], "DOWNLOAD_ADDRESS_REJECTED")
+        self.assertEqual(current["submission_state"], "acquisition_unknown")
+        self.assertNotIn("sensitive-address", str(current))
+        self.assertFalse(self.adds)
+        self.fault = ""
+        for _ in range(2):
+            self.engine.action(1, action="retry_acquire", expected_revision=current["revision"],
+                               idempotency_key="retry-redirect-0001")
+            self.engine.tick()
+        self.assertEqual(self.engine.get(1)["submission_state"], "submitted")
+        self.assertEqual((len(self.resolves), len(self.adds)), (2, 1))
 
     def test_existing_files_and_conflicting_tracker(self):
         """未知同名文件保持原样。外部回包来源不匹配时保护未决路径。"""
