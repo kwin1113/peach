@@ -197,11 +197,13 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
 }
 
 /** 作品浮窗和空库时的任务中心共享搜索入口。离开页面即销毁轮询。 */
-export function PtSearch({ initial = '', libraryId }: { initial?: string; libraryId?: string }) {
+export function PtSearch({ initial = '', libraryId, codeDialog = false }: {
+  initial?: string; libraryId?: string; codeDialog?: boolean;
+}) {
   const status = useRead<Status>('status', 15000);
   const [term, setTerm] = useState(initial);
-  const [queryType, setQueryType] = useState(initial ? 'code' : 'text');
-  const [scope, setScope] = useState('all');
+  const [queryType, setQueryType] = useState(codeDialog || initial ? 'code' : 'text');
+  const [scope, setScope] = useState(codeDialog ? 'pt' : 'all');
   const [library, setLibrary] = useState('');
   const [search, setSearch] = useState<Search>();
   const submit = useSubmit();
@@ -218,18 +220,22 @@ export function PtSearch({ initial = '', libraryId }: { initial?: string; librar
     void queryClient.invalidateQueries({ queryKey: ['pt-search', result.search_id] });
     setSearch({ ...result, library: target, started: Date.now() });
   });
+  const disabled = !term.trim() || !target || action.busy || submit.waiting;
   return <section className={stack}>
-    <div className={fields}>
-      <Input label={pt('query')} value={term} onChange={setTerm} />
-      <Choice name="library" value={target} options={data.libraries} select={setLibrary} />
-      <Choice name="queryType" value={queryType} options={choices('code', 'text')} select={setQueryType} />
-      <Choice name="scope" value={scope} options={choices('all', 'pt', 'magnet')} select={setScope} />
-    </div>
-    <div className={row}>
-      <Button size="small" disabled={!term.trim() || !target || action.busy || submit.waiting} onClick={start}>{pt('search')}</Button>
-      {!target && <span>{pt('noLibrary')}</span>}
-      {action.busy && <span role="status">{pt('running')}</span>}
-    </div>
+    {/* 回车只启动搜索；下载控件在表单外，仍须单独选择并确认。 */}
+    <form className={stack} onSubmit={event => { event.preventDefault(); if (!disabled) void start() }}>
+      <div className={fields}>
+        <Input label={pt('query')} value={term} onChange={setTerm} />
+        <Choice name="library" value={target} options={data.libraries} select={setLibrary} />
+        <Choice name="queryType" value={queryType} options={choices('code', 'text')} select={setQueryType} />
+        <Choice name="scope" value={scope} options={choices('all', 'pt', 'magnet')} select={setScope} />
+      </div>
+      <div className={row}>
+        <Button size="small" type="submit" disabled={disabled}>{pt('search')}</Button>
+        {!target && <span>{pt('noLibrary')}</span>}
+        {action.busy && <span role="status">{pt('running')}</span>}
+      </div>
+    </form>
     <Problem error={action.error || submit.action.error} />
     {submit.recovery}
     {submit.receipt ? <Receipt accepted={submit.receipt} /> : search && !submit.waiting &&

@@ -78,6 +78,12 @@ class SiteAuthError(SiteError):
     v1_status = 401
 
 
+class SiteGatewayError(SiteError):
+    """上游网关没有返回有效搜索结果，不能视为零匹配或授权失效。"""
+
+    v1_reason = "SITE_GATEWAY_ERROR"
+
+
 class SiteRateLimited(SiteError):
     """429 或本地预算耗尽：按服务端等待时间与本地预算较晚者恢复。"""
 

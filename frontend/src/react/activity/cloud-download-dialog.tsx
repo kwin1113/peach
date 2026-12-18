@@ -17,6 +17,8 @@ import { ErrorText, FieldLabel, Help } from '../settings/section';
 import { busyProps, useAction } from '../settings/use-action';
 import { DOWNLOADS_KEY, DOWNLOADS_URL, downloadsInterval, failureText } from './downloads-panel';
 import { ResourceSearch } from './resource-search';
+import { PtSearch } from '../pt/search';
+import { pt, type Status, useRead } from '../pt/shared';
 import { sameWorkCode } from './work-code';
 import { SourceLabel } from '../components/source-label';
 import { t } from '../../i18n';
@@ -55,15 +57,35 @@ function Body({ prefill, close, receipt, provider }: {
     queryFn: ({ signal }) => apiGet<DownloadsSnapshot>(`${DOWNLOADS_URL}?limit=50`, signal),
     refetchInterval: downloadsInterval,
   });
+  // 由 v1 状态接口过滤仅追新和 RSS 来源，无可用 PT 站点时保留原搜索表单。
+  const status = useRead<Status>('status');
+  const [legacy, setLegacy] = useState(false);
+  const hasPt = status.data?.writable && status.data.connections?.some(site => site.enabled);
   const data = query.data;
   const header = <ModalHeader title={t('manage:resourceSearch.searchTorrents')}
     closeLabel={t('manage:cloudDownloadDialog.closePanel')} onClose={close} />;
+  // 等首次能力查询结束再展示输入框，避免迟到的状态覆盖正在输入的番号。
+  if (status.isPending) return <div>{header}</div>;
+  if (hasPt && !legacy) {
+    return <div className="flex min-h-0 flex-col">
+      {header}
+      <div data-modal-body="footer" data-modal-content="" className="flex flex-col gap-4 overflow-y-auto">
+        <PtSearch initial={prefill.code} codeDialog />
+      </div>
+      <footer data-modal-footer="actions">
+        <Button variant="secondary" onClick={() => setLegacy(true)}>{pt('legacyMagnets')}</Button>
+      </footer>
+    </div>;
+  }
+  const heading = hasPt ? <>{header}<div className="px-4">
+    <Button variant="secondary" size="small" onClick={() => setLegacy(false)}>{pt('backToPt')}</Button>
+  </div></> : header;
   if (data) {
-    return <SubmitForm header={header} snapshot={data} prefill={prefill} close={close} receipt={receipt} provider={provider} />;
+    return <SubmitForm header={heading} snapshot={data} prefill={prefill} close={close} receipt={receipt} provider={provider} />;
   }
   return (
     <div className="flex min-h-0 flex-col">
-      {header}
+      {heading}
       <div data-modal-body="" data-modal-content="" className="flex flex-col gap-4 overflow-y-auto">
         {query.error ? <QueryErrorNote titleKey="manage:cloudDownloadDialog.settingsLoadFailed" query={query} /> : null}
       </div>

@@ -8,7 +8,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 
+import httpx
+
 from support.ledger import fresh_ledger
+from peach.pt_sites import MTeamAdapter, SiteConnectionConfig
+from peach.pt_types import ConnectionKind
 
 from peach.pt_decision import decide, rank_key
 from peach.pt_search import SearchService
@@ -106,6 +110,28 @@ class SearchTests(unittest.TestCase):
                 return result
             time.sleep(0.01)
         self.fail("search did not complete")
+
+    def test_gateway_unavailable_is_not_an_empty_match(self):
+        """真实适配器经网关返回 502 或 521，必须允许手动重试并保留其他来源。"""
+        def gateway(request):
+            """仅模拟上游网关，不回显其正文。"""
+            self.assertEqual(json.loads(request.content)["keyword"], "ABC-123")
+            calls.append(request)
+            return httpx.Response(status, json={"detail": "private-gateway-info"})
+
+        calls = []
+        for i, status in enumerate((502, 521), 1):
+            cfg = SiteConnectionConfig(site_id="test", kind=ConnectionKind.MTEAM, name=str(i),
+                                       label="test", account_key=f"offline-{i}", profile={"mode": "normal"},
+                                       capabilities={}, budget={}, cooldown_until=None, revision=1, enabled=True)
+            self.sources[i] = MTeamAdapter(cfg, "test-only", transport=httpx.MockTransport(gateway))
+            sid = self.service.start(**dict(self.params, query="ABC123", connection_ids=[str(i)],
+                                            idempotency_key=f"gateway-search-{i}"))["search_id"]
+            result = self.wait(sid)
+            self.assertEqual(result["state"], "failed")
+            self.assertEqual(result["sources"][0]["reason"], "SITE_GATEWAY_ERROR")
+            self.assertNotIn("private-gateway-info", str(result))
+        self.assertEqual(len(calls), 2)
 
     def test_pages_isolation_and_expiry(self):
         """慢站不挡快站，失败重试、翻页、短缓存与候选权限隔离。"""

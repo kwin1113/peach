@@ -15,7 +15,7 @@ from .catalog_rules import normalise_code_key
 from .pt_decision import decide, identity, rank_key
 from .pt_site_requests import connection, reserve_read, site_slot
 from .pt_sites.base import (
-    PagingMonitor, SearchPage, SiteAuthError, SiteProtocolDrift,
+    PagingMonitor, SearchPage, SiteAuthError, SiteGatewayError, SiteProtocolDrift,
     SiteRateLimited, SiteRelease, redact_text, utc_now_text,
 )
 from .pt_types import V1Error, opaque_id
@@ -327,6 +327,9 @@ class SearchService:
             status, reason, retry = "rate_limited", "RATE_LIMITED", ((exc.retry_after_ms or 0) + 999) // 1000
         except (SiteAuthError, V1Error):
             status, reason, retry = "denied", "SOURCE_DENIED", None
+        except SiteGatewayError as exc:
+            # 保留其他站点结果，等用户显式重试，避免后台重放占用查询额度。
+            status, reason, retry = "error", exc.v1_reason, None
         except TimeoutError:
             status, reason, retry = "timeout", "SOURCE_TIMEOUT", None
         except Exception:

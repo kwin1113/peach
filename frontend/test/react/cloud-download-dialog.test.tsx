@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CloudDownloadDialog, type DownloadPrefill } from '../../src/react/activity/cloud-download-dialog';
 import type { DownloadsSnapshot, DownloadSubmitResult, DownloadTask } from '../../src/react/bundle';
 import { queryClient } from '../../src/react/query';
-import { buttonNamed, choose, mount, section, settle, submit, type } from './render';
+import { buttonNamed, choose, click, mount, section, settle, submit, type } from './render';
 
 afterEach(() => queryClient.clear());
 
@@ -199,4 +199,34 @@ it('只读端可查找资源，提交下载禁用', async () => {
   expect(page.textContent).toContain('下载只在允许修改数据库的设备上可用');
   expect(section(page, '查找资源')).not.toBeNull();
   expect(buttonNamed('提交下载', page)?.disabled).toBe(true);
+});
+
+it('首页已启用 PT 时按番号回车只查 PT，保留原磁力入口，不自动下载', async () => {
+  const searches: unknown[] = [];
+  const urls: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    urls.push(url);
+    if (init?.method === 'POST') searches.push(JSON.parse(String(init.body)));
+    if (url === '/api/v1/status') return Response.json({ writable: true, libraries: [{ id: 'L', label: 'Library' }],
+      connections: [{ id: '1', label: 'MT', enabled: true }], downloaders: [] });
+    if (url === '/api/v1/search') return Response.json({ search_id: 'A', expires_at: new Date(Date.now() + 60000).toISOString() });
+    if (url === '/api/v1/search/A') return Response.json({ state: 'failed', revision: 1, items: [],
+      sources: [{ connection_id: '1', status: 'error', reason: 'SITE_GATEWAY_ERROR' }] });
+    return Response.json(snapshot());
+  }));
+  const { page } = await open({});
+  const query = field(page, '番号或关键词');
+  expect(query).toBeTruthy();
+  expect(searches).toHaveLength(0);
+  await type(query!, 'ABC001');
+  await submit(query!.form!);
+  await vi.waitFor(async () => {
+    await settle();
+    expect(page.textContent).toContain('站点暂时不可用');
+  });
+  expect(searches).toEqual([expect.objectContaining({ scope: 'pt', query: 'ABC001', query_type: 'code', library_id: 'L' })]);
+  expect(urls.some(url => url.startsWith('/api/resources/search'))).toBe(false);
+  await click(buttonNamed('磁力搜索与手动添加', page));
+  expect(field(page, '磁力链接')).toBeTruthy();
+  expect(searches).toHaveLength(1);
 });

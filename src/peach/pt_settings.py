@@ -206,7 +206,7 @@ def _site_probe(row, secret, root, keyword):
     ok = report.auth == "verified" and (report.search == "verified" or row["kind"] == "rss")
     # 只输出固定原因码。其他适配器保留原有兜底，避免将上游正文写入账本或页面。
     allowed = {"SITE_INVALID_API_KEY", "SOURCE_DENIED", "RATE_LIMITED", "SOURCE_TIMEOUT",
-               "DEPENDENCY_OFFLINE", "SOURCE_INCOMPLETE", "SOURCE_FAILED"}
+               "DEPENDENCY_OFFLINE", "SOURCE_INCOMPLETE", "SOURCE_FAILED", "SITE_GATEWAY_ERROR"}
     reason = report.reason if report.reason in allowed else "SITE_PROBE_FAILED"
     base = _status(ok, None if ok else reason)
     for name in ("auth", "search", "detail", "resolve", "account"):

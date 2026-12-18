@@ -128,7 +128,7 @@ class SettingsTests(unittest.TestCase):
                                 (429, "RATE_LIMITED"),
                                 (httpx.ReadTimeout("sensitive-reply"), "SOURCE_TIMEOUT"),
                                 (httpx.ConnectError("sensitive-reply"), "DEPENDENCY_OFFLINE"),
-                                (200, "SOURCE_INCOMPLETE"), (502, "SOURCE_FAILED")):
+                                (200, "SOURCE_INCOMPLETE"), (502, "SITE_GATEWAY_ERROR"), (500, "SOURCE_FAILED")):
             with self.subTest(reason=reason), patch.object(pt_settings, "MTeamAdapter", MTeamAdapter), \
                     patch("peach.peach_proxy.client_options", return_value={"transport": httpx.MockTransport(reply)}):
                 # 各场景使用独立测试账号，避免共用站点的五秒请求间隔。

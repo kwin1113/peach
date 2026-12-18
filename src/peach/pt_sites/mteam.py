@@ -54,6 +54,7 @@ from .base import (
     SiteConnectionConfig,
     SiteCredentialMissing,
     SiteError,
+    SiteGatewayError,
     SiteProtocolDrift,
     SiteRateLimited,
     SiteRelease,
@@ -346,7 +347,9 @@ class MTeamAdapter(SiteAdapter):
         except SiteError as error:
             # 按异常类型归因，不解析可能含私密数据的异常字符串。
             reason = "SOURCE_FAILED"
-            if isinstance(error.__cause__, httpx.TimeoutException):
+            if isinstance(error, SiteGatewayError):
+                reason = "SITE_GATEWAY_ERROR"
+            elif isinstance(error.__cause__, httpx.TimeoutException):
                 reason = "SOURCE_TIMEOUT"
             elif isinstance(error.__cause__, httpx.TransportError):
                 reason = "DEPENDENCY_OFFLINE"
@@ -479,6 +482,9 @@ class MTeamAdapter(SiteAdapter):
             local_wait = self._budget.check(kind, self._epoch_ms()) or 0
             raise SiteRateLimited("HTTP 429 from M-Team API",
                                   retry_after_ms=max(server_wait, local_wait))
+        # 只给只读搜索提供手动重试提示，不改变取种请求的受理判定。
+        if kind == "search" and status in (502, 503, 504, 520, 521, 522, 523, 524):
+            raise SiteGatewayError(f"HTTP {status} from M-Team search gateway")
         if status != 200:
             raise SiteError(f"HTTP {status} from M-Team API")
         stripped = body.lstrip()
