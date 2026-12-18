@@ -755,6 +755,7 @@
     "worthALook": "Worth a look"
   },
   "filmography": {
+    "cooldown": "Site cooling down. Retry after {{time}}.",
     "tracked": "Other active tasks",
     "limit": "Choose up to {{count}} titles per batch.",
     "title": "Filmography",

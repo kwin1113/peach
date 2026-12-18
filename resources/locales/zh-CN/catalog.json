@@ -715,6 +715,7 @@
     "worthALook": "值得看看"
   },
   "filmography": {
+    "cooldown": "站点冷却中，{{time}} 后可重试",
     "tracked": "其他已有任务",
     "limit": "每批最多 {{count}} 部，请逐个勾选或清空选择。",
     "title": "全部作品",

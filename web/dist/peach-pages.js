@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e9193518-834a-4105-89ff-d3ac5a18b4ee", e._sentryDebugIdIdentifier = "sentry-dbid-e9193518-834a-4105-89ff-d3ac5a18b4ee");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2124ee44-4a1d-4950-81e3-101109b110c6", e._sentryDebugIdIdentifier = "sentry-dbid-2124ee44-4a1d-4950-81e3-101109b110c6");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -2269,6 +2269,7 @@ var We = "peach.settings.v1", Ge = {
 		worthALook: "Worth a look"
 	},
 	filmography: {
+		cooldown: "Site cooling down. Retry after {{time}}.",
 		tracked: "Other active tasks",
 		limit: "Choose up to {{count}} titles per batch.",
 		title: "Filmography",
@@ -10602,6 +10603,7 @@ var We = "peach.settings.v1", Ge = {
 		worthALook: "值得看看"
 	},
 	filmography: {
+		cooldown: "站点冷却中，{{time}} 后可重试",
 		tracked: "其他已有任务",
 		limit: "每批最多 {{count}} 部，请逐个勾选或清空选择。",
 		title: "全部作品",
@@ -61899,4 +61901,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=e9193518-834a-4105-89ff-d3ac5a18b4ee
+//# debugId=2124ee44-4a1d-4950-81e3-101109b110c6

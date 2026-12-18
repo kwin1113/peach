@@ -11,6 +11,7 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 
 from . import entry_links, feeds, web_catalog, web_feeds, web_jav_catalog
 from .catalog_rules import normalise_code_key
+from .scraping_access import SourcePaused
 from .sources.base import Session, SourceFailure
 from .sources.dmm import ACTRESS_PAGE, CATALOG_MAX_OFFSET, DmmSource, release_date
 from .user_messages import UserFacingError, UserValueError
@@ -196,6 +197,12 @@ def q_filmography(contract, args):
     try:
         result = contract.cached_lru(("filmography", source, page), lambda: load(contract, number, page),
                                      ttl=900, tables=("entity_external_ref",))
+    except SourcePaused as error:
+        # 冷却不进入成功页缓存。只给客户端返回可操作的等待时间，不回显站点响应或凭据。
+        until = web_feeds._cooling_until(contract, entry_links.javdb_actor_page(number)
+                                         if provider == "javdb" else feeds.dmm_actress_url(number))
+        seconds = int(until.timestamp() - time.time()) + 1 if until else 60 * int(error.params.get("minutes", 1))
+        return {"items": [], "retry_after_s": max(1, seconds)}
     except (OSError, SourceFailure, TransportError, UserFacingError) as error:
         raise UserValueError("api.feeds.pageUnparsable") from error
     items = [dict(row) for row in result["items"]]

@@ -94,3 +94,11 @@ class FilmographyTests(PerformerFeedFixture):
         with self.assertRaises(UserValueError) as error:
             self.read(source="javdb:pRMq")
         self.assertNotIn("private-text", str(error.exception))
+
+    def test_cooling_source_explains_when_to_retry_without_caching_failure(self):
+        """站点冷却应显示等待时间，恢复后同一页可正常读到。"""
+        from peach.scraping_access import SourcePaused
+        with patch('peach.web_feeds.fetch', side_effect=SourcePaused(
+                "errors.scrapingAccess.coolingDownNamed", {"minutes": 3, "label": "JavDB"})):
+            self.assertEqual(self.read(source="javdb:pRMq")["retry_after_s"], 180)
+        self.assertEqual(len(self.read(source="javdb:pRMq")["items"]), 2)

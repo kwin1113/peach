@@ -17,8 +17,8 @@ interface Work {
   kind: 'solo' | 'group' | 'compilation' | 'unknown'; state: 'missing' | 'owned' | 'downloading' | 'tracked';
 }
 interface List { items: Work[]; sources: Source[] }
-interface Page { items: Work[]; next?: number; total?: number; limited?: boolean }
-interface History { source: Source; items: Work[]; page: number; total?: number; state: 'loading' | 'failed' | 'done' | 'limited' }
+interface Page { items: Work[]; retry_after_s?: number; next?: number; total?: number; limited?: boolean }
+interface History { retryAt?: number; source: Source; items: Work[]; page: number; total?: number; state: 'loading' | 'failed' | 'done' | 'limited' }
 const pageSize = 24;
 const tr = (key: string, values: Record<string, number | string> = {}) => t('catalog:filmography.' + key, values);
 const url = (entity: number) => '/api/jav/filmography?entity=' + entity;
@@ -48,6 +48,10 @@ function useHistory(entity: number, sources: Source[]) {
         if (source.proof) params.set('proof', source.proof);
         const data = await apiGet<Page>(url(entity) + '&' + params, signal);
         if (signal.aborted) break;
+        if (data.retry_after_s) {
+          update({ state: 'failed', retryAt: Date.now() + data.retry_after_s * 1000 });
+          break;
+        }
         const next = data.next;
         if (next && (next !== progress.page + 1 || !data.items.length)) throw new Error();
         const items = progress.items.concat(data.items);
@@ -118,6 +122,20 @@ function MoreSources({ entity, history, add }: {
   </div>;
 }
 
+/** 已触发冷却时只在本地等候。到期后允许手动重试，不自动发起站点访问。 */
+function RetrySource({ entry, retry }: { entry: History; retry(): void }) {
+  const [now, tick] = useState(Date.now);
+  const wait = (entry.retryAt || 0) - now;
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => tick(Date.now()), Math.min(wait, 3600000));
+    return () => clearTimeout(timer);
+  }, [wait]);
+  return wait > 0 && entry.retryAt
+    ? <span role="status">{tr('cooldown', { time: new Date(entry.retryAt).toLocaleTimeString() })}</span>
+    : <Button size="small" variant="secondary" onClick={retry}>{tr('retry')}</Button>;
+}
+
 /** 片单与筛选区。跨页勾选以番号为准，新到的状态若变为在库或下载中，提交清单同步排除。 */
 function Timeline({ entity, local }: { entity: number; local: List }) {
   const { history, load } = useHistory(entity, local.sources);
@@ -167,8 +185,7 @@ function Timeline({ entity, local }: { entity: number; local: List }) {
           {Object.values(history).map(entry => <div className={row} key={entry.source.id}>
             <span className={note}>{provider(entry.source.id)} · {entry.items.length}
               {entry.total != null ? ' / ' + entry.total : ''} · {tr(entry.state)}</span>
-            {entry.state === 'failed' && <Button size="small" variant="secondary"
-              onClick={() => load(entry.source, entry)}>{tr('retry')}</Button>}
+            {entry.state === 'failed' && <RetrySource entry={entry} retry={() => load(entry.source, entry)} />}
           </div>)}
         </div>
         <MoreSources entity={entity} history={history} add={load} />

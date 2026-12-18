@@ -61,3 +61,19 @@ it('单站失败仍展示其他片单，仅重试失败来源，按年份和合�
   expect(document.querySelectorAll('[data-film-work]')).toHaveLength(1);
   expect(document.querySelector('[data-film-work]')?.textContent).toContain('2021');
 });
+
+it('站点冷却显示本地重试时间且不自动重发请求', async () => {
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', async (path: string) => {
+    calls.push(path);
+    return Response.json(path.includes('source=') ? { items: [], retry_after_s: 180 }
+      : { items: [work('ZZ-001')], sources: [{ id: 'javdb:a' }] });
+  });
+  await mount(<QueryClientProvider client={queryClient}><Filmography id={9} name="Test" /></QueryClientProvider>);
+  await click(buttonNamed('全部作品'));
+  await settle();
+  expect(document.body.textContent).toContain('站点冷却中');
+  expect(buttonNamed('重试')).toBeNull();
+  expect(calls).toHaveLength(2);
+  expect(document.querySelectorAll('[data-film-work]')).toHaveLength(1);
+});
