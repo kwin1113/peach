@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/WRITING.md sha256:8ee37e88b1c4 -->
+<!-- translated-from: docs/zh-CN/dev/WRITING.md sha256:2395a9ada9a6 -->
 
 # Documentation and interface copy
 

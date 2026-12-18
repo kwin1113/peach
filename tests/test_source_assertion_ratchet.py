@@ -38,8 +38,6 @@ BASELINE: dict[str, int] = {
     "test_desktop_settings.py": 5,
     "test_face_detect.py": 3,
     "test_fastapi_api.py": 4,
-    "test_follow_assets.py": 1,
-    "test_follow_web.py": 1,
     "test_frontend_build.py": 18,
     "test_job_status.py": 1,
     "test_metadata_library.py": 3,

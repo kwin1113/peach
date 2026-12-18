@@ -2,7 +2,7 @@
 kind: reference
 ---
 
-<!-- translated-from: docs/zh-CN/dev/ONBOARDING.md sha256:d5a49299cb32 -->
+<!-- translated-from: docs/zh-CN/dev/ONBOARDING.md sha256:ac1f44e09f85 -->
 
 # Guided tour
 

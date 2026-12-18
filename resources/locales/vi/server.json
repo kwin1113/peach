@@ -1,7 +1,7 @@
 {
   "errors": {
     "tasteBrowsers": {
-      "historyExUnsupported": "Select a History file with web visits."
+      "historyExUnsupported": "Không thể dùng nhật ký tải xuống trong HistoryEx làm lịch sử duyệt web. Hãy chọn tệp History chứa các lượt truy cập trang web."
     },
     "downloads": {
       "remoteStorageFull": "Free space in the download folder first."

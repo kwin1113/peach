@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/guide/INTERFACE.md sha256:47eecac7f90c -->
+<!-- translated-from: docs/zh-CN/guide/INTERFACE.md sha256:45a0d22c6324 -->
 
 # Interface: notifications, the guided tour, and customization
 

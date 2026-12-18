@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/guide/AI.md sha256:c748d067b47a -->
+<!-- translated-from: docs/zh-CN/guide/AI.md sha256:4fe18b2a0eae -->
 
 # Translation, tag suggestions and custom tasks
 

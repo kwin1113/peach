@@ -1,7 +1,7 @@
 {
   "errors": {
     "tasteBrowsers": {
-      "historyExUnsupported": "Select a History file with web visits."
+      "historyExUnsupported": "HistoryEx のダウンロード記録は閲覧履歴に使えません。ウェブページの閲覧記録がある History ファイルを選択してください。"
     },
     "downloads": {
       "remoteStorageFull": "Free space in the download folder first."

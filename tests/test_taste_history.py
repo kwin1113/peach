@@ -442,8 +442,8 @@ class TasteHistoryTests(unittest.TestCase):
         self.assertNotIn("https://", report)
         self.assertNotIn("private takeout title", report)
 
-    def test_creator_visits_no_longer_suggest_adding_a_follow(self):
-        """保留历史浏览证据，但不再引导用户进入已下线的创作者关注。"""
+    def test_creator_visits_are_history_only(self):
+        """历史浏览保留访问次数，推荐列表排除创作者关注操作。"""
         from support.ledger import fresh_ledger
         exported = self.root / "history.json"
         exported.write_text(json.dumps([

@@ -18,7 +18,6 @@ React 页面使用 BoardUI 的组件、颜色与尺寸（[ADR-0031](../adr/0031-
 | 从覆盖数字找到作品 | [统计查询](../../../src/peach/web_stats.py)对汇总与明细使用同一条件，部数读数与首页数同一批作品（不含回收站与媒体库目录外的），点读数打开首页的对应筛选。[作品明细](../../../frontend/src/react/stats/stats-work-table.tsx)与首页共用封面和署名，跨页保留框选。最近看过的条目可打开对应的馆藏作品或帖子。 | [统计交互](../../../frontend/test/react/stats.test.tsx) |
 | 在手机上比对资料 | [复核卡片](../../../frontend/src/react/review/review-card.tsx)将当前值、候选与来源放在同一卡片，窄屏时可在正文内展开。 | [复核交互](../../../frontend/test/react/review.test.tsx) |
 | 配置来源或纠正输入 | [来源表单](../../../frontend/src/react/scraping/custom-sources.tsx)在首次配置时说明如何试查。提交时定位首个错误并保留输入。 | [来源配置](../../../frontend/test/react/custom-sources.test.tsx) |
-| 判断助手答复的来源 | [帮助接口](../../../src/peach/web_ai_help.py)区分模型生成的答复和随附指南摘录，[帮助面板](../../../frontend/src/react/search/assistant-help.tsx)在答案旁标明来源。 | [助手查询](../../../tests/test_ai_library.py) |
 | 用键盘或点击调整顺序 | [偏好排序列表](../../../frontend/src/react/components/ordered-preference-list.tsx)提供移动操作。 | [导航排序](../../../frontend/test/react/navigation-order.test.tsx) |
 
 ## 组件选择

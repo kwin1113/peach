@@ -1686,7 +1686,7 @@
     },
     "tasteBrowsers": {
       "historyFormatUnsupported": "浏览器历史格式不受支持，请选择包含网页访问记录的历史文件",
-      "historyExUnsupported": "未找到网页访问记录，请选择 History 文件。",
+      "historyExUnsupported": "HistoryEx 中的下载记录无法用于浏览历史。请选择包含网页访问记录的 History 文件。",
       "historyLocked": "历史文件正在使用，请退出该浏览器后添加",
       "historyUnreadable": "无法读取浏览器历史文件，请检查资料目录",
       "nameAndPathRequired": "请填写资料目录或历史文件路径；自定义名称最多 80 个字符",

@@ -1,7 +1,7 @@
 {
   "errors": {
     "tasteBrowsers": {
-      "historyExUnsupported": "Select a History file with web visits."
+      "historyExUnsupported": "HistoryEx 中的下載記錄無法用於瀏覽歷程。請選擇含有網頁瀏覽記錄的 History 檔案。"
     },
     "downloads": {
       "remoteStorageFull": "Free space in the download folder first."

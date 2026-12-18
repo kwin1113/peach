@@ -1,7 +1,7 @@
 {
   "errors": {
     "tasteBrowsers": {
-      "historyExUnsupported": "Select a History file with web visits."
+      "historyExUnsupported": "Los registros de descarga de HistoryEx no sirven como historial de navegación. Selecciona el archivo History con las visitas a páginas web."
     },
     "downloads": {
       "remoteStorageFull": "Free space in the download folder first."

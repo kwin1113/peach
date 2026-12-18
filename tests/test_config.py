@@ -372,9 +372,21 @@ class ConfiguredStateTests(unittest.TestCase):
 
 
 class SerialisationTests(unittest.TestCase):
+    def test_retired_locations_are_excluded_from_saved_mounts(self):
+        """旧网盘路径与本地和 NAS 共存时，往返保存只保留可用挂载。"""
+        with TempTree() as tree:
+            tree.write("[media.locations]\nlocal = 'P:\\Library'\nnas = 'Q:\\Archive'\n"
+                       "'115' = 'R:\\Old'\npikpak = 'S:\\Old'\n"
+                       "[media.mounts]\nlocal = '/mnt/local'\nnas = '/mnt/nas'\n"
+                       "'115' = '/mnt/115'\npikpak = '/mnt/pikpak'\n")
+            settings_file.write(tree.load(), force=True)
+            reloaded = tree.load()
+        self.assertEqual(reloaded.locations, {"local": (r"P:\Library",), "nas": (r"Q:\Archive",)})
+        self.assertEqual(reloaded.mounts, {"local": ("/mnt/local",), "nas": ("/mnt/nas",)})
+
     def test_render_then_load_returns_the_same_values(self):
         with TempTree() as tree:
-            tree.write("[media.locations]\nlocal = 'D:\\media'\n'115' = 'Q:\\Cloud'\n")
+            tree.write("[media.locations]\nlocal = 'D:\\media'\n'nas' = 'Q:\\Archive'\n")
             captured = settings_file.capture_existing(
                 tree.load(),
                 overrides={
@@ -384,13 +396,13 @@ class SerialisationTests(unittest.TestCase):
                 },
                 # 反斜杠和 Windows 盘符必须原样活过一次往返：序列化器要是把 `\m`
                 # 当转义处理，挂载点就会变成另一个目录。
-                mounts={"local": (r"D:\media",), "115": ("/mnt/115",)},
+                mounts={"local": (r"D:\media",), "nas": ("/mnt/nas",)},
             )
             settings_file.write(captured, force=True)
             reloaded = tree.load()
         self.assertEqual(reloaded.server, captured.server)
         self.assertEqual(reloaded.replication, captured.replication)
-        self.assertEqual(reloaded.mounts, {"local": (r"D:\media",), "115": ("/mnt/115",)})
+        self.assertEqual(reloaded.mounts, {"local": (r"D:\media",), "nas": ("/mnt/nas",)})
         self.assertEqual(reloaded.locations, captured.locations)
         self.assertEqual(reloaded.directories, captured.directories)
         self.assertTrue(reloaded.present)
@@ -448,15 +460,15 @@ class ModuleConstantTests(unittest.TestCase):
     def test_location_declarations_stay_in_ledger_shape(self):
         # `asset.path` 与配置中的路径前缀均使用 Windows 格式，供目录访问权限检查匹配。
         with TempTree() as tree:
-            tree.write("[media.locations]\nlocal = ['P:\\Library']\npikpak = ['Q:\\Cloud']\n")
+            tree.write("[media.locations]\nlocal = ['P:\\Library']\nnas = ['Q:\\Archive']\n")
             try:
                 with patch.dict(os.environ, {"PEACH_DATA_ROOT": str(tree.data_root)}):
                     settings_file.reset_cache()
                     reloaded = importlib.reload(config)
                     self.assertEqual(reloaded.LOCATION_ROOT_DECLARATIONS,
-                                     {"local": (r"P:\Library",), "pikpak": (r"Q:\Cloud",)})
+                                     {"local": (r"P:\Library",), "nas": (r"Q:\Archive",)})
                     self.assertEqual(reloaded.MEDIA_ROOT_DECLARATIONS,
-                                     (r"P:\Library", r"Q:\Cloud"))
+                                     (r"P:\Library", r"Q:\Archive"))
             finally:
                 settings_file.reset_cache()
                 importlib.reload(config)

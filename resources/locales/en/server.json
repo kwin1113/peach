@@ -1686,7 +1686,7 @@
     },
     "tasteBrowsers": {
       "historyFormatUnsupported": "This browser history format is not supported. Choose a history file that contains page visits.",
-      "historyExUnsupported": "Select a History file with web visits.",
+      "historyExUnsupported": "Download records in HistoryEx cannot be imported as browsing history. Select the History file containing page visits.",
       "historyLocked": "The history file is in use. Quit the browser, then add it.",
       "historyUnreadable": "Could not read the browser history file. Check the profile directory.",
       "nameAndPathRequired": "Enter a profile directory or history file path. A custom name can contain up to 80 characters",

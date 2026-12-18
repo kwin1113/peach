@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/API.md sha256:b450c28db8ce -->
+<!-- translated-from: docs/zh-CN/dev/API.md sha256:212d77ca5bbe -->
 
 # API reference
 

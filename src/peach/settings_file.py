@@ -346,6 +346,16 @@ def _root_map(table: dict, path: Path, prefix: str, *, allow_empty: bool = False
     return result
 
 
+def _drop_retired_library_metadata(config: PeachConfig, obsolete: set[str], retired: set[str]) -> None:
+    """按旧路径清理展示设置，并移除有效媒体库上的旧来源图标。"""
+    for mapping in (config.library_names, config.library_icons, config.media_costs):
+        for path_key in obsolete:
+            mapping.pop(path_key, None)
+    for key, icon in list(config.library_icons.items()):
+        if icon in retired:
+            config.library_icons.pop(key)
+
+
 def _merge(
     data_root: Path, path: Path, present: bool, found: bool,
     document: dict, environ: dict[str, str],
@@ -443,13 +453,7 @@ def _merge(
         server=server, replication=replication, tunnel=tunnel,
     )
     from . import media_identity
-    # 不回传已退出的媒体路径，保留有效库的稳定身份。
-    for mapping in (config.library_names, config.library_icons, config.media_costs):
-        for path_key in obsolete:
-            mapping.pop(path_key, None)
-    for key, icon in list(config.library_icons.items()):
-        if icon in retired:
-            config.library_icons.pop(key)
+    _drop_retired_library_metadata(config, obsolete, retired)
     if "storage_roots" in media or "library_catalog" in media:
         try:
             libraries = {key: _string_map(value, path, "media.library_catalog.")

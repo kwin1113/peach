@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/BOARD_UI.md sha256:ab6f11319411 -->
+<!-- translated-from: docs/zh-CN/dev/BOARD_UI.md sha256:131c8e4187b7 -->
 
 # BoardUI mapping
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/guide/SOURCES.md sha256:e613af912978 -->
+<!-- translated-from: docs/zh-CN/guide/SOURCES.md sha256:020a9fcd70ac -->
 
 # Supported sources
 

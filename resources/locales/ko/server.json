@@ -1,7 +1,7 @@
 {
   "errors": {
     "tasteBrowsers": {
-      "historyExUnsupported": "Select a History file with web visits."
+      "historyExUnsupported": "HistoryEx의 다운로드 기록은 방문 기록으로 사용할 수 없습니다. 웹페이지 방문 기록이 있는 History 파일을 선택하세요."
     },
     "downloads": {
       "remoteStorageFull": "Free space in the download folder first."

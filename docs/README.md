@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/README.md sha256:af69ed787adf -->
+<!-- translated-from: docs/zh-CN/README.md sha256:8e4452ddf5d1 -->
 
 # Peach documentation
 
@@ -92,7 +92,6 @@ Metadata fetching and media:
 | [Runtime internals](dev/RUNTIME_INTERNALS.md) | First-time setup, long-running tasks, storage limits, automatic processing after upgrades |
 | [Diagnostics implementation](dev/DIAGNOSTICS_INTERNALS.md) | Diagnostic package format and implementation constraints for remote diagnostics |
 | [Media cache](dev/MEDIA_CACHE.md), [Timeline previews](dev/VIDEO_PREVIEWS.md) | How remote media is cached locally; which existing preview files the progress bar recognizes |
-| [CloudDrive official API integration](dev/CLOUDDRIVE_API.md) | Interface conventions with CloudDrive |
 | [Entity fact seed](dev/SEED.md), [Demo dataset](dev/DEMO_DATASET.md) | The bundled metadata pack; generating a small demo collection |
 | [Stash legacy data](dev/STASH.md) | Known issues with data migrated from Stash |
 

@@ -90,7 +90,6 @@
 | [运行时内部机制](dev/RUNTIME_INTERNALS.md) | 首次设置、长时任务、容量保护、升级后自动处理 |
 | [诊断实现](dev/DIAGNOSTICS_INTERNALS.md) | 诊断包格式与远程诊断的实现约束 |
 | [媒体缓存](dev/MEDIA_CACHE.md)、[时间轴预览](dev/VIDEO_PREVIEWS.md) | 远程媒体在本机怎样缓存；进度条认哪些现成的预览文件 |
-| [CloudDrive 官方 API 接入](dev/CLOUDDRIVE_API.md) | 与 CloudDrive 的接口约定 |
 | [实体事实种子](dev/SEED.md)、[演示数据集](dev/DEMO_DATASET.md) | 随包资料包；生成演示用小馆藏 |
 | [Stash 遗留数据](dev/STASH.md) | 从 Stash 迁入的数据有哪些已知问题 |
 

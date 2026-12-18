@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/UI_COMPONENT_CONTRACTS.md sha256:c8ccea991c78 -->
+<!-- translated-from: docs/zh-CN/dev/UI_COMPONENT_CONTRACTS.md sha256:fed9d29734a7 -->
 
 # Interface component contracts
 
@@ -20,7 +20,6 @@ Read the Switch, Toggle, and DOM helper names in the table below in the context 
 | Open the works behind a coverage count | [Stats queries](../../src/peach/web_stats.py) use the same criteria for totals and details, and their work counts cover the same works as the home page (nothing in the trash or outside the library folders); clicking a count opens the matching home filter. The [work table](../../frontend/src/react/stats/stats-work-table.tsx) uses the home page’s covers and credits and keeps selections across pages. A recently watched entry opens its library work or post. | [Stats interactions](../../frontend/test/react/stats.test.tsx) |
 | Compare metadata on a phone | The [review card](../../frontend/src/react/review/review-card.tsx) puts the current value, candidate, and source together. On narrow screens, the comparison expands in place. | [Review interactions](../../frontend/test/react/review.test.tsx) |
 | Configure a source or correct an entry | The [source form](../../frontend/src/react/scraping/custom-sources.tsx) explains how to try a lookup during initial setup. On submission, it focuses the first error and keeps the entered values. | [Source configuration](../../frontend/test/react/custom-sources.test.tsx) |
-| Identify the source of an assistant answer | The [help API](../../src/peach/web_ai_help.py) distinguishes model responses from bundled guide excerpts. The [help panel](../../frontend/src/react/search/assistant-help.tsx) labels the source beside the answer. | [Assistant queries](../../tests/test_ai_library.py) |
 | Reorder items with the keyboard or pointer | The [ordered preference list](../../frontend/src/react/components/ordered-preference-list.tsx) provides move actions. | [Navigation order](../../frontend/test/react/navigation-order.test.tsx) |
 
 ## Component choice
