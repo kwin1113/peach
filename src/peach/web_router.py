@@ -70,6 +70,7 @@ from .web_resource_search import q_resource_search
 from .web_search import q_search_recommendations
 from .web_jav_detail import q_jav_detail, q_jav_resources, q_jav_reviews, w_jav_cover
 from .web_jav_catalog import q_jav_catalog
+from .web_filmography import q_filmography
 from .web_jav_discovery import (q_jav_discoveries, q_jav_discovery_metadata, q_jav_releases,
                                 w_jav_discovery_metadata, w_jav_release_metadata)
 from .web_feeds import (
@@ -358,6 +359,7 @@ GET_HANDLERS = {
     "/api/jav/discoveries/metadata": q_jav_discovery_metadata,
     "/api/jav/releases": q_jav_releases,
     "/api/jav/catalog": q_jav_catalog,
+    "/api/jav/filmography": q_filmography,
     "/api/taste/signals": q_taste_signals,
     "/api/library-processing": q_library_processing,
     "/api/library-processing/issues": q_library_processing_issues,
@@ -518,7 +520,7 @@ READ_ONLY_POST_ROUTES = frozenset({
 #: 用户在页面上点开才发的读请求：库外详情、评论与磁链、查找资源弹层、按名字搜 JavDB 演员。
 #: 用户主动打开的入口直接使用已保存会话。启用后备的后台来源先匿名取页。
 ACCOUNT_ROUTES = frozenset({"/api/resources/search", "/api/jav/detail", "/api/jav/reviews", "/api/jav/resources", "/api/wants/magnets",
-                            "/api/feeds/lookup", "/api/feeds/suggest", "/api/jav/catalog"})
+                            "/api/feeds/lookup", "/api/feeds/suggest", "/api/jav/catalog", "/api/jav/filmography"})
 
 
 def dispatch_api_get(contract: WebContract, path, args):

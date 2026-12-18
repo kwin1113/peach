@@ -2107,7 +2107,7 @@ class WebDataTests(unittest.TestCase):
             "/api/downloads", "/api/resources/search",
             "/api/wants", "/api/wants/magnets",
             "/api/jav/detail", "/api/jav/reviews", "/api/jav/resources", "/api/jav/discoveries", "/api/jav/releases",
-            "/api/jav/discoveries/metadata", "/api/jav/catalog",
+            "/api/jav/discoveries/metadata", "/api/jav/catalog", "/api/jav/filmography",
             "/api/result-updates",
             "/api/taste/signals",
         })

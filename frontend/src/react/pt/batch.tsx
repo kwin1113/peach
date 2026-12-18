@@ -20,7 +20,7 @@ interface Work {
   expires: number;
 }
 interface Review { items: Candidate[]; library: string; expires?: number }
-const limit = 30;
+export const batchCodeLimit = 30;
 
 /** 轮询当前搜索直到结束。关闭弹窗或点击停止后不再发出下一个站点请求。 */
 async function searchWork(code: string, library: string, status: Status, signal: AbortSignal): Promise<Work> {
@@ -95,12 +95,12 @@ function CodePicker({ codes, status, library, review, hidden }: {
     <Choice name="library" value={target} options={status.libraries} disabled={action.busy}
       select={value => { setTarget(value); setWorks([]) }} />
     {tooLong && <span role="alert">{pt('batchLong')}</span>}
-    <p className={note}>{pt('batchHint', { count: queries.length, limit })}</p>
+    <p className={note}>{pt('batchHint', { count: queries.length, limit: batchCodeLimit })}</p>
     <div className={row}>
       {action.busy ? <>
         <span role="status">{progress}</span>
         <Button size="small" variant="secondary" onClick={() => controller.current?.abort()}>{pt('batchStop')}</Button>
-      </> : <Button size="small" disabled={tooLong || !target || !queries.length || queries.length > limit}
+      </> : <Button size="small" disabled={tooLong || !target || !queries.length || queries.length > batchCodeLimit}
         onClick={() => start(queries)}>{pt('batchStart')}</Button>}
       {!target && <span>{pt('noLibrary')}</span>}
     </div>

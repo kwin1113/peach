@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "d642eb65-e5b2-447a-8134-8358dc6cf981", e._sentryDebugIdIdentifier = "sentry-dbid-d642eb65-e5b2-447a-8134-8358dc6cf981");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e9193518-834a-4105-89ff-d3ac5a18b4ee", e._sentryDebugIdIdentifier = "sentry-dbid-e9193518-834a-4105-89ff-d3ac5a18b4ee");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -2267,6 +2267,44 @@ var We = "peach.settings.v1", Ge = {
 		siteRatingNamed: "{{site}} rating {{score}} of 5",
 		taste: "Taste {{score}}",
 		worthALook: "Worth a look"
+	},
+	filmography: {
+		tracked: "Other active tasks",
+		limit: "Choose up to {{count}} titles per batch.",
+		title: "Filmography",
+		more: "Find other profiles",
+		temporary: "Select a matching profile to include it for this session.",
+		noMore: "No more profiles available",
+		matching: "Finding profiles",
+		progress: "In library {{owned}} / {{total}}",
+		loading: "Loading history",
+		partial: "Some sources are incomplete. Counts cover loaded titles.",
+		known: "Unique titles from available records",
+		collection: "Collection progress",
+		noSources: "No linked profiles. Find other profiles to include online titles.",
+		failed: "Unavailable",
+		done: "Loaded",
+		limited: "Page limit reached",
+		retry: "Retry",
+		all: "All",
+		owned: "In library",
+		missing: "Missing",
+		downloading: "Downloading",
+		anyKind: "All types",
+		solo: "Solo",
+		group: "Group",
+		compilation: "Compilation",
+		unknown: "Unknown cast",
+		search: "Code or title",
+		year: "Release year",
+		undated: "Date unknown",
+		results: "{{count}} titles",
+		select: "Select page",
+		unselect: "Deselect page",
+		empty: "No matching titles",
+		noCode: "No code",
+		selected: "{{count}} selected",
+		clear: "Clear selection"
 	},
 	javOnline: {
 		coveredCount: "{{shown, number}} shown · {{total, number}} on DMM",
@@ -10562,6 +10600,44 @@ var We = "peach.settings.v1", Ge = {
 		siteRatingNamed: "{{site}}评分 {{score}} / 5",
 		taste: "口味 {{score}}",
 		worthALook: "值得看看"
+	},
+	filmography: {
+		tracked: "其他已有任务",
+		limit: "每批最多 {{count}} 部，请逐个勾选或清空选择。",
+		title: "全部作品",
+		more: "补充来源",
+		temporary: "确认是同一人后，点击艺名合并。本次浏览有效。",
+		noMore: "没有其他可选艺名",
+		matching: "正在查找艺名",
+		progress: "已入库 {{owned}} / {{total}} 部",
+		loading: "正在加载历史片单",
+		partial: "部分来源未加载完，按已获取的作品统计",
+		known: "按已获取的作品去重统计",
+		collection: "馆藏进度",
+		noSources: "尚未关联在线艺名，可补充来源。",
+		failed: "加载失败",
+		done: "已加载",
+		limited: "已达站点翻页上限",
+		retry: "重试",
+		all: "全部",
+		owned: "已入库",
+		missing: "未入库",
+		downloading: "下载中",
+		anyKind: "全部类型",
+		solo: "单人",
+		group: "多人",
+		compilation: "合集",
+		unknown: "出演信息不全",
+		search: "搜索番号或标题",
+		year: "发行年份",
+		undated: "发行日期未知",
+		results: "共 {{count}} 部",
+		select: "全选本页",
+		unselect: "取消全选本页",
+		empty: "暂无符合条件的作品",
+		noCode: "暂无番号",
+		selected: "已选 {{count}} 部",
+		clear: "清空选择"
 	},
 	javOnline: {
 		coveredCount: "本页 {{shown, number}} 部 · DMM 共 {{total, number}} 部",
@@ -61823,4 +61899,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=d642eb65-e5b2-447a-8134-8358dc6cf981
+//# debugId=e9193518-834a-4105-89ff-d3ac5a18b4ee
