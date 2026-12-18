@@ -3298,14 +3298,9 @@ class LibraryNfoTests(unittest.TestCase):
         self.assertEqual(provider.community.call_args.kwargs['route'], ('javdb',))
         self.assertTrue(_MissCache(misses_path(config)).fresh('javdb', 'DASS-468'))
 
-    def test_management_controls_keep_credentials_and_empty_sections_visible(self):
+    def test_settings_page_leaves_library_processing_to_its_own_entry(self):
+        """设置页与独立的媒体库处理入口分离。"""
         root = Path(__file__).resolve().parents[1]
-        # 关注管理只列出可添加的来源；凭据列表接受空清单。
-        follow = root / 'frontend/src/react/follow-manage'
-        add = (follow / 'add-source.tsx').read_text(encoding='utf-8')
-        creds = (follow / 'credentials.tsx').read_text(encoding='utf-8')
-        self.assertIn('const rows = (credentials.providers || []).filter((row) => row.followable);', add)
-        self.assertIn('const rows = data.providers || [];', creds)
         configuration = (root / 'frontend/src/react/settings/configuration-page.tsx').read_text(encoding='utf-8')
         self.assertNotIn("'/api/library-processing'", configuration)
 

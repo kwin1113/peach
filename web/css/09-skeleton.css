@@ -49,8 +49,6 @@
 /* 关注卡和首页卡差两处，一页十来行叠起来就是一屏的错位：归属行有 min-height，
    高 3.6px；末尾还有一条报状态的 aria-live 行，本身没高度，却照样占掉一格 8px 的
    卡内间距。 */
-.follow-content-skeleton .skeletoncard em{height:21px}
-.follow-content-skeleton .skeletoncard{padding-bottom:8px}
 /* 人工复核是左边一列分类、右边工具条加一格一格等高的卡片。骨架直接用最终容器
    那几个类名（`.review-workspace`、`.reviewcontrols`、`.reviewbulktoolbar`、`.reviewlist`），
    分栏、列宽和间距就都由页面自己那套规则给，这里只补占位件的尺寸——版面从占位到到货

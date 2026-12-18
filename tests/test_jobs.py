@@ -29,13 +29,13 @@ class JobPolicyTests(unittest.TestCase):
             policy.sql_filter("pikpak", allow_metered=False)
 
     def test_unmetered_query_uses_parameters_and_excludes_metered_sources(self):
-        sql, parameters = SourceAccessPolicy().sql_filter("115", allow_metered=False)
+        sql, parameters = SourceAccessPolicy().sql_filter("local", allow_metered=False)
         with sqlite3.connect(':memory:') as connection:
             connection.execute('CREATE TABLE asset(location TEXT,path TEXT)')
             connection.executemany('INSERT INTO asset VALUES(?,?)',
-                                   [('115', r'B:\movie.mp4'), ('online', ''), ('pikpak', r'A:\movie.mp4')])
+                                   [('local', r'B:\movie.mp4'), ('online', ''), ('pikpak', r'A:\movie.mp4')])
             self.assertEqual(connection.execute('SELECT location FROM asset WHERE 1=1' + sql,
-                                                parameters).fetchall(), [('115',)])
+                                                parameters).fetchall(), [('local',)])
 
     def test_root_choices_allow_pikpak_and_protect_a_different_root_of_the_same_source(self):
         config = SimpleNamespace(locations={'pikpak': (r'A:\Normal', r'A:\Proxy', r'A:\Proxy\Free')},

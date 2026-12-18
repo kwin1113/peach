@@ -717,14 +717,14 @@ class ConflictStatusTests(unittest.TestCase):
 
     def test_a_manual_post_onto_a_running_round_returns_409(self):
         blocking = self.contract.task_runs.start(
-            "follow-check", trigger="cli", mutex_key="follow-check")
-        response = api_post(self.request, "follow/check", {}, {})
+            "feed-check", trigger="cli", mutex_key="feed-check")
+        response = api_post(self.request, "feeds/check", {}, {})
         self.assertEqual(response.status_code, 409)
         body = response.body.decode("utf-8")
         self.assertIn(f'"blocking_run_id":{blocking.id}', body)
-        self.assertIn("follow-check", body)
+        self.assertIn("feed-check", body)
         # 机器读的是 `error` 与 `task_key`，人读的是 `message`：后者里不留英文任务键。
-        self.assertIn("追更检查已有一轮在进行", json.loads(body)["message"])
+        self.assertIn("订阅源拉取已有一轮在进行", json.loads(body)["message"])
 
     def test_a_get_that_conflicts_returns_409_too(self):
         error = TaskRunConflict("demo", 7)

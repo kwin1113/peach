@@ -63,7 +63,7 @@ class TrashJunkTests(unittest.TestCase):
             connection.close()
 
     def test_dry_run_lists_without_writing(self):
-        self.add(1, "115", r"B:\广告\tuu26.com.mp4", "video", 10 * 1024**2, 60)
+        self.add(1, "local", r"B:\广告\tuu26.com.mp4", "video", 10 * 1024**2, 60)
 
         code = self.trash_junk.main(["--db", str(self.db_path), "--out", str(self.out)])
 
@@ -77,9 +77,9 @@ class TrashJunkTests(unittest.TestCase):
         for asset_id, name in enumerate(('SHKD791.FHD@b1b1s9.com.strm',
                                          'ADN174.FHD@b1b1s9.com.STRM',
                                          'RBD899.FHD@b1b1s9.com.strm'), 1):
-            self.add(asset_id, '115', 'B:\\Films\\' + name, 'video', 1024)
-        self.add(4, '115', r'B:\Films\tuu26.com.mp4', 'video', 1024, 60)
-        self.add(5, '115', r'B:\Films\previous.strm', 'video', 1024)
+            self.add(asset_id, 'local', 'B:\\Films\\' + name, 'video', 1024)
+        self.add(4, 'local', r'B:\Films\tuu26.com.mp4', 'video', 1024, 60)
+        self.add(5, 'local', r'B:\Films\previous.strm', 'video', 1024)
         with closing(sqlite3.connect(self.db_path)) as connection, connection:
             connection.execute("UPDATE asset SET disposal='trash',disposal_reason='junk' WHERE id=5")
             connection.execute("INSERT INTO review_decision(category,item_key,status,note,updated_at) "
@@ -96,8 +96,8 @@ class TrashJunkTests(unittest.TestCase):
                 "WHERE category='junk_file' AND item_key='1'").fetchone()[0], 'rejected')
 
     def test_apply_trashes_only_candidates_at_or_above_the_bar(self):
-        self.add(1, "115", r"B:\广告\tuu26.com.mp4", "video", 10 * 1024**2, 60)
-        self.add(2, "115", r"B:\番号\正片.mp4", "video", 400 * 1024**2, 900)
+        self.add(1, "local", r"B:\广告\tuu26.com.mp4", "video", 10 * 1024**2, 60)
+        self.add(2, "local", r"B:\番号\正片.mp4", "video", 400 * 1024**2, 900)
 
         code = self.trash_junk.main([
             "--db", str(self.db_path), "--out", str(self.out),
@@ -111,18 +111,20 @@ class TrashJunkTests(unittest.TestCase):
         self.assertIsNone(self.disposal(2))
         self.assertTrue(self.backup.is_file())
 
-    def test_mounted_sources_can_be_selected_and_trashed(self):
-        locations = ('guangya', 'onedrive', 'mounted')
-        for asset_id, location in enumerate((*locations, 'online'), 1):
+    def test_only_local_mounts_can_be_selected_and_trashed(self):
+        """本地挂载可回收，历史网盘和在线条目同时排除在选择与写入之外。"""
+        locations = ('local', 'guangya', 'onedrive', 'mounted', 'online', '115', 'pikpak')
+        for asset_id, location in enumerate(locations, 1):
             self.add(asset_id, location, rf'G:\{location}\tuu26.com.mp4', 'video', 10 * 1024**2, 60)
         candidates = self.trash_junk.select_candidates(self.db_path, min_score=40)
-        self.assertEqual({row['id'] for row in candidates}, {1, 2, 3})
+        self.assertEqual({row['id'] for row in candidates}, {1})
+        ids = list(range(1, len(locations) + 1))
         with closing(sqlite3.connect(self.db_path)) as connection:
-            self.assertEqual(self.trash_junk.trash_assets(connection, [1, 2, 3, 4]), 3)
-        self.assertEqual([self.disposal(aid) for aid in (1, 2, 3, 4)], ['trash', 'trash', 'trash', None])
+            self.assertEqual(self.trash_junk.trash_assets(connection, ids), 1)
+        self.assertEqual([self.disposal(aid) for aid in ids], ['trash'] + [None] * (len(ids) - 1))
 
     def test_apply_without_backup_is_rejected(self):
-        self.add(1, "115", r"B:\广告\tuu26.com.mp4", "video", 10 * 1024**2, 60)
+        self.add(1, "local", r"B:\广告\tuu26.com.mp4", "video", 10 * 1024**2, 60)
 
         with self.assertRaises(SystemExit):
             self.trash_junk.main([
@@ -132,9 +134,9 @@ class TrashJunkTests(unittest.TestCase):
         self.assertIsNone(self.disposal(1))
 
     def test_story_titles_are_not_promotion_evidence(self):
-        self.add(1, "115", r"B:\作品\花式暴操包养的学妹.mp4", "video", 4000000, 20)
-        self.add(2, "115", r"B:\作品\约炮应届毕业女大，太骚了.mp4", "video", 14000000, 207)
-        self.add(3, "115", r"B:\作品\線上影片每天火熱更新中.avi", "video", 6000000, 40)
+        self.add(1, "local", r"B:\作品\花式暴操包养的学妹.mp4", "video", 4000000, 20)
+        self.add(2, "local", r"B:\作品\约炮应届毕业女大，太骚了.mp4", "video", 14000000, 207)
+        self.add(3, "local", r"B:\作品\線上影片每天火熱更新中.avi", "video", 6000000, 40)
         candidates = self.trash_junk.select_candidates(self.db_path, min_score=40)
         self.assertEqual([row["id"] for row in candidates], [3])
 
@@ -146,13 +148,13 @@ class TrashJunkTests(unittest.TestCase):
                       "decision": "delete", "confidence": "1", "why": "文件内容为地址发布广告"}
 
     def test_installer_web_components_and_unprobed_promos_enter_review(self):
-        self.add(1, "115", r"B:\作品\1024_1.apk", "other")
-        self.add(2, "115", r"B:\作品\资源站_files\style.css", "other")
-        self.add(3, "115", r"B:\作品\下载APP.mp4", "video", 4000000)
-        self.add(4, "115", r"B:\作品\下载APP.srt", "other")
-        self.add(5, "115", r"B:\作品\作品.torrent", "other")
-        self.add(6, "115", r"B:\作品\正片.mp4", "video", 4000000, 3)
-        self.add(7, "115", r"B:\作品\下载APP失败探测.mp4", "video", 4000000, -1)
+        self.add(1, "local", r"B:\作品\1024_1.apk", "other")
+        self.add(2, "local", r"B:\作品\资源站_files\style.css", "other")
+        self.add(3, "local", r"B:\作品\下载APP.mp4", "video", 4000000)
+        self.add(4, "local", r"B:\作品\下载APP.srt", "other")
+        self.add(5, "local", r"B:\作品\作品.torrent", "other")
+        self.add(6, "local", r"B:\作品\正片.mp4", "video", 4000000, 3)
+        self.add(7, "local", r"B:\作品\下载APP失败探测.mp4", "video", 4000000, -1)
         candidates = self.trash_junk.select_candidates(self.db_path, min_score=40)
         self.assertEqual({row["id"] for row in candidates}, {1, 2, 3, 7})
 
@@ -319,12 +321,12 @@ class TrashJunkTests(unittest.TestCase):
         self.assertTrue(path.is_file())
         self.assertIsNone(self.disposal(1))
 
-    def test_pikpak_isolation_preserves_bytes_and_restores_the_original_path(self):
+    def test_local_isolation_preserves_bytes_and_restores_the_original_path(self):
         from peach import web_batch
         from peach import scan
-        path=self.root/'作品附件.png'
+        path=self.root/('附件' * 36 + '.png')
         path.write_bytes(b'confirmed promotion')
-        quarantine=web_batch._quarantine_media(path,location='pikpak')
+        quarantine=web_batch._quarantine_media(path,location='local')
         self.assertFalse(path.exists())
         self.assertFalse(quarantine.name.startswith('.'))
         self.assertEqual(quarantine.suffix,'.peach-quarantine')
@@ -334,19 +336,19 @@ class TrashJunkTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(),b'confirmed promotion')
         self.assertFalse(quarantine.exists())
 
-    def test_pikpak_isolation_uses_a_bounded_normal_component(self):
+    def test_long_local_name_uses_a_bounded_quarantine_component(self):
         from pathlib import PureWindowsPath
         from peach import web_batch
         original=PureWindowsPath('p:\\作品\\'+'长'*200+'.jpg')
         with mock.patch.object(web_batch.os,'rename') as rename:
-            quarantine=web_batch._quarantine_media(original,location='pikpak')
+            quarantine=web_batch._quarantine_media(original,location='local')
         self.assertEqual(quarantine.parent,original.parent)
         self.assertLess(len(quarantine.name),80)
         self.assertFalse(quarantine.name.startswith('.'))
         self.assertEqual(quarantine.suffix,'.peach-quarantine')
         rename.assert_called_once_with(original,quarantine)
 
-    def test_local_a_drive_does_not_select_pikpak_isolation(self):
+    def test_short_local_name_preserves_the_original_basename(self):
         from pathlib import PureWindowsPath
         from peach import web_batch
         original = PureWindowsPath('A:\\Movies\\attachment.jpg')
@@ -420,8 +422,8 @@ class TrashJunkTests(unittest.TestCase):
             8: (r'B:\作品\1024核工厂.rar', 'archive', 4111, None),
         }
         for asset_id, (path, medium, size, duration) in named.items():
-            self.add(asset_id, '115', path, medium, size, duration)
-        self.add(9, '115', r'B:\广告\tuu26.com.mp4', 'video', 10 * 1024**2, 60)
+            self.add(asset_id, 'local', path, medium, size, duration)
+        self.add(9, 'local', r'B:\广告\tuu26.com.mp4', 'video', 10 * 1024**2, 60)
 
         queued = self.trash_junk.select_candidates(self.db_path, min_score=40)
         self.assertEqual({row['id'] for row in queued}, {*named, 9})
@@ -437,11 +439,11 @@ class TrashJunkTests(unittest.TestCase):
 
     def test_unprobed_videos_need_more_than_directory_and_size_evidence(self):
         """没探测时长的视频凭推广目录、推广创作者位与体积只进复核队列。"""
-        self.add(1, '115', r'B:\_含羞草APP\极道世界.mp4', 'video', 10 * 1024**2)
-        self.add(2, '115', r'B:\作品\极道世界.mp4', 'video', 10 * 1024**2)
-        self.add(3, '115', r'B:\bbsxv.xyz-DOCP-324\_含羞草APP\极道世界.mp4', 'video', 10 * 1024**2)
-        self.add(4, '115', r'B:\bbsxv.xyz-DOCP-325\_含羞草APP\极道世界.mp4', 'video', 10 * 1024**2, 60)
-        self.add(5, '115', r'B:\广告\tuu26.com.mp4', 'video', 10 * 1024**2)
+        self.add(1, 'local', r'B:\_含羞草APP\极道世界.mp4', 'video', 10 * 1024**2)
+        self.add(2, 'local', r'B:\作品\极道世界.mp4', 'video', 10 * 1024**2)
+        self.add(3, 'local', r'B:\bbsxv.xyz-DOCP-324\_含羞草APP\极道世界.mp4', 'video', 10 * 1024**2)
+        self.add(4, 'local', r'B:\bbsxv.xyz-DOCP-325\_含羞草APP\极道世界.mp4', 'video', 10 * 1024**2, 60)
+        self.add(5, 'local', r'B:\广告\tuu26.com.mp4', 'video', 10 * 1024**2)
         self.execute("UPDATE asset SET creator='bbsxv.xyz' WHERE id=2")
 
         queued = {row['id']: row['score'] for row in

@@ -367,6 +367,10 @@ def _quarantine_media(original: Path, *, location: str | None = None) -> Path:
     from .smb_media import SmbResource
     key = uuid.uuid4().hex
     name = f'.{original.name}.peach-purge-{key}.tmp'
+    # NAS 常按 UTF-8 字节数限制单个文件名。长名改用扫描器识别的短隔离名，
+    # 同目录重命名和回滚都仍使用原路径与隔离路径这一对记录。
+    if len(name.encode("utf-8", errors="surrogatepass")) > 255:
+        name = f"peach-purge-{key}.peach-quarantine"
     quarantine = original.with_name(name)
     if isinstance(original, SmbResource):
         original.rename(quarantine)

@@ -1080,8 +1080,8 @@ class WebDataTests(unittest.TestCase):
             return {"online": True, "free": 20, "total": 100, "device": number}
         return probe
 
-    def test_stats_report_system_resource_and_cloud_volumes(self):
-        declarations = {"local": ("R:/media", "S:/more"), "115": ("B:/",), "pikpak": ("A:/",)}
+    def test_stats_report_system_and_mounted_resource_volumes(self):
+        declarations = {"local": ("R:/media", "S:/more")}
         with mock.patch.object(web_stats, "LOCATION_ROOT_DECLARATIONS", declarations), \
                 mock.patch.object(web_stats, "system_volume", return_value=Path("X:/")), \
                 mock.patch.object(web_stats, "translate_ledger_path",
@@ -1092,18 +1092,17 @@ class WebDataTests(unittest.TestCase):
         # 同一来源的几个根各占一行，用序号区分；单根来源不带序号。
         self.assertEqual(
             [(row["kind"], row["label"]) for row in stats["storage_volumes"]],
-            [("system", "系统盘"), ("local", "资源盘 1"), ("local", "资源盘 2"),
-             ("115", "115 网盘"), ("pikpak", "PikPak 网盘")],
+            [("system", "系统盘"), ("local", "资源盘 1"), ("local", "资源盘 2")],
         )
         # 显示名带 code，英文界面按 code 取译文。
         self.assertEqual(
             [interface_text.text(f"server:{row['label_code']}", row["label_params"], "en")
              for row in stats["storage_volumes"]],
-            ["System drive", "Media drive 1", "Media drive 2", "115 cloud drive", "PikPak cloud drive"])
+            ["System drive", "Media drive 1", "Media drive 2"])
         # 这几个根都不存在，认不出所在的卷，按根各算一卷。
         self.assertEqual(stats["storage_summary"], {
-            "volumes": 5, "online": 5, "measured": 5,
-            "free": 100, "used": 400, "total": 500,
+            "volumes": 3, "online": 3, "measured": 3,
+            "free": 60, "used": 240, "total": 300,
         })
 
     def _storage_stats_for(self, system, declarations, device=None):
