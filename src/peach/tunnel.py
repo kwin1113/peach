@@ -256,6 +256,70 @@ def public_url(hostname: str) -> str:
     return f"https://{hostname}"
 
 
+def _quick_service_args(mode: str) -> list[str]:
+    """容器显式配置 Peach 代理时，仅代转 cloudflared 的一次临时地址申请。"""
+    if mode != QUICK_MODE or not distribution.docker():
+        return []
+    from . import peach_proxy
+
+    root = peach_proxy.secrets_root()
+    if peach_proxy.values(root).get("mode") != "proxy":
+        return []
+
+    # cloudflared 的申请客户端不读取 HTTPS_PROXY。用它的 quick-service 选项，
+    # 让申请沿用 Peach 的外网策略，边缘连接和隧道流量仍由原进程处理。
+    import secrets
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import httpx
+
+    path = "/" + secrets.token_urlsafe(24)
+
+    class Provision(BaseHTTPRequestHandler):
+        """只接受本机单次申请，不提供通用代理能力。"""
+
+        timeout = 8
+
+        def log_message(self, *args):
+            """不记录本机请求路径或上游凭据。"""
+
+        def do_POST(self):
+            """限定请求大小和上游地址，不透传 Cookie、认证或重定向。"""
+            if self.path != path + "/tunnel":
+                self.send_error(404)
+                return
+            length = self.headers.get("Content-Length", "0")
+            if (self.headers.get("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,4}", length)
+                    or int(length) > 4096):
+                self.send_error(400)
+                return
+            try:
+                with peach_proxy.http_client(root=root, timeout=10, follow_redirects=False) as client:
+                    reply = client.post(
+                        "https://api.trycloudflare.com/tunnel", content=self.rfile.read(int(length)),
+                        headers={"Content-Type": "application/json", "User-Agent": self.headers.get("User-Agent", "")},
+                    )
+            except (httpx.HTTPError, OSError, ValueError):
+                self.send_error(502)
+                return
+            self.send_response(reply.status_code)
+            self.send_header("Content-Length", str(len(reply.content)))
+            self.end_headers()
+            self.wfile.write(reply.content)
+
+    server = HTTPServer(("127.0.0.1", 0), Provision)
+    server.timeout = 15
+    address = f"http://127.0.0.1:{server.server_port}{path}"
+
+    def serve_once():
+        """子进程未能启动时也会超时释放端口，绝不循环申请。"""
+        with server:
+            server.handle_request()
+
+    threading.Thread(target=serve_once, name="PeachQuickProvision", daemon=True).start()
+    return ["--quick-service", address]
+
+
 def build_command(binary: Path, origin: TunnelOrigin) -> tuple[str, ...]:
     """构造不带凭据的 Quick Tunnel 命令。"""
     command = [
@@ -783,7 +847,8 @@ class TunnelManager:
                 handle = self.log_file.open("a", encoding="utf-8")
                 process = self._popen(
                     # `--pidfile` 紧跟 `tunnel` 子命令：Quick 与 Named 两种命令里它都属于这一级。
-                    [*plan.command[:2], "--pidfile", str(self.pid_file), *plan.command[2:]],
+                    [*plan.command[:2], "--pidfile", str(self.pid_file),
+                     *_quick_service_args(plan.mode), *plan.command[2:]],
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     text=True, encoding="utf-8", errors="replace", bufsize=1,

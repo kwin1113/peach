@@ -114,6 +114,41 @@ class TunnelPlanTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_provision_via_peach_proxy_only_for_quick_docker(self):
+        """命名隧道、桌面环境或没有显式代理时保留原命令。"""
+        with mock.patch.object(tunnel.distribution, "docker", return_value=False):
+            self.assertEqual(tunnel._quick_service_args("quick"), [])
+        with mock.patch.object(tunnel.distribution, "docker", return_value=True), \
+                mock.patch("peach.peach_proxy.values", return_value={"mode": "direct"}):
+            self.assertEqual(tunnel._quick_service_args("quick"), [])
+            self.assertEqual(tunnel._quick_service_args("named"), [])
+
+    def test_quick_service_one_shot(self):
+        """模拟申请，检查固定目的地、隔离头、无凭据参数、一次性和限流原样返回。"""
+        import httpx
+
+        with mock.patch.object(tunnel.distribution, "docker", return_value=True), \
+                mock.patch("peach.peach_proxy.values", return_value={"mode": "proxy", "proxy": "http://secret:7897"}), \
+                mock.patch("peach.peach_proxy.http_client") as make, httpx.Client(trust_env=False, timeout=2) as client:
+            upstream = make.return_value.__enter__.return_value
+            for status in (200, 429):
+                upstream.post.return_value = httpx.Response(status, content=b'{}')
+                flag, url = tunnel._quick_service_args("quick")
+                self.assertEqual(flag, "--quick-service")
+                self.assertTrue(url.startswith("http://127.0.0.1:"))
+                self.assertNotIn("secret", url)
+                reply = client.post(url + "/tunnel", content=b"{}", headers={"Authorization": "private"})
+                self.assertEqual((reply.status_code, reply.content), (status, b"{}"))
+                self.assertEqual(upstream.post.call_args.args[0], "https://api.trycloudflare.com/tunnel")
+                self.assertNotIn("private", str(upstream.post.call_args.kwargs))
+                with self.assertRaises(httpx.TransportError):
+                    client.post(url + "/tunnel")
+            self.assertEqual(upstream.post.call_count, 2)
+            _, url = tunnel._quick_service_args("quick")
+            self.assertEqual(client.post(url + "/elsewhere").status_code, 404)
+            self.assertEqual(upstream.post.call_count, 2)
+
+
     def test_quick_url_extraction_rejects_non_cloudflare_urls(self):
         self.assertEqual(
             tunnel.extract_quick_url(
