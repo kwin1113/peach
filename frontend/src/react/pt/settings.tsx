@@ -1,7 +1,8 @@
 /** 连接和下载器共用探测、新建、修订锁与凭据生命周期。路径映射单独固化版本。 */
 import { useState } from 'react';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
-import { Button } from '@/components/base/buttons/button';
+import { Chip } from '@/components/base/badges/chip';
+import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { v1Send } from '../../api/v1';
 import { Dispatch } from './dispatch';
@@ -11,6 +12,8 @@ import { API, block, card, Choice, choices, date, enc, fields, label, note, type
 
 /** 站点配置与远端实测分开展示，搜索成功不能作为实际取种凭据。 */
 interface Report {
+  stages?: Record<string, { state: string; reason?: string; checked_at?: string }>;
+  mode?: string;
   download_config?: 'preset' | 'custom' | 'missing';
   ok: boolean; state: string; reason?: string; revision: number;
   capabilities?: Record<string, { state: string; reason?: string; checked_at?: string }>;
@@ -22,8 +25,41 @@ export interface Endpoint extends Option, Report {
 type Kind = 'connections' | 'downloaders';
 const list = (value: string) => value.split(/[,，\s]+/).filter(Boolean);
 
+/** 观测时间属于单个阶段，连接测试与实际下载可发生在完全不同的日期。 */
+function SiteStages({ data }: { data: Report }) {
+  const stages = data.stages || {};
+  const names = ['auth', stages.latest ? 'latest' : 'search', 'resolve', 'receive'];
+  const needsReview = [stages.resolve, stages.receive].some(item => ['blocked', 'uncertain'].includes(item?.state));
+  return <div className="flex min-w-0 flex-col gap-2" role="status">
+    <dl className="flex min-w-0 flex-wrap gap-2">
+      {names.map(name => {
+        const item = stages[name];
+        const state = item?.state;
+        const color = state === 'verified' ? 'lime' : state === 'blocked' ? 'rose' : state === 'uncertain' ? 'orange' : 'neutral';
+        const status = state === 'verified' ? 'verified' : state === 'blocked' ? 'failed' : state === 'uncertain' ? 'stageUncertain' : 'stageUnknown';
+        return <div key={name} className="flex min-w-0 flex-1 basis-2/5 flex-col gap-1 rounded-xl @2xl:basis-1/5 bg-background-secondary-default p-3">
+          <dt className="text-body-2-medium">{pt(name === 'search' ? 'stageSearch' : name)}</dt>
+          <dd className="flex flex-col items-start gap-1">
+            <Chip color={color} variant="caption">{pt(status)}</Chip>
+            {item?.checked_at && <time className={note} dateTime={item.checked_at}>{date(item.checked_at)}</time>}
+            {item?.reason && <span className="text-body-2-regular">{label(item.reason)}</span>}
+          </dd>
+        </div>;
+      })}
+    </dl>
+    {data.download_config && <p className={note}>{pt({
+      preset: 'downloadPreset', custom: 'downloadCustom', missing: 'downloadMissing',
+    }[data.download_config])}</p>}
+    {needsReview && <div className={row}>
+      <span className={note}>{pt('reviewOriginal')}</span>
+      <ButtonLink href="/tasks" size="small">{pt('viewTasks')}</ButtonLink>
+    </div>}
+  </div>;
+}
+
 /** 探测仅报告可验证的能力，未测试项保留未知状态。 */
 function ProbeInfo({ data }: { data?: Report }) {
+  if (data?.stages) return <SiteStages data={data} />;
   return data ? <div className={note} role="status">
     <p>{label(data.state)} {data.reason && label(data.reason)} {data.app_version} {data.protocol} {data.default_save_path}</p>
     <div className={row}>
@@ -43,6 +79,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   const site = kind === 'connections';
   const [driver, setDriver] = useState(saved?.kind || saved?.driver || (site ? 'mteam' : 'qbittorrent'));
   const [uses, setUses] = useState(saved?.uses || [driver === 'rss' ? 'latest' : 'search']);
+  const [restore, setRestore] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [name, setName] = useState(saved?.label || '');
   const [id, setId] = useState(saved?.site_id || 'mteam');
@@ -68,6 +105,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   // 只发明确填写的覆盖项，空 profile 会让服务端撤销原本有效的探测。
   const profile = {
     ...(mteam && mode !== 'keep' ? { mode } : {}),
+    ...(restore ? { tracker_hosts: [], download_hosts: [] } : {}),
     ...(trackers.trim() ? { tracker_hosts: list(trackers) } : {}),
     ...(mteam && hosts.trim() ? { download_hosts: list(hosts) } : {}),
   };
@@ -116,6 +154,14 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
         onClick={() => setAdvanced(!advanced)}>{pt(advanced ? 'collapseAdvanced' : 'advancedSettings')}</Button>
       <span className={note}>{pt(saved ? 'keepSiteSettings' : 'mteamDefaults')}</span>
     </div>}
+    {saved && mteam && advanced && <div className={row}>
+      <Button size="small" variant="secondary" disabled={action.busy} aria-pressed={restore}
+        onClick={() => { setRestore(!restore); setTrackers(''); setHosts('') }}>
+        {pt(restore ? 'undoHostReset' : 'resetHosts')}
+      </Button>
+      <span className={note}>{pt('hostResetHint')}</span>
+    </div>}
+    {restore && <p>{pt('hostResetPending')}</p>}
     {showOptions && <div className={fields}>
       <Input label={pt('label')} value={name} placeholder={mteam ? pt('mteam') : undefined} onChange={setName} isDisabled={action.busy} />
       {site && <Input label={pt('siteId')} value={id} onChange={setId} isDisabled={!!saved || action.busy} />}
@@ -123,8 +169,8 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
         placeholder={saved ? pt('unchanged') : mteam ? pt('defaultMteam') : undefined} autoComplete="off"
         value={address} onChange={setAddress} isDisabled={action.busy} />}
       {site && <>
-        <Input label={pt('trackerHosts')} placeholder={saved ? pt('unchanged') : undefined} value={trackers} onChange={setTrackers} isDisabled={action.busy} />
-        {mteam && <Input label={pt('downloadHosts')} placeholder={saved ? pt('unchanged') : undefined} value={hosts} onChange={setHosts} isDisabled={action.busy} />}
+        <Input label={pt('trackerHosts')} placeholder={saved ? pt('unchanged') : undefined} value={trackers} onChange={setTrackers} isDisabled={action.busy || restore} />
+        {mteam && <Input label={pt('downloadHosts')} placeholder={saved ? pt('unchanged') : undefined} value={hosts} onChange={setHosts} isDisabled={action.busy || restore} />}
         <Input label={pt('categories')} value={categories} onChange={setCategories} isDisabled={action.busy} />
       </>}
     </div>}
@@ -168,10 +214,16 @@ function Saved({ item, kind }: { item: Endpoint; kind: Kind }) {
     }
     await write(kind + '/' + enc(item.id), { enabled: !item.enabled, expected_revision: revision }, 'PATCH');
   });
-  return <article className={block}>
+  // 列表刷新后及时替换旧探测回包，避免把后续取种或凭据变更遮住。
+  const current = report && (kind === 'downloaders' || report.revision > item.revision) ? report : item;
+  return <article className={'@container ' + block}>
     <strong>{item.label} · {label(item.kind || item.driver)} · {pt(item.enabled ? 'enabled' : 'disabled')}</strong>
-    <span className={note}>{pt(item.secret_present ? 'savedSecret' : 'noSecret')}</span>
-    <ProbeInfo data={report || item} />
+    <div className={row}>
+      {item.mode && <Chip color="blue">{label(item.mode)}</Chip>}
+      {item.uses?.map(use => <Chip key={use} color="neutral">{label(use)}</Chip>)}
+      <span className={note}>{pt(item.secret_present ? 'savedSecret' : 'noSecret')}</span>
+    </div>
+    <ProbeInfo data={current} />
     {edit ? <Editor kind={kind} saved={item} close={() => { setEdit(false); setReport(undefined) }} /> : <div className={row}>
       <Button size="small" variant="secondary" disabled={action.busy} onClick={() => action.run(async () => setReport(await probe()))}>{pt('probe')}</Button>
       <Button size="small" variant="secondary" disabled={action.busy} onClick={() => setEdit(true)}>{pt('edit')}</Button>
@@ -191,10 +243,11 @@ function Settings({ kind }: { kind: Kind }) {
 
 /** 成功后更换编辑器实例，清除浏览器内暂存的密码或 RSS 地址。 */
 function Endpoints({ kind, status }: { kind: Kind; status: Status }) {
-  const entries = useOptions<Endpoint>(kind);
+  const entries = useOptions<Endpoint>(kind, true, kind === 'connections' ? 30000 : false);
   const [iteration, reset] = useState(0);
   return <section className={card}>
     <h2 className="text-title-2-medium text-text-primary">{pt(kind)}</h2>
+    {kind === 'connections' && <p className={note}>{pt('stageHint')}</p>}
     <Problem error={entries.error} retry={entries.refetch} />
     {entries.data?.map(item => <Saved key={item.id} item={item} kind={kind} />)}
     <Editor key={iteration} kind={kind} close={() => reset(iteration + 1)} />

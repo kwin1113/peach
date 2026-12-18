@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from . import pt_receipts
 from .pt_clients.base import AddOutcome
-from .pt_site_requests import connection
+from .pt_site_requests import connection, record_stage
 from .pt_sites.base import SiteRelease, parse_utc_text, utc_now_text
 from .pt_sites.bencode_strict import TorrentRejected, validate_torrent
 from .pt_types import OperationState, V1Error, opaque_id
@@ -41,6 +41,32 @@ def view(row, request_id=None):
     return result
 
 
+def _observe_submission(con, old, current):
+    """按实际推进阶段记账。下载器必须回读核对后才显示已接收，断线只记待核对。"""
+    state = current["submission_state"]
+    data = json.loads(current["budget_json"] or "{}")
+    if data.get("transport") == "magnet" or not data.get("connection_id"):
+        return
+    if old["submission_state"] == "acquiring" and not data.get("resolved_at"):
+        outcome = {"acquisition_unknown": "uncertain", "blocked": "blocked"}.get(state)
+        stage = "resolve"
+    elif current["submit_attempt_id"]:
+        outcome = {"submitted": "verified", "rejected": "blocked", "submit_unknown": "uncertain",
+                   "blocked": "blocked"}.get(state)
+        stage = "receive"
+    else:
+        return
+    reason = current["reason"]
+    if state == "submitted":
+        # qB 返回重复或无法证明归属时，仅观察既有任务，不能显示本次接收已验证。
+        task = con.execute("SELECT ownership FROM pt_client_task WHERE id=?", (current["client_task_id"],)).fetchone()
+        if not task or task["ownership"] != "peach_managed":
+            outcome, reason = "uncertain", "OWNERSHIP_CONFLICT"
+    if outcome:
+        record_stage(con, data["connection_id"], data["connection_revision"], stage, outcome,
+                     reason=reason, checked_at=current["updated_at"])
+
+
 def change(con, old, state, *, reason=None, **extra):
     """比较修订、状态和尝试编号。取消、重试、对账竞争时只有一方获得本次推进权。"""
     updated = {"submission_state": state, "reason": reason, "updated_at": utc_now_text(), **extra}
@@ -52,6 +78,7 @@ def change(con, old, state, *, reason=None, **extra):
     if affected.rowcount != 1:
         conflict("REVISION_CONFLICT")
     current = load(con, old["id"])
+    _observe_submission(con, old, current)
     if state in {"cancelled", "rejected"} and old["submission_state"] != "pending_confirm":
         con.execute("UPDATE pt_target SET target_state='waiting_match',revision=revision+1,updated_at=? "
                     "WHERE id=? AND target_state='reserved'", (current["updated_at"], old["target_id"]))
@@ -167,6 +194,25 @@ def observed(con, candidate):
                        size_bytes=row["size_bytes"], seeders=row["seeders"], promo_end_kind=row["promo_end_kind"],
                        promo_until=row["promo_until"], download_factor=row["download_factor"],
                        upload_factor=row["upload_factor"], promo_evidence=summary.get("promo_evidence", {}))
+
+
+def release_available(con, site, data, intent_id=0):
+    """持写锁检查持久发布身份。候选、目标及签名 URL 都会变化，不能用来判重。"""
+    if site is None:
+        return  # 公共磁力仍按哈希查重。
+    caps = json.loads(site["capabilities_json"] or "{}")
+    # 旧版没有凭据边界时仅信任同修订。账号替换后仍由跨实例哈希校验保护既有文件。
+    since = caps.get("identity_since", site["revision"])
+    duplicate = con.execute(
+        "SELECT 1 FROM pt_download_intent i LEFT JOIN pt_client_task t ON t.id=i.client_task_id "
+        "WHERE i.id<>? AND i.submission_state NOT IN ('cancelled','rejected') "
+        "AND (i.submission_state<>'submitted' OR t.active_flag=1) "
+        "AND CAST(json_extract(i.budget_json,'$.connection_id') AS INTEGER)=? "
+        "AND json_extract(i.budget_json,'$.connection_revision')>=? "
+        "AND json_extract(i.budget_json,'$.remote_id')=? LIMIT 1",
+        (intent_id, site["id"], since, data["remote_id"])).fetchone()
+    if duplicate:
+        conflict("RELEASE_ALREADY_REQUESTED")
 
 
 def hash_available(con, info_hash, intent_id):

@@ -1478,6 +1478,7 @@
       "revisionConflict": "对象已被其他操作更新，请重新读取后再试。",
       "keyReused": "这个请求键已用于其他参数，请换一个新键重试。",
       "ownershipConflict": "派发已冻结或任务归属有冲突。请在下载设置中核对执行方和已有任务。",
+      "releaseAlreadyRequested": "此资源已有下载请求，请在下载任务中查看原任务。",
       "targetBusy": "这个目标已有进行中的下载意图。",
       "internalError": "服务内部错误，请稍后重试或附上请求 ID 反馈。",
       "dependencyOffline": "依赖的服务暂不可用，恢复后会自动重试。",

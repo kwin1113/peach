@@ -199,6 +199,44 @@ it('启用站点使用已保存 ID 探测，并用探测后的新修订启用', 
   ]);
 });
 
+it('站点按阶段显示实际时间，待核对可打开原任务，RSS 不展示关键词搜索', async () => {
+  const checked_at = '2026-12-17T03:04:05Z';
+  const verified = { state: 'verified', checked_at };
+  const { host, writes } = await render(<PtConnections />, {
+    connections: { items: [
+      { id: '1', label: 'MT', kind: 'mteam', mode: 'adult', enabled: true, download_config: 'preset',
+        stages: { auth: verified, search: verified, resolve: verified,
+          receive: { state: 'uncertain', reason: 'CLIENT_OFFLINE', checked_at } } },
+      { id: '2', label: 'Feed', kind: 'rss', stages: { auth: verified, latest: verified } },
+    ] },
+  });
+  const [mt, rss] = host.querySelectorAll('article');
+  expect(mt.textContent).toContain('成人');
+  expect(mt.textContent).toContain('下载器接收');
+  expect(mt.textContent).toContain('待核对');
+  expect(mt.textContent).toContain('下载器离线');
+  expect(mt.querySelectorAll('time')).toHaveLength(4);
+  expect(mt.querySelector('time')?.dateTime).toBe(checked_at);
+  expect(mt.querySelector('a')?.getAttribute('href')).toBe('/tasks');
+  expect(rss.textContent).toContain('最新发布');
+  expect(rss.textContent).not.toContain('搜索');
+  expect(rss.textContent).toContain('未验证');
+  expect(writes).toEqual([]);
+});
+
+it('自定义站点仅在显式选择时恢复默认下载主机与 Tracker，凭据保持原样', async () => {
+  const { press, writes } = await render(<PtConnections />, {
+    connections: { items: [{ id: '1', label: 'MT', site_id: 'mt', kind: 'mteam', revision: 5, enabled: true,
+      uses: ['search'], download_config: 'custom', secret_present: true }] }, 'connections/1': {},
+  });
+  await press('编辑');
+  await press('高级设置');
+  await press('恢复预设主机');
+  await press('保存配置');
+  expect(writes[0].body).toMatchObject({ secret_action: 'keep', expected_revision: 5,
+    profile: { tracker_hosts: [], download_hosts: [] } });
+});
+
 it('M-Team 默认只填密钥和分区即可检查，下载配置和实际取种分开显示', async () => {
   const { host, press, writes } = await render(<PtConnections />, {
     connections: { items: [] }, 'connections/probe': { ok: true, state: 'ok', download_config: 'preset',

@@ -133,6 +133,23 @@ class SearchTests(unittest.TestCase):
             self.assertNotIn("private-gateway-info", str(result))
         self.assertEqual(len(calls), 2)
 
+    def test_stage_per_connection_and_cached_search(self):
+        """独立连接的状态不混用，缓存命中不得伪造新的检测时间。"""
+        def read():
+            """按连接读取脱敏观测。"""
+            with self.db.read_connection() as con:
+                return [json.loads(row[0] or "{}")["activity"]["search"] for row in
+                        con.execute("SELECT capabilities_json FROM pt_site_connection ORDER BY id")]
+
+        self.sources[2].fail = True
+        self.wait(self.service.start(**self.params)["search_id"])
+        good, bad = read()
+        self.assertEqual(good["state"], "verified")
+        self.assertEqual(bad["reason"], "RATE_LIMITED")
+        self.wait(self.service.start(**dict(self.params, connection_ids=["1"],
+                                            idempotency_key="another-search-0001"))["search_id"])
+        self.assertEqual(good, read()[0])
+
     def test_pages_isolation_and_expiry(self):
         """慢站不挡快站，失败重试、翻页、短缓存与候选权限隔离。"""
         self.sources[2].ready.clear()

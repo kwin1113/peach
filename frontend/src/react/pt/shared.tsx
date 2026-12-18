@@ -41,9 +41,9 @@ export function useRead<T>(path: string, poll: number | false = false) {
 }
 
 /** 带游标的只读列表。配置页需要全部选项，不能默默丢掉第二页的实例。 */
-export function useOptions<T>(path: string, enabled = true) {
+export function useOptions<T>(path: string, enabled = true, poll: number | false = false) {
   return useQuery({
-    queryKey: ['pt', path], enabled, retry: false, gcTime: 0, refetchOnMount: 'always',
+    queryKey: ['pt', path], enabled, refetchInterval: poll, retry: false, gcTime: 0, refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
       const rows: T[] = [];
       let cursor = '';

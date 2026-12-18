@@ -1478,6 +1478,7 @@
       "revisionConflict": "The object was updated by another action. Reload it and retry.",
       "keyReused": "This idempotency key was used with different parameters. Use a new key.",
       "ownershipConflict": "Dispatch is frozen or task ownership conflicts. Check the dispatcher and existing tasks in download settings.",
+      "releaseAlreadyRequested": "This release was already requested. Check the original download task.",
       "targetBusy": "This target already has a download intent in progress.",
       "internalError": "Internal server error. Retry later or report the request ID.",
       "dependencyOffline": "A required service is unavailable. It recovers automatically.",

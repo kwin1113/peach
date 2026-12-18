@@ -192,6 +192,29 @@ def _download_config(kind, profile):
     return "custom" if profile.get("tracker_hosts") else "preset"
 
 
+def _stages(kind, caps, revision):
+    """汇总同一配置的实际观测。旧版仅在受管任务回读成功时写入验证时间。"""
+    stages = {}
+    probe = caps.get("probe", {})
+    names = ("auth", "latest" if kind == "rss" else "search", "resolve", "receive")
+    for name in names:
+        stages[name] = {"state": "unknown"}
+        if name in ("resolve", "receive"):
+            if caps.get("verified_submission") == revision and caps.get("verified_at"):
+                stages[name] = {"state": "verified", "checked_at": caps["verified_at"]}
+        else:
+            check = probe.get("capabilities", {}).get(name, {})
+            if check.get("state") in ("verified", "blocked"):
+                stages[name] = check
+            # 限流或 RSS 读取失败时协议层可能未标记阶段。认证失败后搜索未执行，保持未知。
+            elif (name != "auth" and not probe.get("ok") and probe.get("checked_at")
+                  and probe.get("capabilities", {}).get("auth", {}).get("state") != "blocked"):
+                stages[name] = {"state": "blocked", "reason": probe["reason"], "checked_at": probe["checked_at"]}
+        if actual := caps.get("activity", {}).get(name):
+            stages[name] = actual
+    return stages
+
+
 def _site_probe(row, secret, root, keyword):
     """探测按协议只读，M-Team 不申请地址，Torznab 不读原种。"""
     config = SiteConnectionConfig.from_row(row)
@@ -247,6 +270,7 @@ def _probe(table, row, secret, root, keyword=None):
     except (SiteError, OSError, ValueError):
         result = _status(False, "DEPENDENCY_OFFLINE")
     if table == SITE:
+        result["stages"] = _stages(row["kind"], {"probe": result}, None)
         result["download_config"] = _download_config(row["kind"], json.loads(row["profile_json"]))
     return result
 
@@ -254,7 +278,11 @@ def _probe(table, row, secret, root, keyword=None):
 def _capabilities(result, old=None):
     """保留之前的约定能力，认证失败熔断必须经本次完整探测成功才解除。"""
     caps = json.loads((old or {}).get("capabilities_json") or "{}")
-    caps["probe"] = result
+    # 只读复测不更新取种和接收时间，也不把历史结果升级为新修订的自动下载授权。
+    if old and "kind" in old:
+        previous = _stages(old["kind"], caps, old["revision"])
+        caps["activity"] = {k: previous[k] for k in ("resolve", "receive")}
+    caps["probe"] = {k: v for k, v in result.items() if k != "stages"}
     if result["ok"]:
         caps.pop("auth_failed", None)
     elif result["reason"] in {AUTH_FAILED, CIRCUIT_OPEN}:
@@ -299,6 +327,9 @@ class Settings:
             profile = json.loads(row["profile_json"])
             # 升级前的探测记录没有配置状态，按当前生效的配置即时计算。
             result["download_config"] = _download_config(row["kind"], profile)
+            result["stages"] = _stages(row["kind"], caps, row["revision"])
+            if row["kind"] == "mteam" and profile.get("mode") in ("normal", "adult"):
+                result["mode"] = profile["mode"]
             result.update(kind=row["kind"], site_id=row["site_id"], cooldown_until=row["cooldown_until"],
                           uses=profile.get("uses", []), categories=profile.get("categories", []))
         else:
@@ -397,11 +428,18 @@ class Settings:
             if table == CLIENT and result["ok"]:
                 updates.update(app_version=result["app_version"], protocol=result["protocol"])
             saved = self._update(con, table, current, updates)
+        if table == SITE:
+            result["stages"] = _stages(saved["kind"], json.loads(saved["capabilities_json"]), saved["revision"])
         return dict(result, revision=saved["revision"])
 
     @staticmethod
     def _update(con, table, row, changes):
         """仅接受内部构造的变更列，在相同修订上更新。"""
+        if table == SITE:
+            # 首次升级后记录凭据范围的基线，连接复测产生的修订不打断跨搜索去重。
+            caps = json.loads(changes.get("capabilities_json", row["capabilities_json"]) or "{}")
+            caps.setdefault("identity_since", row["revision"])
+            changes["capabilities_json"] = json.dumps(caps)
         changes.update(updated_at=utc_now_text(), revision=row["revision"] + 1)
         assignment = ",".join(f"{key}=?" for key in changes)
         if con.execute(f"UPDATE {table} SET {assignment} WHERE id=? AND revision=?",
@@ -453,6 +491,12 @@ class Settings:
         invalidated = changed or "credential_ref" in fields or "profile" in payload or enabled is False
         if invalidated:
             caps.pop("probe", None)
+            if table == SITE:
+                for key in ("activity", "verified_at", "verified_submission"):
+                    caps.pop(key, None)
+                # 当前凭据的第一版配置。普通复测、停启及修改标签不改变去重范围。
+                if changed or "credential_ref" in fields:
+                    caps["identity_since"] = row["revision"] + 1
             fields.update(capabilities_json=json.dumps(caps), enabled=0)
         if enabled:
             if not caps.get("probe", {}).get("ok") or caps.get("auth_failed"):

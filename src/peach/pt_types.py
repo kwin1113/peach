@@ -246,6 +246,7 @@ REASON_MESSAGE_CODES: dict[str, str] = {
     REVISION_CONFLICT: "errors.pt.revisionConflict",
     KEY_REUSED: "errors.pt.keyReused",
     TARGET_BUSY: "errors.pt.targetBusy",
+    "RELEASE_ALREADY_REQUESTED": "errors.pt.releaseAlreadyRequested",
     OWNERSHIP_CONFLICT: "errors.pt.ownershipConflict",
     INTERNAL_ERROR: "errors.pt.internalError",
     DEPENDENCY_OFFLINE: "errors.pt.dependencyOffline",

@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from . import pt_receipts
 from .catalog_rules import normalise_code_key
 from .pt_decision import decide, identity, rank_key
-from .pt_site_requests import connection, reserve_read, site_slot
+from .pt_site_requests import connection, observed_search, reserve_read, site_slot
 from .pt_sites.base import (
     PagingMonitor, SearchPage, SiteAuthError, SiteGatewayError, SiteProtocolDrift,
     SiteRateLimited, SiteRelease, redact_text, utc_now_text,
@@ -356,7 +356,8 @@ class SearchService:
             adapter = self.site(row["id"], revision=row["revision"])
             reserve_read(self.db, row, "search")
             extra = {"offset": source.offset} if row["kind"] == "torznab" else {}
-            page = adapter.search(session.query, categories=categories, page=source.page, **extra)
+            with observed_search(self.db, row):
+                page = adapter.search(session.query, categories=categories, page=source.page, **extra)
         page = replace(page, releases=tuple(clean_release(r) for r in page.releases if r.remote_id))
         with self._lock:
             self._cache[key] = (time.monotonic() + PAGE_TTL, page)

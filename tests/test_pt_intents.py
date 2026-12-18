@@ -138,11 +138,11 @@ class IntentTests(unittest.TestCase):
 
         return Client()
 
-    def submit(self, target=1, downloader=1, key="intent-request-0001", **kwargs):
+    def submit(self, target=1, downloader=1, key="intent-request-0001", release_id="42", observation=1, revision=1, **kwargs):
         """模拟由服务端从会话解析候选，HTTP 请求中不携带发布身份。"""
         def lookup(_cid, **_kw):
-            return {"observation_id": 1, "target_id": target, "library_id": "lib",
-                    "connection_id": 1, "connection_revision": 1, "remote_id": "42",
+            return {"observation_id": observation, "target_id": target, "library_id": "lib",
+                    "connection_id": 1, "connection_revision": revision, "remote_id": release_id,
                     "code": "ABC-123", "rule": {}}
         return self.engine.create_intent(candidate_id=f"C{target}", candidate_lookup=lookup,
                                          target_id=str(target), downloader_id=str(downloader),
@@ -152,6 +152,37 @@ class IntentTests(unittest.TestCase):
         """按主键检查数据库事实。"""
         with self.db.read_connection() as con:
             return [dict(r) for r in con.execute(f"SELECT * FROM {table} ORDER BY id")]
+
+    def activity(self):
+        """只读取持久观测，模拟重新打开站点管理页。"""
+        return json.loads(self.rows("pt_site_connection")[0]["capabilities_json"] or "{}")["activity"]
+
+    def test_stage_transitions_retry_and_recovery(self):
+        """取种不确定与下载器未核实相互独立，重启回读不得再发送。"""
+        self.fault = DownloadAddressRejected("sensitive-address")
+        self.submit()
+        self.engine.tick()
+        first = self.activity()
+        self.assertEqual(first["resolve"]["state"], "uncertain")
+        self.assertEqual(first["resolve"]["reason"], "DOWNLOAD_ADDRESS_REJECTED")
+        self.assertNotIn("receive", first)
+        self.assertNotIn("sensitive-address", str(first))
+        self.fault = ""
+        self.lost = self.lookup_down = True
+        self.engine.action(1, action="retry_acquire", expected_revision=self.engine.get(1)["revision"],
+                           idempotency_key="retry-stage-0001")
+        self.engine.tick()
+        second = self.activity()
+        self.assertEqual(second["resolve"]["state"], "verified")
+        self.assertEqual(second["receive"]["state"], "uncertain")
+        self.lookup_down = False
+        self.engine = self.build()
+        self.engine.recover()
+        self.engine.tick()
+        self.assertEqual(self.activity()["resolve"], second["resolve"])
+        self.assertEqual(self.activity()["receive"]["state"], "verified")
+        self.assertTrue(self.activity()["receive"]["checked_at"])
+        self.assertEqual((len(self.resolves), len(self.adds)), (2, 1))
 
     def test_mteam_without_saved_tracker_can_submit_builtin_tracker(self):
         """历史连接未写入 Tracker 时仅使用站点预设，模拟 qB 回读同一主机。"""
@@ -243,13 +274,54 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(self.engine.get(1)["submission_state"], "rejected")
         self.assertEqual(self.engine.capacity.snapshot(), [])
 
+    def test_same_release_across_searches_and_restart(self):
+        """不同候选、目标、下载器和请求键均不得再次消费同一发布的额度。"""
+        self.submit()
+        self.fault = DownloadAddressRejected("private")
+        for phase in ("queued", "acquisition_unknown", "submitted"):
+            with self.subTest(phase=phase):
+                self.assertEqual(self.engine.get(1)["submission_state"], phase)
+                self.engine = self.build()
+                self.engine.recover()
+                with self.assertRaises(V1Error) as err:
+                    self.submit(2, 2, key="second-search-0002")
+                self.assertEqual(err.exception.reason, "RELEASE_ALREADY_REQUESTED")
+                self.assertEqual(len(self.rows("pt_download_intent")), 1)
+                if phase == "acquisition_unknown":
+                    self.fault = ""
+                    self.engine.action(1, action="retry_acquire", expected_revision=self.engine.get(1)["revision"],
+                                       idempotency_key="retry-original-0001")
+                self.engine.tick()
+        self.assertEqual((len(self.resolves), len(self.adds)), (2, 1))
+
+    def test_release_scope_survives_reprobe_but_not_new_account(self):
+        """同账号复测后仍拦截，账号切换后不暴露旧账号的请求。"""
+        self.submit()
+        self.engine.tick()
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET revision=2,capabilities_json="
+                        "json_set(capabilities_json,'$.identity_since',1)")
+        with self.assertRaises(V1Error) as err:
+            self.submit(2, revision=2, key="second-account-0002")
+        self.assertEqual(err.exception.reason, "RELEASE_ALREADY_REQUESTED")
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET revision=3,capabilities_json=?", (json.dumps({"identity_since": 3}),))
+        self.assertEqual(self.submit(2, revision=3, key="second-account-0003")["submission_state"], "queued")
+        self.assertEqual(len(self.resolves), 1)
+
     def test_same_hash_conflict_and_hold(self):
         """两个目标选不同下载器，获取后发现同哈希时只保留第一份。"""
         self.submit(start_mode="hold")
-        self.submit(2, 2, key="intent-request-0002")
+        # 用两个不同发布返回相同原种，确保独立覆盖取种后的跨实例哈希拦截。
+        other = replace(self.release, remote_id="43")
+        with self.db.write_transaction() as con:
+            observation = save_observation(con, 1, other)
+        self.detail = lambda remote_id: other if remote_id == "43" else self.release
+        self.submit(2, 2, key="intent-request-0002", release_id="43", observation=observation)
         self.engine.tick()
         self.assertEqual(len(self.adds), 1)
         self.assertFalse(self.starts)
+        self.assertEqual(len(self.resolves), 2)
         self.assertEqual(self.engine.get(2)["submission_state"], "blocked")
         self.assertIsNone(self.rows("pt_download_intent")[1]["submit_attempt_id"])
 
@@ -328,6 +400,8 @@ class IntentTests(unittest.TestCase):
                 self.engine.recover()
                 self.engine.tick()
                 self.assertEqual(self.rows("pt_client_task")[0]["ownership"], "adopted_observe")
+                # 只读观察的同哈希任务不能证明是本次投递成功。
+                self.assertEqual(self.activity()["receive"]["state"], "uncertain")
                 self.assertEqual(self.starts, [])
                 self.assertEqual(len(self.adds), 1)
 

@@ -19,7 +19,7 @@ from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
 from .pt_search import clean_release
-from .pt_site_requests import charge, connection, reserve_read, site_slot
+from .pt_site_requests import charge, connection, record_stage, reserve_read, site_slot
 from .pt_sites.base import (
     AcquireAttempt, SiteProtocolDrift, SiteRelease, parse_utc_text, utc_now_text,
 )
@@ -196,7 +196,8 @@ class IntentEngine:
             with self._write() as con:
                 if replay := _replay(con, _CREATE, key, digest):
                     return replay
-                tx.require_config(con, draft, data)
+                site = tx.require_config(con, draft, data)
+                tx.release_available(con, site, data)
                 # 搜索、订阅和兼容入口在同一事务绑定实际映射。旧客户端只认识原地登记，
                 # 自动整理授权由管理员在映射版本上授予，普通请求不能越权开启。
                 mapping = tx.mapping_for(con, downloader_id, draft["mapping_id"])
@@ -263,7 +264,8 @@ class IntentEngine:
                 if replay := _replay(con, _ACTION, key, digest):
                     return replay
                 if queue:
-                    tx.require_config(con, old, data)
+                    site = tx.require_config(con, old, data)
+                    tx.release_available(con, site, data, old["id"])
                     if state == "pending_confirm":
                         tx.reserve_target(con, old["target_id"])
                     data.pop("cancel_requested", None)
@@ -407,6 +409,7 @@ class IntentEngine:
                 now = datetime.now(UTC)
                 charge(con, site, "acquire", now)
                 attempt = AcquireAttempt(opaque_id("acq_"), data["remote_id"], utc_now_text(now), site["name"])
+                data.pop("resolved_at", None)
                 data["acquire_attempt_id"] = attempt.attempt_id
                 row = tx.change(con, intent, "acquiring", attempt_count=intent["attempt_count"] + 1,
                                 budget_json=json.dumps(data))
@@ -427,6 +430,12 @@ class IntentEngine:
         root = self._root(data)
         self._check_release(SiteRelease(**data["release"]), data)
         meta, manifest, hosts = tx.manifest(payload, data, root)
+        # 原种及清单验证完成后独立记账，后续下载器离线不能把成功取种改写为失败。
+        data["resolved_at"] = utc_now_text()
+        with self._write() as con:
+            intent = tx.change(con, intent, "acquiring", budget_json=json.dumps(data))
+            record_stage(con, data["connection_id"], data["connection_revision"], "resolve", "verified",
+                         checked_at=data["resolved_at"])
         reserved = data["size_bytes"]
         data.update(size_bytes=meta.total_size, announce_hosts=hosts)
         if data.get("rule_id"):

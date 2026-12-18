@@ -127,6 +127,54 @@ class SettingsTests(unittest.TestCase):
         self.assertNotIn("endpoint_profile", saved)
         self.assertEqual(self.request("connections", method="get")["items"][0]["download_config"], "preset")
 
+    def test_stage_history_survives_probe_but_not_credential_rotation(self):
+        """旧版受管接收可回显。重复检查不碰取种，更换账号后不能复用观测。"""
+        self.request("connections/probe", self.site)
+        saved = self.request("connections", self.site, status=201)
+        self.assertEqual(saved["stages"]["search"]["state"], "verified")
+        self.assertEqual(saved["stages"]["resolve"], {"state": "unknown"})
+        stamp = "2026-12-15T11:22:33Z"
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET capabilities_json=json_set(capabilities_json,"
+                        "'$.verified_submission',revision,'$.verified_at',?)", (stamp,))
+        previous = self.request("connections", method="get")["items"][0]
+        self.assertEqual(previous["stages"]["receive"]["checked_at"], stamp)
+        report = self.request("connections/probe", {"connection_id": saved["id"]})
+        self.assertEqual(report["stages"]["resolve"], {"state": "verified", "checked_at": stamp})
+        self.assertEqual(report["stages"]["receive"]["state"], "verified")
+        self.mt.resolve.assert_not_called()
+        updated = self.request("connections/1", dict(expected_revision=report["revision"],
+                               secret_action="replace", secret={"x_api_key": "new-private-key"}), method="patch")
+        self.assertTrue(all(s == {"state": "unknown"} for s in updated["stages"].values()))
+        self.assertNotIn("new-private-key", str(updated))
+
+    def test_restore_hosts_requires_explicit_empty_lists(self):
+        """仅清除下载主机与 Tracker 覆盖，保留分区、账户和端点，重新验证后方可启用。"""
+        profile = dict(self.site["profile"], download_hosts=["download.example"])
+        saved = self.request("connections", dict(self.site, profile=profile), status=201)
+        self.assertEqual(saved["mode"], "normal")
+        self.assertEqual(saved["download_config"], "custom")
+        reset = self.request("connections/1", dict(expected_revision=saved["revision"], secret_action="keep",
+                             profile={"download_hosts": [], "tracker_hosts": []}), method="patch")
+        self.assertEqual(reset["download_config"], "preset")
+        self.assertTrue(reset["secret_present"])
+        self.assertFalse(reset["enabled"])
+        self.assertEqual(reset["stages"]["search"]["state"], "unknown")
+        self.assertNotIn("download.example", str(reset))
+
+    def test_rate_limited_and_unavailable_feed_remain_actionable(self):
+        """协议未明确给出阶段时仍保留失败原因，限流不能被当作认证失败。"""
+        self.mt.probe.return_value = SiteReport(source="Site", reason="RATE_LIMITED")
+        result = self.request("connections/probe", self.site)
+        self.assertEqual(result["stages"]["search"]["reason"], "RATE_LIMITED")
+        self.assertEqual(result["stages"]["auth"], {"state": "unknown"})
+        with patch.object(pt_settings, "RssFeedAdapter") as factory:
+            factory.return_value.probe.return_value = SiteReport(source="rss", search="unsupported")
+            feed = self.request("connections/probe", dict(kind="rss", site_id="feed", label="Feed",
+                                endpoint_profile="https://feed.example/feed?k=private-token"))
+        self.assertEqual(feed["stages"]["latest"]["state"], "blocked")
+        self.assertNotIn("search", feed["stages"])
+
     def test_site_download_config_keeps_custom_hosts_and_separates_protocols(self):
         """已有自定义值跨编辑保留，通用站点不能借用同名 M-Team 的信任。"""
         saved = self.request("connections", self.site, status=201)

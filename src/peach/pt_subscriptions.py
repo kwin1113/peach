@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from .catalog_rules import jav_edition_badges, normalise_code_key
 from .pt_decision import decide, identity, rank_key
 from .pt_search import clean_release, save_observation
-from .pt_site_requests import connection, reserve_read, site_slot
+from .pt_site_requests import connection, observed_search, reserve_read, site_slot
 from .pt_sites.base import SiteError, SiteProtocolDrift, SiteRelease, utc_now_text
 from .pt_types import V1Error
 
@@ -181,15 +181,16 @@ class Subscriptions:
                 categories = tuple(map(str,profile.get("categories", [])))
                 if src["kind"] == "torznab":
                     options.update(offset=state.get("offset", 0))
-                if query or src["kind"] == "torznab":
-                    cache[key] = adapter.search(query or "", page=number, categories=categories, **options)
-                elif categories and src["kind"] == "mteam":
-                    cache[key] = adapter.search("", page=number, categories=categories, page_size=50,
-                                                sort={"sortField":"CREATED_DATE","sortDirection":"DESC"})
-                else:
-                    if src["kind"] == "rss":
-                        options.update(full_page=True)
-                    cache[key] = adapter.latest(page=number, **options)
+                with observed_search(self.db, src):
+                    if query or src["kind"] == "torznab":
+                        cache[key] = adapter.search(query or "", page=number, categories=categories, **options)
+                    elif categories and src["kind"] == "mteam":
+                        cache[key] = adapter.search("", page=number, categories=categories, page_size=50,
+                                                    sort={"sortField":"CREATED_DATE","sortDirection":"DESC"})
+                    else:
+                        if src["kind"] == "rss":
+                            options.update(full_page=True)
+                        cache[key] = adapter.latest(page=number, **options)
         return cache[key]
 
     @staticmethod

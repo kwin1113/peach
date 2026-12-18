@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 from .pt_sites.base import (
-    BudgetLedger, SiteAuthError, SiteRateLimited, parse_utc_text, utc_now_text,
+    BudgetLedger, SiteAuthError, SiteGatewayError, SiteRateLimited, parse_utc_text, utc_now_text,
 )
 from .pt_sites.mteam import BUDGET_WINDOWS
 from .pt_types import V1Error
@@ -52,6 +52,48 @@ def charge(con, row, kind: str, now: datetime) -> None:
                 (json.dumps(ledger.state), row["id"]))
 
 
+def record_stage(con, idx, revision, stage, state, *, reason=None, checked_at=None):
+    """原子更新单个阶段。只存本地状态与时间，不允许写入协议正文、私有链接或异常。"""
+    record = {"state": state, "checked_at": checked_at or utc_now_text()}
+    if reason in {"unapproved_tracker", "missing_tracker"}:
+        reason = "TRACKER_CONFLICT"
+    if reason in {"SOURCE_DENIED", "SOURCE_FAILED", "SOURCE_TIMEOUT", "SITE_GATEWAY_ERROR", "RATE_LIMITED",
+                  "CLIENT_OFFLINE", "CLIENT_REJECTED", "TRACKER_CONFLICT", "FILE_CONFLICT", "PATH_CONFLICT",
+                  "OWNERSHIP_CONFLICT", "MISSING_EVIDENCE", "SOURCE_INCOMPLETE", "DEPENDENCY_OFFLINE",
+                  "DOWNLOAD_ADDRESS_REJECTED", "NOT_OBSERVED", "ACQUISITION_INTERRUPTED"}:
+        record["reason"] = reason
+    con.execute("UPDATE pt_site_connection SET capabilities_json=json_set(coalesce(capabilities_json,'{}'),"
+                "?,json(?)) WHERE id=? AND revision=?",
+                ("$.activity." + stage, json.dumps(record), idx, revision))
+
+
+@contextmanager
+def observed_search(database, row):
+    """只包裹真实站点请求。缓存、预算等待和本地磁力检索都不刷新观测。"""
+    stage = "latest" if row["kind"] == "rss" else "search"
+    reason = None
+    try:
+        yield
+    except Exception as error:
+        if isinstance(error, SiteAuthError):
+            reason = "SOURCE_DENIED"
+        elif isinstance(error, SiteRateLimited):
+            reason = "RATE_LIMITED"
+        elif isinstance(error, SiteGatewayError):
+            reason = "SITE_GATEWAY_ERROR"
+        elif isinstance(error, TimeoutError):
+            reason = "SOURCE_TIMEOUT"
+        else:
+            reason = "SOURCE_FAILED"
+        raise
+    finally:
+        with database.write_transaction(notify=False) as con:
+            state = "blocked" if reason else "verified"
+            record_stage(con, row["id"], row["revision"], stage, state, reason=reason)
+            if not reason:
+                record_stage(con, row["id"], row["revision"], "auth", "verified")
+
+
 @contextmanager
 def site_slot(database, row):
     """串行 API 操作。失败时仅更新发生故障的旧修订，绝不覆盖用户刚修改的配置。"""
@@ -61,7 +103,10 @@ def site_slot(database, row):
             yield
         except SiteAuthError:
             with database.write_transaction(notify=False) as con:
-                con.execute("UPDATE pt_site_connection SET enabled=0,revision=revision+1 "
+                # 先登记被拒绝的认证，再使旧修订失效，避免仍显示旧的成功状态。
+                record_stage(con, row["id"], row["revision"], "auth", "blocked", reason="SOURCE_DENIED")
+                con.execute("UPDATE pt_site_connection SET enabled=0,revision=revision+1,"
+                            "capabilities_json=json_insert(capabilities_json,'$.identity_since',revision) "
                             "WHERE id=? AND revision=?", (row["id"], row["revision"]))
             raise
         except SiteRateLimited as error:
