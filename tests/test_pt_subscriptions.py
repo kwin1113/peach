@@ -151,6 +151,18 @@ class SubscriptionsTest(unittest.TestCase):
         return IntentEngine(self.db.db_path, site=lambda *a,**k:self, client=None,
                             source_root=lambda _:self.root, capacity=CapacityBudgeter())
 
+    def test_subscription_inherits_authorized_automatic_link(self):
+        """追新规则命中同一映射时也必须留下硬链接策略。"""
+        engine = self.configure_auto()
+        with self.db.write_transaction() as con:
+            con.execute("""UPDATE pt_path_mapping SET mode='hardlink',
+                           probe_result_json='{"generation":1,"auto_hardlink":true,"checks":[{"name":"hardlink","state":"ok"}]}'
+                           WHERE id=1""")
+        self.items = self.items[:1]
+        self.restart(intents=engine).tick()
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT strategy FROM pt_download_intent").fetchone()[0], "hardlink")
+
     def test_only_one_intent_for_two_18_gib_hits(self):
         """预算 30 GiB，不能在重启后对同一轮事件重复扣费或接受第二个 18 GiB。"""
         engine = self.configure_auto()

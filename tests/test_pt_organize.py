@@ -22,6 +22,7 @@ class OrganizationFixture(unittest.TestCase):
     """只替换网络与本机配置来源，文件、会话和账本使用实际实现。"""
 
     names = None
+    automatic = False
 
     def setUp(self):
         """准备两卷、配套字幕与已完成的两轮做种观测。"""
@@ -34,11 +35,21 @@ class OrganizationFixture(unittest.TestCase):
         self.library.mkdir()
         self.enterContext(patch('peach.settings_file.active', return_value=data.config))
         self.worker = data.make_worker(self.names)
+        if self.automatic:
+            # 在首次观测前建立空下载器预授权的映射；未完成两轮核验前不能建链。
+            with data.db.write_transaction() as conn:
+                proof = dict(generation=1, auto_hardlink=True, checks=[
+                    dict(name='hardlink', state='ok'),
+                    dict(name='ownership', state='unknown', reason='SAMPLE_REQUIRED')])
+                conn.execute("UPDATE pt_path_mapping SET mode='hardlink',probe_result_json=? WHERE id=1",
+                             (json.dumps(proof),))
+                conn.execute("UPDATE pt_download_intent SET strategy='hardlink'")
         self.worker.tick()
         data.clock = 5
         self.worker.tick()
         self.db = data.db
-        self.mapping('hardlink')
+        if not self.automatic:
+            self.mapping('hardlink')
         self.app = FastAPI()
         self.app.include_router(routes_v1_tasks.router)
         self.app.include_router(routes_v1_organize.router)
@@ -106,6 +117,61 @@ class OrganizationFixture(unittest.TestCase):
                                   json=dict(expected_revision=plan['revision'], idempotency_key=key))
         self.assertEqual(result.status_code, 202, result.text)
         return result.json()
+
+
+class AutomaticLinkTests(OrganizationFixture):
+    """从下载器已完成快照到媒体库可见目录，使用真实文件系统。"""
+
+    automatic = True
+
+    def test_auto_link_once_and_respect_revert(self):
+        """原地登记后无需手工预览，多次唤醒也只整理一次，用户撤回后不再自动建立。"""
+        self.assertEqual(len(self.data.callbacks), 2)
+        self.run_worker()
+        self.run_worker()
+        plans = self.get('organization/plans?task_id=5')['items']
+        self.assertEqual([p['organization_state'] for p in plans], ['registered'])
+        for part in ('CD1.mp4', 'CD2.mp4', 'CD1.chs.srt'):
+            original = self.source / ('ABC-123-' + part)
+            link = self.library / 'ABC-123' / ('ABC-123.' + part)
+            self.assertTrue(original.samefile(link))
+            self.assertEqual(original.stat().st_nlink, 2)
+        self.assertEqual(self.get('tasks/5')['asset_ids'], self.data.callbacks)
+        self.revert(plans[0])
+        self.run_worker()
+        self.run_worker()
+        self.assertFalse((self.library / 'ABC-123/ABC-123.CD1.mp4').exists())
+        self.assertEqual((self.source / 'ABC-123-CD1.mp4').read_bytes(), b'file')
+
+    def test_existing_manual_preview_wins_over_background(self):
+        """操作员已经进入预览时，后台不能抢占计划或跳过人工确认。"""
+        draft = self.preview()
+        self.run_worker()
+        self.assertEqual(self.get('organization/plans/' + draft['plan_id'])['organization_state'], 'planned')
+        self.assertFalse(list(self.library.iterdir()))
+
+    def test_new_mapping_does_not_reassign_accepted_downloads(self):
+        """切换新版本后，旧任务只保留原地登记，不能按新目录静默整理。"""
+        self.mapping('hardlink')
+        self.run_worker()
+        self.assertFalse(self.get('organization/plans?task_id=5')['items'])
+        self.assertEqual(self.get('tasks/5')['asset_ids'], self.data.callbacks)
+
+    def test_no_copy_if_hardlink_denied(self):
+        """模拟 NAS 拒绝建链，原件与原地播放路径均应保留。"""
+        with patch('os.link', side_effect=PermissionError(1, 'denied')):
+            self.run_worker()
+        self.run_worker()
+        self.assertEqual(self.get('tasks/5')['organization_state'], 'failed')
+        self.assertFalse((self.library / 'ABC-123/ABC-123.CD1.mp4').exists())
+        self.assertEqual((self.source / 'ABC-123-CD1.mp4').read_bytes(), b'file')
+
+    def test_pending_sample_never_authorizes_another_owner(self):
+        """真实下载文件的属主不匹配时，临时探测成功也不得发布。"""
+        with patch('os.geteuid', return_value=os.geteuid() + 1):
+            self.run_worker()
+        self.assertFalse(list(self.library.rglob('*.mp4')))
+        self.assertEqual(self.get('tasks/5')['organization_state'], 'failed')
 
 
 class OrganizationTests(OrganizationFixture):

@@ -192,6 +192,13 @@ class IntentEngine:
                 if replay := _replay(con, _CREATE, key, digest):
                     return replay
                 tx.require_config(con, draft, data)
+                # 搜索、订阅和兼容入口在同一事务绑定实际映射。旧客户端只认识原地登记，
+                # 自动整理授权由管理员在映射版本上授予，普通请求不能越权开启。
+                mapping = tx.mapping_for(con, downloader_id, draft["mapping_id"])
+                if tx.auto_hardlink(mapping):
+                    strategy = "hardlink"
+                elif strategy == "hardlink":
+                    tx.conflict("MAPPING_STALE")
                 if not pending_confirm:
                     tx.reserve_target(con, target_id)
                 if draft.get("info_hash"):

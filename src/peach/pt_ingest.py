@@ -257,7 +257,8 @@ class Ingest:
     def observe(self, task, spec, files, snapshot, now: float) -> bool:
         """返回是否需要五秒后快速复查；不持写锁等待磁盘和下载器。"""
         key = task['id']
-        if (not spec or spec['strategy'] != 'index_in_place' or spec['target_state'] != 'reserved'
+        # 硬链接同样先登记原件。链接失败时仍能播放，成功后沿用原资产 ID。
+        if (not spec or spec['strategy'] not in ('index_in_place', 'hardlink') or spec['target_state'] != 'reserved'
                 or task['ownership'] == 'adopted_observe' or any(f['asset_id'] for f in files)
                 or snapshot.download_state != 'completed' or snapshot.error_kind):
             self.forget(key)

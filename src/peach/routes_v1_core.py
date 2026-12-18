@@ -48,7 +48,7 @@ class Intent(Key):
     target_id: Name
     downloader_id: Name
     mapping_id: Name | None = None
-    strategy: Literal["index_in_place"]
+    strategy: Literal["index_in_place", "hardlink"]
     start_mode: Literal["hold", "after_verify"] = "after_verify"
 
 
@@ -117,6 +117,7 @@ def status(request: Request):
                     continue
                 if root := roots.get(row["library_root_id"]):
                     item["mappings"].append(dict(id=str(row["id"]), label=row["source_root_id"], mode=row["mode"],
+                                                 auto_hardlink=pt_submission.auto_hardlink(row),
                                                  library_id=root["library_id"]))
     # 仅展示通过探测且对应挂载在线的整理策略，执行时再核验真实文件。
     organizable = writable and any(m["mode"] in {"copy", "hardlink"} for c in clients.values()

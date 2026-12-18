@@ -82,6 +82,8 @@ it('隐藏和恢复只改可见性，同步作品与网格缓存', async () => {
 
 it('部分失败仍能提交另一站，丢失响应先按原键查回且不重发', async () => {
   const { host, press, writes } = await render(<PtSearch initial="ABC-123" />, {
+    status: { ...status, downloaders: [{ ...status.downloaders[0],
+      mappings: [{ ...status.downloaders[0].mappings[0], mode: 'hardlink', auto_hardlink: true }] }] },
     search: { search_id: 'A', expires_at: new Date(Date.now() + 600000).toISOString() },
     'search/A': { state: 'partial', revision: 1, sources: [{ connection_id: 'S2', status: 'timeout' }],
       items: [{ candidate_id: 'C', target_id: 'Y', site_id: 'MT', connection_id: 'S1', transport: 'torrent',
@@ -92,9 +94,10 @@ it('部分失败仍能提交另一站，丢失响应先按原键查回且不重�
   await press('搜索资源');
   expect(host.textContent).toContain('超时');
   await press('选择下载');
+  expect(host.textContent).toContain('自动硬链接');
   await press('确认下载');
   expect(writes.map(write => write.path)).toEqual(['search', 'intents', 'intents/lookup']);
-  expect(writes[1].body).toMatchObject({ mapping_id: 'M1', downloader_id: 'D1', idempotency_key: writes[2].body.idempotency_key });
+  expect(writes[1].body).toMatchObject({ mapping_id: 'M1', downloader_id: 'D1', strategy: 'hardlink', idempotency_key: writes[2].body.idempotency_key });
   expect(host.textContent).toContain('查看任务');
 });
 
@@ -189,6 +192,30 @@ it('站点新建只提交已检查的配置，凭据不会进入查询缓存', a
   expect(writes[1].body).toMatchObject({ kind: 'mteam', label: 'Test', secret: { x_api_key: 'test-credential' } });
   expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
   expect(JSON.stringify(queryClient.getQueriesData({ queryKey: ['pt'] }))).not.toContain('test-credential');
+});
+
+it('空下载器可明确授权自动硬链接，首个真实文件需要逐件校验', async () => {
+  const probe = { ok: false, checks: [{ name: 'hardlink', state: 'unknown', reason: 'WRITE_PROBE_REQUIRED' }],
+    expires_at: new Date(Date.now() + 60000).toISOString(), probe_id: 'P8' };
+  const { host, press, writes } = await render(<PtDownloaders />, {
+    downloaders: { items: [{ id: 'D1', driver: 'transmission', label: 'TR', revision: 2 }] },
+    roots: { items: [{ root_id: 'S1', label: '下载', kind: 'source' }, { root_id: 'L1', label: '电影', kind: 'library' }] },
+    mappings: { items: [] }, 'mappings/probe': probe,
+  });
+  await type(host.querySelector<HTMLInputElement>('input[name="remote_root"]'), '/data');
+  const mode = () => [...host.querySelectorAll('button')].find(button => button.textContent?.includes('整理方式'));
+  const save = () => [...host.querySelectorAll('button')].find(button => button.textContent === '保存映射');
+  await choose(mode(), '硬链接');
+  await click(host.querySelector('input[type=checkbox]'));
+  await click(host.querySelectorAll('input[type=checkbox]')[1]);
+  probe.ok = true;
+  probe.checks = [{ name: 'hardlink', state: 'ok', reason: '' },
+    { name: 'ownership', state: 'unknown', reason: 'SAMPLE_REQUIRED' }];
+  await press('检查路径');
+  expect(save()?.disabled).toBe(false);
+  expect(writes[0].body).toMatchObject({ auto_hardlink: true, allow_test_files: true });
+  await press('保存映射');
+  expect(writes[1].body).toMatchObject({ auto_hardlink: true, mode: 'hardlink' });
 });
 
 it('硬链接写探测必须单独授权，切换策略撤销授权且不沿用探测票据', async () => {

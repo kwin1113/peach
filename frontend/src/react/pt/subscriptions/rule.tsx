@@ -36,7 +36,7 @@ export function sourceName(status: Status, id: string) {
 export function destinations(status: Status, library: string) {
   return (status.downloaders || []).filter(client => client.enabled).flatMap(client =>
     client.mappings.filter(m => m.library_id === library).map(m => ({
-      id: m.id, downloader: client.id, label: client.label + ' · ' + m.label,
+      id: m.id, downloader: client.id, automatic: m.auto_hardlink, label: client.label + ' · ' + m.label,
     })));
 }
 
@@ -142,6 +142,7 @@ export function Summary({ rule, status, name }: { rule: Rule; status: Status; na
     <p>{object} · {label(rule.history)} · {label(rule.edition_goal)} · {rule.transports.map(v => label(v)).join(' / ')}</p>
     <p>{[...new Set([...rule.search_connections, ...rule.latest_connections])].map(id => sourceName(status, id)).join(' / ')}
       {client && mapping && ' · ' + client.label + ' · ' + mapping.label}
+      {mapping?.auto_hardlink && ' · ' + pt('autoHardlink')}
       {rule.mapping_id && !mapping && ' · ' + pt('mapping') + ' #' + rule.mapping_id}
       {rule.allow_partial && ' · ' + pt('allow_partial')}</p>
     <p>{quotas.flatMap(k => rule[k] == null ? [] : [amount(k, rule[k])]).join(' · ')} · {rule.timezone}</p>

@@ -127,7 +127,7 @@ function Editor({ status, library, saved, performer, finish }: {
     <Choice name="destination" value={rule.mapping_id || 'notify'} options={[...choices('notify'), ...mappings]} disabled={action.busy}
       select={id => {
         const item = mappings.find(m => m.id === id);
-        change({ downloader_id: item?.downloader, mapping_id: item?.id, strategy: 'index_in_place' });
+        change({ downloader_id: item?.downloader, mapping_id: item?.id, strategy: item?.automatic ? 'hardlink' : 'index_in_place' });
       }} />
     {staleDestination && <p>{pt('unusableDestination')}</p>}
     {!valid && <p className={note}>{pt('badRule')}</p>}

@@ -86,7 +86,7 @@ def mappings(service, downloader_id=None, active_only=False):
 def _probe_fields(payload):
     """客户端只负责选择有限登记项，远端路径按 POSIX 绝对路径限制。"""
     required = {"downloader_id", "remote_root", "source_root_id", "library_root_id", "mode"}
-    if not required <= payload.keys() or payload.keys() - required - {"allow_test_files", "idempotency_key"}:
+    if not required <= payload.keys() or payload.keys() - required - {"allow_test_files", "idempotency_key", "auto_hardlink"}:
         invalid()
     values = {k: text_value(payload[k]) for k in required}
     remote = values["remote_root"]
@@ -96,7 +96,11 @@ def _probe_fields(payload):
     allow = payload.get("allow_test_files", False)
     if type(allow) is not bool:
         invalid()
-    return dict(values, allow_test_files=allow)
+    # 自动整理独立授权。已有手动映射永不隐式升级，复制也不能借用这项授权。
+    auto = payload.get("auto_hardlink", False)
+    if type(auto) is not bool or (auto and (values["mode"] != "hardlink" or not allow)):
+        invalid()
+    return dict(values, allow_test_files=allow, auto_hardlink=auto)
 
 
 def _check_paths(service, values):
@@ -189,7 +193,8 @@ def _probe_write(service, client, values, source, library, checks):
         reason = _owner_check(service, client, source)
         state = "unknown" if reason == "SAMPLE_REQUIRED" else ("failed" if reason else "ok")
         checks.append(dict(name="ownership", state=state, reason=reason))
-        return not reason
+        # 新实例可先登记待核验策略。真实文件的属主仍须在每次建链前逐件核验。
+        return not reason or (reason == "SAMPLE_REQUIRED" and values["auto_hardlink"])
     try:
         with TemporaryDirectory(prefix=".peach-probe-", dir=library) as directory:
             target = Path(directory) / "sample"
@@ -273,7 +278,7 @@ def probe(service, payload):
 
 def save(service, payload):
     """固化前检查实例代次、目录身份与乐观锁；提交后才向播放与保护模块发布映射。"""
-    if payload.keys() - {"probe_id", "downloader_id", "mode", "expected_revision"}:
+    if payload.keys() - {"probe_id", "downloader_id", "mode", "expected_revision", "auto_hardlink"}:
         invalid()
     token = text_value(payload.get("probe_id"))
     with _MAPPING_LOCK:
@@ -285,7 +290,11 @@ def save(service, payload):
             conflict("MAPPING_STALE")
         # 票据存续期间目录或真实下载文件可能已被更换或收回读权限。
         source, _, current_identity, _ = _check_paths(service, values)
-        if current_identity != identity or (values["mode"] == "hardlink" and _owner_check(service, client, source)):
+        if current_identity != identity or payload.get("auto_hardlink", False) is not values["auto_hardlink"]:
+            conflict("MAPPING_STALE")
+        reason = _owner_check(service, client, source) if values["mode"] == "hardlink" else None
+        deferred = values["auto_hardlink"] and any(c["reason"] == "SAMPLE_REQUIRED" for c in checks)
+        if reason and not (deferred and reason == "SAMPLE_REQUIRED"):
             conflict("MAPPING_STALE")
         with service.write() as con:
             current = get_row(con, CLIENT, values["downloader_id"])
@@ -315,7 +324,8 @@ def _insert(con, client, values, checks, expected):
     version = con.execute("SELECT coalesce(max(version),0)+1 FROM pt_path_mapping WHERE downloader_id=?",
                           (downloader,)).fetchone()[0]
     now = utc_now_text()
-    result = json.dumps({"generation": client["generation"], "checks": checks})
+    result = json.dumps({"generation": client["generation"], "checks": checks,
+                         "auto_hardlink": values["auto_hardlink"]})
     key = con.execute("INSERT INTO pt_path_mapping(downloader_id,version,remote_root,source_root_id,"
                       "library_root_id,mode,probe_result_json,revision,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
                       (downloader, version, values["remote_root"], values["source_root_id"],

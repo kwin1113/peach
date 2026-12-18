@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "728458fa-516c-4b54-9f87-8d8607d950b5", e._sentryDebugIdIdentifier = "sentry-dbid-728458fa-516c-4b54-9f87-8d8607d950b5");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "c3346a4e-a9f2-479e-bdb3-ea58057f0be1", e._sentryDebugIdIdentifier = "sentry-dbid-c3346a4e-a9f2-479e-bdb3-ea58057f0be1");
 	} catch {}
 })();
 import { $03e8ab2d84d7657a$export$4338b53315abf666 as e, $0c4a58759813079a$export$4e328f61c538687f as t, $121970af65029459$export$f8aeda7b10753fa1 as n, $12a3c853105e5a70$export$ad991b66133851cf as r, $191c9b6d48a0a4e2$export$294aa081a6c6f55d as i, $1dfb119a85e764e5$export$cc77c4ff7e8673c5 as a, $1f3c3b1a70cec653$export$ff05c3ac10437e03 as o, $23f2114a1b82827e$export$4282f70798064fe0 as s, $23f2114a1b82827e$export$cd4e5573fbe2b576 as c, $23f2114a1b82827e$export$e58f029f0fbfdb29 as l, $2aaf608024c21ca1$export$680ea196effce5f as u, $2aaf608024c21ca1$export$99faa760c7908e4f as d, $2add3ce32c6007eb$export$fedb369cb70207f1 as f, $2c9edc598a03d523$export$420e68273165f4ec as p, $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7 as m, $2ec61d1d4f780267$export$a8a3e93435678ff9 as h, $3274bf1495747a7b$export$5add1d006293d136 as g, $3578607fe3d4b096$export$cfa2225e87938781 as _, $390e54f620492c70$export$f680877a34711e37 as v, $3a442827418ebe87$export$eb2fcfdbd7ba97d4 as y, $3a442827418ebe87$export$f9c6924e160136d1 as b, $3e6197669829fe11$export$40bfa8c7b0832715 as x, $41fb335299a4a39e$export$37fb8590cf2c088c as S, $41fb335299a4a39e$export$f5b8910cec6cf069 as C, $43a3b93638fe5db9$export$75b6ee27786ba447 as w, $51a3e22a5186a962$export$c826860796309d1b as T, $535772f9d2c1f38d$export$2d6ec8fc375ceafa as E, $535772f9d2c1f38d$export$c5251b9e124bf29 as D, $542a13ca2fa5b484$export$5b6b19405a83ff9d as O, $58246871e4652552$export$c9698ec7f05a07e1 as k, $600b3cf69ae46262$export$90fc3a17d93f704c as A, $60f33508b4cd9d3b$export$85fd5fdf27bacc79 as ee, $7230ffa83bc0c2cf$export$2881499e37b75b9a as te, $7230ffa83bc0c2cf$export$29f1550f4b0d4415 as ne, $7230ffa83bc0c2cf$export$4d86445c2cf5e3 as j, $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8 as re, $7230ffa83bc0c2cf$export$df3a06d6289f983e as ie, $7230ffa83bc0c2cf$export$ef03459518577ad4 as ae, $7230ffa83bc0c2cf$export$fabf2dc03a41866e as oe, $72abaeab4d80592f$export$78efe591171d7d45 as se, $757ec6630f26125c$export$e908e06f4b8e3402 as ce, $8296dad1a4c5e0dc$export$8f71654801c2f7cd as le, $84102b64e5ca022f$export$dd0bbc9b26defe37 as M, $860f7da480e22816$export$b8473d3665f3a75a as ue, $8e9d2fae0ecb9001$export$457c3d6518dd4c6f as de, $93635573935797de$export$80ee6245ec4f29ec as fe, $a747a10fe70a57da$export$c17fa47878dc55b6 as pe, $ad063034c8620db8$export$461939dd4422153 as me, $ad063034c8620db8$export$aa8b41735afcabd2 as he, $ad063034c8620db8$export$d0bdf45af03a6ea3 as ge, $ad063034c8620db8$export$dbc69fd56b53d5e as _e, $b27c684a33948c64$export$2f817fcdc4b89ae0 as ve, $bbaa08b3cd72f041$export$9d1611c77c2fe928 as ye, $c4867b2f328c2698$export$e5c5a5f917a5871c as be, $cdaed739b1139372$export$c24727297075ec6a as xe, $cf2482eff2eeeec2$export$87b761675e8eaa10 as Se, $cf2482eff2eeeec2$export$f12b703ca79dfbb1 as Ce, $d07e34cce18680fd$export$84c95a83c799e074 as we, $d07e34cce18680fd$export$93522d1a439f3617 as Te, $d07e34cce18680fd$export$b21e0b124e224484 as Ee, $d07e34cce18680fd$export$b4a036af3fc0b032 as De, $d07e34cce18680fd$export$d33f79e3ffc3dc83 as Oe, $d27d541f9569d26d$export$45712eceda6fad21 as ke, $e8ac3c3f5d4bae7f$export$d6875122194c7b44 as Ae, $e969f22b6713ca4a$export$ae780daf29e6d456 as je, $ea3928288112382f$export$439d29a4e110a164 as Me, $eb76cf4feb040f77$export$cd11ab140839f11d as Ne, $ef182bb9912241d8$export$3274cf84b703fff as Pe, $efe09c6d1c304b50$export$9afb8bc826b033ea as Fe, $f2ff30fde7b014be$export$3ddf2d174ce01153 as Ie, $fd2148440a13ec26$export$fc1a364ae1f3ff10 as Le, $fe21c36db05242bb$export$a98f0dcb43a68a25 as Re, $fe21c36db05242bb$export$d7b12c4107be0d61 as ze, ACCENTS as Be, AILibrarySettings as Ve, API as He, ActionSpinner as Ue, ActivityStatus as We, AnimatedItems as Ge, AnimatedNumber as Ke, ApiError as qe, Button as N, ButtonLink as Je, CLOUD_LOCATIONS as Ye, CLOUD_PROXY_HELP as Xe, CONFIGURATION_KEY as Ze, CONFIGURATION_SECTIONS as Qe, CONFIGURATION_URL as $e, CREDENTIAL_STATE as et, Cell as tt, ChartBackground as nt, ChartContainer as rt, ChartLegend as it, ChartLegendContent as at, ChartTip as ot, ChartTooltip as st, ChartTooltipContent as ct, Checkbox as lt, Chip as ut, Choice as dt, CodeBlock as ft, CommandBlock as pt, CommandSteps as mt, ConfigurationChoice as ht, ConfigurationInput as gt, ConfigurationNumber as _t, Curve as vt, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as yt, DATA_ITEM_INDEX_ATTRIBUTE_NAME as bt, DataLabelColorsContextProvider as xt, DataLabelThemeContextProvider as St, DefaultZIndexes as Ct, DeleteIcon as wt, Disclosure as Tt, EDITION_TONE as Et, ENTRY_LINKS_HELP as Dt, ENTRY_LINKS_HINT as Ot, EmptyState as kt, ErrorText as P, Eu as At, EvilBarChart as jt, ExternalLink as Mt, FOLLOW_CREDENTIALS_KEY as Nt, FOLLOW_CREDENTIALS_KEY$1 as Pt, FOLLOW_INITIAL_RANGE_OPTIONS as Ft, Fact as F, FactList as It, FieldErrorText as Lt, FieldLabel as Rt, FillObjectDefinition as zt, Footer as I, Help as L, HintText as Bt, Input as R, L1 as Vt, LIBRARY_FOLDER_HELP as Ht, LIBRARY_PROCESSING_KEY as Ut, Label as Wt, LabelList as Gt, LabelListFromLabelProp as Kt, Layer as qt, LinkButton as Jt, LoadingIndicator as Yt, MEDIA_PROCESSING_KEY as Xt, MEDIA_PROCESSING_URL as Zt, MEDIA_SOURCE_ICONS as Qt, MENU_POPOVER_SURFACE as $t, NavigationOrderRows as en, Note as z, NumberSetting as tn, PICK_FOLDER_URL as nn, POLICY_COLUMNS as rn, POLICY_COVER_NOTE as an, POLICY_MATRIX as on, POLICY_SUMMARY as sn, PathLine as cn, PolarLabelContextProvider as ln, PolarLabelListContextProvider as un, Problem as dn, ProcessingMode as fn, Progress as pn, PtSubscriptions as mn, QueryErrorNote as hn, RELEASE_NOTICE_EVENT as gn, REPAIR_CENTER_PATH as _n, RegisterGraphicalItemId as vn, Rows as yn, SCHEDULES as bn, SCRAPING_KEY as xn, SCRAPING_SETTINGS_URL as Sn, SEGMENT as Cn, SEGMENTED_TRACK as wn, SETTINGS_KEY as Tn, SETTINGS_URL as En, Section as B, SectionSkeleton as Dn, SectionToc as On, Sector as kn, SegmentedControl as An, SegmentedControlItem as jn, SegmentedRadioGroup as Mn, Select as Nn, Select$1 as Pn, SelectItem as Fn, SelectItem$1 as In, SetPolarGraphicalItem as Ln, SetPolarLegendPayload as Rn, SetTooltipEntrySettings as zn, SettingsCard as Bn, SettingsRow as V, Shape as Vn, SiteLabel as Hn, SortableBoardTabs as Un, SourceLabel as Wn, SourceMark as Gn, Stack as H, StatusLabel as Kn, Switch as qn, THUMBNAIL_JOBS_KEY as Jn, TIP_SWATCH as Yn, TaskCenterLink as Xn, TaskProgress as Zn, Text as Qn, Textarea as $n, Uz as er, ZIndexLayer as tr, __toESM as nr, _p as rr, activityKind as ir, adaptEventsOfChild as ar, apiGet as or, apiSend as U, appSettingsStore as sr, applyLabelTheme as cr, arrayTooltipSearcher as lr, block as ur, bodyFieldErrors as dr, busyProps as W, card as fr, cardClass as pr, checkClientUpdates as mr, choices as hr, cloudProxySkeleton as gr, clsx as _r, cn$1 as vr, codedText as yr, configurationDescriptionKey as br, confirmModal as xr, createSelector as Sr, credentialDone as Cr, credentialsSkeleton as wr, cx as Tr, d6 as Er, date as Dr, devicesSkeleton as Or, editionName as kr, enc as Ar, errorMessage as G, fetchConfiguration as jr, fetchCredentials as Mr, fetchLibraryProcessing as Nr, fetchMediaProcessing as Pr, fetchSettings as Fr, fetchSources as Ir, fetchThumbnailJobs as Lr, fields as Rr, filledShapeLabelColors as zr, findAllByType as Br, fmtSize as Vr, gB as Hr, get as Ur, getActiveStyleOverrides as Wr, getClassNameFromUnknown as Gr, getColorGraphicalItems as Kr, getColorsCount as qr, getEntryFillId as Jr, getFillUrl as Yr, getIndexedEntryFillObject as Xr, getMaxRadius as Zr, getOwnStyles as Qr, getPercentValue as $r, getTooltipNameProp as ei, getValueByDataKey as ti, h8 as ni, hasOwnColors as ri, i2 as ii, indexersSkeleton as ai, inputFieldClassName as oi, interfaceLanguage as si, interpolate as ci, isDataAttribute as li, isNumber as ui, isSvgElementPropKey as di, javBrowserSkeleton as fi, jobText as pi, joinList as mi, l1 as hi, label as gi, ledgerBackupsSkeleton as _i, localizedFact as vi, matchAppend as yi, mathSign as bi, momentText as xi, motion as Si, note as Ci, overlayHost as wi, peachHistory$1 as Ti, pickServerFolder as Ei, polarToCartesian as Di, pollUntil as Oi, previewLibraryColor as ki, processingActive as Ai, providerIcon as ji, pt as K, queryClient as Mi, randomId as Ni, readEntryFill as Pi, rememberShape as Fi, rememberedShape as Ii, repositoryDocument as Li, requestKey as Ri, require_jsx_runtime as zi, require_react as Bi, resolveDefaultProps as Vi, restartEffectText as Hi, row as Ui, saveCredential as Wi, schedulePollInterval as Gi, sectionTitle as Ki, selectActiveTooltipDataKey as qi, selectActiveTooltipGraphicalItemId as Ji, selectActiveTooltipIndex as Yi, selectChartDataAndAlwaysIgnoreIndexes as Xi, selectChartOffsetInternal as Zi, serverLabel as q, serverLabelList as Qi, serverText as $i, settingsPath as ea, shellNavigate as ta, sourceDefaultCost as na, splitFill as ra, stageText as ia, svgPropertiesNoEvents as aa, svgPropertiesNoEventsFromUnknown as oa, t as J, t3 as sa, tone as ca, translateWithNodes as la, useAction as ua, useAction$1 as Y, useAnimationCallbacks as da, useAppSelector as fa, useBackwardsCompatibleTheme as pa, useClientUpdates as ma, useDataLabelThemeResolver as ha, useIndexedLabelThemeResolver as ga, useLibraryTints as _a, useMouseClickItemDispatch as va, useMouseEnterItemDispatch as ya, useMouseLeaveItemDispatch as ba, useMutation as xa, useOptions as Sa, useOrderedLibraries as Ca, usePolarChartLayout as wa, useQuery as X, useQueryClient as Ta, useRead as Ea, useRunSchedule as Da, useSaveSchedule as Oa, useSaveSettings as ka, useSaveThumbnailMode as Aa, useThemeFillObjects as ja, v1Send as Ma, we as Na, withoutColors as Pa, write as Fa, writeClipboardText as Ia, z3 as La } from "./peach-app.js";
@@ -3350,25 +3350,25 @@ function Al(e, t) {
 	}));
 }
 function jl({ clients: e }) {
-	let t = Sa("roots"), n = Sa("mappings"), r = ua(), [i, a] = (0, Z.useState)(""), [o, s] = (0, Z.useState)(""), [c, l] = (0, Z.useState)(""), [u, d] = (0, Z.useState)(""), [f, p] = (0, Z.useState)("index_in_place"), [m, h] = (0, Z.useState)(!1), [g, _] = (0, Z.useState)(), v = e.find((e) => e.id === i) || (!i && e.length === 1 ? e[0] : void 0), y = Al(t.data || [], "source"), b = Al(t.data || [], "library"), x = o || (y.length === 1 ? y[0].id : ""), S = c || (b.length === 1 ? b[0].id : ""), C = v && u.trim() && n.data && y.some((e) => e.id === x) && b.some((e) => e.id === S), w = n.data?.filter((e) => e.downloader_id === v?.id && e.source_root_id === x && e.library_root_id === S).sort((e, t) => t.version - e.version)[0];
+	let t = Sa("roots"), n = Sa("mappings"), r = ua(), [i, a] = (0, Z.useState)(""), [o, s] = (0, Z.useState)(""), [c, l] = (0, Z.useState)(""), [u, d] = (0, Z.useState)(""), [f, p] = (0, Z.useState)("index_in_place"), [m, h] = (0, Z.useState)(!1), [g, _] = (0, Z.useState)(!1), [v, y] = (0, Z.useState)(), b = e.find((e) => e.id === i) || (!i && e.length === 1 ? e[0] : void 0), x = Al(t.data || [], "source"), S = Al(t.data || [], "library"), C = o || (x.length === 1 ? x[0].id : ""), w = c || (S.length === 1 ? S[0].id : ""), T = b && u.trim() && n.data && x.some((e) => e.id === C) && S.some((e) => e.id === w), E = n.data?.filter((e) => e.downloader_id === b?.id && e.source_root_id === C && e.library_root_id === w).sort((e, t) => t.version - e.version)[0];
 	(0, Z.useEffect)(() => {
-		_(void 0), h(!1);
+		y(void 0), _(!1), h(!1);
 	}, [
-		v?.id,
-		v?.revision,
-		w?.mapping_id,
-		w?.revision,
-		x,
-		S,
+		b?.id,
+		b?.revision,
+		E?.mapping_id,
+		E?.revision,
+		C,
+		w,
 		u,
 		f
 	]);
-	let T = f === "hardlink" ? ["hardlink", "ownership"] : ["write"], E = g?.ok && g.probe_id && (f === "index_in_place" || m && T.every((e) => g.checks.some((t) => t.name === e && t.state === "ok")));
+	let D = f === "hardlink" ? ["hardlink", "ownership"] : ["write"], O = f === "hardlink" && m && g, k = v?.ok && v.probe_id && (f === "index_in_place" || g && D.every((e) => v.checks.some((t) => t.name === e && (t.state === "ok" || O && e === "ownership" && t.state === "unknown" && t.reason === "SAMPLE_REQUIRED"))));
 	return (0, Z.useEffect)(() => {
-		if (!g?.ok) return;
-		let e = setTimeout(() => _(void 0), Math.max(0, Date.parse(g.expires_at) - Date.now()));
+		if (!v?.ok) return;
+		let e = setTimeout(() => y(void 0), Math.max(0, Date.parse(v.expires_at) - Date.now()));
 		return () => clearTimeout(e);
-	}, [g]), /* @__PURE__ */ (0, $.jsxs)("section", {
+	}, [v]), /* @__PURE__ */ (0, $.jsxs)("section", {
 		className: ur,
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("strong", { children: K("paths") }),
@@ -3381,7 +3381,7 @@ function jl({ clients: e }) {
 				" · ",
 				t.library_root_id,
 				" · ",
-				gi(t.mode)
+				t.probe_result?.auto_hardlink ? K("autoHardlink") : gi(t.mode)
 			] }, t.mapping_id)),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: Rr,
@@ -3389,7 +3389,7 @@ function jl({ clients: e }) {
 					/* @__PURE__ */ (0, $.jsx)(dt, {
 						name: "client",
 						select: a,
-						value: v?.id || "",
+						value: b?.id || "",
 						options: e,
 						disabled: r.busy
 					}),
@@ -3399,20 +3399,20 @@ function jl({ clients: e }) {
 						value: u,
 						onChange: d,
 						isDisabled: r.busy,
-						placeholder: v?.default_save_path
+						placeholder: b?.default_save_path
 					}),
 					/* @__PURE__ */ (0, $.jsx)(dt, {
 						name: "sourceRoot",
 						select: s,
-						value: x,
-						options: y,
+						value: C,
+						options: x,
 						disabled: r.busy
 					}),
 					/* @__PURE__ */ (0, $.jsx)(dt, {
 						name: "library",
 						select: l,
-						value: S,
-						options: b,
+						value: w,
+						options: S,
 						disabled: r.busy
 					}),
 					/* @__PURE__ */ (0, $.jsx)(dt, {
@@ -3429,73 +3429,83 @@ function jl({ clients: e }) {
 				children: [
 					K(f === "index_in_place" ? "mappingHelp" : "probeHelp"),
 					" ",
-					w && K("newVersion")
+					E && K("newVersion")
 				]
 			}),
 			f !== "index_in_place" && /* @__PURE__ */ (0, $.jsx)(lt, {
-				isSelected: m,
-				isDisabled: !C || r.busy,
+				isSelected: g,
+				isDisabled: !T || r.busy,
 				onChange: (e) => {
-					_(void 0), h(e);
+					y(void 0), _(e), h(!1);
 				},
 				children: K(f === "hardlink" ? "allowHardlink" : "allowCopy")
+			}),
+			f === "hardlink" && g && /* @__PURE__ */ (0, $.jsx)(lt, {
+				isSelected: m,
+				isDisabled: !T || r.busy,
+				onChange: (e) => {
+					y(void 0), h(e);
+				},
+				children: K("allowAutomaticLink")
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: Ui,
 				children: [/* @__PURE__ */ (0, $.jsx)(N, {
 					size: "small",
 					variant: "secondary",
-					disabled: r.busy || !C,
+					disabled: r.busy || !T,
 					onClick: () => r.run(async () => {
-						_(void 0);
+						y(void 0);
 						let e = {
-							downloader_id: v?.id,
+							downloader_id: b?.id,
 							remote_root: u.trim(),
-							source_root_id: x,
-							library_root_id: S,
+							source_root_id: C,
+							library_root_id: w,
 							mode: f,
-							allow_test_files: m,
-							...m ? { idempotency_key: Ri() } : {}
+							allow_test_files: g,
+							...O ? { auto_hardlink: !0 } : {},
+							...g ? { idempotency_key: Ri() } : {}
 						};
-						_(m ? await Fa("mappings/probe", e) : await Ma(He + "mappings/probe", e));
+						y(g ? await Fa("mappings/probe", e) : await Ma(He + "mappings/probe", e));
 					}),
 					children: K("probePath")
 				}), /* @__PURE__ */ (0, $.jsx)(N, {
 					size: "small",
-					disabled: r.busy || !C || !E,
+					disabled: r.busy || !T || !k,
 					onClick: () => r.run(async () => {
-						_(void 0), E && g && Date.parse(g.expires_at) > Date.now() && (await Fa("mappings", {
-							downloader_id: v?.id,
-							probe_id: g.probe_id,
+						y(void 0), k && v && Date.parse(v.expires_at) > Date.now() && (await Fa("mappings", {
+							downloader_id: b?.id,
+							probe_id: v.probe_id,
 							mode: f,
-							expected_revision: w?.revision
+							...O ? { auto_hardlink: !0 } : {},
+							expected_revision: E?.revision
 						}), d(""));
 					}),
 					children: K("savePath")
 				})]
 			}),
-			g && /* @__PURE__ */ (0, $.jsxs)("div", {
+			v && /* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]",
 				role: "status",
 				children: [
-					g.checks.map((e) => /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+					v.checks.map((e) => /* @__PURE__ */ (0, $.jsxs)("span", { children: [
 						gi(e.name),
 						" · ",
 						gi(e.state),
 						" ",
-						e.reason && gi(e.reason)
+						e.reason && (O && e.reason === "SAMPLE_REQUIRED" ? K("ownerDeferred") : gi(e.reason))
 					] }, e.name)),
-					g.sample && /* @__PURE__ */ (0, $.jsxs)("span", { children: [
-						g.sample.remote_path,
+					v.sample && /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+						v.sample.remote_path,
 						" → ",
-						g.sample.source_path
+						v.sample.source_path
 					] }),
-					g.expires_at && /* @__PURE__ */ (0, $.jsxs)("span", {
+					v.expires_at && /* @__PURE__ */ (0, $.jsxs)("span", {
 						className: "text-body-2-regular text-text-tertiary",
 						children: [
 							K("validUntil"),
 							" ",
-							Dr(g.expires_at)
+							Dr(v.expires_at)
 						]
 					})
 				]
@@ -11682,4 +11692,4 @@ function sh({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 }
 export { rh as ConfigurationPage };
 
-//# debugId=728458fa-516c-4b54-9f87-8d8607d950b5
+//# debugId=c3346a4e-a9f2-479e-bdb3-ea58057f0be1

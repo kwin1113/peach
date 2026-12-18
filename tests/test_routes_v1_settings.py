@@ -246,6 +246,23 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(list(self.source.iterdir()), [sample])
         self.assertFalse(list(self.library.iterdir()))
 
+    def test_automatic_hardlink_empty_downloader_needs_real_owner_at_publish(self):
+        """空下载器能预设新任务策略，但临时文件不能充当真实下载完成样本。"""
+        self.request("downloaders", self.downloader, status=201)
+        draft = dict(self.mapping, mode="hardlink", allow_test_files=True, auto_hardlink=True,
+                     idempotency_key="new-downloads-hardlink")
+        probe = self.request("mappings/probe", draft)
+        self.assertTrue(probe["ok"])
+        self.assertEqual(probe["checks"][-1], dict(name="ownership", state="unknown", reason="SAMPLE_REQUIRED"))
+        # 保存时也必须明确同意自动整理，不能重用另一种授权的票据。
+        self.request("mappings", dict(probe_id=probe["probe_id"], mode="hardlink",
+                                      downloader_id="1"), status=409)
+        saved = self.request("mappings", dict(probe_id=probe["probe_id"], mode="hardlink",
+                                              downloader_id="1", auto_hardlink=True), status=201)
+        self.assertTrue(saved["probe_result"]["auto_hardlink"])
+        self.assertFalse(list(self.library.iterdir()))
+        self.assertFalse(list(self.source.iterdir()))
+
     def test_local_library_path_retains_downloader_lineage(self):
         """T4 切换到正式库后，详情仍提供 PT 血缘入口，普通文件不显示。"""
         from peach import web_catalog

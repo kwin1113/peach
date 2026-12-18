@@ -150,6 +150,15 @@ class IntentTests(unittest.TestCase):
         with self.db.read_connection() as con:
             return [dict(r) for r in con.execute(f"SELECT * FROM {table} ORDER BY id")]
 
+    def test_manual_submission_inherits_authorized_automatic_link(self):
+        """手动任务沿用管理员在当前映射上的自动整理选择。"""
+        with self.db.write_transaction() as con:
+            con.execute("""UPDATE pt_path_mapping SET mode='hardlink',
+                           probe_result_json='{"generation":1,"auto_hardlink":true,"checks":[{"name":"hardlink","state":"ok"}]}'
+                           WHERE id=1""")
+        self.submit()
+        self.assertEqual(self.rows("pt_download_intent")[0]["strategy"], "hardlink")
+
     def test_double_click_and_timeout(self):
         """重复点击只接受一次，网络丢响应也只允许一项远端任务。"""
         with ThreadPoolExecutor(max_workers=4) as pool:

@@ -24,7 +24,7 @@ interface Source {
 interface Results extends Page<Candidate> { revision: number; sources: Source[]; state: string }
 interface Submission {
   candidate_id: string; target_id: string; downloader_id: string; mapping_id: string;
-  strategy: 'index_in_place'; start_mode: string; idempotency_key: string;
+  strategy: 'index_in_place' | 'hardlink'; start_mode: string; idempotency_key: string;
 }
 
 const pendingKey = 'peach.pt.pending';
@@ -109,11 +109,11 @@ function Destination({ item, status, library, submit, cancel }: {
         : <Choice name="startMode" value={start} options={choices('after_verify', 'hold')} select={setStart} />}
     </div>
     {!clients.length && <span>{pt('noClient')}</span>}
-    <p>{item.site_id} → {client?.label} · {directory || selected?.label} · {pt('inPlace')} · {pt('space')} {size(item.size_bytes)}</p>
+    <p>{item.site_id} → {client?.label} · {directory || selected?.label} · {pt(selected?.auto_hardlink ? 'autoHardlink' : 'inPlace')} · {pt('space')} {size(item.size_bytes)}</p>
     <div className={row}>
       <Button size="small" disabled={!client || !selected} onClick={() => client && selected && submit({
         candidate_id: item.candidate_id, target_id: item.target_id, downloader_id: client.id, mapping_id: selected.id,
-        strategy: 'index_in_place', start_mode: item.transport === 'magnet' ? 'after_verify' : start, idempotency_key: requestKey(),
+        strategy: selected.auto_hardlink ? 'hardlink' : 'index_in_place', start_mode: item.transport === 'magnet' ? 'after_verify' : start, idempotency_key: requestKey(),
       })}>{pt('submit')}</Button>
       <Button size="small" variant="secondary" onClick={cancel}>{pt('back')}</Button>
     </div>

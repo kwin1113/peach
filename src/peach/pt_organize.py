@@ -53,6 +53,9 @@ def authorize(conn, task_id, mapping_id, strategy):
     passed = {item['name'] for item in probe.get('checks', []) if item['state'] == 'ok'}
     if strategy != 'index_in_place':
         required = {'hardlink', 'ownership'} if strategy == 'hardlink' else {'write'}
+        # 仅显式开启自动硬链接的映射允许延后样本检查。publish 仍逐文件核实属主和读权限。
+        if strategy == 'hardlink' and pt_submission.auto_hardlink(mapping):
+            required = {'hardlink'}
         if mapping['mode'] != strategy or not required <= passed:
             raise V1Error(ACTION_DENIED, status_code=403)
     return task, mapping
@@ -236,8 +239,8 @@ def _reserve(conn, task_id, ctx, now):
     return None
 
 
-def preview(state, task_id, mapping_id, strategy, selected, template_revision):
-    """冻结十分钟预览；只读核验目录和客户端，不创建派生目录项。"""
+def preview(state, task_id, mapping_id, strategy, selected, template_revision, *, automatic=False):
+    """核实目录与下载快照。人工预览冻结十分钟，预授权任务另在同一事务内登记执行回执。"""
     if not getattr(state, 'pt', None) or state.pt.paused():
         raise V1Error(ACTION_DENIED, status_code=403)
     with state.database.read_connection() as conn:
@@ -264,7 +267,13 @@ def preview(state, task_id, mapping_id, strategy, selected, template_revision):
     now = utc_now_text()
     with state.database.write_transaction(notify=False) as conn:
         conn.execute('BEGIN IMMEDIATE')
-        current, _ = authorize(conn, task_id, mapping_id, strategy)
+        current, route = authorize(conn, task_id, mapping_id, strategy)
+        if automatic:
+            # 只消费管理员预授权的新任务。人工预览、冲突、失败和撤回均优先，不能静默重建。
+            if (strategy != 'hardlink' or not pt_submission.auto_hardlink(route)
+                    or not _eligible(conn, task_id, mapping_id)):
+                raise V1Error(ACTION_DENIED, status_code=403)
+            ctx['automatic'] = True
         if current['revision'] != task['revision']:
             raise V1Error(TARGET_BUSY, status_code=409)
         previous = _reserve(conn, task_id, ctx, now)
@@ -275,6 +284,14 @@ def preview(state, task_id, mapping_id, strategy, selected, template_revision):
                            "organization_state,items_json,conflict_count,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
                            (task_id, mapping_id, strategy, status, json.dumps(ctx),
                             len(ctx['conflicts']), now, now)).lastrowid
+        if automatic and status == 'planned':
+            # 计划和回执同事务提交。断电后由既有整理执行器恢复，无需伪造用户预览票据。
+            params = dict(plan_id=key, expected_revision=1)
+            operation_id = pt_receipts.issue_operation_id()
+            save(conn, key, ctx, 'writing')
+            pt_receipts.accept(conn, actor='owner', operation=APPLY, digest=pt_receipts.request_digest(APPLY, params),
+                               idempotency_key='auto-link-' + operation_id, operation_id=operation_id,
+                               response=dict(operation_id=operation_id), business_ref=params, now=now)
         return plan(conn, key)
 
 
@@ -404,7 +421,8 @@ def _run(state, receipt):
     with state.database.read_connection() as conn:
         row, ctx = plan(conn, plan_id)
     store = state.web_contract.task_runs
-    run = store.start('pt-organize', trigger='manual', total=len(ctx['items']))
+    run = store.start('pt-organize', trigger='scheduled' if ctx.get('automatic') and receipt['operation'] == APPLY else 'manual',
+                      total=len(ctx['items']))
     if not run:
         return
     with state.database.write_transaction(notify=False) as conn:
@@ -478,12 +496,44 @@ def _expire_previews(database):
                      "updated_at=? WHERE " + expired, (now, now))
 
 
+def _eligible(conn, task_id=None, mapping_id=None):
+    """只选取已完成稳定登记、没有任何整理历史的受管任务。二次核验在受理事务内进行。"""
+    return conn.execute(
+        "SELECT t.id, i.mapping_id FROM pt_download_intent i "
+        "JOIN pt_client_task t ON t.id=i.client_task_id JOIN pt_target g ON g.id=i.target_id "
+        "JOIN pt_path_mapping m ON m.id=i.mapping_id JOIN pt_downloader d ON d.id=t.downloader_id "
+        "WHERE i.strategy='hardlink' AND i.submission_state='submitted' AND g.target_state='satisfied' "
+        "AND m.mode='hardlink' AND json_extract(m.probe_result_json,'$.auto_hardlink')=1 "
+        "AND t.active_flag=1 AND t.missing_flag=0 AND t.ownership='peach_managed' AND t.download_state='completed' "
+        "AND d.enabled=1 AND d.generation=t.downloader_generation AND t.downloader_generation=i.downloader_generation "
+        "AND (? IS NULL OR (t.id=? AND m.id=?)) "
+        "AND NOT EXISTS(SELECT 1 FROM pt_organization_plan p WHERE p.client_task_id=t.id) "
+        "AND NOT EXISTS(SELECT 1 FROM pt_path_mapping n WHERE n.downloader_id=m.downloader_id "
+        "AND n.source_root_id=m.source_root_id AND n.library_root_id=m.library_root_id AND n.version>m.version) "
+        "ORDER BY t.id", (task_id, task_id, mapping_id)).fetchall()
+
+
+def _schedule_links(state):
+    """在独立整理线程重新读取下载器，跳过暂不可用的任务，避免阻塞其他任务的正常恢复。"""
+    with state.database.read_connection() as conn:
+        candidates = _eligible(conn)
+    for task in candidates:
+        if state.pt.paused():
+            return
+        try:
+            preview(state, task['id'], task['mapping_id'], 'hardlink', None, 1, automatic=True)
+        except (V1Error, OSError, ValueError, KeyError):
+            # 还未生成计划时保留原地登记，下一轮将在新的下载器快照上重试。
+            continue
+
+
 def recover(state):
     """串行处理已受理的整理任务；未确认的预览绝不执行。"""
     if state.pt.paused() or not _WORKER.acquire(blocking=False):
         return
     try:
         _expire_previews(state.database)
+        _schedule_links(state)
         with state.database.read_connection() as conn:
             pending = conn.execute("SELECT * FROM pt_request_receipt WHERE actor='owner' AND operation IN (?,?) "
                                    "AND state IN ('pending','running') ORDER BY id", (APPLY, REVERT)).fetchall()

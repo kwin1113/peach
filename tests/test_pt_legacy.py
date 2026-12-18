@@ -39,6 +39,17 @@ class DispatchTests(unittest.TestCase):
             target=target, origin="browser:https://secret.invalid/", dedupe_code=browser, code="ABC-123",
             entry="browser" if browser else "web")
 
+    def test_legacy_dispatch_inherits_authorized_automatic_link(self):
+        """旧网页磁力入口切到 v1 后，同样遵循目标目录的整理授权。"""
+        with self.fx.db.write_transaction() as con:
+            con.execute("""UPDATE pt_path_mapping SET mode='hardlink',
+                           probe_result_json='{"generation":1,"auto_hardlink":true,"checks":[{"name":"hardlink","state":"ok"}]}'
+                           WHERE id=1""")
+        self.switch("frozen", 0)
+        self.switch("v1", 1)
+        self.submit()
+        self.assertEqual(self.fx.rows("pt_download_intent")[0]["strategy"], "hardlink")
+
     def test_explicit_cutover(self):
         """冻结不自动放行。切换成功后旧 ID 和日志可读，旧调度器不执行。"""
         self.assertFalse(pt_legacy.bindings(self.service))

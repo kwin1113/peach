@@ -96,6 +96,13 @@ def active_mappings(con, downloader_id, mapping_id=None):
                        (downloader_id, mapping_id, mapping_id)).fetchall()
 
 
+def auto_hardlink(mapping):
+    """只有本次明确授权且通过跨目录实测的硬链接映射才能触发自动整理。"""
+    probe = json.loads(mapping["probe_result_json"] or "{}")
+    return (mapping["mode"] == "hardlink" and probe.get("auto_hardlink") is True
+            and any(c["name"] == "hardlink" and c["state"] == "ok" for c in probe.get("checks", [])))
+
+
 def mapping_for(con, downloader_id, mapping_id):
     """要求显式绑定下载端的映射，只有唯一候选可省略版本 ID。"""
     rows = active_mappings(con, downloader_id, mapping_id)

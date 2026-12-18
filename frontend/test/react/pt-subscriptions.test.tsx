@@ -13,7 +13,7 @@ const preview = { preview_id: 'P1', rule_digest: 'digest', matched: 1, skipped: 
   examples: [{ connection_id: '7', title: 'ABC-123 HD', reason_code: 'LOWER_RANK', outcome: 'skipped' }] };
 const status = { writable: true, downloadable: true, libraries: [{ id: 'lib', label: '电影' }],
   subscription_connections: [{ id: '7', label: 'MT', kind: 'mteam', uses: ['search', 'latest', 'auto'], enabled: true }],
-  downloaders: [{ id: '4', enabled: true, label: 'qB', mappings: [{ id: '5', label: '媒体目录', library_id: 'lib' }] }] };
+  downloaders: [{ id: '4', enabled: true, label: 'qB', mappings: [{ id: '5', label: '媒体目录', library_id: 'lib', mode: 'hardlink', auto_hardlink: true }] }] };
 
 /** 只模拟文档中的 /api/v1 响应。保留路径、方法和命令正文以检查授权。 */
 async function show(routes: Record<string, unknown> = {}) {
@@ -76,7 +76,7 @@ it('要求下载目标及站点授权，明确展示范围、预算并二次确�
   await press('试算');
   expect(writes[1].body).toMatchObject({ sample_window: '30d', rule: {
     history: 'missing', latest_connections: ['7'], search_connections: ['7'], transports: ['torrent'],
-    downloader_id: '4', mapping_id: '5', daily_bytes: 1610612736, hourly_count: 2, allow_partial: false,
+    downloader_id: '4', mapping_id: '5', strategy: 'hardlink', daily_bytes: 1610612736, hourly_count: 2, allow_partial: false,
     require: { require_known_end_time: true, min_height: 1080, promo_margin_s: 300 },
   } });
   await press('开启自动下载');
