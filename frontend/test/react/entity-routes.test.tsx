@@ -80,6 +80,7 @@ function entityFetch({ deferred = false } = {}) {
         init?.signal?.addEventListener('abort', () => { reject(new DOMException('已中止', 'AbortError')) });
       });
     }
+    if (url.pathname === '/api/jav/filmography') return Promise.resolve(reply({ items: [], sources: [] }));
     if (url.pathname === '/api/items') {
       return Promise.resolve(reply({ items: [1, 2].map((id) => ({ id, name: `作品 ${id}`, has_thumb: true })),
         total: 2, has_more: false }));
@@ -190,6 +191,11 @@ it('冷启动深链资料页：骨架留到首屏取齐，元素排的框架与�
   expect(batches[0], '骨架撤下的那一批变化里资料卡已经画好').toEqual({ skeleton: false, painted: true });
   expect([...index.children].map((el) => el.getAttribute('data-entity-hero') ?? el.getAttribute('data-entity-filter')
     ?? el.getAttribute('data-feed-new') ?? el.getAttribute('data-entity-body'))).toEqual(['', '', '', '']);
+  // 默认片单在资料卡下，进入本地媒体后原来的两个 portal 仍应落在各自的宿主中。
+  expect(index.querySelector('[data-filmography]')).not.toBeNull();
+  const local = [...index.querySelectorAll('button')].find(el => el.textContent?.trim() === '本地媒体');
+  expect(local).toBeDefined();
+  await act(async () => { local!.click() });
   expect(hosts.filter.childElementCount, '浮层经 portal 画进元素排的那一块').toBeGreaterThan(0);
   expect(hosts.body.querySelectorAll('[data-media-card]')).toHaveLength(2);
   expect(r.managedEntry(index)).toMatchObject({ path: '/performers/*', host: index.querySelector('[data-entity-hero] > .peach-react') });
@@ -211,10 +217,11 @@ it('资料页就地更新：换筛选只重取作品、换版式一次都不取�
   });
   const card = heroPainted(index);
   const revision = r.managedEntry(index)?.revision;
-  const before = { entity: fetch.calls('/api/entity').length, items: fetch.calls('/api/items').length };
+  expect(fetch.calls('/api/jav/filmography')).toHaveLength(1);
+  const before = { entity: fetch.calls('/api/entity').length, items: fetch.calls('/api/items').length,
+    requests: fetch.fetched.mock.calls.length };
   await act(async () => { r.updateManagedRoute(index, { layout: { active: true, size: 'big', portrait: false, javImage: 'cover' } }) });
-  expect(fetch.fetched.mock.calls.length - before.entity - before.items - fetch.calls('/api/photos').length
-    - fetch.calls('/api/feeds/discoveries').length, '换版式不发请求').toBe(0);
+  expect(fetch.fetched.mock.calls.length, '换版式不发请求').toBe(before.requests);
   await act(async () => { r.updateManagedRoute(index, { filters: { tag: '巨乳' } }) });
   await until(() => fetch.calls('/api/items').length > before.items, '按新筛选重取作品');
   expect(fetch.calls('/api/items').at(-1)?.searchParams.get('tag')).toBe('巨乳');

@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2124ee44-4a1d-4950-81e3-101109b110c6", e._sentryDebugIdIdentifier = "sentry-dbid-2124ee44-4a1d-4950-81e3-101109b110c6");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a0beb8c1-22c4-4c7e-b6ab-1ba0401a1e53", e._sentryDebugIdIdentifier = "sentry-dbid-a0beb8c1-22c4-4c7e-b6ab-1ba0401a1e53");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -2269,6 +2269,10 @@ var We = "peach.settings.v1", Ge = {
 		worthALook: "Worth a look"
 	},
 	filmography: {
+		hiddenSelected: "{{count}} other selected titles are filtered out and will be skipped",
+		local: "Local media",
+		invertState: "Invert status",
+		invertKind: "Invert type",
 		cooldown: "Site cooling down. Retry after {{time}}.",
 		tracked: "Other active tasks",
 		limit: "Choose up to {{count}} titles per batch.",
@@ -10603,6 +10607,10 @@ var We = "peach.settings.v1", Ge = {
 		worthALook: "值得看看"
 	},
 	filmography: {
+		hiddenSelected: "另有 {{count}} 部已勾选作品不符合筛选条件，不参与本次搜索",
+		local: "本地媒体",
+		invertState: "反选状态",
+		invertKind: "反选类型",
 		cooldown: "站点冷却中，{{time}} 后可重试",
 		tracked: "其他已有任务",
 		limit: "每批最多 {{count}} 部，请逐个勾选或清空选择。",
@@ -61901,4 +61909,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=2124ee44-4a1d-4950-81e3-101109b110c6
+//# debugId=a0beb8c1-22c4-4c7e-b6ab-1ba0401a1e53

@@ -1,4 +1,4 @@
-/** 艺人历史作品采用模拟资料源，验证默认无请求、跨页去重、缺图与隔离的批量选择。 */
+/** 艺人历史作品采用模拟资料源，验证详情直接加载、跨页去重、缺图与隔离的批量选择。 */
 import { QueryClientProvider, notifyManager } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { queryClient } from '../../src/react/query';
@@ -29,8 +29,6 @@ async function open(partial = false) {
     return Response.json({ items: [work('AA-001', 'owned')], sources: [{ id: 'dmm:1' }, { id: 'javdb:b' }] });
   });
   await mount(<QueryClientProvider client={queryClient}><Filmography id={8} name="Test" /></QueryClientProvider>);
-  expect(calls).toEqual([]);
-  await click(buttonNamed('全部作品'));
   await settle();
   return calls;
 }
@@ -70,10 +68,60 @@ it('站点冷却显示本地重试时间且不自动重发请求', async () => {
       : { items: [work('ZZ-001')], sources: [{ id: 'javdb:a' }] });
   });
   await mount(<QueryClientProvider client={queryClient}><Filmography id={9} name="Test" /></QueryClientProvider>);
-  await click(buttonNamed('全部作品'));
   await settle();
   expect(document.body.textContent).toContain('站点冷却中');
   expect(buttonNamed('重试')).toBeNull();
   expect(calls).toHaveLength(2);
   expect(document.querySelectorAll('[data-film-work]')).toHaveLength(1);
+});
+
+/** 同组并集、跨组交集，反选基于所有可能选项，不能因缺少某类结果而漏掉它。 */
+it('直接展示全部作品，按状态和类型独立多选、反选、还原', async () => {
+  const calls = await open();
+  const codes = () => [...document.querySelectorAll('[data-film-work] strong')].map(el => el.textContent).sort();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(codes()).toEqual(['AA-001', 'BB-002', 'CC-003', 'DD-004']);
+  const initial = calls.length;
+  await click(buttonNamed('已入库'));
+  await click(buttonNamed('下载中'));
+  expect(codes()).toEqual(['AA-001', 'BB-002']);
+  await click(buttonNamed('反选状态'));
+  expect(codes()).toEqual(['CC-003', 'DD-004']);
+  await click(buttonNamed('合集'));
+  await click(buttonNamed('反选类型'));
+  expect(codes()).toEqual(['DD-004']);
+  await click(buttonNamed('单人'));
+  expect(buttonNamed('单人')?.getAttribute('aria-pressed')).toBe('false');
+  await click(buttonNamed('全部作品'));
+  expect(codes()).toEqual(['DD-004']);
+  await click(buttonNamed('全部类型'));
+  expect(codes()).toHaveLength(4);
+  expect(calls).toHaveLength(initial);
+});
+
+it('有其他任务的作品单独保留，未入库排除它，反选合集保留未知类型', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ items: [
+    work('A-001', 'tracked'), work('B-002', 'missing', 'unknown'), work('C-003', 'missing', 'compilation'),
+  ], sources: [] }));
+  await mount(<QueryClientProvider client={queryClient}><Filmography id={1} name="Test" /></QueryClientProvider>);
+  await settle();
+  await click(buttonNamed('未入库'));
+  await click(buttonNamed('合集'));
+  await click(buttonNamed('反选类型'));
+  expect(document.querySelectorAll('[data-film-work]')).toHaveLength(1);
+  expect(document.querySelector('[data-film-work]')?.textContent).toContain('B-002');
+  await click(buttonNamed('其他已有任务'));
+  expect(document.querySelectorAll('[data-film-work]')).toHaveLength(2);
+  await click(buttonNamed('全选本页'));
+  expect(document.querySelectorAll('[data-film-work] input:checked')).toHaveLength(1);
+});
+
+it('先勾选再排除合集，批量搜 PT 不会带入已排除的番号', async () => {
+  await open();
+  await click(buttonNamed('全选本页'));
+  await click(buttonNamed('合集'));
+  await click(buttonNamed('反选类型'));
+  await click(buttonNamed('批量搜 PT'));
+  await settle();
+  expect(document.querySelector('textarea')?.value).toBe('DD-004');
 });

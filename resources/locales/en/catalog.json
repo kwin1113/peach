@@ -755,6 +755,10 @@
     "worthALook": "Worth a look"
   },
   "filmography": {
+    "hiddenSelected": "{{count}} other selected titles are filtered out and will be skipped",
+    "local": "Local media",
+    "invertState": "Invert status",
+    "invertKind": "Invert type",
     "cooldown": "Site cooling down. Retry after {{time}}.",
     "tracked": "Other active tasks",
     "limit": "Choose up to {{count}} titles per batch.",

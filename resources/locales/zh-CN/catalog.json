@@ -715,6 +715,10 @@
     "worthALook": "值得看看"
   },
   "filmography": {
+    "hiddenSelected": "另有 {{count}} 部已勾选作品不符合筛选条件，不参与本次搜索",
+    "local": "本地媒体",
+    "invertState": "反选状态",
+    "invertKind": "反选类型",
     "cooldown": "站点冷却中，{{time}} 后可重试",
     "tracked": "其他已有任务",
     "limit": "每批最多 {{count}} 部，请逐个勾选或清空选择。",

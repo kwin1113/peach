@@ -86,6 +86,7 @@ function serve(plan: Plan = {}) {
         index_stale: false, choices: [{ ref: 'gfriends:a.jpg', source: 'gfriends', label: 'a', width: 0, height: 0,
           detail: '', found_by: '', current: false, crop: false, bases: [], focus: null, cast: 0 }] });
     }
+    if (url.pathname === '/api/jav/filmography') return reply({ items: [], sources: [] });
     if (url.pathname === '/api/entity') return reply(plan.entityFor?.() ?? plan.entity ?? entity());
     if (url.pathname === '/api/entity-batch/plan') return reply({ names: [NAME], assets: 3, bytes: 1024, shared: 0, token: 'profile-plan' });
     if (url.pathname === '/api/items') return reply(plan.items ? plan.items(query) : items([1, 2, 3]));
@@ -214,6 +215,7 @@ describe('首屏', () => {
   });
   it('FC2 合集读数按作品展示，文件总数留给分页', async () => {
     const page=await open({ entity:entity({asset_count:1}),items:()=>({...items([1,2,3]),total:19,work_total:1}) });
+    await click(buttonNamed('本地媒体'));
     expect(readout(page.props)).toBe('视频 · 1');
     expect(cards(page.props)).toEqual(['1','2','3']);
   });
@@ -234,18 +236,21 @@ describe('首屏', () => {
 
   it('规范名入口直接显示资料页', async () => {
     const page = await open();
+    await click(buttonNamed('本地媒体'));
     expect(page.props.actions.openEntity).not.toHaveBeenCalled();
     expect(cards(page.props)).toEqual(['1', '2', '3']);
     expect(readout(page.props)).toBe('视频 · 3');
   });
 
-  it('资料、作品第一页、整组照片与新作在挂载前取齐，挂上之后不再补请求', async () => {
+  it('资料、作品第一页、照片与新作在挂载前取齐，进入详情只补片单', async () => {
     const page = await open({ feed: { items: [{ id: 31, has_cover: true }] } });
+    await click(buttonNamed('本地媒体'));
     expect(page.calls('/api/entity')).toHaveLength(1);
     expect(page.calls('/api/items')).toHaveLength(1);
     expect(page.calls('/api/photos')).toHaveLength(1);
     expect(page.calls('/api/feeds/discoveries')[0]?.searchParams.get('entity')).toBe('7001');
-    expect(page.fetcher.mock.calls).toHaveLength(page.requestsBeforeMount);
+    expect(page.calls('/api/jav/filmography')).toHaveLength(1);
+    expect(page.fetcher.mock.calls).toHaveLength(page.requestsBeforeMount + 1);
     expect(cards(page.props)).toEqual(['1', '2', '3']);
     expect(readout(page.props)).toBe('视频 · 3');
     expect(page.props.hosts.feed.querySelector('[data-feed-id="31"]')).not.toBeNull();
@@ -266,6 +271,7 @@ describe('首屏', () => {
 
   it('路由已经取得的实体资料直接用于首屏，作品和照片仍并行取齐', async () => {
     const page = await open({}, { resolvedEntity: entity() });
+    await click(buttonNamed('本地媒体'));
     expect(page.calls('/api/entity')).toHaveLength(0);
     expect(page.calls('/api/items')).toHaveLength(1);
     expect(page.calls('/api/photos')).toHaveLength(1);
@@ -329,6 +335,7 @@ describe('换筛选与视图', () => {
 
   it('名下一部视频也没有：正文是空态，下排不出排序键', async () => {
     const page = await open({ entity: entity({ asset_count: 0 }), items: () => items([]) });
+    await click(buttonNamed('本地媒体'));
     expect(page.props.hosts.body.textContent).toContain('还没有视频');
     expect(page.props.hosts.body.querySelector('[data-media-grid]')).toBeNull();
     expect(page.props.hosts.filter.querySelector('[data-entity-sort]')).toBeNull();
@@ -347,6 +354,7 @@ describe('换筛选与视图', () => {
 
   it('视图键与观看状态不自己改地址：交给壳写好再推回来；照片已在首屏取过，切过去不请求', async () => {
     const page = await open({ photos: () => photos(4) });
+    await click(buttonNamed('本地媒体'));
     await click(page.props.hosts.filter.querySelector('[data-media-view="photos"]'));
     expect(page.props.actions.route).toHaveBeenLastCalledWith({}, { media: 'photos', set: 0 });
     const before = page.fetcher.mock.calls.length;
@@ -435,6 +443,7 @@ describe('换筛选与视图', () => {
 
   it('作品的换一批：种子由壳换，岛先把新的一页取到手，键上的转圈等的就是这一趟', async () => {
     const page = await open();
+    await click(buttonNamed('本地媒体'));
     await act(async () => { page.props.hosts.filter.querySelector<HTMLElement>('[data-entity-batch]')?.click() });
     await settle();
     expect(page.props.actions.reshuffleVideos).toHaveBeenCalledTimes(1);
@@ -580,6 +589,7 @@ describe('写操作', () => {
         portraitImg: (_kind, data) => `<img data-test-portrait src="/entity-image?v=${String(data.image_version)}">`,
       },
     });
+    await click(buttonNamed('本地媒体'));
     const portrait = () => page.props.hosts.filter.ownerDocument.querySelector('[data-test-portrait]')?.getAttribute('src');
     expect(portrait()).toBe('/entity-image?v=old');
     expect(cards(page.props)).toEqual(['1', '2', '3']);
@@ -671,4 +681,25 @@ it('人物页主动打开 PT 订阅后按整数实体 ID 预填，与普通关�
   expect(host.querySelector('[data-pt-performer]')?.textContent).toContain(NAME);
   expect(host.querySelector('input[name=code]')).toBeNull();
   expect(writes).toEqual([]);
+});
+
+
+it('艺人默认显示片单，能切换到原有本地视频并返回，照片深链仍直达', async () => {
+  const page = await open({ photos: () => photos(4) });
+  expect(page.calls('/api/jav/filmography')).toHaveLength(1);
+  expect(buttonNamed('未入库')).not.toBeNull();
+  expect(cards(page.props)).toEqual([]);
+  await click(buttonNamed('本地媒体'));
+  expect(cards(page.props)).toEqual(['1', '2', '3']);
+  await click(buttonNamed('全部作品'));
+  expect(buttonNamed('反选类型')).not.toBeNull();
+  await push({ media: { media: 'photos', set: 0 } });
+  await settle();
+  expect(pressedView(page.props)).toBe('photos');
+});
+
+it('地址栏默认排序不会误判为本地媒体筛选', async () => {
+  const page = await open({}, { filters: { sort: 'new', dir: 'desc' } });
+  expect(page.calls('/api/jav/filmography')).toHaveLength(1);
+  expect(buttonNamed('反选状态')).not.toBeNull();
 });

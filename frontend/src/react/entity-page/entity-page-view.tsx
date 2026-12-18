@@ -130,7 +130,19 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
   }
   const view: EntityView = company && rosterView === 'people' && roster.length ? 'people' : mediaNow.media;
 
-  /* ── 在线：筛选与取数同关注页，只按这位的作者键筛 ── */
+  // 进入普通艺人详情直接看完整片单。照片链接、本地筛选跳转与媒体管理保留原有视图。
+  const performer = kind === 'performer' && entityId > 0;
+  // 路由即使没有查询参数也会补上排序偏好，不能把它当成用户主动筛选。
+  const localLink = media.media === 'photos' ||
+    Object.entries(filters).some(([key, value]) => key !== 'sort' && key !== 'dir' && !!value);
+  const scope = JSON.stringify([filterKey, media.media, media.set]);
+  const [mode, setMode] = useState({ scope, entityId, local: localLink });
+  if (mode.entityId !== entityId || mode.scope !== scope) {
+    // 同一人的媒体筛选和照片切换继续停在本地。切换艺人则按新地址重新判断。
+    setMode({ scope, entityId, local: mode.entityId === entityId || localLink });
+  }
+  const showWorks = performer && !mode.local && !props.selectMode;
+
   const photoWall = view === 'photos';
 
   /* 换过几次头像。资料卡与作品网格都把图拼进了自己的状态（网格只在代次变时才按新的第一页
@@ -205,7 +217,7 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
   const settings = appSettingsStore();
   const feedRows = useSyncExternalStore(settings.subscribe, () => settings.value.feedNewRows !== false);
   const feed = useQuery({ ...feedNewOptions(entityId, helpers.feedRowHtml), enabled: !!entityId && feedRows });
-  useLayoutEffect(() => { if (!feedRows) hosts.feed.hidden = true }, [feedRows, hosts.feed]);
+  useLayoutEffect(() => { if (!feedRows || showWorks) hosts.feed.hidden = true }, [feedRows, hosts.feed, showWorks]);
   const feedRevision = useRef(props.feedRevision);
   useEffect(() => {
     if (feedRevision.current === props.feedRevision) return;
@@ -216,7 +228,7 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
   /* 换了视图、换了一批内容之后吸顶要重算一次。 */
   const hasItems = !!items.data;
   useEffect(() => { actions.painted(view, photoWall) },
-    [actions, view, photoWall, itemsRevision, photos?.revision, hasItems]);
+    [actions, view, photoWall, itemsRevision, photos?.revision, hasItems, showWorks]);
   useEffect(() => {
     if (!hosts.body.isConnected || document.getElementById('index')?.hidden) return;
     rememberPageState('entity', { seed: props.seed, revision: props.revision, jav: props.jav });
@@ -416,21 +428,26 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
     <>
       <EntityHeroPage key={avatarEpoch} kind={kind} name={name} entity={entity} feedNew={feed.data ?? null}
         feedError={!feed.data && feed.isError ? errorMessage(feed.error) : undefined} retryFeed={() => { void feed.refetch() }}
-        feedHost={entityId && feedRows ? hosts.feed : null} jav={javPage} actions={heroActions} helpers={heroHelpers} />
-      {kind === 'performer' && entityId > 0 && <div key={entityId} className="flex flex-wrap items-center gap-3">
-        <Filmography id={entityId} name={name} />
-        <PerformerSubscriptions id={entityId} name={name} />
+        feedHost={entityId && feedRows && !showWorks ? hosts.feed : null} jav={javPage} actions={heroActions} helpers={heroHelpers} />
+      {performer && <div key={entityId} className="mt-3 flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {!props.selectMode && <Button size="small" variant="secondary" onClick={() => setMode({ scope, entityId, local: showWorks })}>
+            {showWorks ? t('catalog:filmography.local') : t('catalog:filmography.title')}
+          </Button>}
+          <PerformerSubscriptions id={entityId} name={name} />
+        </div>
+        {showWorks && <Filmography id={entityId} name={name} />}
       </div>}
       {merging && entityId ? <MergeDialog kind={kind} currentId={Number(entityId)} close={() => setMerging(false)} onMerged={merged} /> : null}
       {contributingName && entityId ? <NameContributionDialog entityId={Number(entityId)} close={() => setContributingName(false)}
         saved={() => helpers.receipt(t('catalog:seedName.saved'))} /> : null}
-      {createPortal(
+      {!showWorks && createPortal(
         <EntityFilterPage kind={kind} name={name} view={view} views={views} state={filters.state || ''}
           states={props.states} query={filters.q || ''} tags={tags} combo={combo} readout={readout} busy={busy}
           video={worksEmpty ? null : video} photo={photo} online={null} actions={filterActions}
           helpers={filterHelpers} />,
         hosts.filter)}
-      {createPortal(
+      {!showWorks && createPortal(
         <EntityFolderWorkspace enabled={view === 'videos'}>
           {view === 'photos' && shuffleFailure?.set === wallSet
             ? <Note tone="error" title={<span data-copy-key="catalog.entityPage.shufflePhotosFailure">{t('catalog:entityPage.shufflePhotosFailure')}</span>}
