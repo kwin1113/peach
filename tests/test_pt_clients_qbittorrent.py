@@ -125,6 +125,19 @@ def adapter(stub: QBittorrentStub, *, password: str = "test-only", prefer_post: 
 
 
 class ProbeTests(unittest.TestCase):
+    def test_probe_reuses_confirmed_qb53_session_on_empty_204(self):
+        """5.3.1 仅首次登录签发 Cookie，连续探测仍须读取受保护的版本和偏好。"""
+        stub = QBittorrentStub(login_status=204, login_body="", login_cookie="QBT_SID_18082=test-only; Path=/")
+        unit = adapter(stub)
+        self.assertTrue(unit.probe().ok)
+        stub.login_cookie = ""
+        self.assertTrue(unit.probe().ok)
+        self.assertEqual(len(stub.calls("/api/v2/app/preferences")), 2)
+        # 新实例没有已验证会话，空响应不能作为登录成功的证据。
+        self.assertFalse(adapter(stub).probe().ok)
+        stub.login_status = 403
+        self.assertFalse(unit.probe().ok)
+
     def test_probe_reports_versions_save_path_and_legacy_capabilities(self):
         stub = QBittorrentStub()
         report = adapter(stub).probe()

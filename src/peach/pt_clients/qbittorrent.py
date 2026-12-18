@@ -179,7 +179,7 @@ class QBittorrentAdapter(DownloaderAdapter):
         return {"Referer": endpoint, "Origin": endpoint}
 
     # -- 登录与请求
-    def _login(self) -> None:
+    def _login(self, *, probing: bool = False) -> None:
         """表单登录；明确认证失败立即熔断，网络错误按不可达上报。"""
         if not self.config.password:
             # 匿名 qB：不发登录。没有「登录成功」证据，首个 403 就按认证失败熔断。
@@ -196,6 +196,11 @@ class QBittorrentAdapter(DownloaderAdapter):
             self._trip("login", response.status_code)
             raise DownloaderError(AUTH_FAILED, client_params(self.config.label),
                                   detail=f"login rejected with status {response.status_code}")
+        # qB 5.3.1 对已登录的会话返回 204，不再签发 Cookie。只允许复检继续，
+        # 由紧随其后的受保护读请求确认会话，首次登录和失效重登仍需明确凭据。
+        if (probing and self._authenticated_once and response.status_code == 204
+                and response.request.headers.get("cookie") and "set-cookie" not in response.headers):
+            return
         if (response.status_code == 204 and any(cookie.value for cookie in response.cookies.jar)) \
                 or body == "ok":
             self._authenticated_once = True
@@ -283,7 +288,7 @@ class QBittorrentAdapter(DownloaderAdapter):
         params = client_params(label)
         with self._lock:
             try:
-                self._login()
+                self._login(probing=True)
                 app_version = self._send("GET", "/api/v2/app/version",
                                          action="probe", read_only=True).text.strip()
                 webapi_text = self._send("GET", "/api/v2/app/webapiVersion",
