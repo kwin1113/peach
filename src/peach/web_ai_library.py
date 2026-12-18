@@ -23,20 +23,17 @@ from .previews import PreviewUnavailable
 from .user_messages import UserValueError
 
 LANGUAGES = {"zh-TW": "Traditional Chinese (Taiwan)", "zh-CN": "Simplified Chinese (mainland China)", "en": "English"}
-ASSET_TASKS = ("translate", "tags", "vision")
-TASKS = (*ASSET_TASKS, "search")
+TASKS = ("translate", "tags", "vision")
 _OPENAI_TASK_MODELS = {
     "translate": ("gpt-6-luna", "gpt-6.1-terra"),
     "tags": ("gpt-6-luna", "gpt-6.1-terra"),
     "vision": ("gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna", "gpt-6.2-astra"),
-    "search": ("gpt-6.2-sol", "gpt-6-luna", "gpt-6.1-terra"),
 }
 _SUGGESTED_MODELS = {
     "anthropic": {
         "translate": ("claude-haiku-5-5", "claude-sonnet-5-5"),
         "tags": ("claude-haiku-5-5", "claude-sonnet-5-5"),
         "vision": ("claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5", "claude-fable-5-2"),
-        "search": ("claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"),
     },
     "openai": _OPENAI_TASK_MODELS,
     "openai-oauth": _OPENAI_TASK_MODELS,
@@ -47,35 +44,34 @@ _EFFORT_ORDER = {
     "translate": ("none", "low", "medium", "high", "xhigh", "max"),
     "tags": ("low", "none", "medium", "high", "xhigh", "max"),
     "vision": ("medium", "high", "low", "xhigh", "max"),
-    "search": ("medium", "low", "high", "none", "xhigh", "max"),
 }
-# 按翻译、文本标签、画面标签、搜索给出 Peach 的建议。最终档位仍以模型的可用档位为准。
+# 按翻译、文本标签、画面标签给出 Peach 的建议。最终档位仍以模型的可用档位为准。
 _MODEL_EFFORTS = {
-    "gpt-5-mini": ("low", "low", "medium", "low"),
-    "gpt-5.4-mini": ("none", "low", "medium", "low"),
-    "gpt-5.6-luna": ("none", "low", "medium", "low"),
-    "gpt-5.6-terra": ("low", "low", "medium", "medium"),
-    "gpt-6-luna": ("none", "low", "medium", "low"),
-    "gpt-6-sol": ("low", "low", "medium", "medium"),
-    "gpt-6-astra": ("low", "medium", "high", "medium"),
-    "gpt-6.1-terra": ("low", "low", "medium", "medium"),
-    "gpt-6.1-sol": ("low", "low", "medium", "medium"),
-    "gpt-6.2-sol": ("low", "low", "medium", "medium"),
-    "gpt-6.2-astra": ("low", "medium", "high", "medium"),
-    "claude-haiku-5-5": ("low", "low", "medium", "low"),
-    "claude-sonnet-4-6": ("low", "low", "medium", "medium"),
-    "claude-sonnet-5": ("low", "low", "medium", "medium"),
-    "claude-sonnet-5-5": ("low", "low", "medium", "medium"),
-    "claude-opus-4-6": ("low", "medium", "high", "medium"),
-    "claude-opus-4-7": ("low", "medium", "high", "medium"),
-    "claude-opus-4-8": ("low", "medium", "high", "medium"),
-    "claude-opus-5": ("low", "medium", "high", "medium"),
-    "claude-opus-5-5": ("low", "medium", "medium", "medium"),
-    "claude-fable-5": ("low", "medium", "high", "medium"),
-    "claude-fable-5-1": ("low", "medium", "high", "medium"),
-    "claude-fable-5-2": ("low", "medium", "high", "medium"),
-    "deepseek-flash": ("none", "low", "high", "low"),
-    "deepseek-v4-pro": ("none", "low", "default", "high"),
+    "gpt-5-mini": ("low", "low", "medium"),
+    "gpt-5.4-mini": ("none", "low", "medium"),
+    "gpt-5.6-luna": ("none", "low", "medium"),
+    "gpt-5.6-terra": ("low", "low", "medium"),
+    "gpt-6-luna": ("none", "low", "medium"),
+    "gpt-6-sol": ("low", "low", "medium"),
+    "gpt-6-astra": ("low", "medium", "high"),
+    "gpt-6.1-terra": ("low", "low", "medium"),
+    "gpt-6.1-sol": ("low", "low", "medium"),
+    "gpt-6.2-sol": ("low", "low", "medium"),
+    "gpt-6.2-astra": ("low", "medium", "high"),
+    "claude-haiku-5-5": ("low", "low", "medium"),
+    "claude-sonnet-4-6": ("low", "low", "medium"),
+    "claude-sonnet-5": ("low", "low", "medium"),
+    "claude-sonnet-5-5": ("low", "low", "medium"),
+    "claude-opus-4-6": ("low", "medium", "high"),
+    "claude-opus-4-7": ("low", "medium", "high"),
+    "claude-opus-4-8": ("low", "medium", "high"),
+    "claude-opus-5": ("low", "medium", "high"),
+    "claude-opus-5-5": ("low", "medium", "medium"),
+    "claude-fable-5": ("low", "medium", "high"),
+    "claude-fable-5-1": ("low", "medium", "high"),
+    "claude-fable-5-2": ("low", "medium", "high"),
+    "deepseek-flash": ("none", "low", "high"),
+    "deepseek-v4-pro": ("none", "low", "default"),
 }
 VISUAL_TAGS = catalog_rules.APPEARANCE_TAGS | catalog_rules.POSITION_TAGS | catalog_rules.SCENE_TAGS
 TEXT_TAGS = VISUAL_TAGS | catalog_rules.STORY_TAGS | catalog_rules.ROLE_TAGS | catalog_rules.RELATIONSHIP_TAGS
@@ -505,7 +501,7 @@ def _tag_suggestions(result, task, source, allowed):
 
 def suggest(state, asset_id, body, *, allow_oauth=True, prompt_language="zh-CN", oauth_only=False):
     task = body.get("task")
-    if task not in ASSET_TASKS:
+    if task not in TASKS:
         raise UserValueError("api.aiLibrary.invalid")
     mode = body.get("image")
     prompt_scope = mode if task == "vision" and mode in ("timeline", "official") else task

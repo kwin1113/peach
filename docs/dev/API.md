@@ -270,7 +270,7 @@ The following endpoints all require local administration, and write requests als
 | POST | `/api/ai-library/connections/verify`, `…/models` | Verify a connection, read the model catalog (read-only) |
 | POST | `/api/ai-library/openai/oauth` | Start ChatGPT subscription authorization |
 | GET, POST | `/api/ai-library/prompts`, `/api/ai-library/custom-tasks` | Task prompts and custom tasks |
-| POST | `/api/ai-library/search-plan` | Turn natural language into filter conditions |
+| POST | `/api/ai-library/custom-tasks/run` | Run a saved custom task |
 | GET, POST | `/api/ai-library/assets/{asset_id}` | Read a work's AI results; start a translation or tagging task |
 | POST | `/api/ai-library/assets/{asset_id}/approve` | Accept a candidate |
 | GET | `/api/ai-library/usage` | Requests and tokens recorded by Peach, summarized by date and service |

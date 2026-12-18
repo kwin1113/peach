@@ -59,12 +59,6 @@ const ROUTES: readonly Route[] = [
   { path: '/jav', body: page => [heading(page, '#javLibraryHeader', 'JAV'), page.getByRole('tab', { name: '馆藏', exact: true, selected: true }), page.locator('#grid [data-media-card]:visible, #grid [data-media-empty]:visible').first()] },
   { path: '/jav?tab=discover', body: page => [heading(page, '#javLibraryHeader', 'JAV'), page.getByRole('tab', { name: '发现', exact: true, selected: true }), page.getByText('暂无匹配口味的作品', { exact: true })] },
   { path: '/jav?tab=wants', body: page => [heading(page, '#javLibraryHeader', 'JAV'), page.getByRole('tab', { name: '想要', exact: true, selected: true }), page.getByText('还没有想要的作品', { exact: true })] },
-  { path: '/ai', body: page => [page.getByRole('heading', { name: 'AI 助手', exact: true }),
-    page.getByRole('combobox', { name: '问 Peach 使用问题，或处理馆藏' }),
-    ...['看看最近入库的作品，再找几部馆藏外的作品', '找出最近入库、我还没看过的作品', '列出我已标记的作品，最近入库的排前面',
-      '找出缺少中文译文的作品，按发行日期从新到旧排列'].map(name =>
-      page.getByRole('group', { name: '演示案例' }).getByRole('button', { name, exact: true })),
-    page.getByRole('button', { name: '展开对话记录', exact: true }).or(page.getByRole('complementary', { name: '对话记录', exact: true }))] },
   { path: '/', body: (page) => [page.locator('#grid [data-media-card]').first()] },
   { path: '/wall', body: (page) => [page.locator('[data-wall-tile]').first(), page.getByRole('button', { name: '退出播放墙' })] },
   { path: '/performers', body: (page) => [heading(page, '#index', '艺人'), indexEntries(page)] },
@@ -217,50 +211,6 @@ describe('路由冒烟', () => {
     await browser.close();
   });
 
-  it('使用帮助在桌面和手机采用对话内字号和段距', { timeout: 60_000 }, async () => {
-    const excerpt = '## Install\n\nDownload Peach.\n\n- Windows\n- macOS\n\n## Network\n\nOpen Settings.';
-    for (const viewport of VIEWPORTS) {
-      const { page, close } = await visit(browser, '/ai', viewport, async page => {
-        await page.route('**/api/ai-library/help-search', route => route.fulfill({ json: {
-          answer: '', sources: [{ url: 'https://peach.video/help/', excerpt }],
-        } }));
-      });
-      try {
-        await page.locator('[data-ai-example-category="help"]').click();
-        await page.getByRole('button', { name: '如何用 Docker 部署 Peach？', exact: true }).click();
-        const install = page.getByRole('heading', { name: 'Install', exact: true });
-        await install.waitFor();
-        const metrics = await install.evaluate(heading => {
-          const body = heading.nextElementSibling!;
-          const list = body.nextElementSibling!;
-          const section = list.nextElementSibling!;
-          const gap = (above: Element, below: Element) =>
-            Math.round(below.getBoundingClientRect().top - above.getBoundingClientRect().bottom);
-          const type = (element: Element) => {
-            const style = getComputedStyle(element);
-            return [style.fontSize, style.lineHeight];
-          };
-          const pane = heading.closest('[data-ai-search-pane]')!.getBoundingClientRect();
-          const reply = heading.closest('[data-ai-chat-reply]')!.getBoundingClientRect();
-          const question = heading.closest('[data-ai-search-current]')!.querySelector('[data-ai-chat-question]')!.getBoundingClientRect();
-          return {
-            heading: type(heading), body: type(body), list: type(list.firstElementChild!),
-            paragraphGap: gap(heading, body), sectionGap: gap(list, section),
-            listGap: gap(list.firstElementChild!, list.lastElementChild!),
-            leftInset: Math.round(reply.left - pane.left), rightInset: Math.round(pane.right - question.right),
-          };
-        });
-        assert.deepEqual(metrics, {
-          heading: ['16px', '22px'], body: ['14px', '20px'], list: ['14px', '20px'],
-          paragraphGap: 8, sectionGap: 16, listGap: 4,
-          leftInset: 16, rightInset: 16,
-        }, viewport.name);
-      } finally {
-        await close();
-      }
-    }
-  });
-
   it('AI 接入受限时保留只读配置和用量区，并只显示一条访问提示', { timeout: 30_000 }, async () => {
     const restrictedRequests: string[] = [];
     const opened = await visit(browser, '/settings/ai', DESKTOP, async page => {
@@ -308,123 +258,6 @@ describe('路由冒烟', () => {
     }
   });
 
-  it('AI 助手区分未配置和当前入口受限', { timeout: 30_000 }, async () => {
-    for (const status of [200, 403]) {
-      const opened = await visit(browser, '/ai', DESKTOP, async page => {
-        await page.route('**/api/ai-library/connections', route => route.fulfill({ status, json: status === 200
-          ? { providers: [{ id: 'openai', label: 'OpenAI', configured: false },
-            { id: 'openai-oauth', label: 'ChatGPT', configured: false }] }
-          : { message_code: 'api.aiLibrary.lanSignIn' } }));
-      });
-      try {
-        const page = opened.page;
-        const configure = page.getByRole('link', { name: '配置 AI 服务', exact: true });
-        if (status === 200) {
-          assert.equal(await configure.count(), 0);
-          await page.getByRole('button', { name: '模型', exact: true }).click();
-          const setup = page.getByRole('dialog', { name: '模型', exact: true }).locator('[data-ai-provider-setup]');
-          assert.equal(await setup.getByRole('link', { name: '配置 AI 服务' }).getAttribute('href'), '/settings/ai');
-          await setup.getByRole('img', { name: 'OpenAI', exact: true }).waitFor();
-          assert.equal(await setup.locator('[data-ai-provider-logo]').count(), 1);
-        } else {
-          await page.getByRole('note').getByText(/请登录 Peach 以使用已保存的 AI 连接/).waitFor();
-          assert.equal(await configure.count(), 0);
-          assert.equal(await page.locator('[data-ai-composer-trigger="end"]').isDisabled(), true);
-        }
-      } finally {
-        await opened.close();
-      }
-    }
-  });
-
-  it('AI 演示作品卡保留内边距，悬停只给标题加下划线', { timeout: 25_000 }, async () => {
-    const opened = await visit(browser, '/ai', DESKTOP);
-    try {
-      const page = opened.page;
-      await page.getByRole('button', { name: '看看最近入库的作品，再找几部馆藏外的作品', exact: true }).click();
-      await page.locator('[data-ai-search-composer-motion="active"]').waitFor();
-      assert.equal(await page.locator('[data-search-state="running"] [data-ai-search-thinking]').count(), 1);
-      await page.getByRole('button', { name: '停止等待', exact: true }).click();
-      await page.locator('[data-search-state="stopped"]').waitFor({ state: 'attached' });
-      await page.getByRole('button', { name: '重播演示', exact: true }).click();
-      assert.equal(await page.locator('[data-ai-search-results-loading]').count(), 0);
-      const card = page.locator('[data-ai-search-source="external"] [data-ai-search-work]');
-      const link = card.getByRole('link');
-      await link.hover();
-      const style = await link.evaluate(node => {
-        const image = node.querySelector('img')!;
-        const title = node.querySelector('[data-ai-search-work-title]')!;
-        return {
-          leftPadding: parseFloat(getComputedStyle(node).paddingInlineStart),
-          decoration: getComputedStyle(node).textDecorationLine,
-          titleDecoration: getComputedStyle(title).textDecorationLine,
-          portrait: image.clientHeight > image.clientWidth,
-        };
-      });
-      assert.ok(style.leftPadding > 0);
-      assert.equal(style.decoration, 'none');
-      assert.equal(style.titleDecoration, 'underline');
-      assert.equal(style.portrait, true);
-    } finally {
-      await opened.close();
-    }
-  });
-
-  it('在 AI 助手直接显示译文候选或配置入口', { timeout: 30_000 }, async () => {
-    for (const configured of [false, true]) {
-      const requests: unknown[] = [];
-      const opened = await visit(browser, '/ai', DESKTOP, async page => {
-        await page.route('**/api/ai-library/connections', route => route.fulfill({ json: { providers: [
-          { id: 'openai', label: 'OpenAI', model: 'fixture-model', configured },
-        ] } }));
-        await page.route(url => url.pathname === '/api/items' && url.searchParams.get('limit') === '24',
-          route => route.fulfill({ json: { items: [
-            { id: 41, title: 'Fixture work', code: 'FIX-041', is_jav: true },
-            { id: 42, title: 'Fixture work', code: 'FIX-041', is_jav: true },
-          ] } }));
-        await page.route('**/api/ai-library/assets/41', route => {
-          if (route.request().method() === 'GET') return route.fulfill({ json: { translations: [], official_samples: 0 } });
-          requests.push(route.request().postDataJSON());
-          return route.fulfill({ json: { task: 'translate', title: 'Fixture translation', token: 'fixture' } });
-        });
-      });
-      try {
-        const page = opened.page;
-        await page.getByRole('button', { name: '帮我翻译一部作品', exact: true }).click();
-        const replay = page.getByRole('button', { name: '重播演示', exact: true });
-        await replay.waitFor({ state: 'visible' });
-        const demo = page.getByRole('region', { name: '演示案例', exact: true });
-        await demo.getByRole('link', { name: /FIRST IMPRESSION 184/ }).waitFor({ state: 'visible' });
-        await demo.getByText('天音ミシェル', { exact: true }).waitFor({ state: 'visible' });
-        assert.equal(await demo.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth > 0), true);
-        const sampleTranslation = await demo.getByRole('textbox', { name: '译文标题', exact: true }).inputValue();
-        assert.match(sampleTranslation, /FIRST IMPRESSION 184.*天音ミシェル/);
-        assert.deepEqual(requests, []);
-        assert.equal(await page.getByRole('button', { name: '开始任务', exact: true }).count(), 0);
-        await replay.click();
-        await demo.getByRole('heading', { name: 'AI 生成的结果', exact: true }).waitFor({ state: 'hidden' });
-        await replay.waitFor({ state: 'visible' });
-        await page.getByRole('button', { name: '返回 AI 助手', exact: true }).click();
-        await page.getByRole('button', { name: '馆藏工具', exact: true }).click();
-        await page.getByRole('menuitem', { name: '帮我翻译一部作品', exact: true }).click();
-        await page.getByRole('button', { name: '翻译标题和简介', exact: true }).click();
-        const result = page.getByRole('region', { name: '翻译标题和简介', exact: true });
-        if (configured) {
-          const translated = result.getByRole('textbox', { name: '译文标题', exact: true });
-          await translated.waitFor({ state: 'visible' });
-          assert.equal(await translated.inputValue(), 'Fixture translation');
-          assert.deepEqual(requests, [{ task: 'translate', language: 'zh-CN', prompt_language: 'zh-CN' }]);
-        } else {
-          await result.getByRole('link', { name: '配置 AI 服务', exact: true }).waitFor({ state: 'visible' });
-          assert.deepEqual(requests, []);
-        }
-        assert.equal(await page.getByRole('dialog', { name: 'AI 助手', exact: true }).count(), 0);
-      } finally {
-        await opened.close();
-      }
-    }
-  });
-
   it('ChatGPT 授权失败后保留回执，手动返回时选中订阅设置', { timeout: 30_000 }, async () => {
     const path = '/settings/ai/authorization';
     const settings = /\/settings\/ai\?connection=chatgpt$/;
@@ -457,27 +290,6 @@ describe('路由冒烟', () => {
       await form.getByLabel('API Key', { exact: true }).waitFor();
       assert.equal(await page.getByRole('tab', { name: 'ChatGPT 订阅', exact: true }).count(), 0);
       assert.equal(await page.getByRole('button', { name: '连接 ChatGPT 订阅', exact: true }).count(), 0);
-    } finally {
-      await opened.close();
-    }
-  });
-
-  it('AI 助手显示自定义任务读取错误，重试后显示任务', { timeout: 30_000 }, async () => {
-    let available = false;
-    const opened = await visit(browser, '/ai', DESKTOP, async page => {
-      await page.route('**/api/ai-library/custom-tasks', route => available
-        ? route.fulfill({ json: { tasks: [{ id: 'fixture-task', name: '样本任务' }] } })
-        : route.fulfill({ status: 503, json: { message_code: 'api.aiLibrary.upstream' } }));
-    });
-    try {
-      const page = opened.page;
-      const notice = page.getByRole('alert').filter({ hasText: '无法读取自定义任务' });
-      await notice.waitFor();
-      available = true;
-      await notice.getByRole('button', { name: '立即重试', exact: true }).click();
-      await notice.waitFor({ state: 'hidden' });
-      await page.getByRole('button', { name: '馆藏工具', exact: true }).click();
-      await page.getByRole('menuitem', { name: '样本任务', exact: true }).waitFor();
     } finally {
       await opened.close();
     }

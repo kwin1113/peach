@@ -55,44 +55,35 @@
     "keyPrivacy": "The Peach server stores your API key. After saving, this page shows only the connection status.",
     "prompts": {
       "title": "Tasks and prompts",
-      "help": "The global prompt applies to all AI tasks. Task prompts guide wording, search preferences, and evidence selection. Peach controls the output format and confirms changes before saving them.",
+      "help": "Global instructions apply to all tasks. Task instructions guide wording and evidence selection. Review each result before saving.",
       "scope": "Task",
       "loading": "Loading prompts…",
       "reset": "Restore default prompt",
       "resetDone": "Default prompt restored",
       "builtinReadOnly": "The built-in prompt is read-only.",
       "defaults": {
-        "system": "You are the assistant for a private library in Peach. Prepare search filters, translation drafts, tag candidates, and catalog changes for review.\n\n• Use an explicit work code to identify a release. One work can have a source title, a library display title, translated text, and multiple files or editions. Similar titles alone do not identify duplicates.\n• Keep library records, external catalogs, publisher material, and visible footage distinct. Base observations on the evidence supplied for the current task and stay within what that evidence establishes.\n• Leave missing, conflicting, or unclear details blank. Return only the candidate or plan the task asks for. Peach handles review, saving, renaming, and deletion.",
-        "search": "Turn the request into filters or work tasks that Peach can run.\n\n• For the library, use an exact work code when given. Otherwise choose a short, distinctive term. Put explicitly named performers, studios, and canonical tags in the matching fields.\n• Distinguish date added from release date, unwatched from Watch Later, and flagged from rated. For “recently added and unwatched,” sort by date added and select the unwatched state. “Find works missing English” uses a missing-translation filter. “Translate this work into English” starts a translation task.\n• For external discovery, use a short work code, Japanese title, or name. Watch state, date added, and personal marks are library-only. For both scopes, provide conditions suitable for each.\n• On a follow-up, change the fields the user mentions and retain applicable context. Treat a standalone request as new. If a required condition cannot be represented, preserve the response schema and leave the filter fields empty. Avoid broadening the scope or guessing titles.",
+        "system": "Complete the requested translation, tag suggestion or custom task for Peach.\n\n• Use an explicit work code to identify a release. One work can have a source title, a library display title, translated text, and multiple files or editions. Similar titles alone do not identify duplicates.\n• Keep library records, external catalogs, publisher material, and visible footage distinct. Base observations on the evidence supplied for the current task and stay within what that evidence establishes.\n• Leave missing, conflicting, or unclear details blank. Return only the result the task asks for. Peach handles review, saving, renaming, and deletion.",
         "translate": "Translate the supplied title and synopsis separately into the requested language. Make the title readable in a work list and preserve the synopsis's narrative detail.\n\n• Preserve work codes, series names, studios, performer names, and edition details. Prefer the source spelling for a name without a reliable localized form, and use a consistent spelling throughout.\n• Preserve tone, negation, qualifiers, quantities, and relationships while writing naturally in the target language. Keep claims in the same terms as the source.\n• Translate only supplied content. Keep an empty field empty and avoid filling it from the other field. Omit translator notes from the result.",
         "tags": "Suggest reviewable Peach catalog tags from the title, synopsis, and unmapped source genres.\n\n• Use the exact canonical labels supplied. Prefer specific, distinct labels that help someone filter the library. Skip synonyms, overly broad labels, and excluded terms.\n• Give a short verbatim excerpt for each candidate. The excerpt must directly support the tag. Two words appearing together do not establish a relationship.\n• Evaluate roles, clothing, settings, and themes separately. Negation, rhetorical language, and marketing copy do not establish what actually appears in footage. Return fewer candidates or none when evidence is weak.",
         "vision": "Analyze the one cover image or video frame provided. Support Peach's canonical visual labels with clear details in that image.\n\n• Check cropping and occlusion first. Assess camera angle, posture, clothing, and setting separately. An overhead camera, a person leaning forward, and a first-person viewpoint are distinct observations.\n• Treat cover lettering, badges, decoration, and collage panels as layout elements. Inspect each collage panel on its own. Avoid joining people from different panels into one scene.\n• State the concrete feature you can see. Leave identity, age, consent, plot, and any sequence of actions that a single image cannot establish unspecified.",
         "timeline": "Review the numbered previews Peach sampled across different times and scenes. Your observations cover only the frames provided.\n\n• Within each group, compare visible orientation, points of support, relative position, and camera angle. Distinguish a cut or camera move from a posture change. Skip duplicate and black frames.\n• One clear frame can establish a visible static feature. For pose relationships, interactions, or changes, cite corroborating frames that are close in time and in the same supplied group.\n• Put supplied frame numbers that warrant a closer look in needs_context. Cite only frame numbers you were given. Keep posture and camera observations distinct from the evidence for a tag.",
-        "official": "Treat publisher stills as individual promotional images and reference the photo numbers Peach supplies.\n\n• Focus on clear clothing, accessories, posture, camera angle, and setting. Publisher material can include staged photos, cropped images, and collages.\n• Cite the exact photo number for each observation. Repeated static details can corroborate a label. Photo order does not establish timing or a sequence from the source video.\n• Omit interaction, duration, or plot claims without continuous evidence. Treat text overlaid on the image as design rather than visual evidence of a scene.",
-        "metadata": "Turn explicitly requested edits into a Peach metadata draft. Supported draft fields are the library title, original title, studio, and release date.\n\n• Use the supplied work code to identify the work. Leave the target for the user to pick if it is ambiguous. Keep display titles, source titles, and translations distinct. Use the field and replacement text the user specified.\n• Preserve spelling, capitalization, punctuation, and language. Format a complete release date as YYYY-MM-DD and leave incomplete or uncertain dates blank.\n• Finding missing metadata is a search or cleanup request. Leave fields without an explicit replacement blank for review.",
-        "organize": "Identify cleanup requests for the Peach review tools, such as possible duplicates, alternate cuts, and missing metadata.\n\n• A shared work code, similar title, or similar filename is a clue. A single release can have a full version, split parts, copies at different resolutions, and alternate editions.\n• Route an inventory request to review. Leave duplicate status and retention choices undecided without a direct file comparison.\n• Select the library organization task for cleanup requests. Peach's corresponding tools handle confirmation before moving or deleting files or changing metadata."
+        "official": "Treat publisher stills as individual promotional images and reference the photo numbers Peach supplies.\n\n• Focus on clear clothing, accessories, posture, camera angle, and setting. Publisher material can include staged photos, cropped images, and collages.\n• Cite the exact photo number for each observation. Repeated static details can corroborate a label. Photo order does not establish timing or a sequence from the source video.\n• Omit interaction, duration, or plot claims without continuous evidence. Treat text overlaid on the image as design rather than visual evidence of a scene."
       },
       "scopes": {
         "system": "Global prompt",
-        "search": "Search and task planning",
         "translate": "Title and synopsis translation",
         "tags": "Text tags",
         "vision": "Cover and single-frame tags",
         "timeline": "Timeline preview tags",
-        "official": "Promotional still tags",
-        "metadata": "Metadata edit planning",
-        "organize": "Collection organization planning"
+        "official": "Promotional still tags"
       },
       "descriptions": {
         "system": "Set shared preferences for wording, tone, and how to handle uncertain evidence.",
-        "search": "Turn natural language into collection filters, discovery keywords, or a task for a video.",
         "translate": "Translate titles and synopses into Traditional Chinese (Taiwan), Simplified Chinese, or English. Review translations in the video details.",
         "tags": "Suggest tags supported by the title, synopsis, or source tags.",
         "vision": "Suggest visual tags based on details visible in a cover or a single frame.",
         "timeline": "Compare nearby and distant preview frames to identify what's visible and what changes.",
-        "official": "Suggest visual tags from publisher stills and cite their photo numbers.",
-        "metadata": "Prepare a metadata draft from the request for review and editing.",
-        "organize": "Identify cleanup requests involving duplicate files, alternate cuts, or missing data and route them for review in the collection tools."
+        "official": "Suggest visual tags from publisher stills and cite their photo numbers."
       }
     },
     "usage": {
@@ -151,14 +142,33 @@
       "new": "New task",
       "name": "Task name",
       "prompt": "Task prompt",
-      "help": "Run from Collection tools in the AI Assistant. You can add text to process",
+      "help": "Run a saved task here with optional text or an attachment.",
       "automatic": "Automatic (official services first)",
       "saved": "Task saved",
       "removed": "Task deleted",
       "remove": "Delete task",
       "confirmRemove": "Confirm deletion",
       "removePrompt": "The task will be removed from the shortcuts menu",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "input": "Optional input",
+      "run": "Run saved task",
+      "result": "Result",
+      "attachment": {
+        "add": "Add attachment",
+        "remove": "Remove attachment",
+        "reading": "Reading attachment…",
+        "imagePreview": "Image preview",
+        "imageLimit": "Choose a PNG, JPEG, or WebP image up to 4 MB.",
+        "videoLimit": "Choose a video file up to 50 MB.",
+        "oneFile": "Choose one attachment per run.",
+        "videoConnection": "Choose an OpenAI-compatible connection and model with video input, such as a video model through OpenRouter.",
+        "textLimit": "This log or text file exceeds 64 KB. Choose the content you want to share before sending.",
+        "textUnreadable": "The attachment needs to contain readable UTF-8 text.",
+        "unsupported": "Choose an image, video, or UTF-8 text file such as PNG, MP4, LOG, TXT, or JSON.",
+        "unreadable": "Peach couldn't read the attachment. Select the file again.",
+        "needsModel": "Connect an AI service first. Images require a model that accepts images.",
+        "share": "The selected AI service receives the input and attachment. Remove passwords, tokens and private URLs first."
+      }
     },
     "taskConnectionMissing": "The service set for this task is disconnected.",
     "resetTaskProfile": "Restore default model settings",
@@ -215,20 +225,6 @@
     "modelsLoading": "Loading models…",
     "modelsEmpty": "This connection returned no models.",
     "retryModels": "Reload models",
-    "visibility": {
-      "title": "Manage visible models",
-      "description": "Add, hide or drag models to set the order in this browser’s assistant menu. Tasks keep their configured models",
-      "pickModel": "Choose a model to add",
-      "allShown": "All models are shown",
-      "reset": "Restore all models and default order",
-      "empty": "No models added",
-      "filter": "Search models",
-      "count": "Showing {{shown}} of {{total}} models",
-      "noModels": "The service returned no models",
-      "noMatchingHidden": "No matching hidden models",
-      "noMatchingVisible": "No matching visible models",
-      "noMatches": "No matching models"
-    },
     "savedModel": "Saved model {{model}}",
     "keySaved": "API key saved",
     "keyMissing": "Not configured",
@@ -1146,10 +1142,7 @@
     "modeHelp": "With Follow system, the browser uses the system proxy on the device running Peach. Background requests check proxy environment variables first.",
     "savedPlaceholder": "Saved. Leave blank to keep",
     "title": "Peach proxy",
-    "url": "Proxy URL",
-    "usePeachProxy": "Use Peach proxy",
-    "website": "Peach website search",
-    "websiteHelp": "Applies to in-app help searches. Website links follow your browser’s proxy settings."
+    "url": "Proxy URL"
   },
   "performerNameLanguage": {
     "chinese": "Chinese (translated)",

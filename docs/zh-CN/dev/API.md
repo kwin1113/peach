@@ -268,7 +268,7 @@
 | POST | `/api/ai-library/connections/verify`、`…/models` | 验证连接、读取模型目录（只读） |
 | POST | `/api/ai-library/openai/oauth` | 发起 ChatGPT 订阅授权 |
 | GET、POST | `/api/ai-library/prompts`、`/api/ai-library/custom-tasks` | 任务提示词与自定义任务 |
-| POST | `/api/ai-library/search-plan` | 把自然语言转成筛选条件 |
+| POST | `/api/ai-library/custom-tasks/run` | 运行已保存的自定义任务 |
 | GET、POST | `/api/ai-library/assets/{asset_id}` | 读取作品的 AI 结果；发起翻译或标签任务 |
 | POST | `/api/ai-library/assets/{asset_id}/approve` | 采纳候选 |
 | GET | `/api/ai-library/usage` | Peach 记录的请求与 token，按日期和服务汇总 |

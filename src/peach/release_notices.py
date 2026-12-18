@@ -52,7 +52,6 @@ ICON_MEANINGS = {
     "sparkle": "generic new feature (retired)",
     "translate": "interface language",
     "download": "downloads and intake",
-    "assistant": "AI assistant and AI-assisted library work",
     "feedback": "in-app feedback and issue reporting",
     "notifications": "notifications and reminders",
 }
@@ -83,7 +82,7 @@ NOTICES: dict[str, dict] = {
     "0.63.0": {
         "level": "notice",
         "features": [
-            {"id": "library-ai", "refs": ["#393"], "icon": "assistant", "route": "/settings/ai"},
+            {"id": "library-ai", "refs": ["#393"], "icon": "translate", "route": "/settings/ai"},
             {"id": "file-management", "refs": ["#376"], "icon": "library"},
             {"id": "in-app-feedback", "refs": ["#882", "#885"], "icon": "feedback"},
             {"id": "list-search", "refs": ["#880"], "icon": "filter", "route": "/jav"},

@@ -72,13 +72,9 @@ describe('章节进度', () => {
     expect(guideEntry(browsing.steps.find(step => step.id === 'folders')!)?.path.at(-1)).toBe('文件夹模式');
     expect(contextualChapter('/?q=sample').id).toBe('basics');
   });
-  it('AI 助手章节依次打开接入页、搜索框和馆藏工具', () => {
-    const chapter = contextualChapter('/ai?ask=sample');
-    expect(chapter.id).toBe('ai');
-    expect(contextualChapter('/settings/ai').id).toBe(chapter.id);
-    expect(chapter.steps.map(step => [step.route, guideEntry(step)?.path.at(-1)])).toEqual([
-      ['/settings/ai', 'AI 接入'], ['/ai', '输入框'], ['/ai', '馆藏工具'],
-    ]);
+  it('浏览章节保留普通搜索，移除助手引导', () => {
+    expect(contextualChapter('/?q=sample').id).toBe('basics');
+    expect(GUIDE_TOPICS.find(topic => topic.id === 'browse')?.chapters).toEqual(['find-play', 'entities', 'jav']);
   });
   it('未开始时没有章节完成记录', () => {
     expect(emptyProgress()).toEqual({ version: 1, campaign: '', invited: false, completed: false, chapters: {} });

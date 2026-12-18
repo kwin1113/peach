@@ -18,7 +18,7 @@ import { spriteGlyph } from '../components/sprite-glyph';
 import { cardClass } from '../components/card';
 
 const LANGUAGES = ['zh-TW', 'zh-CN', 'en'] as const;
-const AssistantIcon = spriteGlyph('bot-orb');
+const WorkToolsIcon = spriteGlyph('bot-orb');
 export type TranslationLanguage = typeof LANGUAGES[number];
 type Language = TranslationLanguage;
 type AssetTask = typeof AI_ASSET_TASKS[number];
@@ -71,7 +71,7 @@ export function LibraryAIPanel({ id, code, cover, onSaved, initialTask = 'transl
       image: /^(cover|timeline|official)$/.test(image) ? image : Number(image),
     }),
   }, 'POST', signal);
-  const openAssistant = () => {
+  const openTools = () => {
     setOpen(true);
     if (!inline || task === 'vision' || autoRequested.current || action.busy || (connections.data && !active)) return;
     void action.run('generate', async signal => {
@@ -196,7 +196,7 @@ export function LibraryAIPanel({ id, code, cover, onSaved, initialTask = 'transl
     </div> : null}
   </>;
   if (inline) return <div className="flex w-full min-w-0 flex-col items-end gap-2">
-    <Button size="small" variant="secondary" disabled={busy} aria-expanded={open} onClick={openAssistant}>
+    <Button size="small" variant="secondary" disabled={busy} aria-expanded={open} onClick={openTools}>
       {inlineLabel}
     </Button>
     {open ? <section aria-label={inlineLabel} className={cardClass({ variant: 'raised', radius: 'tile', padding: 'tile', className: 'flex w-full flex-col gap-2 wrap-anywhere' })}>
@@ -205,8 +205,8 @@ export function LibraryAIPanel({ id, code, cover, onSaved, initialTask = 'transl
   </div>;
   return <>
     <button type="button" aria-haspopup="dialog" aria-expanded={open}
-      aria-label={t('catalog:aiLibrary.title')} title={t('catalog:aiLibrary.title')} onClick={openAssistant}>
-      <AssistantIcon />
+      aria-label={t('catalog:aiLibrary.title')} title={t('catalog:aiLibrary.title')} onClick={openTools}>
+      <WorkToolsIcon />
     </button>
     <ModalFrame isOpen={open} onOpenChange={setOpen} width="form" fitVisualViewport>
       <ModalHeader title={<span data-copy-key="catalog.aiLibrary.title">{t('catalog:aiLibrary.title')}</span>} onClose={() => setOpen(false)} />

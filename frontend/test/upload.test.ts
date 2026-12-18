@@ -37,7 +37,7 @@ it('按请求体字节报告进度，传完后仍等待服务端校验', async (
 it('取消带附件的请求时中止网络传输', async () => {
   vi.stubGlobal('XMLHttpRequest', TestRequest);
   const controller = new AbortController();
-  const result = postWithProgress('/api/ai-library/search-plan', '{}', {}, vi.fn(), controller.signal);
+  const result = postWithProgress('/api/ai-library/custom-tasks/run', '{}', {}, vi.fn(), controller.signal);
   controller.abort();
   await expect(result).rejects.toMatchObject({ name: 'AbortError' });
 });

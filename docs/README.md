@@ -34,7 +34,7 @@ For people who use Peach: how features work and what to do when something goes w
 | [Rosters](guide/ROSTER.md) | Create performers, studios, series, agencies, and tags; assign videos by search or folder; edit names, aliases, descriptions, and images |
 | [Managing tags](guide/TAG_MANAGEMENT.md) | Merge, rename, and hide tags |
 | [Taste](guide/TASTE.md) | Which records the taste profile reads, and how to import browser history |
-| [AI features](guide/AI.md) | Connect an AI service, use the AI Assistant for help, search, and library tasks, and what is sent to the AI service |
+| [AI features](guide/AI.md) | Connect an AI service, translate works, suggest tags, run custom tasks, and what is sent to the AI service |
 | [Diagnostics and data sharing](guide/DIAGNOSTICS.md) | Feedback options, what a diagnostic report contains, optional telemetry, and how to turn it off |
 | [Troubleshooting](guide/TROUBLESHOOTING.md) | Pages that don't open, settings file errors, database recovery |
 

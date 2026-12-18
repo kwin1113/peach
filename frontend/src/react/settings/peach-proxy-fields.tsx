@@ -10,17 +10,13 @@ const PROXY_MODES = [
   ['direct', t('settings:cloudProxy.direct'), 'globe'],
   ['proxy', t('settings:shared.custom'), 'settings'],
 ] as const;
-const WEBSITE_PROXY_MODES = [
-  PROXY_MODES[0], PROXY_MODES[1], ['peach', t('settings:peachProxy.usePeachProxy'), 'settings'],
-] as const;
-
-export function ProxyModeSelect({ mode, onChange, labelledBy, website = false }: {
-  mode: string; onChange(mode: string): void; labelledBy?: string; website?: boolean;
+export function ProxyModeSelect({ mode, onChange, labelledBy }: {
+  mode: string; onChange(mode: string): void; labelledBy?: string;
 }) {
-  return <Select aria-label={labelledBy ? undefined : t(website ? 'settings:peachProxy.website' : 'settings:peachProxy.mode')}
+  return <Select aria-label={labelledBy ? undefined : t('settings:peachProxy.mode')}
     aria-labelledby={labelledBy} selectedKey={mode}
     onSelectionChange={(key) => { if (key !== null) onChange(String(key)); }}>
-    {(website ? WEBSITE_PROXY_MODES : PROXY_MODES).map(([key, name, glyph]) => <SelectItem key={key} id={key} glyph={glyph}>{name}</SelectItem>)}
+    {PROXY_MODES.map(([key, name, glyph]) => <SelectItem key={key} id={key} glyph={glyph}>{name}</SelectItem>)}
   </Select>;
 }
 

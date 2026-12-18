@@ -3,10 +3,10 @@ import { useEffect, useRef, useState, type ClipboardEventHandler } from 'react';
 import { RiFileTextLine, RiVideoLine } from '@remixicon/react';
 import { AttachmentThumb } from '../components/attachment-thumb';
 import { encodeFile, IMAGE_BYTES } from '../feedback/capture';
-import { ErrorText } from '../settings/section';
-import { assistantCopy } from './assistant-workspace';
+import { ErrorText } from './section';
+import { customTaskCopy } from './ai-custom-tasks';
 
-const copy = (key: string) => assistantCopy('attachment.' + key);
+const copy = (key: string) => customTaskCopy('attachment.' + key);
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
 const textExtensions = ['.log', '.txt', '.json', '.jsonl', '.md', '.csv'];
 const videoTypes: Record<string, string> = {
@@ -17,31 +17,26 @@ const accept = [...imageTypes, ...textExtensions, ...Object.keys(videoTypes)].jo
 const logBytes = 64 * 1024;
 const videoBytes = 50 * 1024 * 1024;
 
-export type AssistantAttachment =
+type TaskAttachment =
   | { kind: 'image'; name: string; preview: string; data: string }
   | { kind: 'video'; name: string; mime_type: string; data: string }
   | { kind: 'text'; name: string; text: string };
 
-export type AttachmentPreview = { kind: 'image'; name: string; preview: string }
-  | { kind: 'video' | 'text'; name: string };
-
-export function attachmentPreview(file: AssistantAttachment): AttachmentPreview {
-  return file.kind === 'image' ? { kind: 'image', name: file.name, preview: file.preview }
-    : { kind: file.kind, name: file.name };
-}
-
-export function attachmentPayload(file: AssistantAttachment | null) {
+/** 复用固定任务的附件请求格式，每次只发送一种附件。 */
+export function attachmentPayload(file: TaskAttachment | null) {
   if (!file) return {};
   if (file.kind === 'text') return { attachment_text: file.text };
   if (file.kind === 'video') return { video: { mime_type: file.mime_type, data: file.data } };
   return { image: file.data };
 }
 
+/** 仅自定义 OpenAI 兼容接入支持视频。 */
 export function acceptsVideoInput(connection?: { id: string; base_url?: string; protocol?: string }) {
   return Boolean(connection?.base_url && (connection.protocol ?? connection.id) === 'openai');
 }
 
-async function readAttachment(file: File, onProgress: (value: number) => void): Promise<AssistantAttachment> {
+/** 在浏览器中校验大小和编码，超限时不发出请求。 */
+async function readAttachment(file: File, onProgress: (value: number) => void): Promise<TaskAttachment> {
   const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
   if (imageTypes.includes(file.type)) {
     if (!file.size || file.size > IMAGE_BYTES) throw new Error('imageLimit');
@@ -65,33 +60,16 @@ async function readAttachment(file: File, onProgress: (value: number) => void): 
   throw new Error('unsupported');
 }
 
-export function AttachmentDisplay({ file }: { file: AttachmentPreview }) {
-  if (file.kind === 'image') return <img src={file.preview} alt={copy('imagePreview')}
-    className="max-h-56 max-w-full self-end rounded-xl object-contain" />;
-  const Icon = file.kind === 'video' ? RiVideoLine : RiFileTextLine;
-  return <span className="flex min-w-0 items-center gap-1 text-caption-1-medium text-text-primary">
-    <Icon size={16} className="shrink-0" aria-hidden />
-    <span className="truncate" title={file.name}>{file.name}</span>
-  </span>;
-}
-
-export function useAssistantAttachment(disabled: boolean) {
-  const [file, setFile] = useState<AssistantAttachment | null>(null);
+/** 为单次任务准备附件，替换、清空或离开页面时忽略未完成的读取。 */
+export function useTaskAttachment(disabled: boolean) {
+  const [file, setFile] = useState<TaskAttachment | null>(null);
   const [readingFile, setReadingFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const [fastCompletion, setFastCompletion] = useState(false);
-  const [showCompletion, setShowCompletion] = useState(false);
-  const [selection, setSelection] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
-  useEffect(() => {
-    if (!file) return;
-    const timeout = window.setTimeout(() => setShowCompletion(false), 520);
-    return () => window.clearTimeout(timeout);
-  }, [file]);
   useEffect(() => {
     if (disabled) {
       setDragging(false);
@@ -104,27 +82,20 @@ export function useAssistantAttachment(disabled: boolean) {
     setError('');
     setReadingFile(null);
     setProgress(null);
-    setFastCompletion(false);
-    setShowCompletion(false);
   };
   const attach = async (selected: File) => {
     active.current?.abort();
     setError('');
     setProgress(null);
-    setFastCompletion(false);
-    setShowCompletion(false);
     const controller = new AbortController();
     active.current = controller;
-    setSelection(previous => previous + 1);
+    setFile(null);
     setReadingFile(selected);
-    const started = performance.now();
     try {
       const prepared = await readAttachment(selected, value => {
         if (!controller.signal.aborted) setProgress(value);
       });
       if (!controller.signal.aborted) {
-        setFastCompletion(performance.now() - started < 180);
-        setShowCompletion(true);
         setFile(prepared);
       }
     } catch (cause) {
@@ -163,31 +134,15 @@ export function useAssistantAttachment(disabled: boolean) {
   const video = readyFile?.kind === 'video' || (readingFile
     && Object.hasOwn(videoTypes, readingFile.name.slice(readingFile.name.lastIndexOf('.')).toLowerCase()));
   const FileIcon = video ? RiVideoLine : RiFileTextLine;
-  const preview = name ? <div key={selection} className="flex min-w-0 items-center gap-2.5">
-    <AttachmentThumb title={name} removeLabel={copy('remove')} onRemove={clear}
-      attrs={{ 'data-ai-attachment-card': '', 'data-ready': Boolean(readyFile) || undefined, 'data-show-completion': showCompletion || undefined }}>
+  const preview = name ? <div className="flex min-w-0 items-center gap-2.5">
+    <AttachmentThumb title={name} removeLabel={copy('remove')} onRemove={clear} removeDisabled={disabled}>
       {readyFile?.kind === 'image'
-        ? <img data-ai-attachment-ready="" src={readyFile.preview} alt={copy('imagePreview')} className="absolute inset-0 size-full object-cover" />
-        : <span className="absolute inset-0 flex flex-col justify-end p-1.5">
-          <FileIcon size={18} className="absolute start-1.5 top-1.5 text-foreground-icon-secondary" aria-hidden />
-          <span data-ai-attachment-name="" className="truncate text-caption-1-regular text-text-secondary">{name}</span>
-        </span>}
-      <svg data-ai-attachment-progress="" data-phase={readingFile ? percent === undefined ? 'indeterminate' : 'reading' : 'ready'}
-        data-fast={fastCompletion || undefined} viewBox="0 0 56 56"
-        className="pointer-events-none absolute inset-0 size-full text-accent-600" aria-hidden>
-        <rect x="1" y="1" width="54" height="54" rx="11" fill="none" pathLength={100}
-          stroke="currentColor" strokeWidth="1.5"
-          strokeDasharray={readingFile ? percent === undefined ? '24 76' : `${percent} 100` : '100 100'} />
-      </svg>
-      <span data-ai-attachment-percent="" aria-hidden
-        className="pointer-events-none absolute end-0.5 top-0.5 rounded-full bg-background-primary-default/90 px-1 text-caption-1-medium text-badge-new-text tabular-nums">
-        {readyFile ? '100%' : percent === undefined ? '…' : `${percent}%`}
-      </span>
+        ? <img src={readyFile.preview} alt={copy('imagePreview')} className="absolute inset-0 size-full object-cover" />
+        : <FileIcon size={18} className="text-foreground-icon-secondary" aria-hidden />}
     </AttachmentThumb>
+    <span className="min-w-0 truncate text-caption-1-regular text-text-secondary">{name}</span>
     {readingFile ? <span role="progressbar" aria-label={copy('reading')} aria-valuenow={percent}
-      className="min-w-0 text-caption-1-regular text-text-secondary">
-      <span data-copy-key="catalog.libraryAssistant.attachment.reading">{copy('reading')}</span>
-    </span> : null}
+      className="text-caption-1-regular text-text-secondary">{percent == null ? copy('reading') : percent + '%'}</span> : null}
   </div> : null;
   return {
     file: readyFile, reading: Boolean(readingFile), clear, fileInput, choose: () => input.current?.click(),

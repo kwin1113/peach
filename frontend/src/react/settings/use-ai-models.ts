@@ -1,46 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import { ApiError, apiGet, apiSend, errorMessage } from '../../api';
+import { apiSend, errorMessage } from '../../api';
 
 export const AI_ASSET_TASKS = ['translate', 'tags', 'vision'] as const;
-export const AI_LIBRARY_TASKS = [...AI_ASSET_TASKS, 'search'] as const;
-export type AITask = typeof AI_LIBRARY_TASKS[number];
+export type AITask = typeof AI_ASSET_TASKS[number];
 export type AIEffort = 'default' | 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export interface ModelChoices { efforts: AIEffort[]; default_efforts: Record<AITask, AIEffort>; effort_reported?: boolean }
 export interface AIModel extends ModelChoices { id: string; label: string; vision?: boolean }
 export interface AIModelCatalog { models: AIModel[]; loading: boolean; error: string }
 export interface AIApiTarget { base_url: string; protocol?: 'openai' | 'anthropic' }
 export const AI_CONNECTIONS_KEY = ['ai-library-connections'];
-export const aiSearchModelsKey = (provider: string) => ['ai-search-models', provider];
-
-export function isAIConnectionUnconfigured(error: unknown): boolean {
-  return error instanceof ApiError
-    && (error.body as { message_code?: string } | null)?.message_code === 'api.aiLibrary.unconfigured';
-}
-
-export function aiConnectionModelOptions(provider: string) {
-  return queryOptions({
-    queryKey: aiSearchModelsKey(provider),
-    queryFn: async ({ client, signal }) => {
-      try {
-        return await apiGet<{ models: AIModel[] }>('/api/ai-library/search-models?' + new URLSearchParams({ provider }), signal);
-      } catch (error) {
-        if (isAIConnectionUnconfigured(error)) void client.invalidateQueries({ queryKey: AI_CONNECTIONS_KEY });
-        throw error;
-      }
-    },
-    staleTime: 300_000,
-  });
-}
-
-export function useAIConnectionModels(provider: string, enabled = true) {
-  return useQuery({ ...aiConnectionModelOptions(provider), enabled });
-}
-
-export function matchesAIModel(model: AIModel, query: string) {
-  const needle = query.trim().toLowerCase();
-  return !needle || [aiModelLabel(model.id, model.label), model.label, model.id].join(' ').toLowerCase().includes(needle);
-}
 
 export function preferredAIConnection<T extends { base_url?: string }>(connections: readonly T[]): T | undefined {
   return connections.find(connection => !connection.base_url) ?? connections[0];

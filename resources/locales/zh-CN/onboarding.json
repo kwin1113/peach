@@ -80,14 +80,6 @@
     "usageBody": "查看资料、缓存与备份占用的空间。",
     "usageTitle": "占用统计"
   },
-  "guideAi": {
-    "askBody": "用一句话描述要找的内容，例如「找出最近入库、还没看过的视频」。发送前可以选择搜索范围和模型。展开搜索条件可以修改后重搜。",
-    "askTitle": "用自然语言搜索",
-    "connectBody": "选择服务并保存连接。支持使用 API Key，也可以授权 ChatGPT 订阅。接入前可以回到 AI 助手查看内置演示。",
-    "input": "输入框",
-    "summary": "接入 AI、用自然语言找片、复核馆藏工具的结果。",
-    "toolsBody": "在输入框下方打开馆藏工具，选择翻译、标签建议、元数据或整理任务。需要修改馆藏时，先核对草稿，再确认应用。"
-  },
   "guideAppearance": {
     "contrastBody": "需要更清楚区分文字与背景时开启。",
     "contrastTitle": "增加对比度",
@@ -517,7 +509,7 @@
     "torznabUrlTitle": "Torznab 地址"
   },
   "guideTopics": {
-    "browseSummary": "搜索播放、AI 助手、人物标签、JAV 追新",
+    "browseSummary": "搜索播放、人物标签、JAV 追新",
     "browseTitle": "查找与发现",
     "collectSummary": "标记列表、创作者更新、口味统计",
     "collectTitle": "收藏与关注",

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { RemixiconComponentType } from '@remixicon/react';
-import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSearchLine, RiSparklingLine, RiPlayCircleLine, RiSettings3Line, RiPaletteLine, RiRssLine, RiDatabase2Line, RiUser3Line, RiFilmLine, RiBarChartLine, RiDownloadCloudLine, RiSmartphoneLine, RiToolsLine, RiEyeLine, RiPulseLine } from '@remixicon/react';
+import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSearchLine, RiPlayCircleLine, RiSettings3Line, RiPaletteLine, RiRssLine, RiDatabase2Line, RiUser3Line, RiFilmLine, RiBarChartLine, RiDownloadCloudLine, RiSmartphoneLine, RiToolsLine, RiEyeLine, RiPulseLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { SearchField } from '@/components/base/search-field/search-field';
 import { cx } from '@/utils/cx';
@@ -20,7 +20,7 @@ const ICONS: Record<string, Glyph> = {
   experience: RiPaletteLine, discovery: RiRssLine, storage: RiDatabase2Line, system: RiSettings3Line,
 };
 const CHAPTER_ICONS: Record<string, Glyph> = {
-  basics: RiCompass3Line, 'find-play': RiSearchLine, ai: RiSparklingLine, entities: RiUser3Line, jav: RiFilmLine,
+  basics: RiCompass3Line, 'find-play': RiSearchLine, entities: RiUser3Line, jav: RiFilmLine,
   save: RiBookmarkLine, follow: RiRssLine, insights: RiBarChartLine, viewing: RiPlayCircleLine,
   devices: RiSmartphoneLine, external: RiDownloadCloudLine, maintenance: RiToolsLine,
   appearance: RiPaletteLine, playback: RiPlayCircleLine, content: RiEyeLine,

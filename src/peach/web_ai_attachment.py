@@ -37,7 +37,7 @@ class Attachment:
 
 def prepare_image(encoded: object) -> Attachment:
     if not isinstance(encoded, str) or not encoded or len(encoded) > MAX_ENCODED_IMAGE:
-        raise UserValueError("api.aiLibrary.invalidHelpImage")
+        raise UserValueError("api.aiLibrary.invalidAttachmentImage")
     try:
         raw = base64.b64decode(encoded, validate=True)
         if len(raw) > MAX_IMAGE_BYTES:
@@ -49,7 +49,7 @@ def prepare_image(encoded: object) -> Attachment:
             original.verify()
         return Attachment(image=raw, image_media_type=mime_type)
     except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
-        raise UserValueError("api.aiLibrary.invalidHelpImage") from None
+        raise UserValueError("api.aiLibrary.invalidAttachmentImage") from None
 
 
 def _prepare_video(value: object) -> Attachment:
@@ -93,5 +93,5 @@ def inference_error(code: str, attachment: Attachment) -> UserValueError:
         if attachment.video_url is not None:
             code = "videoAttachmentRejected"
         elif attachment.image is not None:
-            code = "helpImageModel"
+            code = "attachmentImageModel"
     return UserValueError("api.aiLibrary." + code, status_code=502)

@@ -443,13 +443,13 @@ export function comboItems(filters){
   for(const field of CATALOG_ANY_FIELDS){
     const key=field+'_any';
     if(!filters[key])continue;
-    const values=filters[key].split(',').map(value=>field==='state'?tr('catalog:libraryAssistant.options.'+value)
+    const values=filters[key].split(',').map(value=>field==='state'?tr('catalog:workFilters.options.'+value)
       :field==='translation_missing'?tr('catalog:aiLibrary.'+value):value);
-    items.push({kind:'clear',key,label:tr('catalog:libraryAssistant.fields.'+field)+' '+joinList(values)});
+    items.push({kind:'clear',key,label:tr('catalog:workFilters.fields.'+field)+' '+joinList(values)});
   }
   const release=readColumnFilters(filters.column_filters).release;
   if(isColumnRange(release))items.push({kind:'clear',key:'column_filters',
-    label:tr('catalog:libraryAssistant.fields.period')+' '+[release.range.min,release.range.max].filter(Boolean).join(' – ')});
+    label:tr('catalog:workFilters.fields.period')+' '+[release.range.min,release.range.max].filter(Boolean).join(' – ')});
   catalogState.tagList(filters.tag).forEach(t=>items.push({kind:'untag',key:t,label:tagLabel(t)}));
   return items;
 }

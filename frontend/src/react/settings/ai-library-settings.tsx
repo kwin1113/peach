@@ -10,7 +10,8 @@ import { Switch } from '@/components/base/switch/switch';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { ApiError, apiGet, apiSend, errorMessage } from '../../api';
 import { aiConnectionsSkeleton } from '../../configuration-skeleton';
-import { t } from '../../i18n';
+import { interfaceLanguage, t } from '../../i18n';
+import { acceptsVideoInput, attachmentPayload, useTaskAttachment } from './task-attachment';
 import { AIProviderLabel, AIProviderLogo } from '../components/ai-provider-logo';
 import { desktopClient, NASBrowser, NASDesktop } from './nas-subscription';
 import { Note } from '../components/note';
@@ -21,11 +22,10 @@ import { ErrorText, ExternalLink, Footer, Help, Section, SectionSkeleton, Stack 
 import { busyProps, useAction } from './use-action';
 import { AIPromptEditor, AI_PROMPT_SCOPES, promptCopy, useAIPromptSettings, type AIPromptScope } from './ai-prompt-settings';
 import { AIUsageDashboard } from './ai-usage-dashboard';
-import { AIModelVisibilityButton } from './ai-model-visibility';
 import { AIProviderPicker } from './ai-provider-picker';
 import { CUSTOM_TASKS_KEY, CUSTOM_TASKS_URL, customTaskCopy, useCustomTasks, type FixedTask } from './ai-custom-tasks';
 import { chatgptAuthorizationIssue } from './chatgpt-authorization';
-import { AI_CONNECTIONS_KEY, aiModelLabel, aiSearchModelsKey, preferredAIConnection, useAIModels, type AIEffort, type AITask, type ModelChoices } from './use-ai-models';
+import { AI_CONNECTIONS_KEY, aiModelLabel, preferredAIConnection, useAIModels, type AIEffort, type AITask, type ModelChoices } from './use-ai-models';
 
 export const AI_CONNECTIONS_URL = '/api/ai-library/connections';
 export { AI_CONNECTIONS_KEY } from './use-ai-models';
@@ -155,7 +155,6 @@ export function AILibrarySettings({ active, receipt }: { active: boolean; receip
 
 const MODEL_TASK: Record<Exclude<AIPromptScope, 'system'>, AITask> = {
   translate: 'translate', tags: 'tags', vision: 'vision', timeline: 'vision', official: 'vision',
-  search: 'search', metadata: 'search', organize: 'search',
 };
 
 function AITaskSettings({ providers, profiles, active, readOnly, receipt }: {
@@ -164,7 +163,7 @@ function AITaskSettings({ providers, profiles, active, readOnly, receipt }: {
   const client = useQueryClient();
   const [scope, setScope] = useState<AIPromptScope>('translate');
   const [fixedId, setFixedId] = useState('');
-  const fixedTasks = useCustomTasks<FixedTask>(true, active && !readOnly);
+  const fixedTasks = useCustomTasks(active && !readOnly);
   const tasks = readOnly ? [] : fixedTasks.data?.tasks ?? [];
   const fixed = tasks.find(row => row.id === fixedId);
   const isFixed = fixedId === 'new' || Boolean(fixed);
@@ -315,6 +314,7 @@ function AITaskSettings({ providers, profiles, active, readOnly, receipt }: {
   </>;
 }
 
+/** 编辑固定任务，只有已保存的任务才显示独立执行表单。 */
 function FixedTaskEditor({ task, providers, active, choose, busyChanged, receipt }: {
   task?: FixedTask; providers: AIConnection[]; active: boolean;
   choose(id: string): void; busyChanged(value: boolean): void; receipt(message: string): void;
@@ -333,25 +333,45 @@ function FixedTaskEditor({ task, providers, active, choose, busyChanged, receipt
     provider, '', active && Boolean(connection));
   const selectedModel = model || pickModel(catalog, connection?.model);
   const choice = catalog.models.find(row => row.id === selectedModel);
-  const suggested = choice?.default_efforts.search ?? 'default';
+  const suggested = choice?.efforts.includes('default') ? 'default' : choice?.efforts[0] ?? 'default';
   const efforts = choice?.efforts ?? (effort && effort !== 'default' ? ['default', effort] as const : ['default'] as const);
   const selectedEffort = effort && efforts.includes(effort) ? effort : suggested;
   const valid = Boolean(name.trim() && prompt.trim() && (!provider || (connection && selectedModel)));
+  const [input, setInput] = useState('');
+  const [answer, setAnswer] = useState('');
+  const attachment = useTaskAttachment(busy);
+  // 服务端按已保存的任务 ID 运行，未保存的提示词和模型不能代替已保存配置。
+  const savedConnection = task?.provider ? providers.find(row => row.id === task.provider) : preferredAIConnection(providers);
+  const invalidVideo = attachment.file?.kind === 'video' && !acceptsVideoInput(savedConnection);
+  const canRun = task && savedConnection && !invalidVideo && !attachment.reading && !busy;
+  /** 一次执行只保留当前结果，不建立会话或保存输入附件。 */
+  const runTask = () => {
+    if (!canRun) return;
+    setAnswer('');
+    busyChanged(true);
+    void action.run('run', signal => apiSend<{ answer: string }>(CUSTOM_TASKS_URL + '/run', {
+      id: task.id, text: input.trim(), prompt_language: interfaceLanguage, ...attachmentPayload(attachment.file),
+    }, 'POST', signal), reply => {
+      setAnswer(reply.answer);
+      attachment.clear();
+    }).finally(() => busyChanged(false));
+  };
   const save = (remove = false) => {
     busyChanged(true);
     void action.run(remove ? 'remove' : 'save', signal => apiSend<{ id: string; tasks: FixedTask[] }>(CUSTOM_TASKS_URL,
       remove ? { id: task?.id, remove: true } : {
         id: task?.id, name, prompt, connection: provider ? { provider, model: selectedModel, effort: selectedEffort } : null,
       }, 'POST', signal), reply => {
-      client.setQueryData([...CUSTOM_TASKS_KEY, true], { tasks: reply.tasks });
-      void client.invalidateQueries({ queryKey: [...CUSTOM_TASKS_KEY, false] });
+      client.setQueryData(CUSTOM_TASKS_KEY, { tasks: reply.tasks });
       setConfirmRemove(false);
+      setAnswer('');
       choose(remove ? 'translate' : reply.id);
       receipt(customTaskCopy(remove ? 'removed' : 'saved'));
     }).finally(() => busyChanged(false));
   };
 
-  return <form noValidate onSubmit={event => { event.preventDefault(); if (valid && !busy && !confirmRemove) save(); }}>
+  return <>
+  <form noValidate onSubmit={event => { event.preventDefault(); if (valid && !busy && !confirmRemove) save(); }}>
     <Stack divided>
       <Input label={customTaskCopy('name')} value={name} onChange={setName} maxLength={80} isDisabled={busy} />
       <Textarea label={customTaskCopy('prompt')} value={prompt} onChange={setPrompt} rows={6}
@@ -371,7 +391,6 @@ function FixedTaskEditor({ task, providers, active, choose, busyChanged, receipt
           onSelectionChange={key => { if (key !== null) setEffort(key as AIEffort); }}>
           {efforts.map(level => <SelectItem key={level} id={level}>{t('settings:aiLibrary.effortOptions.' + level)}</SelectItem>)}
         </Select>
-        {choice ? <Help>{t('settings:aiLibrary.effortRecommendation')} · {t('settings:aiLibrary.effortOptions.' + suggested)}</Help> : null}
       </> : null}
       {action.error ? <ErrorText>{action.error}</ErrorText> : null}
       {confirmRemove ? <Help role="status">{customTaskCopy('removePrompt')}</Help> : null}
@@ -386,7 +405,27 @@ function FixedTaskEditor({ task, providers, active, choose, busyChanged, receipt
         {t('settings:shared.saveSettings')}
       </Button> : null}
     </Footer>
-  </form>;
+  </form>
+  {task && !confirmRemove ? <form onSubmit={event => { event.preventDefault(); runTask(); }}
+    onPaste={attachment.onPaste} {...attachment.dropTarget} className={attachment.dragging ? 'ring-2 ring-border-focus-ring' : undefined}>
+    <Stack divided>
+      <Textarea label={customTaskCopy('input')} value={input} onChange={setInput} rows={3}
+        maxLength={500} showCount resize="vertical" isDisabled={busy} />
+      {attachment.fileInput}
+      {attachment.preview}
+      {attachment.status}
+      {!savedConnection || invalidVideo || attachment.file ? <Help>{customTaskCopy('attachment.' +
+        (!savedConnection ? 'needsModel' : invalidVideo ? 'videoConnection' : 'share'))}</Help> : null}
+      {answer ? <output className="whitespace-pre-wrap wrap-anywhere" aria-label={customTaskCopy('result')}>{answer}</output> : null}
+    </Stack>
+    <Footer>
+      <Button type="button" size="small" variant="secondary" disabled={busy} onClick={attachment.choose}>
+        {customTaskCopy('attachment.add')}
+      </Button>
+      <Button type="submit" size="small" disabled={!canRun} {...busyProps(action.busy === 'run')}>{customTaskCopy('run')}</Button>
+    </Footer>
+  </form> : null}
+  </>;
 }
 
 function OpenAIMethods({ api, oauth, readOnly, active, saved, refresh }: {
@@ -513,7 +552,6 @@ function OAuthForm({ value, active, saved, refresh }: {
       {revocationUnconfirmed ? <Help role="status">{t('settings:aiLibrary.oauthRevocationUnconfirmed')}</Help> : null}
     </Stack>
     {canManage ? <Footer>
-      {value.configured && !value.transfer_only ? <AIModelVisibilityButton connection={{ ...value, label: aiConnectionLabel(value) }} disabled={busy} /> : null}
       {status !== 'disconnected' ? <Button size="small" variant="secondary" disabled={busy}
         onClick={() => command(true)} {...busyProps(action.busy === 'remove')}>{t('settings:aiLibrary.oauthDisconnect')}</Button> : null}
       {value.configured && !value.transfer_only ? <Button size="small" disabled={busy || !selected || selected === value.model}
@@ -601,7 +639,6 @@ function ProviderForm({ value, active, saved, cancel, readOnly = false, connecti
         const official = result.providers.filter(row => !row.custom);
         return { ...result, providers: [...official, oauth, ...result.providers.filter(row => row.custom)] };
       });
-      void queryClient.invalidateQueries({ queryKey: aiSearchModelsKey(value.id) });
       setKey('');
       setBaseDraft(null);
       setModeDraft(null);
@@ -683,7 +720,6 @@ function ProviderForm({ value, active, saved, cancel, readOnly = false, connecti
       {cancel ? <Button type="button" variant="secondary" size="small" disabled={busy} onClick={cancel}>
         {t('settings:aiLibrary.cancelProvider')}
       </Button> : null}
-      {value.configured ? <AIModelVisibilityButton connection={{ ...value, label: aiConnectionLabel(value) }} disabled={busy} /> : null}
       {value.configured ? <Button variant="secondary" type="button" size="small" disabled={busy}
         onClick={() => update(true)} {...busyProps(action.busy === 'remove')}>
         {t(value.custom ? 'settings:aiLibrary.removeProvider' : 'settings:aiLibrary.disconnect')}

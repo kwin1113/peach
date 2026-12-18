@@ -41,7 +41,6 @@
 | `/jav?tab=releases` | JAV 新作 |
 | `/jav?tab=discover` | JAV 探索 |
 | `/jav?tab=online` | JAV 在线目录 |
-| `/ai` | AI 助手；`ask` 带入初始输入 |
 | `/follow` | 关注更新；作者、来源、标签和观看状态用查询参数 |
 | `/wall` | 视频播放墙 |
 | `/immerse` | 沉浸浏览；`id` 指定起始资产 |

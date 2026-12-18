@@ -22,7 +22,7 @@ Peach 使用 [seiso](https://github.com/scarletkc/seiso) 检查 Markdown 的职�
 
 | 内容性质 | 归属位置 |
 | --- | --- |
-| 使用步骤 | `docs/guide/`；应用内帮助按 `resources/help-routing.json` 取其中的章节 |
+| 使用步骤 | `docs/guide/` |
 | 安装、配置与运维步骤 | `docs/deploy/` |
 | 参考事实（设置项、路由、接口、命令、端口） | 面向部署者的放 `docs/deploy/`，面向开发者的放 `docs/dev/`；能由代码或清单给出的直接指向它们 |
 | 设计原理 | `docs/dev/` 的少数几份（如 [总体架构](ARCHITECTURE.md)），一两段说清，细节链到 ADR |

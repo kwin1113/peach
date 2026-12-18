@@ -1,6 +1,6 @@
 <!-- translated-from: docs/zh-CN/guide/AI.md sha256:c748d067b47a -->
 
-# AI features: connect a service and use the AI Assistant
+# Translation, tag suggestions and custom tasks
 
 **English** · [简体中文](../zh-CN/guide/AI.md)
 
@@ -104,23 +104,21 @@ In "Tasks and prompts", first choose an entry from "Task", then set which servic
 | Task | What it's for |
 | --- | --- |
 | Global prompt | Preferences shared by all tasks, such as wording, tone, and how to phrase uncertain answers |
-| Search and task planning | Turning requests in the AI Assistant into search filters or library actions |
+
 | Title and summary translation | Translating work titles and synopses |
 | Text tags | Suggesting tags from the title, synopsis, and source tags |
 | Cover and single-frame tags | Suggesting visual tags from one cover or preview frame |
 | Timeline preview tags | Suggesting visual tags from several thumbnails picked across the timeline |
 | Promotional still tags | Suggesting visual tags from the publisher's promotional stills |
-| Metadata edit planning | Turning the changes you ask for into an editable metadata draft |
-| Library organization planning | Spotting organization needs such as duplicate files, different versions, and missing details |
 
 A few rules:
 
-- "Timeline preview tags" and "Promotional still tags" share the model and reasoning effort of "Cover and single-frame tags". "Metadata edit planning" and "Library organization planning" share those of "Search and task planning". The page shows which task a setting is shared with. Each task keeps its own prompt.
+- Timeline previews and promotional stills share the cover model and reasoning effort. Each has its own prompt.
 - For visual tasks, the model list shows only models that accept images.
 - "Recommended for this task" shows the model Peach suggests for the task; click "Use recommendation" to apply it. "Recommended effort for this model" shows the suggested effort for the chosen model on this task; click "Use recommended effort" to apply it. If the provider doesn't publish effort levels for a model, you can keep "Model default".
 - If you haven't saved settings for a task, Peach prefers an official service connection whose endpoint you haven't changed, with that connection's default model. Click "Restore default model settings" to return to this behavior.
 
-The prompt box shows the prompt currently in effect. The default text follows the interface language. After editing, click "Save settings" to apply it, or "Restore default prompt" to revert. Prompts can only guide wording, search preferences, and evidence selection. Peach controls the output format and the step where you confirm changes before they're saved, and prompts can't change those.
+The prompt box shows the prompt currently in effect. The default text follows the interface language. After editing, click "Save settings" to apply it, or "Restore default prompt" to revert. Prompts can only guide wording and evidence selection. Peach controls the output format and the step where you confirm changes before they're saved, and prompts can't change those.
 
 ### Custom tasks
 
@@ -131,91 +129,13 @@ If you often ask the AI to do the same thing, save it as a custom task, for exam
 3. In "AI service", choose "Automatic (official services first)", or pick a service, model, and reasoning effort.
 4. Click "Save settings".
 
-To run it, open "Library tools" below the AI Assistant's input box and choose it from the "Custom tasks" group. You can add text to process in the input box or attach a file, then send. The answer appears in the current chat.
+Select a saved task on this settings page and optionally add text or one attachment. Remove sensitive details before clicking “Run saved task”. The result appears on the same page.
 
 A custom task works only with its prompt, the text you add, and attachments. It can't read your library data, go online, or change anything. To delete one, select the task, click "Delete task", then "Confirm deletion".
 
-### Adjust the assistant's model menu
-
-Each connected service card has "Manage visible models". There you can add, hide, or drag models to set what appears in the AI Assistant's model menu and in what order. This setting applies only to the current browser and doesn't affect the models saved for each task.
-
-## Use the AI Assistant
-
-You can open the AI Assistant from:
-
-- "AI Assistant" in the left navigation.
-- The "AI Assistant" button next to the search box, which carries over the text you've typed.
-- The AI assistant button next to the title in work details, which handles only that work. See [Translate and suggest tags from work details](#translate-and-suggest-tags-from-work-details).
-
-Before you connect an AI service, you can click "Show demo examples" to watch the built-in demos (marked "Demo · No usage"), look up help, or search the "Library Collection" scope by keyword.
-
-Below the input box, Peach shows what this message will send to the AI service. For details, see [What is sent to the AI service](#what-is-sent-to-the-ai-service). Don't enter passwords, tokens, or private URLs in the chat.
-
-### Ask how to use Peach
-
-Type a question about using Peach, or switch to "Help" on the welcome screen and click a common question. Peach first checks public sources for your version: the versioned manual, source code, and related GitHub issues and discussions. When needed, it also checks the help pages on peach.video.
-
-- With an AI service connected, the model answers from the sources it found and, when useful, offers a few "Suggested replies" to click.
-- Click "View sources" to expand the source list. Each entry opens the relevant part of the original ("Open versioned manual", "Open source code", and so on).
-- If the AI service can't generate an answer, the sources it found are shown directly.
-- Without an AI service, Peach shows an excerpt from its built-in guide, marked "From the official guide included with Peach.".
-
-For the full help, click "Open help guide" to go to peach.video. You can also send a screenshot of a settings page or an error as an [attachment](#attachments), so the model first identifies the setting or kind of error.
-
-### Search for works
-
-Describe the works you want in plain language, for example "works added recently that I haven't watched" or "works without a Simplified Chinese translation, newest release first". The AI turns your request into search filters, and Peach searches with them right away.
-
-Choose a "Search scope" in "Search filters":
-
-| Scope | What it searches |
-| --- | --- |
-| Library Collection | Your local library, by keyword or code (release ID), performer, studio, tag, release year or date range, watch state, sort order, and "Missing translation language" |
-| Discover Outside the Library | JavDB, by keyword or code, excluding works already in your library |
-| All | Both |
-
-- Follow up with another sentence, and the AI adjusts the previous filters. When you start a new topic, it drafts the filters again.
-- In "Search filters" you can edit the filters directly, click "Search" to run them again, click "Save preset" to keep them in this browser's "Search presets", or click "Open in Library" to open the library page with the same filters.
-- Searching only reads data and doesn't change your library. Results show only works the source actually returned.
-
-### Work with your library
-
-Tell the AI Assistant what you want to do, or open "Library tools" below the input box and pick an item:
-
-| Tool | What it does | How the result takes effect |
-| --- | --- | --- |
-| Help me translate a work | Generates translations of the title and synopsis | You review and can edit them; they're saved only when you click "Save translation" |
-| Suggest tags from a work’s details | Suggests tags from the title, synopsis, and source tags | Tags are added only after you check them and click "Accept selection" |
-| Suggest tags from preview images | Suggests visual tags from the cover, preview frames, or stills | Tags are added only after you check them and click "Accept selection" |
-| Help me edit a work’s metadata | Fills the title, original title, studio, or release date you explicitly gave into an edit draft | Opens the "Edit metadata" dialog; nothing is written until you confirm and save |
-| Show what needs organizing in my library | Lists duplicate file groups to review | Only offers "Review duplicate files", "Open file organization", and "Open the review queue"; nothing is processed automatically |
-
-For the first four, search for the work in "Choose a work", then click the button next to the work in the results. Translation and text tags start generating right away. For visual tags, choose the images first, then click "Generate suggestions". You review translations and tags the same way as in work details, described in the next section.
-
-A metadata draft contains only the new values you explicitly gave in your request. The AI doesn't fill in other fields.
-
-### Attachments
-
-Click "Add attachment" to attach one file to a message:
-
-| Type | Requirements |
-| --- | --- |
-| Image | PNG, JPEG, or WebP, up to 4 MB; the selected model must accept images |
-| Text or log | Readable UTF-8 text, up to 64 KB; if it's larger, pick the part you want to share yourself |
-| Video | MP4, MOV, MPEG, or WebM, up to 50 MB; works only with a custom OpenAI-compatible provider and a model that accepts video, and you must say what you want the model to analyze |
-
-The attachment goes to the selected AI service along with your question. Remove passwords, tokens, and private URLs from it before sending.
-
-### Chat history and model choice
-
-- Chats are saved in the current browser. View or remove them in "Chat history", and click "New chat" to start over. The number of saved chats follows the "Search history limit" personal setting. If you turn that setting off, chats aren't saved.
-- "Model" next to the input box switches the model for this chat. The default is "Use search defaults".
-- If a reply takes too long, click "Stop waiting".
-- In "Assistant settings", you can change the assistant's name, avatar, reply language, and whether you're notified when a reply is ready.
-
 ## Translate and suggest tags from work details
 
-The AI assistant button next to the title on a work's details page opens a window. In "Task", choose "Translate title and synopsis", "Suggest tags from text", or "Suggest visual tags". The window shows the model and reasoning effort for that task. If no service is connected, devices that can change settings show a "Configure AI services" link.
+The AI tools button next to the title on a work's details page opens a window. In "Task", choose "Translate title and synopsis", "Suggest tags from text", or "Suggest visual tags". The window shows the model and reasoning effort for that task. If no service is connected, devices that can change settings show a "Configure AI services" link.
 
 Every result is saved only after you confirm it. Click "Discard suggestions" to drop it. If the work's details change after generation, or a long time passes, confirming reports that the details changed or the result expired. Generate it again.
 
@@ -226,8 +146,6 @@ Every result is saved only after you confirm it. Click "Discard suggestions" to 
 3. Review and edit them if needed, then click "Save translation".
 
 Each work keeps one translation per language. It's labeled "Machine translation", or "Edited translation" if you changed it before saving, along with the language and model. If a translation already exists in that language, the button is unavailable and the window shows "A translation is already saved in this language.". If the work's original title or synopsis changes later, the old translation no longer matches, and you can translate it again.
-
-To find works that don't have a translation in a given language yet, use "Missing translation language" in the AI Assistant's "Search filters".
 
 ### Suggest tags from text
 
@@ -256,18 +174,13 @@ Every request includes the task's prompt and the global prompt. In addition:
 
 | Action | Sent to the selected AI service | Sent elsewhere |
 | --- | --- | --- |
-| Ask how to use Peach | Your question, the previous help exchange, the public sources found, and any attachment | When Peach needs peach.video, it sends only the public help topic; Peach reads the public manual, source code, and discussions for your version from GitHub |
-| Search for works or plan library actions | Your request, the previous search filters, the previous help exchange, and the tag vocabulary | For Discover Outside the Library, search terms go to JavDB |
+
 | Translate title and synopsis | The work's original title and synopsis | Nothing |
 | Suggest tags from text | Title, synopsis, source tags not mapped to the vocabulary, and the tags available to choose from | Nothing |
 | Suggest visual tags: cover or single frame | The one image you chose, downscaled before sending | Nothing |
 | Suggest visual tags: auto-select key frames | The selected thumbnails, up to 24 | Nothing |
 | Suggest visual tags: official stills | The stills, up to 12 | Nothing |
 | Custom task | The task prompt, the text you add, and attachments | Nothing |
-
-When you search for works, the AI only turns your request into filters. Your library data isn't sent to the AI service, and Peach runs the search itself.
-
-Before sending, the page names the recipient next to the action, for example "Generating suggestions sends the work’s title and available related text to …" in the work details window, and the note below the AI Assistant's input box. With a custom endpoint, the note shows both the service name and its address.
 
 ## Check usage
 
@@ -280,8 +193,6 @@ Before sending, the page names the recipient next to the action, for example "Ge
   - For a ChatGPT plan, click "View ChatGPT plan usage" to check on ChatGPT.
   - Custom providers and connections with a changed endpoint show only the requests Peach made. Check total account usage with the provider.
   - "Open provider usage" opens the provider's usage page.
-
-"AI usage" below the AI Assistant's input box shows the requests and tokens for the current chat.
 
 ## Troubleshooting
 
@@ -296,7 +207,7 @@ Before sending, the page names the recipient next to the action, for example "Ge
 | "The endpoint changed. Enter the API key for the new endpoint." | Enter the key again after changing the address or protocol |
 | The model list is empty, or "This connection returned no models." appears | Click "Reload models". If a custom provider has no model catalog, click "Enter model ID manually" |
 | "This model ID is missing from the catalog…" | Click "Load models" and choose again, or check the model ID you entered manually |
-| The AI Assistant shows "Some providers’ model lists couldn’t be loaded." | Click "Reload models" in the model menu |
+
 | A ChatGPT plan shows "Plan usage not authorized" or "Connection failed" | Connect again and allow plan usage on the ChatGPT authorization page. If authorization timed out, connect again |
 | "Peach could not reach ChatGPT." | Check that the computer running Peach can reach ChatGPT, then connect again |
 | "The service set for this task is disconnected." | Reconnect that service, choose another service in "Tasks and prompts", or click "Restore default model settings" |

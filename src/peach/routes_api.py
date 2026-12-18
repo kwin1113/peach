@@ -32,8 +32,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, web_ai_search, ai_usage, interface_text, push_discovery, web_contract, web_tasks
-from . import chatgpt_transfer, distribution, web_ai_attachment, web_ai_help
+from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, ai_usage, interface_text, push_discovery, web_contract, web_tasks
+from . import chatgpt_transfer, distribution, web_ai_attachment
 from .field_owners import RevisionConflict
 from .folder_rules import FolderRuleConflict
 from .interaction import reveal_path
@@ -199,29 +199,21 @@ async def _read_ai_attachment_payload(request: Request) -> dict:
     return payload
 
 
-async def _run_ai_attachment_task(request: Request, task, *, assistant_usage=False):
+@router.post("/api/ai-library/custom-tasks/run")
+async def ai_run_fixed_task(request: Request, _args=Depends(require_auth)):
+    """执行已保存任务，附件只交给该任务选定的模型。"""
     shared_only = _ai_access(request, subscription=True)
     usage = None
-    totals = {"requests": 0, "measured": 0, "input_tokens": 0, "output_tokens": 0}
-    aggregate = False
 
     def receive_usage(tokens):
+        """记录本次调用的实际用量，模型未上报时保留空值。"""
         nonlocal usage
-        if aggregate:
-            totals["requests"] += 1
-            if tokens is not None:
-                totals["measured"] += 1
-                totals["input_tokens"] += tokens.input_tokens
-                totals["output_tokens"] += tokens.output_tokens
-            usage = totals
-        else:
-            usage = asdict(tokens) if tokens is not None else None
+        usage = asdict(tokens) if tokens is not None else None
 
     try:
         payload = await _read_ai_attachment_payload(request)
-        aggregate = assistant_usage and payload.get("assistant") is True
         result = await run_in_threadpool(
-            task, request.app.state, payload, allow_oauth=_oauth_client(request), on_usage=receive_usage,
+            web_ai_custom_tasks.run, request.app.state, payload, allow_oauth=_oauth_client(request), on_usage=receive_usage,
             **({"oauth_only": True} if shared_only else {}),
             prompt_language=_ai_language(request, payload.get("prompt_language")),
         )
@@ -229,11 +221,6 @@ async def _run_ai_attachment_task(request: Request, task, *, assistant_usage=Fal
     except UserFacingError as exc:
         return JSONResponse({**error_fields(exc), "usage": usage}, status_code=response_status(exc),
                             headers=_AI_PRIVATE_HEADERS)
-
-
-@router.post("/api/ai-library/custom-tasks/run")
-async def ai_run_fixed_task(request: Request, _args=Depends(require_auth)):
-    return await _run_ai_attachment_task(request, web_ai_custom_tasks.run)
 
 
 @router.get("/api/ai-library/usage")
@@ -251,61 +238,6 @@ def ai_account_usage(request: Request, provider: str,
                      days: int = Query(30, ge=1, le=90), _args=Depends(require_auth)):
     _ai_access(request, subscription=provider == "openai-oauth")
     return ai_usage.account_usage(request.app.state, provider, days)
-
-
-@router.post("/api/ai-library/search-plan")
-async def ai_search_plan(request: Request, _args=Depends(require_auth)):
-    return await _run_ai_attachment_task(request, web_ai_search.plan, assistant_usage=True)
-
-
-@router.post("/api/ai-library/help-search")
-async def ai_help_search(request: Request, _args=Depends(require_auth)):
-    shared_only = _ai_access(request, subscription=True)
-    usage = {"requests": 0, "measured": 0, "input_tokens": 0, "output_tokens": 0}
-
-    def receive_usage(tokens):
-        usage["requests"] += 1
-        if tokens is not None:
-            usage["measured"] += 1
-            usage["input_tokens"] += tokens.input_tokens
-            usage["output_tokens"] += tokens.output_tokens
-
-    try:
-        payload = await _read_ai_attachment_payload(request)
-        result = await run_in_threadpool(
-            web_ai_help.search,
-            request.app.state, payload, allow_oauth=_oauth_client(request), on_usage=receive_usage,
-            **({"oauth_only": True} if shared_only else {}),
-            prompt_language=_ai_language(request, payload.get("prompt_language")),
-            public_topic_only=payload.get("public_topic_only") is True,
-        )
-        return JSONResponse({**result, "usage": usage if usage["requests"] else None}, headers=_AI_PRIVATE_HEADERS)
-    except UserFacingError as exc:
-        return JSONResponse(error_fields(exc), status_code=response_status(exc), headers=_AI_PRIVATE_HEADERS)
-
-
-@router.get("/api/ai-library/external-search")
-def ai_external_search(request: Request, q: str, _args=Depends(require_auth)):
-    _ai_access(request, subscription=True)
-    try:
-        return web_ai_search.external(request.app.state.web_contract, q)
-    except UserFacingError as exc:
-        return JSONResponse(error_fields(exc), status_code=response_status(exc))
-
-
-@router.get("/api/ai-library/search-models")
-def ai_search_models(request: Request, provider: str, _args=Depends(require_auth)):
-    shared_only = _ai_access(request, subscription=provider == "openai-oauth")
-    try:
-        if provider != "openai-oauth":
-            return web_ai_library.connection_models(request.app.state, {"provider": provider})
-        if not _oauth_client(request):
-            raise HTTPException(403, message_fields("api.configuration.openOnHost"))
-        return web_ai_library.oauth_model_catalog(request.app.state, require_shared=shared_only)
-    except UserFacingError as exc:
-        return JSONResponse(error_fields(exc), status_code=response_status(exc))
-    except web_ai_library.InferenceError as exc:
-        return JSONResponse(message_fields("api.aiLibrary." + exc.code, key="error"), status_code=502)
 
 
 @router.post("/api/ai-library/connections/verify")

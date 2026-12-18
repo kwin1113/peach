@@ -31,11 +31,6 @@ export const INTERFACE_CHAPTERS: GuideChapter[] = [
     { ...step('subtitles', t('onboarding:guideFindPlay.subtitlesTitle'), t('onboarding:guideFindPlay.subtitlesBody'), '/', '#stage [data-player-subtitles]'), surface: 'subtitles' },
     { ...step('external', t('onboarding:shared.externalPlayer'), t('onboarding:guideFindPlay.externalBody'), '/', '#stage [data-local-playback-row]'), surface: 'detail' },
   ] },
-  { id: 'ai', kind: 'interface', title: t('catalog:libraryAssistant.title'), summary: t('onboarding:guideAi.summary'), steps: [
-    page('connect', t('navigation:configurationSections.ai'), t('onboarding:guideAi.connectBody'), '/settings/ai', '#ai-services section[aria-label] > :first-child'),
-    page('ask', t('onboarding:guideAi.askTitle'), t('onboarding:guideAi.askBody'), '/ai', '[data-ai-search-composer]'),
-    page('tools', t('catalog:libraryAssistant.workTools'), t('onboarding:guideAi.toolsBody'), '/ai', 'button:has([data-copy-key="catalog.libraryAssistant.workTools"])'),
-  ] },
   { id: 'save', kind: 'interface', title: t('onboarding:guideSave.title'), summary: t('onboarding:guideSave.summary'), steps: [
     { ...page('marks', t('onboarding:shared.rating'), t('onboarding:guideSave.marksBody'), '/', '#stage [data-item-rating]'), surface: 'detail' },
     { ...page('mark-actions', t('onboarding:guideSave.markActionsTitle'), t('onboarding:guideSave.markActionsBody'), '/', '#stage [data-item-feedback]'), surface: 'detail' },
@@ -306,7 +301,7 @@ export const GUIDE_PROBLEMS = [
 export interface GuideTopic { id: string; kind: GuideChapter['kind']; title: string; summary: string; chapters: string[] }
 /** 目录按使用意图组织；小章节可单独阅读，设置步骤对应实际设置分区。 */
 export const GUIDE_TOPICS: GuideTopic[] = [
-  { id: 'browse', kind: 'interface', title: t('onboarding:guideTopics.browseTitle'), summary: t('onboarding:guideTopics.browseSummary'), chapters: ['find-play', 'ai', 'entities', 'jav'] },
+  { id: 'browse', kind: 'interface', title: t('onboarding:guideTopics.browseTitle'), summary: t('onboarding:guideTopics.browseSummary'), chapters: ['find-play', 'entities', 'jav'] },
   { id: 'collect', kind: 'interface', title: t('onboarding:guideTopics.collectTitle'), summary: t('onboarding:guideTopics.collectSummary'), chapters: ['save', 'follow', 'insights'] },
   { id: 'watch', kind: 'interface', title: t('onboarding:guideTopics.watchTitle'), summary: t('onboarding:guideTopics.watchSummary'), chapters: ['viewing', 'devices'] },
   { id: 'manage', kind: 'interface', title: t('onboarding:guideTopics.manageTitle'), summary: t('onboarding:guideTopics.manageSummary'), chapters: ['external', 'maintenance'] },

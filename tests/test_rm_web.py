@@ -230,7 +230,7 @@ class WebDataTests(unittest.TestCase):
             self.assertIn(1, [r['id'] for r in q_items(self.contract, {'year':'none'})['items']])
             self.assertEqual(q_items(self.contract, {'year':'2026'})['total'], 0)
 
-    def test_assistant_search_matches_any_value_per_group_and_intersects_groups(self):
+    def test_catalog_search_matches_any_value_per_group_and_intersects_groups(self):
         with self.contract.write_transaction() as connection:
             connection.execute("UPDATE asset SET name='QX.mp4',release_date='2024-03-05',play_count=1 WHERE id=1")
             connection.execute("UPDATE asset SET name='WZ.mp4',release_date='2023-01-01',play_count=0 WHERE id=2")

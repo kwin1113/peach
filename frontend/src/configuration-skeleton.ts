@@ -397,7 +397,6 @@ const network = () => {
       button(t('settings:remoteAccess.start'), named ? 'secondary' : 'primary') + (named ? button(t('settings:shared.saveSettings')) : ''), { aside: chip() });
   const proxy = section(t('settings:peachProxy.title'),
     row(t('settings:peachProxy.mode'), t('settings:peachProxy.modeHelp'), 'ui-configuration-skeleton-select')
-    + row(t('settings:peachProxy.website'), t('settings:peachProxy.websiteHelp'), 'ui-configuration-skeleton-select')
     + (on(shape?.proxyAddress) ? stack(inputField(t('settings:peachProxy.url')), true) : ''), button(t('settings:shared.saveSettings')));
   const groups: [string, string][] = [];
   if (accessUrls) groups.push([t('settings:accessUrls.title'), accessUrls]);

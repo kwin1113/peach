@@ -83,14 +83,6 @@
     "usageBody": "See how much space metadata, cache, and backups take up.",
     "usageTitle": "Usage breakdown"
   },
-  "guideAi": {
-    "askBody": "Describe what you want to find, such as “Find recently added videos I haven’t watched.” Choose the search scope and model before sending. Open the search criteria to edit them and search again.",
-    "askTitle": "Search in natural language",
-    "connectBody": "Choose a provider and save the connection. Use an API key or authorize a ChatGPT subscription. You can return to the AI Assistant to view its built-in demo before connecting.",
-    "input": "Message box",
-    "summary": "Connect AI, search in natural language, and review results from Collection tools.",
-    "toolsBody": "Open Collection tools below the message box to translate, suggest tags, edit metadata, or organize your collection. Review any draft changes before applying them."
-  },
   "guideAppearance": {
     "contrastBody": "Turn on for clearer separation between text and background.",
     "contrastTitle": "Increase contrast",
@@ -523,7 +515,7 @@
     "torznabUrlTitle": "Torznab URL"
   },
   "guideTopics": {
-    "browseSummary": "Search and play, AI Assistant, people and tags, JAV new releases",
+    "browseSummary": "Search and play, people and tags, JAV new releases",
     "browseTitle": "Find and discover",
     "collectSummary": "Marks and playlists, creator updates, taste and stats",
     "collectTitle": "Save and follow",

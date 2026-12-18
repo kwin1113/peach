@@ -43,7 +43,6 @@ Address rules:
 | `/jav?tab=releases` | JAV new releases |
 | `/jav?tab=discover` | JAV Discover |
 | `/jav?tab=online` | JAV online catalog |
-| `/ai` | AI Assistant; `ask` prefills the initial input |
 | `/follow` | Follow updates; creator, source, tag, and watch status use query parameters |
 | `/wall` | Video wall |
 | `/immerse` | Immersive browsing; `id` specifies the starting asset |

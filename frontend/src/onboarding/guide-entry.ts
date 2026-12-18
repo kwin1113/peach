@@ -31,10 +31,6 @@ export function guideEntry(step: GuideStep): GuideEntry | undefined {
     const tab = JAV_TABS.find(([id]) => id === (params.get('tab') || 'library'));
     return sidebar('JAV', tab?.[1] || JAV_TABS[0][1]);
   }
-  if (pathname === '/ai') {
-    return sidebar(ROUTE_META['/ai']!.title!, step.id === 'tools'
-      ? t('catalog:libraryAssistant.workTools') : t('onboarding:guideAi.input'));
-  }
   if (pathname === '/') {
     switch (step.id) {
       case 'search': return { path: [t('onboarding:guideEntry.pageTop'), t('onboarding:shared.search')], hint: t('onboarding:guideEntry.searchHint') };

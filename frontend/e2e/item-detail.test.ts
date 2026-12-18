@@ -58,23 +58,23 @@ describe('作品详情岛', () => {
     await browser.close();
   });
 
-  it('AI 助手、编辑与删除在桌面和手机按同一顺序排列', { timeout: 60_000 }, async () => {
+  it('作品 AI 工具、编辑与删除在桌面和手机按同一顺序排列', { timeout: 60_000 }, async () => {
     for (const viewport of [DESKTOP, MOBILE]) {
       const opened = await openItemPage(browser, `/assets/${ITEM.plain}`, viewport);
       try {
         const geometry = await opened.page.locator('[data-title-tools]').evaluate(node => {
-          const buttons = ['[aria-label="AI 助手"]', '[aria-label="编辑资料"]', '[data-item-delete]']
+          const buttons = ['[aria-label="作品 AI 工具"]', '[aria-label="编辑资料"]', '[data-item-delete]']
             .map(selector => {
               const { x, y, width, height } = node.querySelector(selector)!.getBoundingClientRect();
               return { x, y, width, height };
             });
           return { buttons, gaps: buttons.slice(1).map((button, i) => button.x - buttons[i].x - buttons[i].width) };
         });
-        const [assistant, ...neighbors] = geometry.buttons;
+        const [workTools, ...neighbors] = geometry.buttons;
         for (const button of neighbors) {
-          assert.ok(Math.abs(assistant.y - button.y) <= 1, JSON.stringify(geometry));
-          assert.equal(assistant.width, button.width);
-          assert.equal(assistant.height, button.height);
+          assert.ok(Math.abs(workTools.y - button.y) <= 1, JSON.stringify(geometry));
+          assert.equal(workTools.width, button.width);
+          assert.equal(workTools.height, button.height);
         }
         assert.ok(geometry.gaps.every(gap => gap >= 0 && gap <= 12), JSON.stringify(geometry));
       } finally { await opened.close() }
@@ -95,8 +95,8 @@ describe('作品详情岛', () => {
         posts.push(request.postDataJSON());
         return route.fulfill({ json: { task: 'translate', title: 'Fixture translation', token: 'fixture' } });
       });
-      await page.locator('[data-title-tools]').getByRole('button', { name: 'AI 助手', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'AI 助手', exact: true });
+      await page.locator('[data-title-tools]').getByRole('button', { name: '作品 AI 工具', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: '作品 AI 工具', exact: true });
       await dialog.getByRole('button', { name: '译文语言' }).click();
       await page.getByRole('option', { name: '英语', exact: true }).click();
       assert.deepEqual(posts, []);

@@ -137,7 +137,6 @@ When the connection mode is "Follow system":
 - "Direct" can't bypass a TUN proxy at the operating system level.
 - The setting applies to new connections. Tasks that are already running and long-lived connections keep the setting they started with.
 
-In-app help search can have its own connection mode under "Peach proxy → Peach website search". It follows the system proxy by default, and you can also choose a direct connection or reuse the Peach proxy. External images that the browser loads directly, external links you open, and website links depend on the browser's own network settings.
 
 Local health checks, LAN services, Torznab indexers you configure yourself, and CloudDrive mounts each use their own network settings; the CloudDrive API and data proxy are managed in the library settings. Network access for external tools such as Git, rclone, and cloudflared is configured in each tool.
 

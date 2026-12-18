@@ -31,7 +31,6 @@ def values(root: Path) -> dict:
 def describe(root: Path) -> dict:
     saved = values(root)
     return {"mode": saved.get("mode", "environment"), "proxy_saved": bool(saved.get("proxy")),
-            "website_mode": saved.get("website_mode", "environment"),
             "needs_selection": bool(saved.get("conflict"))}
 
 
@@ -43,10 +42,6 @@ def validate(root: Path, body: object) -> dict:
     if not isinstance(mode, str) or mode not in {"environment", "direct", "proxy"}:
         raise UserValueError("errors.peachProxy.modeRequired")
     saved = values(root)
-    website_mode = body.get("website_mode", saved.get("website_mode"))
-    if ("website_mode" in body or website_mode is not None) and (
-            not isinstance(website_mode, str) or website_mode not in {"environment", "direct", "peach"}):
-        raise UserValueError("errors.peachProxy.websiteModeRequired")
     address = body.get("proxy") or saved.get("proxy", "")
     if not isinstance(address, str):
         raise ValueError("proxy address must be a string")
@@ -61,8 +56,6 @@ def validate(root: Path, body: object) -> dict:
         if not valid or any(char.isspace() for char in address):
             raise UserValueError("errors.peachProxy.addressInvalid")
     checked = {"mode": mode, "proxy": address if mode == "proxy" else ""}
-    if website_mode is not None:
-        checked["website_mode"] = website_mode
     return checked
 
 
@@ -90,18 +83,6 @@ def _client_options(saved: dict) -> dict:
     if mode == "proxy":
         return {"trust_env": False, "proxy": saved["proxy"]}
     return {"trust_env": mode == "environment"}
-
-
-def website_client_options(root: Path) -> dict:
-    saved = values(root)
-    mode = saved.get("website_mode", "environment")
-    return _client_options(saved) if mode == "peach" else {"trust_env": mode == "environment"}
-
-
-def website_client(*, root: Path, headers=None):
-    """Open a client for Peach's official website using its current proxy setting."""
-    import httpx
-    return httpx.Client(**website_client_options(root), headers=headers)
 
 
 def http_client(*, root: Path | None = None, **kwargs):

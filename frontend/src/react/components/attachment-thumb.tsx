@@ -1,4 +1,4 @@
-/* 附件缩略：AI 助手输入框里的待发附件与反馈窗里的截图共用这一副框。
+/* 附件缩略：自定义任务里的待发附件与反馈窗里的截图共用这一副框。
  *
  * 结构借 BoardUI Composer Attachments（`docs/reference-snapshots/boardui-composer-attachments.md`）：
  * 一块 12px 圆角、一圈按钮描边的小框，图片铺满、文件画图标与名字，右上角一颗圆形移除键。

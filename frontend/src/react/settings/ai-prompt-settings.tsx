@@ -9,7 +9,7 @@ import { Help, Stack } from './section';
 const URL = '/api/ai-library/prompts?lang=' + interfaceLanguage;
 const QUERY = ['ai-library-prompts', interfaceLanguage];
 export const promptCopy = (key: string) => t('settings:aiLibrary.prompts.' + key);
-export const AI_PROMPT_SCOPES = ['system', 'translate', 'tags', 'vision', 'timeline', 'official', 'search', 'metadata', 'organize'] as const;
+export const AI_PROMPT_SCOPES = ['system', 'translate', 'tags', 'vision', 'timeline', 'official'] as const;
 export type AIPromptScope = typeof AI_PROMPT_SCOPES[number];
 type PromptSettings = { defaults: Record<string, string>; overrides: Partial<Record<string, string>>; limit: number };
 

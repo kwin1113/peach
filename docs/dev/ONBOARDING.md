@@ -22,7 +22,7 @@ The tutorial center brings together "Get started", "Interface tour", and "Settin
 | Interface tour | Home quick tour and four topics | Choose a chapter and it starts directly, without a chapter intro page |
 | Settings tour | Common settings and four topics | Highlights and explains in the actual settings interface; complex options expand within the step |
 
-- "Find and play" covers card, list, and folder modes. The JAV chapter points separately to Collection, New releases, Wanted, Discover, and Online catalog. The "AI Assistant" chapter explains how to connect a service, search the collection, and review the results of collection tools.
+- "Find and play" covers card, list, and folder modes. The JAV chapter points separately to Collection, New releases, Wanted, Discover, and Online catalog.
 - The three tabs share the guide area, icon slot, and popover. Topics only organize chapters; search covers chapters and field descriptions.
 - The tour supports continue, back, skip, and exit.
 
@@ -56,10 +56,6 @@ The tutorial center brings together "Get started", "Interface tour", and "Settin
 - Highlight size and description placement come from the actual DOM, reusing [Driver.js positioning and refresh API](https://driverjs.com/docs/api). The active step repositions after changes in layout, scrolling, viewport, or target nodes; mobile layouts prefer the entry that is currently visible.
 - When a target hasn't loaded yet, wait for a limited time. When there is no content, permission is restricted, or the target has been removed, show a missing-target explanation and allow skipping; don't treat another control as the target.
 - Clean up old positioning when exiting or switching steps. Submitting settings, playback, downloads, and deletion are still performed by the corresponding pages; the tour doesn't act on the user's behalf.
-
-## The assistant's "Help"
-
-"Help" at the top of the AI Assistant lets you look up common questions directly or type a question. Peach first searches the public docs for the current version, and sends the current question to Cloudflare search only when it needs to check the official site as well. When an AI service is configured, the selected model generates a reply from the public material and the related previous round of help Q&A; when none is configured, it shows the app's built-in troubleshooting steps and the retrieved original text.
 
 ## Code entry points
 

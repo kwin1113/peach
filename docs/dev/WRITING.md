@@ -24,7 +24,7 @@ Where content goes depends on its nature:
 
 | Nature of content | Where it goes |
 | --- | --- |
-| Usage steps | `docs/guide/`; in-app help picks sections from it according to `resources/help-routing.json` |
+| Usage steps | `docs/guide/` |
 | Installation, configuration, and operations steps | `docs/deploy/` |
 | Reference facts (settings, routes, APIs, commands, ports) | `docs/deploy/` for deployers, `docs/dev/` for developers; when code or a manifest can provide them, point to that directly |
 | Design rationale | A few documents in `docs/dev/` (such as [Architecture](ARCHITECTURE.md)), explained in a paragraph or two, with details linked to ADRs |

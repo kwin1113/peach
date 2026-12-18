@@ -30,11 +30,8 @@ from .user_messages import UserValueError
 
 from .profiles import DEFAULT_PROFILE_ID
 
-#: 默认侧栏顺序。首页和 AI 助手是跨馆藏入口。
+#: 默认侧栏顺序。旧配置中的下线入口由 normalise_sidebar_order 统一过滤。
 DEFAULT_SIDEBAR_ORDER = (
-    "", "ai", "follow", "jav", "performers", "tags", "studios", "flagged", "manage",
-)
-_SIDEBAR_ORDER_BEFORE_AI = (
     "", "follow", "jav", "performers", "tags", "studios", "flagged", "manage",
 )
 #: 可以加进侧栏、但默认不在的入口。播放列表和沉浸模式都是从一条作品或一个索引里
@@ -383,8 +380,6 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
     from .library_processing import source_budget_settings
     payload = _stored(contract)
     sidebar_order = payload.get("sidebarOrder")
-    if sidebar_order == list(_SIDEBAR_ORDER_BEFORE_AI) and payload.get("sidebarAiHidden") is not True:
-        sidebar_order = None
     cadence = wants.cadence_from(payload)
     return {
         "sidebarOrder": normalise_sidebar_order(sidebar_order),
@@ -521,9 +516,6 @@ def w_settings(contract: SettingsContract, body) -> dict:
                 raise UserValueError("api.settings.switchNotBoolean", {"key": key})
             merged[key] = body[key]
     patch = {key: merged[key] for key in body}
-    if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_AI):
-        # 用户在新版明确保存了相同的布局，后续读取应保留这一选择。
-        patch["sidebarAiHidden"] = True
     _write_settings(contract, patch)
     return {"ok": True, **q_settings(contract)}
 

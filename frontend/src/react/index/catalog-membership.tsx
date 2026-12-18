@@ -23,7 +23,7 @@ import { Note } from '../components/note';
 import { SEGMENT, SEGMENTED_TRACK, SegmentedRadioGroup } from '../components/segmented';
 import { queryClient } from '../query';
 import { busyProps, useAction } from '../settings/use-action';
-import { WorkResultBody, workTitle, type SearchWork } from '../search/assistant-results';
+import { WorkResultBody, workTitle, type SearchWork } from './work-result-body';
 import { EntityActionButton } from '../library-shortcuts/shortcut-controls';
 import { spriteGlyph } from '../components/sprite-glyph';
 import './catalog-membership.css';
@@ -268,7 +268,7 @@ function VideoPicker({ picked, toggle, busy }: {
               <Checkbox data-assignment-row="" className="flex w-full min-w-0 items-start [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1"
               size="sm" isSelected={picked.has(item.id)} isDisabled={busy || item.location === 'online'}
               onChange={on => toggle(item.id, name, on)}>
-              <WorkResultBody item={work} selectable />
+              <WorkResultBody item={work} />
             </Checkbox></li>;
           })}
         </ul> : <p className="text-body-2-regular text-text-secondary"><Copy name="noVideos" /></p>}

@@ -2,7 +2,7 @@
 import { t } from '../i18n';
 
 export type SidebarKey = '' | 'performers' | 'studios' | 'series' | 'agencies' | 'tags' | 'jav' | 'flagged' | 'playlists'
-  | 'ai' | 'follow' | 'immerse' | 'manage' | 'stats' | 'taste' | 'review' | 'data-cleanup' | 'trash'
+  | 'follow' | 'immerse' | 'manage' | 'stats' | 'taste' | 'review' | 'data-cleanup' | 'trash'
   | 'follow-manage' | 'quality' | 'activity';
 export type ManagementKey = 'stats' | 'taste' | 'review' | 'cleanup' | 'trash' | 'follow'
   | 'quality' | 'activity' | 'configuration';
@@ -10,7 +10,6 @@ export type NavigationItem<Key extends string = string> = readonly [key: Key, la
 
 export const SIDEBAR_ITEMS = [
   ['', t('navigation:sidebar.home'), 'home'],
-  ['ai', t('catalog:libraryAssistant.title'), 'bot-orb'],
   ['performers', t('navigation:sidebar.performers'), 'user-round'],
   ['studios', t('navigation:sidebar.studios'), 'clapperboard'],
   ['series', t('catalog:shared.series'), 'file-stack'],

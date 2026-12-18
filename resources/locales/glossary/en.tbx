@@ -1294,15 +1294,6 @@
 <langSet xml:lang="zh-Hans"><tig><term>时间轴预览</term></tig></langSet>
 <langSet xml:lang="en"><tig><term>Seek preview</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
 </termEntry>
-<termEntry id="ref.62" weblate-flags="terminology">
-<descrip>AI 助手里处理单部作品与整理馆藏的那组任务。</descrip>
-<langSet xml:lang="zh-Hans"><tig><term>馆藏工具</term></tig></langSet>
-<langSet xml:lang="en"><tig><term>Collection tools</term><note from="translator">Library tools 已是「数据管理」。</note></tig></langSet>
-</termEntry>
-<termEntry id="ref.62.forbidden.0">
-<langSet xml:lang="zh-Hans"><tig><term>馆藏工具</term></tig></langSet>
-<langSet xml:lang="en"><tig><term>Library tools</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
-</termEntry>
 <termEntry id="ref.63" weblate-flags="terminology">
 <descrip>数据管理概览里的一组：整理文件、修复媒体等工具。</descrip>
 <langSet xml:lang="zh-Hans"><tig><term>整理与维护</term></tig></langSet>
