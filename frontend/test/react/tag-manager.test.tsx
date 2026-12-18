@@ -147,7 +147,7 @@ describe('标签管理', () => {
     await click(buttonNamed('设置标签规则', host));
     await click(document.querySelector('[aria-label="屏蔽带此标签的内容"][type="checkbox"]'));
     await submit(document.querySelector('form')); await settle();
-    const block = { operation: 'block', ids: ['outdoors'], scope: 'online', block_scopes: ['follow'], replace_block_scopes: false };
+    const block = { operation: 'block', ids: ['outdoors'], scope: 'online', block_scopes: ['jav_releases'], replace_block_scopes: false };
     expect(commands).toEqual([block, { ...block, token: 'content-plan' }]);
     expect(host.querySelectorAll('[data-tag-chip]')).toHaveLength(0);
     expect(statePill(host, '已屏蔽内容')?.textContent).toBe('已屏蔽内容 1');

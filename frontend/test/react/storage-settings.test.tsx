@@ -77,7 +77,7 @@ it('只读教程经过维护页不启动占用统计，正常访问仍可统计'
   expect(fetcher.mock.calls[0]?.[0]).toBe('/api/configuration/storage/measure');
 });
 
-it('只对可清理类别显示勾选框，关注快照链接到专项清理，全部清理只提交可清理类别', async () => {
+it('只对可清理类别显示勾选框，旧版关注快照不再提供专项清理，全部清理只提交可清理类别', async () => {
   const seen = confirmWith(true);
   const fetcher = fetchMock(200, { ...measured, job: { state: 'cleaning', category: 'playback', message: '' } });
   vi.stubGlobal('fetch', fetcher);
@@ -86,7 +86,7 @@ it('只对可清理类别显示勾选框，关注快照链接到专项清理，�
   expect(box(host, 'database')).toBeNull();
   expect(box(host, 'follow_snapshots')).toBeNull();
   const snapshots = host.querySelector('[data-category="follow_snapshots"]')!;
-  expect(snapshots.querySelector('a')?.getAttribute('href')).toBe('/settings/maintenance/repairs#repair-item-follow-evidence');
+  expect(snapshots.querySelector('a')).toBeNull();
   expect(snapshots.textContent).toContain('最近 3 份');
   expect(host.querySelector('[data-category="project_archives"]')).toBeNull();
   expect(host.querySelector('[data-category="previews"]')!.textContent).toContain('不能清理：重新生成需读取整部影片');

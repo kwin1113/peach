@@ -62,7 +62,7 @@ export interface VjsPlayer {
 
 export type VideojsFactory = (video: HTMLVideoElement, options: Record<string, unknown>) => VjsPlayer;
 
-/** 作品与关注条目共有的那几样。作品来自 `/api/item`，关注来自 `/api/follow/item`。 */
+/** 播放器使用的馆藏作品摘要。 */
 export interface PlayerItem {
   id: number;
   root_id?: string;

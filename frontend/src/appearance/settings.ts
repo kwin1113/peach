@@ -30,7 +30,6 @@ export { SETTINGS_KEY };
    跟随系统是默认档，选它等于不写属性。 */
 export const THEME_CHOICES: readonly string[] = ['system', 'light', 'dark'];
 /** 关注首次采集往回取多少天；与数据库那一份同一张表。 */
-export const FOLLOW_INITIAL_DAYS: readonly number[] = [0, 7, 30, 90];
 /* 新作那一行收不收合集由服务端按数据库里的设置筛（列表、未读数、补封面同一份），这里只是
    镜像：开关的真相在 `/api/settings`。默认收起大合集与切片、单人合集照列。 */
 /** 首页竖屏带一条放几张：默认与上下限，设置面板的数值框同一组数。 */
@@ -38,7 +37,7 @@ export const HOME_SHORTS_DEFAULT = 18;
 export const HOME_SHORTS_MIN = 6;
 export const HOME_SHORTS_MAX = 60;
 export const NOTIFICATION_LIMIT_MAX = 10;
-export const NOTIFICATION_DEFAULTS = { resume: 3, recommendation: 1, follow: 1, task: 2 } as const;
+export const NOTIFICATION_DEFAULTS = { resume: 3, recommendation: 1, task: 2 } as const;
 export type NotificationLimits = Record<keyof typeof NOTIFICATION_DEFAULTS, number>;
 export const FEED_COMPILATION_KEYS = ['feedHideGroupCompilations', 'feedHideSoloCompilations', 'feedHideExcerpts'] as const;
 /** 播完一条之后怎么接：停下、顺序、列表循环、随机、单片循环。顺序与循环、随机只在播放列表和 Mix 队列里有下一条可接。 */
@@ -76,7 +75,6 @@ export interface AppSettings extends BrowsePreferences {
   peopleLayout: string;
   photoSize: string;
   photoLayout: string;
-  followImagesOnly?: boolean;
   ambientMode: boolean;
   miniplayer: boolean;
   pictureInPictureMode: PictureInPictureMode;
@@ -115,7 +113,6 @@ export interface AppSettings extends BrowsePreferences {
   feedHideGroupCompilations: boolean;
   feedHideSoloCompilations: boolean;
   feedHideExcerpts: boolean;
-  followInitialDays: number;
   sidebarOrder: string[];
   sidebarFilters: SidebarFilterPreferences;
   manageOrder: string[];
@@ -150,8 +147,9 @@ export const allowedSetting = <T>(value: unknown, allowed: readonly T[], fallbac
 export function normalizeAppSettings(raw: unknown): { settings: AppSettings; migrated: boolean } {
   const saved = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
   const settings = { ...DEFAULT_SETTINGS, ...saved } as Record<string, unknown>;
-  settings.followInitialDays = FOLLOW_INITIAL_DAYS.includes(+(settings.followInitialDays as number))
-    ? +(settings.followInitialDays as number) : 30;
+  // 忽略旧版创作者采集范围和图片偏好，不影响 JAV 订阅的合集筛选。
+  delete settings.followInitialDays;
+  delete settings.followImagesOnly;
   delete settings.rotateMinutes;
   /* 迁移只碰默认值本身：把界面上已经不存在的键换成当前键，用户主动选过的排序不动。
      不迁移的话白名单会把它静默打回随机。 */
@@ -288,7 +286,6 @@ export interface SyncedSettings {
   performerNameLanguage?: unknown;
   interfaceLanguage?: unknown;
   systemLanguage?: unknown;
-  followInitialDays?: unknown;
   feedHideGroupCompilations?: unknown;
   feedHideSoloCompilations?: unknown;
   feedHideExcerpts?: unknown;
@@ -327,8 +324,6 @@ export function applySyncedSettings(
     target.save();
     changed('interfaceLanguage');
   }
-  const initial = remote && remote.followInitialDays;
-  if (FOLLOW_INITIAL_DAYS.includes(initial as number)) { settings.followInitialDays = initial as number; target.save() }
   for (const key of FEED_COMPILATION_KEYS) {
     if (typeof remote?.[key] !== 'boolean' || remote[key] === settings[key]) continue;
     settings[key] = remote[key] as boolean; target.save();

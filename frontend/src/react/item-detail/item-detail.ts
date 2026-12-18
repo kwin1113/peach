@@ -252,19 +252,16 @@ export async function prefetchItemDetail(props: ItemDetailProps, signal: AbortSi
     } else actions.redirect(queue?.kind === 'playlist' ? { kind: 'playlists' } : { kind: 'gone' });
     return;
   }
-  let item: DetailItem;
   /* 重开同一条也重取：缓存里那份是上一次打开时的，这期间封面、评分、标签都可能在别处改过，
      而挂载不重取（`query.ts`）。只有 Mix 的种子不重取，取队列那一步刚把它写进缓存。 */
   const cachedItem = seeded && id === queue?.seedId ? queryClient.getQueryData<DetailItem>(itemKey(id)) : undefined;
   try {
-    item = cachedItem
-      || await queryClient.fetchQuery({ queryKey: itemKey(id), queryFn: () => fetchItem(id, signal), staleTime: 0 });
+    if (!cachedItem) await queryClient.fetchQuery({ queryKey: itemKey(id), queryFn: () => fetchItem(id, signal), staleTime: 0 });
   } catch (error) {
     if (signal.aborted) throw error;
     if (error instanceof ItemGone) { actions.redirect({ kind: 'gone' }); return }
     throw error;
   }
-  if (!signal.aborted && item.location === 'online' && item.follow_item_id) actions.redirect({ kind: 'follow', id: Number(item.follow_item_id) });
 }
 
 /* ── 壳递进来的那几样 ── */
@@ -301,7 +298,6 @@ export interface ItemDetailHelpers {
 
 /** 壳要转走的几种情形。 */
 export type ItemDetailRedirect =
-  | { kind: 'follow'; id: number }
   | { kind: 'item'; id: number }
   | { kind: 'playlists' }
   | { kind: 'filter-error'; message: string }
@@ -326,7 +322,6 @@ export interface ItemDetailActions {
   /** 重新检测一个来源挂没挂上。 */
   checkSource(location: string): Promise<boolean | null>;
   /** 在线作品反查不到关注条目时的出口：打开关注页「已保存」那一档。 */
-  openSavedFollow(): void;
   openEntity(kind: string, name: string): void;
   openUnowned(): void;
   openRegion(region: string): void;
@@ -511,7 +506,7 @@ export type MediaGate = 'offline' | 'online' | 'metered' | 'disc' | '';
 export function mediaGate(item: DetailItem, offline: boolean): MediaGate {
   if (offline) return 'offline';
   if (String(item.name || '').toLowerCase().endsWith('.iso')) return 'disc';
-  if (item.location === 'online' && !item.follow_item_id) return 'online';
+  if (item.location === 'online') return 'online';
   if (item.cost === 'metered' && item.location !== 'online') return 'metered';
   return '';
 }

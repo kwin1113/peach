@@ -935,7 +935,6 @@ def peach_logo_small(request: Request):
 
 
 @router.api_route("/performers/", methods=["GET", "HEAD"])
-@router.api_route("/creators/", methods=["GET", "HEAD"])
 @router.api_route("/studios/", methods=["GET", "HEAD"])
 @router.api_route("/agencies/", methods=["GET", "HEAD"])
 @router.api_route("/series/", methods=["GET", "HEAD"])
@@ -987,12 +986,6 @@ def work_route(request: Request, code: str, args: dict[str, str] = Depends(requi
     return index(request, args)
 
 
-@router.api_route("/follow/item/{item_id}", methods=["GET", "HEAD"])
-def post_route_redirect(request: Request, item_id: int,
-                        args: dict[str, str] = Depends(require_page_auth)):
-    return _page_redirect(request, f"/posts/{item_id}")
-
-
 @router.api_route("/activity", methods=["GET", "HEAD"])
 @router.api_route("/scraping", methods=["GET", "HEAD"])
 @router.api_route("/configuration", methods=["GET", "HEAD"])
@@ -1031,9 +1024,10 @@ def settings_section_route(request: Request, section: str,
     return index(request, args)
 
 
+# 旧人物的档案深链仍有效，卖家独立列表和平台动态已退役。
+@router.api_route("/creators/{name:path}", methods=["GET", "HEAD"])
 @router.api_route("/performers/{name:path}", methods=["GET", "HEAD"])
 @router.api_route("/studios/{name:path}", methods=["GET", "HEAD"])
-@router.api_route("/creators/{name:path}", methods=["GET", "HEAD"])
 @router.api_route("/series/{name:path}", methods=["GET", "HEAD"])
 @router.api_route("/agencies/{name:path}", methods=["GET", "HEAD"])
 @router.api_route("/tags/{name:path}", methods=["GET", "HEAD"])
@@ -1072,10 +1066,8 @@ def entity_route(request: Request, name: str,
 
 
 @router.api_route("/assets/{item_id}", methods=["GET", "HEAD"])
-@router.api_route("/posts/{item_id}", methods=["GET", "HEAD"])
 @router.api_route("/playlists", methods=["GET", "HEAD"])
 @router.api_route("/performers", methods=["GET", "HEAD"])
-@router.api_route("/creators", methods=["GET", "HEAD"])
 @router.api_route("/studios", methods=["GET", "HEAD"])
 @router.api_route("/agencies", methods=["GET", "HEAD"])
 @router.api_route("/series", methods=["GET", "HEAD"])
@@ -1105,7 +1097,6 @@ def entity_route(request: Request, name: str,
 @router.api_route("/tasks", methods=["GET", "HEAD"])
 @router.api_route("/sources", methods=["GET", "HEAD"])
 @router.api_route("/resource-sync", methods=["GET", "HEAD"])
-@router.api_route("/follow", methods=["GET", "HEAD"])
 @router.api_route("/subscriptions", methods=["GET", "HEAD"])
 # 配置页是主站里的一屏（island），数据走 `/api/configuration`。未配置时 `index()` 给的是
 # 首次运行表单，正好就是「请先完成首次设置」该长的样子。

@@ -6,13 +6,12 @@ import { matchesShortcut } from '../keyboard-shortcut';
 import { coverImage } from './../card-art/markup';
 import { catalogState, goHome, homePath } from './catalog.js';
 import { disposeStage, mediaState, openItem } from './media.js';
-import { followSelected, notifyShell, selectMode, selected, state } from './../shell/index';
+import { notifyShell, selectMode, selected, state } from './../shell/index';
 import { navigationState } from './navigation.js';
 import { openEntity } from './entity.js';
 import { catalogSuggestions } from './../catalog-onboarding';
 import { pendingRecommendations, searchRecommendations } from '../react/search/recommendations';
 import { feedNewCoverHtml } from './feed.js';
-import { followState, openFollowDetail } from './follow.js';
 import { $, api, esc } from '../core';
 import { dismissMenu, glideEase, presentMenu, rollPlaceholder, wireHorizontalScroller } from '../ui-kit';
 import { openManagedRoute } from './../history/managed';
@@ -88,7 +87,6 @@ searchState.searchActions = {
   openItem:id=>openItem(id),
   openEntity:(kind,name)=>openEntity(kind,name),
   openPath:path=>navigationState.route(path,false),
-  openFollow:(id,media,index)=>{followState.followMediaView=media;void openFollowDetail(id,true,index)},
 };
 searchState.searchHelpers = {
   pool:()=>catalogSuggestions(state,api),
@@ -171,7 +169,7 @@ applicationEffects.listen(document, 'keydown', e=>{
     /* 这一下已经被浮窗或弹层用掉了：舞台可能在冒泡到这里之前就关完，不能再顺手收侧栏或退出多选。 */
     if(e.defaultPrevented)return;
     if($('#drawer').classList.contains('open')){openDrawer(false);return}
-    if(selectMode||selected.size||followSelected.size){setSelectMode(false,true);return}
+    if(selectMode||selected.size){setSelectMode(false,true);return}
     return;
   }
   // 输入态不抢键：搜索框、标签弹窗和任何可编辑区域里的按键归它们自己处理。

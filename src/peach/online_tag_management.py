@@ -5,17 +5,14 @@ import hashlib
 import html
 import json
 import unicodedata
-from dataclasses import replace
 from datetime import datetime, timezone
 
 from .profiles import DEFAULT_PROFILE_ID, read_settings
 from .user_messages import UserValueError
 
 SETTINGS_KEY = 'online_tag_management'
-ITEM_TAGS_KEY = 'online_item_tags'
-ITEM_HIDDEN_TAGS_KEY = 'online_item_hidden_tags'
 TYPE_RANK = {'general': 0, 'metadata': 1, 'copyright': 2, 'character': 3, 'artist': 4}
-BLOCK_SCOPES = ('follow', 'jav_releases')
+BLOCK_SCOPES = ('jav_releases',)
 
 
 def tag_key(value: str) -> str:
@@ -27,40 +24,17 @@ def block_scopes(group):
 
 
 def _set_block_scopes(group, scopes):
-    group['block_scopes'] = [scope for scope in BLOCK_SCOPES if scope in scopes]
-    group['blocked'] = 'follow' in scopes
+    # 保留历史动态屏蔽范围，不让它参与新作过滤或因解除新作屏蔽而被覆盖。
+    legacy = [value for value in block_scopes(group) if value not in BLOCK_SCOPES]
+    group['block_scopes'] = legacy + [scope for scope in BLOCK_SCOPES if scope in scopes]
 
 
 class OnlineTagPolicy:
     def __init__(self, connection=None):
         settings = read_settings(connection) if connection is not None else {}
         self.groups = settings.get(SETTINGS_KEY, {})
-        self.item_tags = settings.get(ITEM_TAGS_KEY, {})
-        self.item_hidden_tags = settings.get(ITEM_HIDDEN_TAGS_KEY, {})
         self.members = {tag_key(member): group_id for group_id, group in self.groups.items()
                         for member in [*group['members'], *group['aliases'], group['name']]}
-
-    @staticmethod
-    def item_key(item) -> str:
-        return f'{item.provider}:{item.external_id}'
-
-    def custom_tags(self, item) -> list[str]:
-        return self.item_tags.get(self.item_key(item), [])
-
-    def with_custom_tags(self, item):
-        """在读取副本中叠加用户标签，来源 metadata 保持独立。"""
-        custom = self.custom_tags(item)
-        hidden = self.item_hidden_tags.get(self.item_key(item), [])
-        if not custom and not hidden:
-            return item
-        excluded = set()
-        for tag in hidden:
-            group = self.groups.get(self.identity(tag)[0], {})
-            excluded.update(tag_key(word) for word in [tag, group.get('name', tag), *group.get('members', []), *group.get('aliases', [])])
-        return replace(item, metadata={**item.metadata, '_user_tags': custom, '_user_hidden_tags': sorted(excluded)})
-
-    def blocked(self, tags) -> bool:
-        return any('follow' in block_scopes(self.groups.get(self.identity(tag)[0], {})) for tag in tags)
 
     def has_blocks(self, scope: str) -> bool:
         return any(scope in block_scopes(group) for group in self.groups.values())
@@ -151,9 +125,9 @@ def _preview_rule_options(operation, body):
     hidden = body.get('tag_hidden')
     if 'tag_hidden' in body and (operation not in ('block', 'unblock') or not isinstance(hidden, bool)):
         raise UserValueError('errors.onlineTagManagement.hiddenInvalid')
-    if operation != 'block' or 'block_scopes' not in body:
+    if operation != 'block':
         return None, False, hidden
-    scopes = body['block_scopes']
+    scopes = body.get('block_scopes')
     if not isinstance(scopes, list) or not scopes or any(scope not in BLOCK_SCOPES for scope in scopes):
         raise UserValueError('errors.onlineTagManagement.blockScopeInvalid')
     return [scope for scope in BLOCK_SCOPES if scope in scopes], body.get('replace_block_scopes') is True, hidden
@@ -197,7 +171,7 @@ def apply_plan(connection, body, rows):
     elif plan['operation'] in {'block', 'unblock'}:
         for group_id in plan['ids']:
             group = groups[group_id]
-            scopes = plan.get('block_scopes') or ('follow',)
+            scopes = plan.get('block_scopes') or ()
             if plan['operation'] == 'unblock':
                 scopes = []
             elif not plan['replace_block_scopes']:
@@ -206,7 +180,7 @@ def apply_plan(connection, body, rows):
             if plan['tag_hidden'] is not None:
                 group['hidden'] = plan['tag_hidden']
             # 按名字记下、一条内容都还没抓到的那一组，解除屏蔽后不再留一条空标签。
-            if plan['operation'] == 'unblock' and group.get('named') and not group['hidden'] and not rows[group_id]['n']:
+            if plan['operation'] == 'unblock' and not block_scopes(group) and group.get('named') and not group['hidden'] and not rows[group_id]['n']:
                 groups.pop(group_id)
     else:
         for group_id in plan['ids']:
@@ -223,37 +197,3 @@ def _save_settings(connection, settings):
         (json.dumps(settings, ensure_ascii=False), datetime.now(timezone.utc).isoformat(), DEFAULT_PROFILE_ID)).rowcount
     if not changed:
         raise ValueError('current profile settings do not exist')
-
-
-def write_item_tag(connection, item, body):
-    """保存在线条目的手动标签与单条隐藏决定，保留来源证据。"""
-    operation = body.get('operation')
-    name = unicodedata.normalize('NFKC', str(body.get('tag') or '')).strip()
-    if operation not in {'add', 'remove', 'restore'}:
-        raise ValueError('unknown manual tag operation')
-    if not 0 < len(name) <= 80 or ',' in name or any(ord(char) < 32 for char in name):
-        raise UserValueError('errors.onlineTagManagement.nameInvalid')
-    settings = read_settings(connection)
-    policy = OnlineTagPolicy(connection)
-    canonical = policy.query_name(name)
-    key = policy.identity(canonical)[0]
-    all_tags = settings.setdefault(ITEM_TAGS_KEY, {})
-    all_hidden = settings.setdefault(ITEM_HIDDEN_TAGS_KEY, {})
-    tags = list(all_tags.get(policy.item_key(item), []))
-    hidden = [tag for tag in all_hidden.get(policy.item_key(item), []) if policy.identity(tag)[0] != key]
-    tags = [tag for tag in tags if policy.identity(tag)[0] != key]
-    if operation == 'add':
-        if len(tags) >= 100:
-            raise UserValueError('errors.onlineTagManagement.itemTagLimit')
-        tags.append(canonical)
-    elif operation == 'remove':
-        hidden.append(canonical)
-    if tags:
-        all_tags[policy.item_key(item)] = tags
-    else:
-        all_tags.pop(policy.item_key(item), None)
-    if hidden:
-        all_hidden[policy.item_key(item)] = hidden
-    else:
-        all_hidden.pop(policy.item_key(item), None)
-    _save_settings(connection, settings)

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from functools import lru_cache
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse, urlsplit
 
 from .taste_words import ADULT_TITLE
 
@@ -72,9 +72,69 @@ def host(url: str) -> str:
     return "x.com" if domain == "twitter.com" else domain
 
 
+# 历史记录的账号匹配只认已知主机及路径规则，平台功能页不作为人物身份。
+_PROFILE_LINK_HOSTS = {
+    "twitter.com": "twitter", "x.com": "twitter",
+    "patreon.com": "patreon",
+    "subscribestar.adult": "subscribestar", "subscribestar.com": "subscribestar",
+    "deviantart.com": "deviantart",
+    "instagram.com": "instagram",
+    "gumroad.com": "gumroad",
+    "ko-fi.com": "kofi",
+}
+#: 这些站点的第一段路径是功能页而不是名字，取到了也不是手柄。
+_PROFILE_PATH_STOPWORDS = frozenset({
+    "about", "c", "checkout", "cw", "discover", "explore", "help", "home", "join",
+    "login", "posts", "search", "settings", "signup", "user", "users", "watch",
+})
+_PROFILE_HANDLE_RE = re.compile(r"^[A-Za-z0-9._-]{2,64}$")
+_PIXIV_USER_RE = re.compile(r"(?:^|/)users/(\d{1,20})(?:$|/)")
+_BSKY_PROFILE_RE = re.compile(r"^profile/([A-Za-z0-9._-]{2,64})$")
+_FANTIA_FANCLUB_RE = re.compile(r"^fanclubs/(\d{1,20})(?:$|/)")
+_PROFILE_PATH_IDENTITIES = {
+    "pixiv.net": ("pixiv", _PIXIV_USER_RE),
+    "bsky.app": ("bsky", _BSKY_PROFILE_RE),
+    "fantia.jp": ("fantia", _FANTIA_FANCLUB_RE),
+    "iwara.tv": ("iwara", re.compile(r"^profile/([A-Za-z0-9_-]{1,80})(?:/videos)?$")),
+    "ecchi.iwara.tv": ("iwara", re.compile(r"^profile/([A-Za-z0-9_-]{1,80})(?:/videos)?$")),
+}
+
+
+def _profile_link_identity(url: str) -> tuple[str, str] | None:
+    """仅从历史网址解析站点和账号，既不访问站点也不创建订阅。"""
+    value = str(url or "").strip()
+    # booru 的 source 偶尔把几条出处用空格拼在一个字段里。urlsplit 会把后一条
+    # 吞进前一条的 path，让第一段手柄看起来仍然合法；这种字段不是一条身份链接。
+    if not value or any(character.isspace() for character in value):
+        return None
+    parsed = urlsplit(value)
+    if parsed.scheme not in ("http", "https"):
+        return None
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    path = (parsed.path or "").strip("/")
+    first = path.split("/")[0] if path else ""
+    if host.endswith(".fanbox.cc"):
+        handle = host.removesuffix(".fanbox.cc")
+        return ("fanbox", handle) if _PROFILE_HANDLE_RE.match(handle) else None
+    if host == "fanbox.cc" and first.startswith("@"):
+        handle = first[1:]
+        return ("fanbox", handle) if _PROFILE_HANDLE_RE.match(handle) else None
+    identity = _PROFILE_PATH_IDENTITIES.get(host)
+    if identity:
+        service, pattern = identity
+        matched = pattern.search(path)
+        return (service, matched.group(1)) if matched else None
+    if host.endswith(".itch.io"):
+        handle = host.removesuffix(".itch.io")
+        return ("itchio", handle) if _PROFILE_HANDLE_RE.match(handle) else None
+    service = _PROFILE_LINK_HOSTS.get(host)
+    if service is None or first.casefold() in _PROFILE_PATH_STOPWORDS:
+        return None
+    return (service, first) if _PROFILE_HANDLE_RE.match(first) else None
+
+
 @lru_cache(maxsize=URL_CACHE_SIZE)
 def account_key(url: str) -> tuple[str, str] | None:
-    from .follow_sources import profile_link_identity
     try:
         parsed = parse_url(url)
     except ValueError:
@@ -88,7 +148,7 @@ def account_key(url: str) -> tuple[str, str] | None:
     parts = [unquote(part).casefold() for part in parsed.path.split("/") if part]
     if not parts or parts[0] in ACCOUNT_RESERVED:
         return None
-    recognised = profile_link_identity(_profile_url(parsed, domain, parts))
+    recognised = _profile_link_identity(_profile_url(parsed, domain, parts))
     if recognised:
         service, account = recognised
         canonical = {"twitter": "x.com", "fanbox": "fanbox.cc", "pixiv": "pixiv.net",

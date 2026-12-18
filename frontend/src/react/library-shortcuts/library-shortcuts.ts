@@ -16,12 +16,8 @@ export function useShortcuts(enabled = true) {
 export function useShortcutWrite() {
   return useMutation({ mutationKey: SHORTCUTS_KEY,
     mutationFn: (body: Record<string, unknown>) => apiSend<Shortcuts>(URL, body),
-    onSuccess: (data, body) => {
+    onSuccess: (data) => {
       queryClient.setQueryData(SHORTCUTS_KEY, data);
-      if (body.action === 'favorite' && body.scope === 'online') {
-        void queryClient.invalidateQueries({ queryKey: ['follow', 'tags'] });
-        void queryClient.invalidateQueries({ queryKey: ['tag-management'] });
-      }
     },
   });
 }
@@ -31,6 +27,6 @@ export function isFavorite(rows: Favorite[], item: Favorite): boolean {
     : row.scope !== 'online' && (item.entity_id ? row.entity_id === item.entity_id : row.kind === item.kind && row.name === item.name));
 }
 export function favoriteHref(item: Favorite): string {
-  if (item.scope === 'online') return `/follow?${new URLSearchParams({ tag: item.name })}`;
+  if (item.scope === 'online') return '/tags';
   return entityPath(item.kind, item.name, item.entity_id);
 }

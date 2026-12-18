@@ -2,19 +2,16 @@
 import { javCardPage, javSelectPage, syncJavSelection } from '../jav-controls';
 import { pageSelectPath } from '../react/components/page-selection';
 import { DIRECT_MANAGE_NAV, MANAGE_MENU_SECTIONS, MANAGE_SECTIONS, NAV_CATALOG, OPTIONAL_SIDEBAR_ITEMS, SIDEBAR_ITEMS, getManageMenuSections } from './navigation-items';
-import { FOLLOW_INITIAL_RANGE_OPTIONS } from './initial-follow-ranges';
 import { revealTexts } from '../ui-kit';
 import { $, ROUTE_ENTITIES, STATE_LABELS, STATE_ROUTES, api, isCatalogPath } from '../core';
 import { buildBars, catalogHeadProps, catalogLayoutProp, catalogState, clearCatalogGrid, commitContextFilter, goHome, homePath, loadCatalog, paintCatalogFilter, repaintCatalogGrid, syncCatalogFilterScreen } from './catalog.js';
 import { rememberedSidebarPath, requestPageTop } from '../history/page-navigation';
-import { navigationState, openRoutedPage, paintSidebar, syncNavigation } from './navigation.js';
+import { navigationState, syncNavigation } from './navigation.js';
 import { paintManagementPlaceholder } from './../management-placeholder';
 import { hideDiscoveryBars } from './loading.js';
 import { releaseManagedRoute } from './../history/managed';
 import { clearHomeFeed, isFeedNewPath } from './feed.js';
-import { tagLabel } from '../core/tags';
 import { PORTRAIT } from '../core/stored-values';
-import { followFeedLive, followState, followView, followViewPath, routeFollowFeed } from './follow.js';
 import { applicationEffects } from './effects';
 import { entityJavLayout, notifyShell, pageOpens, runtimeConfigurable, selectMode, selectSurface, state, writeShell } from './../shell/index';
 import { censorOn, preferencesState, setCensored, setHighContrast, setSfwShortcut, sfwShortcut } from './preferences.js';
@@ -75,19 +72,6 @@ export function showHomeSurfaces(){
 
 export function closeStats(){navigationState.route('/');showHomeSurfaces()}
 
-export function renderFollowDrawer({tags=[],providers=[],duration=false}){
-  const content=tags.length||providers.length||duration?{kind:'follow',
-    tags:tags.map(([tag,n])=>({value:tag,label:tagLabel(tag),n})),selected:[...followState.followTags],
-    providers:providers.map(([value,label,src])=>({value,label,n:null,...(src?{dot:{kind:'image',src}}:{})})),
-    duration}:null;
-  paintSidebar({content,filters:followState.followSidebarFilters()});
-}
-
-export function routeFollowFromSidebar(patch){
-  routeFollowFeed({...followView(),...patch});
-  paintSidebar({filters:followState.followSidebarFilters()});
-}
-
 export function narrowShell(){return matchMedia('(max-width:760px)').matches}
 
 export function openDrawer(v){const drawer=$('#drawer'),restore=!v&&drawer.contains(document.activeElement);
@@ -145,12 +129,6 @@ export function sidebarHost(){
     }),
     setDuration:(lo,hi)=>commitContextFilter(filters=>{
       filters.len='';filters.dur_min=lo?String(Math.round(lo*60)):'';filters.dur_max=hi===null?'':String(Math.round(hi*60))}),
-    openFollowTag:tag=>{
-      followState.followAuthors=new Set();followState.followProviders=new Set();followState.followMediaView='videos';followState.followFilter='saved';
-      followState.followDurMin=followState.followDurMax=0;followState.followQuery='';followState.followTags=new Set([tag]);openDrawer(false);openRoutedPage(followViewPath())},
-    selectFollowTag:tag=>{followState.followTags=new Set([tag]);openDrawer(false);openRoutedPage(followViewPath())},
-    selectFollowProvider:provider=>routeFollowFromSidebar({provider:followState.followProviders.has(provider)?'':provider}),
-    setFollowDuration:(lo,hi)=>routeFollowFromSidebar({durMin:Math.round(lo*60),durMax:hi===null?0:Math.round(hi*60)}),
     attached:()=>{preferencesState.placeSidebarHead();preferencesState.syncGlassOptics()},
   };
 }
@@ -361,7 +339,6 @@ export async function reloadCurrentSurface(){
   // 路由树按匹配打开的索引页与还没画上的资料页：要路由树按地址从头重开。
   if(routeMetaOf(path)?.reload==='reopen'){writeShell({pageOpens:pageOpens+1});return}
   // 关注页：路由树的关注元素推一个新代次，列表重取、不重挂。
-  if(path==='/follow'){writeShell({pageOpens:pageOpens+1});return}
   const hit=navigationState.routeMeta(path);
   if(hit?.route.reload){await hit.route.reload();return}
   await loadCatalog();
@@ -423,7 +400,7 @@ export function navTo(k){
 }
 
 /** 本地名册五页：进了多选模式才显示勾选与批量键。 */
-const ROSTER_PATHS=new Set(['/performers','/creators','/studios','/agencies','/series']);
+const ROSTER_PATHS=new Set(['/performers','/studios','/agencies','/series']);
 
 export function syncHeaderActions(){
   const path=decodeURIComponent(location.pathname),parts=path.split('/').filter(Boolean);
@@ -443,9 +420,9 @@ export function syncHeaderActions(){
   const rosterSelectable=ROSTER_PATHS.has(path)&&!(path==='/performers'&&query.get('scope')==='online');
   /* 处理队列页（重复文件、复核、高清升级、关注管理、数据管理里的表格）的选择集归页面，右上角开关同样能用。
      实体页四种视图（名册、视频、照片、在线）都有可选的条目。 */
-  const canSelect=catalog||['people','videos','photos','online'].includes(entityView)||tagsSelectable||rosterSelectable||path==='/follow'
+  const canSelect=catalog||['people','videos','photos','online'].includes(entityView)||tagsSelectable||rosterSelectable
     ||javSelectPage(path,location.search)||pageSelectPath(path);
-  const canDensity=catalog||entity||path==='/follow'||javCards;
+  const canDensity=catalog||entity||javCards;
   $('#selectMode').hidden=!canSelect;$('#density').hidden=!canDensity;
   syncPhotoWalls();
   if(!canSelect&&selectMode)setSelectMode(false,true);
@@ -493,8 +470,6 @@ export function scheduleStickySurfaces(){
 }
 
 export function installLayout18() {
-followState.followSidebarFilters = ()=>({provider:[...followState.followProviders][0]||'',
-  dur_min:followState.followDurMin||'',dur_max:followState.followDurMax||''});
 applicationEffects.handler($('#filterBtn'), 'onclick', ()=>openDrawer(!$('#drawer').classList.contains('open')));
 layoutState.SIDEBAR_ITEMS = SIDEBAR_ITEMS;
 layoutState.MANAGE_SECTIONS = MANAGE_SECTIONS;
@@ -510,7 +485,6 @@ layoutState.settingsHost = ()=>({
   changed:effect=>preferencesState.settingsEffects[effect]?.(),
   sound:name=>playUiSound(name),
   navCatalog:layoutState.NAV_CATALOG,themeOptions:THEME_OPTIONS,videoLayouts:JAV_LAYOUTS,
-  followInitialRanges:FOLLOW_INITIAL_RANGE_OPTIONS,
   videoLayout:()=>cardLayout(),setVideoLayout,
   censored:censorOn,setCensored,sfwShortcut,setSfwShortcut,
   highContrast:()=>document.documentElement.classList.contains('board-high-contrast'),setHighContrast,
@@ -538,7 +512,6 @@ applicationEffects.listen(document, 'focusin', scheduleStickySurfaces);
 applicationEffects.listen(document, 'focusout', scheduleStickySurfaces);
 applicationEffects.listen(window, 'scroll', ()=>{
   scheduleStickySurfaces();
-  if(location.pathname==='/follow'&&followFeedLive())writeShell({followScrollY:scrollY});
   window.__scrolling=true;
   // 滚动中挂起悬停预览：内容从鼠标下滑过会连续触发 mouseenter，
   // 每次新建 video 并发 /stream，几十个并发直接把页面拖垮

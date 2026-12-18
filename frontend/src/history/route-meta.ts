@@ -47,7 +47,6 @@ const ROUTE_ENTRIES = {
   // 旧直达地址，改写到数据管理页的锚点，没有自己的管理身份。
   '/resource-sync': { title: t('shell:routeTitle.libraryTools') },
   '/performers': { nav: 'performers', title: t('shell:routeTitle.performers'), reload: 'reopen' },
-  '/creators': { title: t('shell:routeTitle.sellers'), reload: 'reopen' },
   '/studios': { nav: 'studios', title: t('shell:shared.studios'), reload: 'reopen' },
   '/agencies': { nav: 'agencies', title: t('shell:routeTitle.agencies'), reload: 'reopen' },
   '/series': { nav: 'series', title: t('shell:shared.series'), reload: 'reopen' },
@@ -60,7 +59,6 @@ const ROUTE_ENTRIES = {
   '/tags/*': { reload: 'reopen' },
   '/playlists': { nav: 'playlists', title: t('shell:routeTitle.playlists'), refresh: 'reopen' },
   // 关注页重画要联网取一遍卡面，「换一批」只由页面自己的按钮触发。
-  '/follow': { nav: 'follow', title: t('shell:routeTitle.following'), refresh: 'skip' },
   // 目录：首页的标签按栏目取（`homeRouteLabel`），三个筛选态与垃圾文件的侧栏键与标签同 `STATE_ROUTES`、`STATE_LABELS`。
   '/': {},
   '/unseen': { nav: 'fresh', title: t('shell:catalogView.unwatched') },
@@ -71,7 +69,6 @@ const ROUTE_ENTRIES = {
   // 覆盖：详情、四种队列与关注详情。分卷与版本队列没有自己的标签。
   '/assets/:id': { title: t('shell:routeTitle.mediaDetails') },
   '/works/:code': { nav: 'jav', title: t('shell:routeTitle.javVideo') },
-  '/posts/:id': { title: t('shell:routeTitle.following') },
   // 沉浸模式进页面组，不算覆盖。
   '/immerse': { nav: 'immerse', title: t('shell:routeTitle.immersive') },
   '/wall': { nav: 'wall', title: t('shell:routeTitle.videoWall') },

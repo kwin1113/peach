@@ -13,8 +13,6 @@ import type { CatalogFilterProps } from '../catalog-filter/catalog-filter';
 import type { CatalogGridProps, MediaCardActions, MediaCardHelpers } from '../catalog-grid/types';
 import type { EntityPageProps } from '../entity-page/entity-page';
 import type { FeedNewProps } from '../feed-new/feed-new';
-import type { OnlineAuthor } from '../follow/online-vocab';
-import type { FollowFeedProps } from '../follow-feed/follow-feed';
 import type { IndexKind, IndexPerson, IndexRoute, PeopleLayout, PersonAvatar } from '../index/index-data';
 import type { JunkQueueProps } from '../junk-queue/junk-queue';
 import type { SearchProps } from '../search/search';
@@ -38,8 +36,6 @@ export interface ShellActions {
   openManage(section: string): void;
   /** 管理区身份对应的路径；路由表里没有这个身份时是空串。 */
   managePath(section: string): string;
-  /** 去「看更新」那一页（`/follow`）。 */
-  openFollow(): void;
   /** 过去时回执（`actionReceipt`）；给了 `undo` 就带一颗撤销键。 */
   receipt(message: string, options?: { undo?: () => Promise<void> }): void;
   /** 全站 Toast 原样（`toast`）：`sound` 选提示音。 */
@@ -69,12 +65,9 @@ export interface ShellActions {
   /** 本地名册一格的头像（圆框里那段 HTML 与人脸取景），回落链在壳里只有一份。 */
   personAvatar(item: IndexPerson, entityKind: string, big: boolean): PersonAvatar;
   /** 在线创作者一格的头像 HTML：主页头像优先、归档兜底，都取不到落回首字母。 */
-  authorAvatar(author: OnlineAuthor): string;
   /** 回目录，按这一枚或这几枚本地标签筛选。 */
   showIndexTags(tags: string[], match: 'any' | 'all'): void;
   /** 去关注页，只看这一位创作者或这一枚在线标签的更新。 */
-  openFollowAuthor(key: string): void;
-  openFollowTag(tag: string): void;
   /** 打开一份播放列表的播放队列（舞台），从 `resumeAssetId` 那一个接着播。 */
   openPlaylist(id: number, resumeAssetId: number): void;
   playSavedFilter(id: string): void;
@@ -106,28 +99,9 @@ export interface ShellActions {
   /** 资料页那几样仍在壳里的东西。 */
   readonly entity?: EntityPageShell;
 
-  // ── 关注与播放列表用（`pages/follow.tsx`）──
-  /** 关注页那几样仍在壳里的东西。 */
-  readonly follow?: FollowFeedShell;
-
   // ── 目录用（`pages/catalog.tsx`）：来源在线表、搜索框、顶部三层与取数都还在壳里 ──
   /** 首页、三个筛选态、回收站与垃圾文件打开与重取时回到壳的那几步。 */
   readonly catalog?: CatalogShell;
-}
-
-/** 关注页元素打开时回到壳的那几步。筛选的那一份由壳从地址读进自己的变量（回到关注页时按它写地址，侧栏、标签
- *  抽屉与关注详情也读它），选择集、照片墙偏好与页面借用的助手和动作也都在壳里；进页骨架与冷启动铺的是同一张。 */
-export interface FollowFeedShell {
-  /** 按地址读一遍筛选。关注页还画在 `#stats` 里（资料页压过来时只藏起来）就铺开它，把筛选、取样种子与一个新的
-   *  刷新代次推过去，照片墙跟上、回到顶上，回 true；没画着回 false，由元素整页打开。 */
-  refresh(restored?: Pick<FollowFeedProps, 'view' | 'seed' | 'revision'>): boolean;
-  /** 进页骨架。 */
-  skeleton(): string;
-  /** 整页打开交给页面的 props：筛选、取样种子与刷新代次、选择集、照片墙偏好，以及壳里那一份助手与动作。 */
-  props(): FollowFeedProps;
-  /** 关注详情下面那一层（深链、或后退前进落到关注详情上时列表没画着）：舞台上开着的不是关注详情就先收起，再铺开
-   *  管理区那一侧；列表还画在 `#stats` 里就原样留着，没画着就清空 `#stats`，列表等关掉详情才打开。 */
-  ground(): void;
 }
 
 /** 目录元素回到壳的那几步。筛选由元素按地址写进 `@peach/shell` 的 `state`，之后的事归壳。 */
@@ -163,7 +137,7 @@ export interface EntityPageShell {
 }
 
 /** 页面组里一页的种类，壳按它决定铺哪一侧（`surfaceChanged`）。 */
-export type SurfaceKind = 'management' | 'index' | 'entity' | 'catalog' | 'follow' | 'playlists';
+export type SurfaceKind = 'management' | 'index' | 'entity' | 'catalog' | 'playlists';
 
 /** 管理区那几页每次打开时交给页面的值，由页面元素从地址、偏好与壳的状态算（`pages/managed.tsx`），按页面分。
  *  管理区那几页画进 `#stats`。 */
@@ -201,7 +175,6 @@ export type ManagedPath = keyof ManagedOpenProps;
  *  碰的 DOM 与写的地址都还在壳里。 */
 export interface BrowseOpenProps {
   '/playlists': { revision: number };
-  '/follow': FollowFeedProps;
 }
 
 export type BrowseRoutePath = keyof BrowseOpenProps;
@@ -230,7 +203,7 @@ export interface IndexOpenProps extends IndexRoute {
 }
 
 /** 索引五页画进 `#index`，一种名册一条路径。 */
-export type IndexRoutePath = `/${IndexKind}`;
+export type IndexRoutePath = `/${Exclude<IndexKind, 'creators'>}`;
 export type IndexOpenPropsTable = { [Path in IndexRoutePath]: IndexOpenProps };
 
 /** 资料页画进 `#index`，每种实体一条模式（名字里可能带斜杠，吃掉剩下全部段）。种类与名字跟着打开走，

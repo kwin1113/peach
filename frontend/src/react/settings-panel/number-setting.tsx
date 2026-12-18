@@ -1,6 +1,6 @@
 /* 带单位、可选开关与字段错误反馈的数值设置。
  *
- * 可选的那几项（悬停放大、相关推荐、搜索记录、关注自动更新）前面有一枚开关：关掉就是 0，
+ * 可选的那几项（悬停放大、相关推荐、搜索记录、订阅源拉取）前面有一枚开关：关掉就是 0，
  * 数字框收起来；再打开时填回关掉前的那个数。那个数记在 `peach.number.<id>`，跟着这台浏览器走。
  * 手动输入在失焦或回车时提交，步进按钮和方向键立即提交。 */
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -40,12 +40,10 @@ export const NUMBER_SPECS = {
   searchHistoryLimitSetting: { min: 1, max: 50, unit: 'entries', optional: true, fallback: 10 },
   /* 关掉是 0：首页不插竖屏带，竖屏回主网格。上下限同 `appearance/settings.ts` 的归一化。 */
   homeShortsSetting: { min: HOME_SHORTS_MIN, max: HOME_SHORTS_MAX, unit: 'items', optional: true, fallback: HOME_SHORTS_DEFAULT },
-  followScheduleSetting: { min: 15, max: 10080, unit: 'minutes', optional: true, fallback: 60 },
   /* 订阅源拉取的定时，默认档同 `settings-data.ts` 的 `SCHEDULES.feed`。 */
   feedScheduleSetting: { min: 15, max: 10080, unit: 'minutes', optional: true, fallback: 360 },
   notificationResume: { min: 1, max: NOTIFICATION_LIMIT_MAX, unit: 'items', optional: true, fallback: NOTIFICATION_DEFAULTS.resume },
   notificationRecommendation: { min: 1, max: NOTIFICATION_LIMIT_MAX, unit: 'items', optional: true, fallback: NOTIFICATION_DEFAULTS.recommendation },
-  notificationFollow: { min: 1, max: NOTIFICATION_LIMIT_MAX, unit: 'items', optional: true, fallback: NOTIFICATION_DEFAULTS.follow },
   notificationTask: { min: 1, max: NOTIFICATION_LIMIT_MAX, unit: 'items', optional: true, fallback: NOTIFICATION_DEFAULTS.task },
 } as const satisfies Record<string, NumberSpec>;
 
@@ -67,7 +65,7 @@ export function NumberSetting({ id, label, toggleLabel, switchFirst = false, val
   toggleLabel?: string;
   /** 开关排在数字框前面（开关 → 数字框 → 单位）。默认排在最后，和设置面板里别的开关行对齐行尾。 */
   switchFirst?: boolean;
-  /** 当前值；null 表示还没取到（关注自动更新那一项），此时整块禁用、不改显示。 */
+  /** 当前值；null 表示还没取到（订阅源拉取那一项），此时整块禁用、不改显示。 */
   value: number | null;
   disabled?: boolean;
   /** 调用方正在保存哪一处：「保存中」跟在那一处后面，保存完之前开关不接受再拨、数字框只读。 */

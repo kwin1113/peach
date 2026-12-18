@@ -1,17 +1,14 @@
 export const CATALOG_SIDEBAR_FILTERS = [
-  'storage', 'duration', 'region', 'releaseYear', 'orientation', 'creators', 'contentTags', 'videoProperties', 'followingTags',
+  'storage', 'duration', 'region', 'releaseYear', 'orientation', 'creators', 'contentTags', 'videoProperties',
 ] as const;
-export const FOLLOW_SIDEBAR_FILTERS = ['storage', 'duration', 'contentTags'] as const;
 export const SIDEBAR_COLUMN_FILTERS = ['rating', 'resolution', 'size', 'release'] as const;
 
 export const SIDEBAR_FILTER_CHOICES = {
   catalog: [...CATALOG_SIDEBAR_FILTERS, ...SIDEBAR_COLUMN_FILTERS],
-  follow: FOLLOW_SIDEBAR_FILTERS,
 } as const;
-export const SIDEBAR_FILTER_DEFAULTS = { catalog: CATALOG_SIDEBAR_FILTERS, follow: FOLLOW_SIDEBAR_FILTERS };
+export const SIDEBAR_FILTER_DEFAULTS = { catalog: CATALOG_SIDEBAR_FILTERS };
 export const SIDEBAR_FILTER_ORDER_LABELS = {
   catalog: 'settings:sidebarFilters.catalogOrder',
-  follow: 'settings:sidebarFilters.followOrder',
 } as const;
 export type SidebarFilterContext = keyof typeof SIDEBAR_FILTER_CHOICES;
 export type SidebarFilterPreferences = Partial<Record<SidebarFilterContext, string[]>>;
@@ -25,7 +22,6 @@ export const SIDEBAR_FILTER_LABELS = {
   creators: 'navigation:favoritesTabs.creators',
   contentTags: 'navigation:sidebarFilters.contentTags',
   videoProperties: 'navigation:sidebarFilters.videoProperties',
-  followingTags: 'navigation:sidebarFilters.followingTags',
   rating: 'catalog:shared.rating',
   resolution: 'catalog:catalogList.resolution',
   size: 'catalog:catalogList.size',
@@ -34,14 +30,10 @@ export const SIDEBAR_FILTER_LABELS = {
 
 export type SidebarFilterKey = keyof typeof SIDEBAR_FILTER_LABELS;
 
+/** 恢复旧侧栏排序时只保留现有馆藏筛选项，避免停用的动态标签再次出现。 */
 export function normalizeSidebarFilterPreferences(value: unknown): SidebarFilterPreferences {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  const saved = value as Record<string, unknown>;
-  const normalized: SidebarFilterPreferences = {};
-  for (const context of ['catalog', 'follow'] as const) {
-    const order = saved[context];
-    const allowed: readonly string[] = SIDEBAR_FILTER_CHOICES[context];
-    if (Array.isArray(order)) normalized[context] = [...new Set(order.filter(key => allowed.includes(key)))];
-  }
-  return normalized;
+  const order = (value as Record<string, unknown>).catalog;
+  const allowed: readonly string[] = SIDEBAR_FILTER_CHOICES.catalog;
+  return Array.isArray(order) ? { catalog: [...new Set(order.filter(key => allowed.includes(key)))] } : {};
 }

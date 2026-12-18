@@ -164,14 +164,13 @@ export function AddFeed({ readOnly, toast, onAdded, initialName = '' }: AddFeedP
   const subscribing = action.busy === 'follow';
 
   return (
-    /* 和「添加关注」那一块同一个形：一张填充卡，标题在卡里。 */
     <section id="add-jav-subscription" ref={section} aria-label={TITLE}
       className={cardClass({ padding: 'none', className: 'flex scroll-mt-24 flex-col gap-4 px-6 py-5 max-sm:px-4' })}>
       <h3 className="text-title-2-medium text-text-primary"><span data-copy-key="follow.addJavFeed.title">{TITLE}</span></h3>
       <FollowSearch label={t('follow:addJavFeed.actressName')} placeholder={PLACEHOLDER}
         suggestionsLabel={t('follow:addJavFeed.suggestions')} value={name} setValue={setName} search={search}
-        kind="performer" suggest={performerSuggestions} suggestOnline={onlineSuggestions}
-        readOnly={readOnly} busy={Boolean(action.busy)} lookup={{ pending: action.busy === 'lookup' }} />
+        suggest={performerSuggestions} suggestOnline={onlineSuggestions}
+        readOnly={readOnly} busy={Boolean(action.busy)} pending={action.busy === 'lookup'} />
 
       {action.busy === 'lookup' ? <Help role="status">{t('follow:addJavFeed.searching')}</Help> : null}
 

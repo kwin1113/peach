@@ -52,7 +52,7 @@ describe('我的收藏', () => {
     const host = await mount(<QueryClientProvider client={queryClient}><FavoriteButton item={online} /></QueryClientProvider>);
     expect(isFavorite([local], online)).toBe(false);
     expect(isFavorite([online], local)).toBe(false);
-    expect(favoriteHref(online)).toBe('/follow?tag=%E6%88%B7%E5%A4%96');
+    expect(favoriteHref(online)).toBe('/tags');
     await click(host.querySelector('[aria-label="收藏户外"]')); await settle();
     expect(writes[0]).toMatchObject({ action: 'favorite', scope: 'online', tag_id: 'outdoors', on: true });
     expect(host.querySelector('[data-favorite]')?.getAttribute('aria-pressed')).toBe('true');

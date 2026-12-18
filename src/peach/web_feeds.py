@@ -445,7 +445,7 @@ def q_feed_check(contract, args) -> dict:
 
 
 def q_feed_schedule(contract, _args) -> dict:
-    """订阅源定时拉取的档位与上次运行状态，形状与 `/api/follow/schedule` 相同。"""
+    """订阅源定时拉取的档位与上次运行状态。"""
     scheduler = contract.feed_scheduler
     if scheduler is None:
         return {"ok": True, "available": False, "enabled": False,

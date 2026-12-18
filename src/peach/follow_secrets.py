@@ -1,4 +1,4 @@
-"""追更来源的本机凭据读取。
+"""PT、下载和资料来源的本机凭据读取。
 
 凭据只从 `peach-data/secrets/follow/<provider>.json` 读，永不进 Git、URL、日志或 ledger。
 本模块不打印凭据值，`describe()` 只报告字段是否存在。
@@ -12,7 +12,6 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import interface_text
 from .fsutil import atomic_write_text
 from .platform import root_online
 from .user_messages import UserFacingError
@@ -21,7 +20,7 @@ _WRITE_LOCK = threading.RLock()
 
 
 class CredentialError(UserFacingError, RuntimeError):
-    """追更来源的凭据缺失、读不出或被站点拒绝。`code` 与参数见 `user_messages.UserFacingError`。
+    """服务凭据缺失、读不出或被站点拒绝。`code` 与参数见 `user_messages.UserFacingError`。
 
     状态码沿用 500，理由同 `follow.FollowSourceError`：漏到接口层与错误上报的行为不变。
     """
@@ -203,83 +202,12 @@ class CredentialStore:
         return bool(mode & (stat.S_IRGRP | stat.S_IROTH))
 
 
-#: 每个来源要不要凭据、要哪些字段、去哪里拿。这张表和上面的读取实现放在一起：
-#: 「哪些字段可以跨机同步」是凭据自己的安全语义，散在 Web 层就会出现命令行与
-#: 网页各建一个仓库、同一份凭据在一边在、在另一边显示「未配置」。
-CREDENTIAL_GUIDE: dict[str, dict] = {
-    "fanbox": {
-        "requirement": "optional",
-        "fields": ["cookie"],
-        # FANBOX Cookie 绑定浏览器会话与风控环境，不跨机同步。
-        "syncable": [],
-        "why_code": "labels.followSecrets.why.fanbox",
-        "where": "https://www.fanbox.cc/",
-        "howto_code": "labels.followSecrets.howto.fanbox",
-    },
-    "kemono": {"requirement": "none"},
-    "coomer": {"requirement": "none"},
-    "pawchive": {"requirement": "none"},
-    "rule34video": {"requirement": "none"},
-    "iwara": {
-        "requirement": "optional",
-        "fields": ["access_token"],
-        "syncable": [],
-        "why_code": "labels.followSecrets.why.iwara",
-        "where": "https://www.iwara.tv/",
-        "howto_code": "labels.followSecrets.howto.iwara",
-    },
-    "rule34xxx": {
-        "requirement": "required",
-        "fields": ["user_id", "api_key"],
-        # 账号级、与机器无关，用户明确要求跨机同步。
-        "syncable": ["user_id", "api_key"],
-        "why_code": "labels.followSecrets.why.rule34xxx",
-        "where": "https://rule34.xxx/index.php?page=account&s=options",
-        "howto_code": "labels.followSecrets.howto.rule34xxx",
-    },
-    "f95zone": {
-        "requirement": "optional",
-        "fields": ["cookie"],
-        # cookie 绑会话与客户端 IP，同步到另一台大概率直接失效——不同步。
-        "syncable": [],
-        "why_code": "labels.followSecrets.why.f95zone",
-        "where": "https://f95zone.to/",
-        "howto_code": "labels.followSecrets.howto.f95zone",
-    },
-    "simpcity": {
-        "requirement": "required",
-        "fields": ["cookie"],
-        # 登录会话绑浏览器与 DDoS-Guard 的放行记录，同步到另一台大概率直接失效——不同步。
-        "syncable": [],
-        "why_code": "labels.followSecrets.why.simpcity",
-        "where": "https://simpcity.cr/",
-        "howto_code": "labels.followSecrets.howto.simpcity",
-    },
-}
-#: 给人看的说明只在语言资源里（`why_code`、`howto_code`）；`why`、`howto` 是按 zh-CN 渲染的原句，
-#: 给还不认 code 的调用方兜底；接口把 `why_code`、`howto_code` 一起交给界面取当前语言。
-for _guide in CREDENTIAL_GUIDE.values():
-    for _part in ("why", "howto"):
-        if f"{_part}_code" in _guide:
-            _guide[_part] = interface_text.text(f"server:{_guide[f'{_part}_code']}")
-
-
-#: 哪些字段可以跨机同步，逐 provider 逐字段声明。绝不按字段名猜——今天 `api_key`
-#: 能同步、`cookie` 不能，明天新增一个 `session_token` 就会落到错误的一侧。
-SYNCABLE_FIELDS: dict[str, tuple[str, ...]] = {
-    provider: tuple(guide.get("syncable", ()))
-    for provider, guide in CREDENTIAL_GUIDE.items()
-}
+#: 现有 PT、qB、代理及刮削凭据均只保留在本机，旧平台共享副本不自动合入。
+SYNCABLE_FIELDS: dict[str, tuple[str, ...]] = {}
 
 
 def credential_store_for(secrets_root: Path, *,
                          shared_root: Path | None = None) -> CredentialStore:
-    """构造凭据仓库的唯一入口。
-
-    `shared_root` 与 `syncable_fields` 必须处处一致。Web 与发现各自
-    `CredentialStore(...)` 的话，只有其中一份带上共享根和可同步字段声明——表现是
-    在另一台机器上配好的 rule34.xxx key 网页里能用、发现那层却报缺凭据。
-    哪一层都不该自己决定这件事，所以只留这一个构造函数。
-    """
+    """统一沿用旧目录和明确的共享字段清单，升级时不迁移或清空本地凭据。"""
     return CredentialStore(secrets_root, shared_root=shared_root,
                            syncable_fields=SYNCABLE_FIELDS)

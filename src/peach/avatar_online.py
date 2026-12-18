@@ -1,30 +1,16 @@
-"""创作者头像候选：已绑定来源的社媒头像、作品封面与正文图片。"""
+"""人物头像只使用档案已登记的公开资料链接。"""
 from __future__ import annotations
 
 import hashlib
 import json
 import sqlite3
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 from . import interface_text
-from .avatar_picker import Choice, MAX_ASSET_CHOICES, MAX_IMAGE_BYTES, PickerError, prepare_image
+from .avatar_picker import Choice, MAX_IMAGE_BYTES, PickerError, prepare_image
 from .avatar_provider import AvatarCandidateCache
 from .follow_avatar import profile_identities
-from .follow_identity import official_avatar_url
-from .follow_store import FollowItemRow, FollowStore
-
-
-@dataclass(frozen=True)
-class MediaChoices:
-    """调用方确认可见的封面与图片序号；None 序号表示单图原图。"""
-    cover: str | None
-    images: tuple[int | None, ...]
-
-
-MediaProjection = Callable[[FollowItemRow], MediaChoices]
 
 
 def cached_profile_avatar(providers_root: Path, entity_id: int, params: dict) -> tuple[bytes, dict] | None:
@@ -73,12 +59,10 @@ def _profile(url: str) -> dict:
     return {}
 
 
-def choices(connection: sqlite3.Connection, entity_id: int, *, project: MediaProjection,
+def choices(connection: sqlite3.Connection, entity_id: int, *,
             providers_root: Path | None = None) -> list[Choice]:
     """列举只读本地元数据；图片仅在候选可见或用户进入框选时取。"""
-    store = FollowStore(lambda: connection)
     result: list[Choice] = []
-    seen: set[str] = set()
     for link_id, url, label in connection.execute(
             "SELECT id,url,label FROM entity_link WHERE entity_id=? AND link_kind IN ('social','official')",
             (entity_id,)):
@@ -95,61 +79,19 @@ def choices(connection: sqlite3.Connection, entity_id: int, *, project: MediaPro
                                  detail=interface_text.text(f"server:{detail_code}", dict(detail_params))
                                  if detail_code else "",
                                  detail_code=detail_code, detail_params=detail_params))
-    for source in store.sources():
-        if source["entity_id"] != entity_id:
-            continue
-        avatar = official_avatar_url(source)
-        if avatar and avatar not in seen:
-            seen.add(avatar)
-            result.append(Choice(ref=f"follow-avatar:{source['id']}", source="social",
-                                 label=source["label"]))
-    item_ids = connection.execute(
-        "SELECT i.id FROM follow_item i JOIN follow_source s ON s.id=i.source_id"
-        " WHERE s.entity_id=? ORDER BY coalesce(i.published_at,i.first_seen_at) DESC,i.id DESC LIMIT ?",
-        (entity_id, MAX_ASSET_CHOICES)).fetchall()
-    for (item_id,) in item_ids:
-        item = store.item(item_id)
-        if item is None:
-            continue
-        projected = project(item)
-        bases = []
-        if projected.cover:
-            bases.append(f"follow:{item.id}:cover")
-        bases += [f"follow:{item.id}:image{index if index is not None else ''}"
-                  for index in projected.images[:9]]
-        if bases:
-            result.append(Choice(ref=bases[0], source="online", label=item.title,
-                                 crop=True, bases=tuple(bases)))
     return result
 
 
-def resolve(ref: str, connection: sqlite3.Connection, entity_id: int, *, project: MediaProjection,
-            image, avatar, media) -> tuple[bytes, dict]:
-    """每次取图重新核对归属与可见媒体，不能借别人的条目或隐藏附件换头像。"""
-    listed = choices(connection, entity_id, project=project)
-    allowed = {base for choice in listed for base in (choice.bases or (choice.ref,))}
-    if ref not in allowed:
+def resolve(ref: str, connection: sqlite3.Connection, entity_id: int, *,
+            avatar) -> tuple[bytes, dict]:
+    """旧动态头像和帖子不能再作为头像候选；每次取图重新验证人物归属。"""
+    if not ref.startswith("follow-link:") or not any(
+            ref == choice.ref for choice in choices(connection, entity_id)):
         raise PickerError("errors.avatarOnline.notThisCreator")
-    if ref.startswith("follow-link:"):
-        row = connection.execute("SELECT url FROM entity_link WHERE id=? AND entity_id=?",
-                                 (int(ref.split(":")[1]), entity_id)).fetchone()
-        body = avatar(_profile(row[0]))
-        provider = "social-web"
-    elif ref.startswith("follow-avatar:"):
-        source_id = int(ref.split(":")[1])
-        source = next(row for row in FollowStore(lambda: connection).sources() if row["id"] == source_id)
-        params = {key: values[0] for key, values in parse_qs(urlsplit(official_avatar_url(source)).query).items()}
-        body = avatar(params)
-        provider = "social-web"
-    else:
-        _, item_id, base = ref.split(":")
-        item = FollowStore(lambda: connection).item(int(item_id))
-        if base == "cover":
-            body = image(item, project(item).cover)
-        else:
-            index = int(base[5:]) if base[5:] else None
-            body = media(item, index)
-        provider = "follow-content"
+    row = connection.execute("SELECT url FROM entity_link WHERE id=? AND entity_id=?",
+                             (int(ref.split(":")[1]), entity_id)).fetchone()
+    body = avatar(_profile(row[0]))
+    provider = "social-web"
     if not body:
         raise PickerError("errors.avatarOnline.imageNotFound")
     if len(body) > MAX_IMAGE_BYTES:

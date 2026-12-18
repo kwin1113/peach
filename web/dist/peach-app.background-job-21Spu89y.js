@@ -1,0 +1,50 @@
+(function() {
+	try {
+		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a4434907-b5db-4ac7-97aa-cd881a82b97e", e._sentryDebugIdIdentifier = "sentry-dbid-a4434907-b5db-4ac7-97aa-cd881a82b97e");
+	} catch {}
+})();
+import { __toESM as e, queryClient as t, require_react as n, runningTask as r, useMutation as i, useQuery as a, useRefetchOnTask as o, withBackoff as s } from "./peach-app.js";
+// src/react/background-job.ts
+var c = /* @__PURE__ */ e(n(), 1), l = 2e3, u = (e) => e, d = (e, t) => t;
+function f(e) {
+	let { queryKey: n, jobOf: f = u, withJob: p = d, taskKey: m } = e, [h, g] = (0, c.useState)(!1), [_, v] = (0, c.useState)(null), y = (0, c.useRef)(e);
+	(0, c.useEffect)(() => {
+		y.current = e;
+	});
+	let b = a({
+		queryKey: n,
+		queryFn: ({ signal: e }) => y.current.queryFn({ signal: e }),
+		refetchInterval: s((e) => e !== void 0 && f(e)?.status === "running" && l)
+	});
+	o(m ? [m] : [], n, {
+		enabled: !!m,
+		needed: (e) => {
+			let i = t.getQueryData(n);
+			return r(m || "", e)?.status === "running" && (i === void 0 || f(i)?.status !== "running");
+		}
+	});
+	let x = i({
+		mutationFn: (e) => y.current.start(e),
+		onSuccess: (e) => {
+			g(!0), v(null), y.current.onStarted?.(e), t.setQueryData(n, (t) => p(t, e)), t.invalidateQueries({
+				queryKey: n,
+				exact: !0
+			});
+		},
+		onError: (e) => y.current.onError?.(e)
+	}), S = b.data === void 0 ? void 0 : f(b.data), C = S?.status === "running";
+	return (0, c.useEffect)(() => {
+		S && (S.status === "running" ? h || g(!0) : h && (g(!1), v(S), y.current.onFinish?.(S)));
+	}, [S, h]), {
+		query: b,
+		job: S,
+		running: C,
+		outcome: _,
+		start: x,
+		dismiss: () => v(null)
+	};
+}
+export { f as useBackgroundJob };
+
+//# debugId=a4434907-b5db-4ac7-97aa-cd881a82b97e

@@ -4,7 +4,6 @@ import { $, isCatalogPath } from '../core';
 import { clearOverlayBackground, holdOverlayBackground, isOverlayPath, overlayState } from './../history/overlay';
 import { openTok } from './media.js';
 import { immerseStartId } from './preferences.js';
-import { enterFollow } from './follow.js';
 import { setSelectMode } from './selection.js';
 import { followManageEntry, indexPath } from './index.js';
 import { sidebarApi } from '../react/application-residents';
@@ -68,7 +67,6 @@ navigationState.managedPagePath = path=>{
 };
 navigationState.openRoutePath = path=>{
   if(path==='/immerse'){void openTok(immerseStartId());return}
-  if(path==='/follow'){enterFollow();return}
   if(path==='/playlists'||navigationState.catalogPage(path)){openRoutedPage(path);return}
   if(!navigationState.managedPagePath(path)){
     setSelectMode(false,true);

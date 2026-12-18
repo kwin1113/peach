@@ -10,11 +10,6 @@ from __future__ import annotations
 JAE_PORTRAIT_VERDICTS = {"命中": "matched"}
 #: `fetch_fc2_metadata.py` 候选日志 `fc2-candidate-log.csv` 的 `result`。
 FC2_LOG_RESULTS = {"取得": "found", "未取得": "missed"}
-#: `backfill_rule34_details.py` 复核 CSV 的 `written`，续跑按它跳过已写入的条目。
-RULE34_WRITTEN = {"是": "yes", "否": "no"}
-#: `backfill_rule34video_characters.py` 复核 CSV 的 `written` 与 `result`，续跑按它们跳过问定的条目。
-RULE34VIDEO_WRITTEN = {"是": "yes", "否": "no"}
-RULE34VIDEO_RESULTS = {"取得": "found", "未取得": "missed", "跳过": "skipped", "无需改动": "unchanged"}
 #: `find_studio_socials.py` 旧版进度文件没有 `result` 列，没取到的行说明以它开头，`--resume` 按它重查。
 STUDIO_SOCIALS_MISSED_NOTE = "未取得"
 #: `harvest_company_profiles.py` 输出 JSON 的 `status`，续跑按它跳过核查过的厂牌。

@@ -9,7 +9,6 @@ import type { EntityPageProps } from './entity-page/entity-page';
 import type { FeedNewProps } from './feed-new/feed-new';
 import type { CatalogFilterProps, CatalogView } from './catalog-filter/catalog-filter';
 import type { SearchProps } from './search/search';
-import type { FollowDetailProps } from './follow-detail/follow-detail';
 import type { ItemDetailProps } from './item-detail/item-detail';
 import type { StageApi, StageHost } from './stage/stage-api';
 import type { SettingsPanelApi, SettingsPanelHost } from './settings-panel/settings-panel-api';
@@ -27,7 +26,6 @@ export type { EntityPageProps };
 export type { FeedNewProps };
 export type { CatalogFilterProps, CatalogView };
 export type { SearchProps };
-export type { FollowDetailProps };
 export type { ItemDetailProps };
 
 export interface AccessState { mode: 'open' | 'password' | 'legacy' | 'locked'; revision: string }
@@ -464,7 +462,6 @@ export interface FollowManageProps {
   /** 写操作在服务端落地之后的过去时回执。 */
   toast(message: string, options?: { undo?: () => Promise<void> }): void;
   /** 去「看更新」那一页（`/follow`）。整页换成哪一屏仍归遗留壳。 */
-  openFollow(): void;
   /** 数据库只读：这台机器只能浏览，写操作全部不给点。 */
   readOnly: boolean;
   readOnlyMessage: string;

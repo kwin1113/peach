@@ -39,7 +39,6 @@ export interface SuggestItem {
   /** 作品那一类：署名人的头像，画在署名前面。 */
   whoAvatarHtml?: string;
   subtitle?: string;
-  followMedia?: 'videos' | 'images';
   mediaIndex?: number | null;
   [key: string]: unknown;
 }
@@ -85,7 +84,6 @@ export interface SearchActions {
   openItem(id: number): void;
   openEntity(kind: string, name: string): void;
   openPath?(path: string): void;
-  openFollow?(id: number, media: 'videos' | 'images', mediaIndex: number | null): void;
 }
 
 /** 仍由遗留层给的几样。 */

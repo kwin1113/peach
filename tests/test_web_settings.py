@@ -137,12 +137,12 @@ class SettingsRoundTripTests(unittest.TestCase):
         self.assertEqual(saved['sortControls']['catalog']['order'][:5], ['performer', 'studio', 'tags', 'size', 'rating'])
         self.assertEqual(saved['sortControls']['catalog']['hidden'], ['rating'])
         self.assertEqual(saved['sortControls']['catalog']['order'][-1], 'release')
-        self.assertEqual(saved['sortControls']['follow'], {'order': ['source', 'tags', 'dur', 'new', 'hot'], 'hidden': ['new', 'hot', 'dur']})
+        self.assertNotIn('follow', saved['sortControls'])
         self.assertEqual(q_settings(self.contract)['sortControls'], saved['sortControls'])
         self.assertEqual(saved['sidebarOrder'], original_sidebar)
         reset = w_settings(self.contract, {'sortControls': {'catalog': {'order': [], 'hidden': []}}})
         self.assertEqual(reset['sortControls']['catalog'], {'order': list(web_settings.SORT_CONTROL_KEYS['catalog']), 'hidden': []})
-        self.assertEqual(reset['sortControls']['follow'], saved['sortControls']['follow'])
+        self.assertNotIn('follow', reset['sortControls'])
         dated = w_settings(self.contract, {'sortControls': {'catalog': {'order': ['release', 'size'], 'hidden': []}}})
         self.assertEqual(dated['sortControls']['catalog']['order'][:5], ['performer', 'studio', 'tags', 'release', 'size'])
 
@@ -163,7 +163,7 @@ class SettingsRoundTripTests(unittest.TestCase):
                           "tableLayouts": {},
                           "browsePreferences": {},
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
-                          "followInitialDays": 30, "postSetupTutorialDone": False,
+                          "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "codePatterns": [],
                           "feedHideGroupCompilations": True,
                           "feedHideSoloCompilations": False, "feedHideExcerpts": True,
@@ -351,11 +351,11 @@ class SettingsRoundTripTests(unittest.TestCase):
         self.assertEqual(self._stored_json(), {})
 
     def test_a_written_order_survives_a_reread(self):
-        order = ["", "follow", "tags", "trash"]
+        order = ["", "tags", "trash"]
         self.assertEqual(w_settings(self.contract, {"sidebarOrder": order}),
                          {"ok": True, "sidebarOrder": order, "tableLayouts": {}, "browsePreferences": {},
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
-                          "followInitialDays": 30, "postSetupTutorialDone": False,
+                          "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "codePatterns": [],
                           "feedHideGroupCompilations": True,
                           "feedHideSoloCompilations": False, "feedHideExcerpts": True,
@@ -371,8 +371,8 @@ class SettingsRoundTripTests(unittest.TestCase):
         """已有侧栏只剔除下线入口，读写都保持用户顺序。"""
         legacy = ["jav", "ai", "", "follow"]
         web_settings._write_settings(self.contract, {"sidebarOrder": legacy})
-        self.assertEqual(q_settings(self.contract)["sidebarOrder"], ["jav", "", "follow"])
-        self.assertEqual(w_settings(self.contract, {"sidebarOrder": legacy})["sidebarOrder"], ["jav", "", "follow"])
+        self.assertEqual(q_settings(self.contract)["sidebarOrder"], ["jav", ""])
+        self.assertEqual(w_settings(self.contract, {"sidebarOrder": legacy})["sidebarOrder"], ["jav", ""])
 
     def test_browse_preferences_import_and_merge_without_replacing_other_devices_choices(self):
         w_settings(self.contract, {"browsePreferences": {
@@ -406,15 +406,6 @@ class SettingsRoundTripTests(unittest.TestCase):
         w_settings(self.contract, {"postSetupTutorialDone": True})
         self.assertEqual(w_settings(self.contract, {"sidebarOrder": ["", "tags"]})
                          ["postSetupTutorialDone"], True)
-
-    def test_initial_history_range_is_persisted_without_changing_other_preferences(self):
-        w_settings(self.contract, {"sidebarOrder": ["", "tags"]})
-        for days in (0, 7, 30, 90):
-            self.assertEqual(w_settings(self.contract, {"followInitialDays": days})['followInitialDays'], days)
-            self.assertEqual(web_settings.follow_initial_days(self.contract), days)
-        self.assertEqual(q_settings(self.contract)['sidebarOrder'], ['', 'tags'])
-        for invalid in (-1, True, None, 'invalid', 3650):
-            self.assertEqual(w_settings(self.contract, {"followInitialDays": invalid})['followInitialDays'], 30)
 
     def test_a_write_normalises_before_it_lands(self):
         """坏载荷不能进账本——存进去之后每次读都要再挡一遍。"""
@@ -490,7 +481,7 @@ class ContractRegistrationTests(unittest.TestCase):
         # 系列、事务所、播放列表和沉浸模式可按需添加。
         self.assertEqual(
             DEFAULT_SIDEBAR_ORDER,
-            ("", "follow", "jav", "performers", "tags", "studios", "flagged", "manage"))
+            ("", "jav", "performers", "tags", "studios", "flagged", "manage"))
         self.assertNotIn("playlists", DEFAULT_SIDEBAR_ORDER)
         self.assertIn("series", web_settings.OPTIONAL_SIDEBAR_KEYS)
         self.assertIn("agencies", web_settings.OPTIONAL_SIDEBAR_KEYS)
@@ -498,14 +489,6 @@ class ContractRegistrationTests(unittest.TestCase):
         self.assertIn("immerse", web_settings.OPTIONAL_SIDEBAR_KEYS)
         self.assertEqual(js_list("OPTIONAL_SIDEBAR_KEYS"),
                          web_settings.OPTIONAL_SIDEBAR_KEYS)
-
-    def test_initial_history_choices_are_in_settings_and_match_the_server(self):
-        import re
-        root = Path(__file__).resolve().parents[1]
-        page = (root / 'frontend/src/application/initial-follow-ranges.ts').read_text(encoding='utf-8')
-        options = re.search(r'\bFOLLOW_INITIAL_RANGE_OPTIONS\s*=\s*\[(.*?)\]\s*as const', page, re.S).group(1)
-        self.assertEqual(tuple(int(value) for value in re.findall(r"\['(\d+)',", options)),
-                         web_settings.FOLLOW_INITIAL_DAYS)
 
 if __name__ == "__main__":
     unittest.main()

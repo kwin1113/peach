@@ -23,9 +23,8 @@ import { SortKeys } from '../components/sort-controls';
 import { useViewGlide } from '../components/use-view-glide';
 import { radioGroupKeys, radioKey } from '../components/radio-keys';
 import { CatalogDisplayControls } from '../catalog-grid/catalog-view-toggle';
-import { sourceIcon } from '../follow-feed/follow-marks';
 import {
-  videoOnly, type EntityComboItem, type EntityFilterActions, type EntityFilterHelpers, type EntityFilterProps, type EntityOnlineHead,
+  videoOnly, type EntityComboItem, type EntityFilterActions, type EntityFilterHelpers, type EntityFilterProps,
   type EntityPhotoHead, type EntityVideoHead, type EntityView, type EntityViewKeys, type SegmentOption,
 } from './entity-filter';
 import { t } from '../../i18n';
@@ -38,18 +37,16 @@ export function EntityFilterPage(props: EntityFilterProps) {
   const { view, views, state, states, tags, combo, actions, helpers } = props;
   const onVideos = videoOnly(view);
   /* 在线视图也有自己的状态、来源与标签（关注页那一套），只是数的是关注里的条目。 */
-  const online = view === 'online' ? props.online : null;
-  const filtered = onVideos || !!online;
-  const tagChoices = (onVideos ? tags : online?.tags || []).map(tag => ({ id: tag.k, label: tag.label, count: tag.n, selected: tag.selected }));
-  const toggleTag = online ? actions.onlineTag : actions.toggleTag;
+  const filtered = onVideos;
+  const tagChoices = (onVideos ? tags : []).map(tag => ({ id: tag.k, label: tag.label, count: tag.n, selected: tag.selected }));
+  const toggleTag = actions.toggleTag;
   const tagsPending = filtered && props.busy && !tagChoices.length;
-  const fields = online?.providers.length || tagChoices.length || tagsPending ? <>
-    {online?.providers.length ? <OnlineSourceFilter orderKey="source" label={t('follow:searchResults.source')} head={online} onSelect={actions.onlineProvider} /> : null}
-    {tagChoices.length || tagsPending ? <FilterDropdown id={online ? 'entity-online-tags' : 'entity-tags'} orderKey="tags" label={t('catalog:shared.tags')}
+  const fields = tagChoices.length || tagsPending ? <>
+    {tagChoices.length || tagsPending ? <FilterDropdown id={'entity-tags'} orderKey="tags" label={t('catalog:shared.tags')}
       choices={tagChoices} onSelect={toggleTag} pending={tagsPending} /> : null}
   </> : null;
-  const stateNow = online ? online.status : state;
-  const stateOptions = online ? online.statuses.map(([k, label]) => ({ k, label })) : states;
+  const stateNow = state;
+  const stateOptions = states;
   const statePane = useRef<HTMLSpanElement>(null);
   const mediaPane = useRef<HTMLSpanElement>(null);
   const stateRow = useRef<HTMLDivElement>(null);
@@ -59,11 +56,6 @@ export function EntityFilterPage(props: EntityFilterProps) {
   const bottomRow = useRef<HTMLDivElement>(null);
   const stateGlide = useViewGlide(statePane, stateRow, '[data-entity-state][aria-checked="true"]', `${view}:${stateNow}`);
   const mediaGlide = useViewGlide(mediaPane, mediaRow, '[data-media-view][aria-checked="true"]', `${view}:${!!views}`);
-  const onlinePane = useRef<HTMLSpanElement>(null);
-  const onlineRow = useRef<HTMLDivElement>(null);
-  const onlineMedia = online?.mediaCounts ? online : null;
-  const onlineGlide = useViewGlide(onlinePane, onlineRow, '[data-media-view][aria-checked="true"]',
-    `${view}:${online?.media}:${!!onlineMedia}`);
 
   /* 标签那一格是 `overflow-x:auto` 加隐藏滚动条：能滚，但鼠标没有一个够得着的入口，所以登记全站
      横向行那套拖动加滚轮映射。窄屏下滚的是外面那层（观看状态跟着一起走），两层都登记：登记在
@@ -84,7 +76,6 @@ export function EntityFilterPage(props: EntityFilterProps) {
         panes={<>
           <span ref={statePane} data-view-glide="" aria-hidden="true" />
           <span ref={mediaPane} data-view-glide="round" aria-hidden="true" />
-          <span ref={onlinePane} data-view-glide="round" aria-hidden="true" />
         </>}
         top={!views && !filtered ? null : <>
           {views ? (
@@ -93,14 +84,8 @@ export function EntityFilterPage(props: EntityFilterProps) {
               {filtered ? <Sep /> : null}
             </>
           ) : null}
-          {onlineMedia ? (
-            <>
-              <OnlineMediaKeys head={onlineMedia} row={onlineRow} glide={onlineGlide} onMedia={actions.onlineMedia} />
-              <Sep />
-            </>
-          ) : null}
           <div ref={scroll} data-entity-scroll="">
-            <div ref={stateRow} role="radiogroup" aria-label={online ? t('catalog:shared.status') : t('catalog:entityFilter.watchStatus')} data-entity-states=""
+            <div ref={stateRow} role="radiogroup" aria-label={t('catalog:entityFilter.watchStatus')} data-entity-states=""
               hidden={!filtered} onPointerLeave={stateGlide.leave} onKeyDown={radioGroupKeys}>
               {stateOptions.map((option, index) => (
                 <button key={option.k} type="button" data-entity-state={option.k} data-entity-press=""
@@ -108,7 +93,7 @@ export function EntityFilterPage(props: EntityFilterProps) {
                   onPointerEnter={stateGlide.hover}
                   onClick={() => {
                     if (stateNow === option.k) return;
-                    if (online) actions.onlineStatus(option.k); else actions.setState(option.k);
+                    actions.setState(option.k);
                   }}>
                   {option.label}
                 </button>
@@ -127,40 +112,7 @@ export function EntityFilterPage(props: EntityFilterProps) {
   );
 }
 
-const ONLINE_MEDIA = [['videos', t('catalog:shared.videos'), 'play', 'video'], ['images', t('catalog:entityFilter.images'), 'pics', 'image']] as const;
-
-/** 在线视图左端那两枚圆键，同关注页：这一屏摆视频还是图片。 */
-function OnlineMediaKeys({ head, row, glide, onMedia }: {
-  head: EntityOnlineHead;
-  row: RefObject<HTMLDivElement | null>;
-  glide: ReturnType<typeof useViewGlide>;
-  onMedia(media: 'videos' | 'images'): void;
-}) {
-  return (
-    <div ref={row} role="radiogroup" aria-label={t('catalog:entityFilter.onlineMediaType')} data-entity-media="" data-online-media=""
-      onPointerLeave={glide.leave} onKeyDown={radioGroupKeys}>
-      {ONLINE_MEDIA.map(([value, text, symbol, kind]) => {
-        const title = `${text} ${Math.max(0, head.mediaCounts?.[value] || 0).toLocaleString()}`;
-        return (
-          <button key={value} type="button" data-media-view={value} data-media-icon={kind}
-            {...radioKey(head.media === value)} aria-label={title} title={title} onPointerEnter={glide.hover}
-            onClick={() => { if (head.media !== value) onMedia(value) }} dangerouslySetInnerHTML={{ __html: icon(symbol) }} />
-        );
-      })}
-    </div>
-  );
-}
-
-function OnlineSourceFilter({ head, onSelect, label }: { head: EntityOnlineHead; label: string; orderKey: string; onSelect(id: string): void }) {
-  return <FilterDropdown single id="entity-online-source" label={label}
-    choices={head.providers.map(([id, label]) => ({ id, label, selected: head.provider === id,
-      leading: <span aria-hidden className="size-4 shrink-0 [&>img]:size-full"
-        dangerouslySetInnerHTML={{ __html: sourceIcon(id) }} /> }))}
-    onSelect={onSelect} onClear={head.provider ? () => onSelect('') : undefined} />;
-}
-
-/** 名册、视频、照片与在线是互斥视图，共用一组圆键：它们回答的是同一个问题。键名带上数目，悬停读得到。
- *  前三样是本地数据库里的东西，在线是关注里还没入库的更新，所以排在最末。 */
+/** 名册、视频与照片共用一组互斥的视图切换键。 */
 function ViewKeys({ keys, view, row, glide, onView }: {
   keys: EntityViewKeys;
   view: EntityView;
@@ -172,7 +124,6 @@ function ViewKeys({ keys, view, row, glide, onView }: {
   if (keys.people) buttons.push({ value: 'people', text: keys.people.label, count: keys.people.count, symbol: keys.people.icon, kind: 'people' });
   if (keys.videos) buttons.push({ value: 'videos', text: t('catalog:shared.videos'), count: keys.videos.count, symbol: 'play', kind: 'video' });
   if (keys.photos) buttons.push({ value: 'photos', text: t('catalog:entityFilter.photos'), count: keys.photos.count, symbol: 'pics', kind: 'image' });
-  if (keys.online) buttons.push({ value: 'online', text: t('catalog:shared.online'), count: keys.online.count, symbol: 'rss', kind: 'online' });
   return (
     <div ref={row} role="radiogroup" aria-label={keys.label} data-entity-media="" onPointerLeave={glide.leave} onKeyDown={radioGroupKeys}>
       {buttons.map(({ value, text, count, symbol, kind }, index) => {
@@ -231,7 +182,6 @@ function Head(props: EntityFilterProps & { fields: ReactNode }) {
       ) : null}
       {view === 'videos' && video ? <VideoControls head={video} actions={actions} fields={props.fields} /> : null}
       {view === 'photos' && photo ? <PhotoControls head={photo} actions={actions} helpers={helpers} /> : null}
-      {view === 'online' && props.online ? <OnlineControls head={props.online} actions={actions} fields={props.fields} /> : null}
     </>
   );
 }
@@ -281,25 +231,6 @@ function VideoControls({ head, actions, fields }: { head: EntityVideoHead; actio
         <Segments label={t('catalog:entityFilter.javCardLayout')} value={head.jav.layout} options={head.jav.options} onChange={actions.setJavLayout} />
       ) : null} folders={<FolderBrowseToggle />} />
     </>} fields={fields} sorts={<SortKeys group={head.jav ? 'jav' : 'catalog'} sorts={head.sorts} onSort={actions.setSort} />} />
-  );
-}
-
-/** 在线视图的下排，同关注页：换一批，图片墙上多图片布局与「仅显示图片」，排序键排在最末。 */
-function OnlineControls({ head, actions, fields }: { head: EntityOnlineHead; actions: EntityFilterActions; fields: ReactNode }) {
-  return (
-    <FilterToolbarControls tools={<>
-      <Shuffle onPress={actions.onlineShuffle} />
-      {head.media === 'images' ? (
-        <>
-          <Segments label={t('catalog:entityFilter.imageLayout')} value={head.photoLayout} options={head.photoLayouts} onChange={actions.setPhotoLayout} />
-          <button type="button" data-follow-images-only="" aria-pressed={head.imagesOnly} title={t('catalog:entityFilter.imagesOnly')}
-            aria-label={t('catalog:entityFilter.imagesOnly')} onClick={() => actions.onlineImagesOnly(!head.imagesOnly)}>
-            {head.imagesOnly ? <span data-view-glide="" aria-hidden="true" /> : null}
-            <span className="contents" dangerouslySetInnerHTML={{ __html: icon('captions-off') }} />
-          </button>
-        </>
-      ) : null}
-    </>} fields={fields} sorts={<SortKeys group="follow" sorts={head.sorts} onSort={actions.onlineSort} />} />
   );
 }
 

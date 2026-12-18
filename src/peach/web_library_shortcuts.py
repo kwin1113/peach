@@ -103,9 +103,6 @@ def _favorite_art(contract, row, representative):
         params = {'name': row['name']}
         row['image_label'] = interface_text.text('server:labels.webLibraryShortcuts.representativeImage', params)
         row['image_label_code'], row['image_label_params'] = 'labels.webLibraryShortcuts.representativeImage', params
-    elif ref.get('source_avatar_url'):
-        row['image_url'] = ref['source_avatar_url']
-        row['image_fallbacks'] = ref.get('source_avatar_fallbacks', [])
 
 
 def favorite_ids(connection):
@@ -130,11 +127,8 @@ def w_library_shortcuts(contract, body):
             if item is None or not isinstance(body.get("on"), bool):
                 raise UserValueError("api.libraryShortcuts.invalidFavorite")
             if item.get('scope') == 'online' and body['on']:
-                from .web_follow import online_tag_inventory
-                tag = next((row for row in online_tag_inventory(c) if row['id'] == item['tag_id']), None)
-                if tag is None:
-                    raise UserValueError("api.libraryShortcuts.onlineTagMissing")
-                item['name'] = tag['k']
+                # 允许取消历史收藏，拒绝重新添加已下线的动态标签。
+                raise UserValueError("api.libraryShortcuts.onlineTagMissing")
             data["favorites"] = [row for row in data["favorites"] if row["key"] != item["key"]]
             if body["on"]:
                 if len(data["favorites"]) >= 1000:

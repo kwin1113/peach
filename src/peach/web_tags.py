@@ -10,12 +10,32 @@ from .migrations import sqlite_backup
 from .tag_management import apply_plan, duplicate_groups, preview, tag_rows
 from .user_messages import UserValueError
 from . import online_tag_management
-from .web_follow import FOLLOW_GROUP_TABLES, _sort_index_rows, online_tag_inventory
+
+
+def _sort_index_rows(rows, sort):
+    """名称与数量沿用本地标签名册的稳定排序。"""
+    if sort in {"name-asc", "name-desc"}:
+        rows.sort(key=lambda row: (row["k"].casefold(), row["k"]), reverse=sort == "name-desc")
+    elif sort in {"count-asc", "count-desc"}:
+        direction = -1 if sort == "count-desc" else 1
+        rows.sort(key=lambda row: (direction * row["n"], row["k"].casefold(), row["k"]))
+
+
+def _release_rules(connection):
+    """仅投影已配置的新作屏蔽规则，绝不从历史创作者帖子重建标签或计数。"""
+    policy = online_tag_management.OnlineTagPolicy(connection)
+    return [dict(id=key, k=group['name'], cat=group.get('cat', 'general'), n=0,
+                 aliases=group['aliases'], members=group['members'], hidden=bool(group.get('hidden')),
+                 blocked=True, block_scopes=['jav_releases'], named=bool(group.get('named')), _releases=[])
+            for key, group in policy.groups.items()
+            if 'jav_releases' in online_tag_management.block_scopes(group)]
 
 
 def _online(body):
     scope = body.get('scope', 'local')
     if scope not in ('local', 'online'):
+        raise UserValueError("api.tags.unknownScope")
+    if scope == 'online' and body.get('operation') not in (None, 'block', 'unblock'):
         raise UserValueError("api.tags.unknownScope")
     return scope == 'online'
 
@@ -26,10 +46,10 @@ def q_tag_management(contract, args):
         with contract.read_connection() as connection:
             if online:
                 return {'items': [{key: value for key, value in row.items() if not key.startswith('_')}
-                                  for row in online_tag_inventory(connection)], 'duplicate_groups': []}
+                                  for row in _release_rules(connection)], 'duplicate_groups': []}
             rows = tag_rows(connection)
             return {'items': rows, 'duplicate_groups': duplicate_groups(rows)}
-    tables = FOLLOW_GROUP_TABLES if online else ('entity', 'entity_alias', 'asset_entity')
+    tables = ('profile',) if online else ('entity', 'entity_alias', 'asset_entity')
     inventory = contract.cached(f'tag-management:{"online" if online else "local"}', read,
                                 version=contract.ledger_revision(tables))
     if 'limit' not in args:
@@ -82,7 +102,7 @@ def _matches_state(row, state):
 
 def w_tag_preview(contract, body):
     with contract.read_connection() as connection:
-        return (online_tag_management.preview(connection, body, online_tag_inventory(connection)) if _online(body)
+        return (online_tag_management.preview(connection, body, _release_rules(connection)) if _online(body)
                 else preview(connection, body))
 
 
@@ -90,7 +110,7 @@ def w_tag_management(contract, body):
     with contract.write_transaction() as connection:
         connection.execute('BEGIN IMMEDIATE')
         online = _online(body)
-        rows = online_tag_inventory(connection) if online else None
+        rows = _release_rules(connection) if online else None
         plan = online_tag_management.preview(connection, body, rows) if online else preview(connection, body)
         if plan['token'] != body.get('token'):
             raise UserValueError("api.tags.tagsChanged")

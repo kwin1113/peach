@@ -102,15 +102,3 @@ export function OverlayMatch({ path }: { path: OverlayPath }): ReactNode {
   } else if (held.current.navigationSeq !== seq) held.current = { identity, seq, navigationSeq: seq, settings: false };
   return <OverlayOpen key={`${path} ${held.current.seq}`} />;
 }
-
-/* 页面组里没有背景的关注详情（深链、刷新与没记背景的条目）：不画列表，只让出 `#stats`；列表等关掉详情才打开。 */
-function FollowGroundOpen() {
-  const actions = useContext(ShellActionsContext);
-  useRouteOpen(() => { actions?.follow?.ground() });
-  return null;
-}
-
-/** 页面组 `/posts/:id` 的元素，按页面打开序号挂 key。 */
-export function FollowDetailGround(): ReactNode {
-  return <FollowGroundOpen key={useOpenEpoch()} />;
-}

@@ -27,9 +27,9 @@
     "studios": "Studios"
   },
   "followTabs": {
-    "follows": "Follows",
+    "follows": "Subscriptions",
     "manageTags": "Manage tags",
-    "newFollow": "New follow"
+    "newFollow": "Add subscription"
   },
   "javTabs": {
     "collection": "Collection",
@@ -45,7 +45,7 @@
     "quality": "HD upgrades",
     "review": "Review",
     "stats": "Stats",
-    "subscriptions": "Subscriptions",
+    "subscriptions": "Manage subscriptions",
     "taste": "Taste",
     "trash": "Trash"
   },

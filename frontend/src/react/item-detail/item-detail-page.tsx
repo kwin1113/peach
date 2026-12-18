@@ -242,7 +242,6 @@ function MediaFrame({ item, gate, helpers, actions, autoplay, onEnded }: {
             <Html html={badge} />
             <b>{t('catalog:shared.onlineVideo')}</b>
             <span>{t('catalog:detailGate.onlineUnresolved')}</span>
-            <Button size="small" variant="secondary" id="openSavedFollow" onClick={actions.openSavedFollow}>{t('catalog:detailGate.openSavedFollow')}</Button>
           </div>
         ) : gate === 'metered' && !started ? (
           <button id="gate" type="button" data-item-gate="metered" onClick={() => setStarted('clicked')}>

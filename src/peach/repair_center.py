@@ -2,9 +2,7 @@
 
 开销小、只改自动写入的值（用户手改的不动）的修复在升级后自动执行，这里只列结果；开销大或
 可能改错的不自动做，在这里等用户确认后才执行。
-数据只读本机升级回执（`upgrade-repairs/receipt.json`）与账本的 `ledger_upgrade_repair`；
-关注快照清理的估算与进度由 `follow_evidence.Reclaim` 在后台算好交进来，rule34 补填的待问条数与进度由
-`follow_backfill.Backfill` 交进来。
+数据只读本机升级回执（`upgrade-repairs/receipt.json`）与账本的 `ledger_upgrade_repair`。
 
 只列这台机器真碰到的项：馆藏里没有 NAS 系统目录、没有乱码人物的，对应那项不出现；
 历史里没改动的那几次也不列。平台、媒体来源与馆藏的差别都落在这些读数上，不另按系统判断。
@@ -14,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import cover_repair, follow_backfill, follow_evidence, interface_text, legacy_repairs, system_file_repair
+from . import cover_repair, interface_text, legacy_repairs, system_file_repair
 
 #: 页面上的分组与组内顺序：按改动落在哪类数据上分，组名在 `settings:repairCenter.groups.<组>`。
 #: 每一项的标题与一句说明在 `server:repairCenter.items.<id>`（ADR-0159），响应里同层的中文按 zh-CN 渲染。
@@ -25,12 +23,12 @@ GROUPS = (
                  'dangling-candidates', 'cover-artwork')),
     ('people', ('garbled-people', 'avatar-faces', 'javdb-entries', 'entity-links', 'alias-flat-names',
                 'unconfirmed-fc2-cast', 'descriptive-performers', 'code-folder-creators', 'r18-merges')),
-    ('follow', ('rule34video-characters', 'rule34-details', 'bluray-duplicates', 'want-acquired', 'follow-evidence')),
+    ('follow', ('bluray-duplicates', 'want-acquired')),
     ('records', ('download-text', 'interface-text')),
 )
 #: 等用户确认才做的项：删了不能恢复，或判据不是百分之百、要解除关联或合并实体
 #: （`legacy_repairs.CONFIRMS`）。其余判据确定、只改自动写入的值、回执记着原值，升级后自动做。
-CONFIRM = frozenset({'follow-evidence', *(rule.item for rule in legacy_repairs.CONFIRMS)})
+CONFIRM = frozenset(rule.item for rule in legacy_repairs.CONFIRMS)
 #: `(id, 模式, 组)`，顺序就是页面的默认顺序。
 ITEMS = tuple((item, 'confirm' if item in CONFIRM else 'auto', group) for group, items in GROUPS for item in items)
 #: 组内先列要用户处理或正在进行的：等确认、在跑、要重试、排队、延后，然后才是做完的。
@@ -54,8 +52,9 @@ RULES = (
     ('quality-resolution-', ('assets',)),
     ('interface-text-codes-', ('rows', 'attempts')),
     *((rule.prefix, ('changed',)) for rule in (*legacy_repairs.RULES, *legacy_repairs.CONFIRMS)),
-    (follow_evidence.RECEIPT_PREFIX, ('files',)),
-    *((job.prefix, ('changed',)) for job in follow_backfill.JOBS),
+    # 旧版回执只读显示，不再启动专用的联网补填或快照清理流程。
+    ('follow-evidence-reclaim-', ('files',)),
+    ('rule34video-characters-', ('changed',)), ('rule34-details-', ('changed',)),
     (cover_repair.RECEIPT_PREFIX, ('judged', 'recropped', 'faces', 'upgraded')),
 )
 #: 资料整理回执里不算「改动」的计数：重新探测、转人工与来源快照失效只是排队或让缓存重取，不是改了资料。
@@ -131,22 +130,6 @@ def _history(rows, backup_directories) -> list[dict]:
     return history
 
 
-def _follow_evidence(status: dict | None, rows) -> dict:
-    """关注快照清理：在删就报进度，估算出有可删的就等确认，删过且没剩下的报上一次删了多少。"""
-    status = status or {}
-    phase = status.get('phase')
-    if phase == 'running':
-        return {'state': 'running', 'done': status.get('done', 0), 'total': status.get('total', 0)}
-    if phase == 'failed':
-        return {'state': 'failed', 'error': status.get('error', '')}
-    if phase == 'estimating':
-        return {'state': 'waiting', 'estimating': True}
-    if phase == 'ready' and status.get('files'):
-        return {'state': 'waiting', 'files': status['files'], 'bytes': status.get('bytes', 0)}
-    last = next((result for row_id, _, result in rows if row_id.startswith(follow_evidence.RECEIPT_PREFIX)), None)
-    return {'state': 'done', 'changed': _count(last.get('files'))} if last else {'state': 'none'}
-
-
 def _cover_artwork(status: dict | None, rows) -> dict:
     """封面补修：在做就报进度，估算出有待处理的封面就报排队（服务起来后自动开工），做过且没剩下的报上一次改了多少张。"""
     status = status or {}
@@ -200,21 +183,6 @@ def _display_state(progress: dict) -> dict:
             **({'deferred': deferred} if deferred else {}), **({'failed': failed} if failed else {})}
 
 
-
-
-def _backfill(status: dict | None, rows, prefix: str) -> dict:
-    """联网补填（升级后自动在后台跑）：在跑就报进度；还剩待问条目的排着等下次启动，缺凭据的报原因；
-    没有了报上一次改了几处。"""
-    status = status or {}
-    if status.get('phase') == 'running':
-        return {'state': 'running', 'done': status.get('done', 0), 'total': status.get('total', 0)}
-    last = _receipt_fact(rows, prefix, 'changed')
-    if status.get('pending'):
-        return {'state': 'failed' if status.get('error') else 'pending', 'pending': status['pending'],
-                'online': True, 'changed': last['changed'], **({'error': status['error']} if status.get('error') else {})}
-    return last
-
-
 def _confirmed(rows, prefix: str, pending: int) -> dict:
     """等确认的存量修正：还有要改的就等确认（`pending` 是几处），没有了报上一次改了几处。"""
     last = _receipt_fact(rows, prefix, 'changed')
@@ -224,8 +192,8 @@ def _confirmed(rows, prefix: str, pending: int) -> dict:
 
 
 def snapshot(connection, receipt: dict, *, backup_directories=(),
-             follow_evidence_status: dict | None = None, confirm_pending: dict | None = None,
-             follow_backfill_status: dict | None = None, cover_repair_status: dict | None = None) -> dict:
+             confirm_pending: dict | None = None,
+             cover_repair_status: dict | None = None) -> dict:
     rows = sorted(((row[0], float(row[1] or 0), json.loads(row[2] or '{}')) for row in connection.execute(
         'SELECT id, applied_at, result_json FROM ledger_upgrade_repair')), key=lambda row: row[1], reverse=True)
     local = receipt.get('local', {})
@@ -247,18 +215,14 @@ def snapshot(connection, receipt: dict, *, backup_directories=(),
         'sidecar-assets': _receipt_fact(rows, 'sidecar-assets-', 'removed'),
         'avatar-faces': _receipt_fact(rows, 'avatar-faces-', 'written'),
         'interface-text': _receipt_fact(rows, 'interface-text-codes-', 'rows', 'attempts'),
-        'follow-evidence': _follow_evidence(follow_evidence_status, rows),
-        **{job.item: _backfill((follow_backfill_status or {}).get(job.item), rows, job.prefix)
-           for job in follow_backfill.JOBS},
         **{rule.item: _receipt_fact(rows, rule.prefix, 'changed') for rule in legacy_repairs.RULES},
         **{rule.item: _confirmed(rows, rule.prefix, (confirm_pending or {}).get(rule.item, 0))
            for rule in legacy_repairs.CONFIRMS},
         'cover-artwork': _cover_artwork(cover_repair_status, rows),
     }
-    follow_estimated = (follow_evidence_status or {}).get('phase') == 'ready'
     items = [{'id': key, 'group': group, 'title': interface_text.text(f'server:repairCenter.items.{key}.title'),
               'summary': interface_text.text(f'server:repairCenter.items.{key}.summary'), 'mode': mode, **facts[key]}
-             for key, mode, group in ITEMS if _touched(facts[key]) or (key == 'follow-evidence' and follow_estimated)]
+             for key, mode, group in ITEMS if _touched(facts[key])]
     groups = [group for group, _ in GROUPS]
     items.sort(key=lambda item: (groups.index(item['group']), _STATE_ORDER.get(item['state'], len(_STATE_ORDER))))
     return {'items': items, 'history': _history(rows, backup_directories)}

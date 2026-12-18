@@ -34,8 +34,8 @@ notifyManager.setScheduler((notify) => notify());
 
 const run = (overrides: Partial<TaskRunPayload> = {}): TaskRunPayload => ({
   id: 1,
-  task_key: 'follow-check',
-  task_label: '追更检查',
+  task_key: 'feed-check',
+  task_label: '订阅源拉取',
   trigger: 'manual',
   status: 'running',
   host: 'desk',
@@ -150,7 +150,7 @@ it('扫描各阶段已结束且留有问题时显示部分结果状态', async (
   expect(host.querySelector('[data-task-key="library-processing"] > div > ul')?.textContent).not.toContain('partial');
 });
 
-it('追更检查的问题详情绑定任务快照并提供来源入口', async () => {
+it('订阅源拉取的问题详情绑定任务快照并提供来源入口', async () => {
   serve(payload({ finished: [run({ status: 'succeeded', result_summary: { source_failed: 1,
     issues: [{ source: 7, label: '示例作者', provider: '示例站点', kind: '检查失败', error: 'HTTP 403' },
       // 带 code 的一条按 code 渲染：类别取 `kind_code`，原因按段拼，不读服务端的原句。
@@ -163,7 +163,7 @@ it('追更检查的问题详情绑定任务快照并提供来源入口', async (
   expect(host.querySelector('[data-task-issues]')?.textContent).toContain('订阅源 · 补查失败');
   expect(host.querySelector('[data-task-issues]')?.textContent).toContain('来源未返回检查结果');
   expect(host.querySelector('[data-task-issues]')?.closest('details')?.open).toBe(false);
-  expect(host.querySelector('a[href="/subscriptions"]')?.textContent).toContain('查看关注来源');
+  expect(host.querySelector('a[href="/subscriptions"]')?.textContent).toContain('查看订阅源');
 });
 
 it('扫描与采集只有最新那一轮失败才去卡片上重试未完成项', async () => {
@@ -203,7 +203,7 @@ it('首屏用 prefetch 落进缓存的那一份画出来，挂载时不再请求
   const { fetcher, host } = await open(payload({ running: [run()] }));
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]?.[0]).toBe(TASKS_URL);
-  expect(host.querySelector('[data-task-key=follow-check]')).not.toBeNull();
+  expect(host.querySelector('[data-task-key=feed-check]')).not.toBeNull();
 });
 
 const issue = (overrides: Partial<BackgroundIssue> = {}): BackgroundIssue => ({
@@ -235,8 +235,8 @@ it('任务列表尚未返回时已并行读取可选区块，主列表失败后�
 it('后台问题排在最前，每项只写是什么、从什么时候起和写明去处的链接，能原地修的另给立即重试', async () => {
   issues = [
     issue(),
-    issue({ key: 'follow-schedule', title: '关注自动检查失败', href: '/settings/subscriptions#followScheduleSetting',
-      link_label: '打开关注调度', since: '2026-10-22T06:00:00Z', retry: '/api/follow/schedule/run', retry_available: true }),
+    issue({ key: 'feed-schedule', title: '订阅自动检查失败', href: '/settings/subscriptions#feedScheduleSetting',
+      link_label: '打开订阅调度', since: '2026-10-22T06:00:00Z', retry: '/api/feeds/schedule/run', retry_available: true }),
   ];
   const { host } = await open(payload({ running: [run()] }));
   await vi.waitFor(() => { if (!host.querySelector('[role="alert"]')) throw new Error('需要处理还没画出来') });
@@ -253,11 +253,11 @@ it('后台问题排在最前，每项只写是什么、从什么时候起和写�
   expect(host.querySelector('#run-1')?.getAttribute('data-run-id')).toBe('1');
   // 链接在左、重试在右。
   const [first, second] = [...follow!.querySelectorAll('[data-note-action] a, [data-note-action] button')];
-  expect([first?.textContent, second?.textContent]).toEqual([expect.stringContaining('打开关注调度'), '立即重试']);
+  expect([first?.textContent, second?.textContent]).toEqual([expect.stringContaining('打开订阅调度'), '立即重试']);
 
   await click(buttonNamed('立即重试', follow!));
   await vi.waitFor(() => { if (host.querySelectorAll('[role="alert"]').length !== 1) throw new Error('重试后那一项还在') });
-  expect(issuePosts).toEqual(['/api/follow/schedule/run']);
+  expect(issuePosts).toEqual(['/api/feeds/schedule/run']);
 });
 
 it('没有后台问题时不画「需要处理」', async () => {
@@ -274,7 +274,7 @@ it('在跑的那一轮给出真实计数的进度条与已跑时长', async () =
   expect(bar.getAttribute('aria-valuemax')).toBe('12');
   expect(host.textContent).toContain('3 / 12 项');
   expect(host.textContent).toContain('已跑 1 分 15 秒');
-  expect(host.querySelector('strong')?.textContent).toBe('追更检查');
+  expect(host.querySelector('strong')?.textContent).toBe('订阅源拉取');
 });
 
 it('总量未知时不画假进度条，只说正在做什么', async () => {
@@ -410,7 +410,7 @@ it('取消任务先复用确认框，初始聚焦取消，未确认或关闭弹�
   await click(controlButton('取消', host));
   const dialog = document.querySelector<HTMLElement>('[data-confirm-modal]')!;
   expect(dialog.isConnected).toBe(true);
-  expect(dialog.querySelector('[data-modal-title]')?.textContent).toBe('取消任务「追更检查」');
+  expect(dialog.querySelector('[data-modal-title]')?.textContent).toBe('取消任务「订阅源拉取」');
   expect(dialog.textContent).toContain('已保存的资料和结果会保留');
   expect(dialog.textContent).toContain('取消后不能继续');
   expect(document.activeElement).toBe(dialog.querySelector('[data-modal-cancel]'));
@@ -462,7 +462,7 @@ it('已结束父任务的取消确认明确覆盖全部正在处理和排队的�
     followup_counts: { '1': { pending: 1200 } } }));
   await click(controlButton('取消后续任务', host));
   const dialog = document.querySelector<HTMLElement>('[data-confirm-modal]')!;
-  expect(dialog.querySelector('[data-modal-title]')?.textContent).toBe('取消「追更检查」的全部后续任务');
+  expect(dialog.querySelector('[data-modal-title]')?.textContent).toBe('取消「订阅源拉取」的全部后续任务');
   expect(dialog.textContent).toContain('全部后续任务，包括正在处理和排队的项目');
   expect(dialog.querySelector('[data-modal-confirm]')?.textContent).toBe('取消后续任务');
   expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
@@ -669,7 +669,7 @@ it('同类父任务有独立控制范围时分别显示，按钮只提交对应�
   });
   await prefetchTasks(new AbortController().signal);
   const host = await mount(page());
-  expect(host.querySelectorAll('[data-task-key="follow-check"]')).toHaveLength(2);
+  expect(host.querySelectorAll('[data-task-key="feed-check"]')).toHaveLength(2);
   await click(controlButton('继续后续任务', host.querySelector('#run-1')!));
   await click(controlButton('暂停后续任务', host.querySelector('#run-2')!));
   expect(posts).toEqual(['/api/tasks/1/control', '/api/tasks/2/control']);
@@ -876,7 +876,7 @@ it('后继挂在派出它的那一轮下面，不另占一张卡', async () => {
   const { host } = await open(payload({ finished: [parent, followup(parent.id)] }));
   expect(host.querySelectorAll('[data-task-key]')).toHaveLength(1);
   const row = host.querySelector('[data-followup-key]')!;
-  expect(host.querySelector('[data-task-key=follow-check]')!.contains(row)).toBe(true);
+  expect(host.querySelector('[data-task-key=feed-check]')!.contains(row)).toBe(true);
   expect(row.textContent).toContain('资料图片补全');
   expect(row.textContent).toContain('已完成');
   expect(row.textContent).toContain('涼森れむ · 已保存资料图片');
@@ -928,7 +928,7 @@ it('后继还在跑时，派出它的那一轮整张卡留在正在进行，那�
 
 it('连着几轮什么也没发生的定时任务按种类各并成一张卡，有事的那一轮截断并单独摆', async () => {
   const hourly = (id: number, overrides: Partial<TaskRunPayload> = {}) => done(id, {
-    trigger: 'scheduled', result_summary: { checked: 83, total: 83 }, ...overrides });
+    task_key: 'source-check', trigger: 'scheduled', result_summary: { checked: 83, total: 83 }, ...overrides });
   const feed = (id: number, overrides: Partial<TaskRunPayload> = {}) => hourly(id, {
     task_key: 'feed-check', task_label: '订阅源拉取', result_summary: { checked: 2, added: 0 }, ...overrides });
   const { host } = await open(payload({ finished: [
@@ -1112,7 +1112,7 @@ it('时长与摘要的折算各自成立', () => {
   // 明细与「谁挡的」不进这一行：前者太长，后者已经写在错误那一句里了。
   expect(summaryText({ checked: 7, operation: 'like', rows: [1], blocked_by: 3 }))
     .toBe('已检查 7 · 操作：标记喜欢');
-  // 追更检查结算时带着整份状态字典，簿记字段不能漏到卡片上。
+  // 订阅源拉取结算时带着整份状态字典，簿记字段不能漏到卡片上。
   expect(summaryText({
     status: 'complete', run_id: 351, started_at: 1790138114.86, checked: 83, total: 83,
     request_id: '417dab8d', completed_at: 1790138495.48,

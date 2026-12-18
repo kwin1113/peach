@@ -32,8 +32,6 @@ import { prefetchRepairs } from '../settings/repair-center-data';
 import { prefetchDiagnostics } from '../diagnostics/diagnostics';
 import { prefetchFeedNew } from '../feed-new/feed-new';
 import { FeedNewPage } from '../feed-new/feed-new-page';
-import { prefetchFollowFeed } from '../follow-feed/follow-feed';
-import { FollowFeedPage } from '../follow-feed/follow-feed-page';
 import { prefetchFollowManage } from '../follow-manage/follow-manage';
 import { GlowPickerSurface } from '../glow-picker/glow-picker-island';
 import { ImmerseSurface } from '../immerse/immerse-island';
@@ -57,7 +55,7 @@ import { StageSurface } from '../stage/stage';
 import { prefetchStats } from '../stats/stats';
 import { DEFAULT_WINDOW, prefetchTaste } from '../taste/taste';
 import { CatalogMatch } from './pages/catalog';
-import { FollowMatch, PlaylistsMatch } from './pages/follow';
+import { PlaylistsMatch } from './pages/playlists';
 import { ImmerseMatch } from './pages/immerse';
 import { EntityMatch, IndexMatch } from './pages/index-entity';
 import { ManagedMatch, ResourceSyncRedirect } from './pages/managed';
@@ -259,7 +257,7 @@ export const MANAGED_ROUTES: ManagedRouteTable = {
     page: (open, actions) => {
       const { FollowManagePage } = followManagePage.get();
       return <FollowManagePage {...open} route={actions.routeFollowManage} savePreference={actions.saveFollowPreference}
-        toast={(message, { undo } = {}) => actions.receipt(message, undo ? { undo } : {})} openFollow={actions.openFollow} />;
+        toast={(message, { undo } = {}) => actions.receipt(message, undo ? { undo } : {})} />;
     },
   },
 };
@@ -278,11 +276,7 @@ export const IMMERSE_ROUTES: Readonly<Record<string, { element: ReactElement }>>
   '/immerse': { element: <ImmerseMatch /> },
 };
 
-/* 两页都由元素按匹配打开（`pages/follow.tsx`）。播放列表页：首屏每次都向服务端重取（首页刚存的 Mix 进来就要
-   看得到）。停在这一页时壳要求重读，元素经 `updateManagedRoute` 推一个新的 `revision`，页面只重取、不重挂。点开
-   一份进舞台、翻页门槛与回执都归壳。
-   关注页：首屏是列表第一页与凭据两趟并行，挂上就是最终样子；之后换筛选、换一批、选择模式与照片版式都由
-   壳经 `updateManagedRoute` 推进来，页面按新键只重取列表、不重挂。 */
+/** 播放列表按匹配打开，每次加载首屏都会重取列表。 */
 export const BROWSE_ROUTES: BrowseRouteTable = {
   '/playlists': {
     element: <PlaylistsMatch />,
@@ -292,11 +286,6 @@ export const BROWSE_ROUTES: BrowseRouteTable = {
       return <PlaylistsPage revision={open.revision} openPlaylist={actions.openPlaylist} openEntity={actions.openEntity}
         canFlip={actions.canFlip} toast={(message, { undo } = {}) => actions.receipt(message, undo ? { undo } : {})} />;
     },
-  },
-  '/follow': {
-    element: <FollowMatch />,
-    prefetch: (open, signal) => prefetchFollowFeed(open, signal),
-    page: (open) => <FollowFeedPage {...open} />,
   },
 };
 const isBrowsePath = (path: string): path is BrowseRoutePath => Object.hasOwn(BROWSE_ROUTES, path);
@@ -308,13 +297,13 @@ const indexRoute: ManagedRoute<IndexOpenProps> = {
   prefetch: (open, signal) => prefetchIndex(open, signal),
   page: (open, actions) => (
     <IndexPage {...open} route={actions.routeIndex} savePreference={actions.savePeopleLayout}
-      exitSelectMode={actions.exitSelectMode} enterSelectMode={actions.enterSelectMode} personAvatar={actions.personAvatar} authorAvatar={actions.authorAvatar}
+      exitSelectMode={actions.exitSelectMode} enterSelectMode={actions.enterSelectMode} personAvatar={actions.personAvatar}
       tagLabel={tagLabel} openEntity={actions.openEntity} showTags={actions.showIndexTags}
-      openFollowAuthor={actions.openFollowAuthor} openFollowTag={actions.openFollowTag} />
+      />
   ),
 };
 export const INDEX_ROUTES: IndexRouteTable = {
-  '/performers': indexRoute, '/creators': indexRoute, '/studios': indexRoute, '/agencies': indexRoute, '/tags': indexRoute,
+  '/performers': indexRoute, '/studios': indexRoute, '/agencies': indexRoute, '/tags': indexRoute,
   '/series': indexRoute,
 };
 

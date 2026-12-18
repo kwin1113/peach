@@ -136,7 +136,8 @@ class LibraryShortcutsTests(unittest.TestCase):
             tag = self.write(action='favorite', entity_id=3, on=True)['favorites'][0]
         self.assertEqual(tag['image_url'], '/avatar?id=10')
 
-    def test_creator_favorite_projects_bound_official_and_archive_avatars(self):
+    def test_historical_creator_keeps_local_avatar_without_online_fallback(self):
+        """历史收藏可读且本地头像可用，不能再生成动态平台链接。"""
         from peach.web_catalog import entity_ref
         with closing(sqlite3.connect(self.path)) as c, c:
             c.executescript("""
@@ -148,11 +149,8 @@ class LibraryShortcutsTests(unittest.TestCase):
                 INSERT INTO follow_source VALUES(3,'f95zone','99',NULL,'{}');
             """)
         creator = self.write(action='favorite', entity_id=4, on=True)['favorites'][0]
-        self.assertEqual(creator['image_url'], '/follow-avatar?service=fanbox&id=123')
-        self.assertEqual(creator['image_fallbacks'], [
-            '/follow-avatar?provider=kemono&ref=fanbox%2F123',
-            '/follow-avatar?provider=pawchive&ref=fanbox%2F123'])
-        self.assertEqual(entity_ref(self.contract, 'creator', 4, '创作者')['source_avatar_url'], creator['image_url'])
+        self.assertEqual(creator['image_url'], '')
+        self.assertNotIn('source_avatar_url', entity_ref(self.contract, 'creator', 4, '创作者'))
         with closing(sqlite3.connect(self.path)) as c, c:
             c.execute("INSERT INTO asset(id,name,medium,size,snapshot_path) VALUES(12,'main.mp4','video',100,'main.jpg')")
             c.execute("INSERT INTO asset_entity VALUES(12,4,'creator')")

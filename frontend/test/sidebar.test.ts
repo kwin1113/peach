@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, sidebarTagCounts, sidebarHasCatalogContent } from '../src/sidebar';
 
 describe('侧栏顺序', () => {
+  it('移除动态入口且兼容已保存的 JAV 订阅管理入口', () => {
+    expect(DEFAULT_SIDEBAR_ORDER).not.toContain('follow');
+    expect(normalizeSidebarOrder(['follow', 'jav', 'follow-manage', 'performers']))
+      .toEqual(['jav', 'follow-manage', 'performers']);
+  });
   it('认旧键、去重、丢掉这一版没有的入口', () => {
     expect(normalizeSidebarOrder(['', 'ai', 'ads', 'dupes', 'tags', 'tags', 'nope', 'trash'])).toEqual(['', 'data-cleanup', 'tags', 'trash']);
   });

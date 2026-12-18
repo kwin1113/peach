@@ -1,9 +1,6 @@
 /* 标签页的三块：筛选浮层、正文（字母表或标签云）、所选标签的操作条。
  *
- * 两套词表共用这三块，区别在颜色和去处：本地是 ledger 里的中文标签，按 ledger 的九类着色，
- * 点开回目录按它筛选，选择模式下拼成多标签筛选；在线是关注来源上的 booru 标签，按上游
- * tag_type 着色，点开去「关注 · 这个标签」；选择模式下做隐藏与屏蔽，不拼目录筛选——拿在线标签
- * 去筛目录必然一条不中。 */
+ * 本地标签按分类着色，支持返回目录筛选。在线标签用于设置 JAV 新作屏蔽规则。 */
 import { Radio } from 'react-aria-components';
 import type { ReactNode } from 'react';
 import { RiPencilLine, RiSearchLine, RiStarLine } from '@remixicon/react';

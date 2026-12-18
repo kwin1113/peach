@@ -39,8 +39,8 @@ function DurationNumber({ end, value, apply }: { end: End; value: number | null;
 
 /** Board 的双滑块按分钟调节，右端拉到头表示不限；数字框保留小数分钟，空上限表示不限。
  *  拖动时只跟着改两端读数，松手（键盘落键、读屏改值的 change）才提交。 */
-export function Duration({ host, filters, commit: onCommit = host.setDuration }: {
-  host: SidebarHost; filters: SidebarProps['filters']; commit?: SidebarHost['setDuration'];
+export function Duration({ host, filters }: {
+  host: SidebarHost; filters: SidebarProps['filters'];
 }) {
   const source = `${filters.dur_min ?? ''}:${filters.dur_max ?? ''}`;
   const fromFilters = (): Range => [minutesOf(filters.dur_min, 0)!, minutesOf(filters.dur_max, null)];
@@ -73,10 +73,10 @@ export function Duration({ host, filters, commit: onCommit = host.setDuration }:
   const applyNumber = (end: End, value: number | null) => {
     const next = move(end, value);
     setScaleMax(scaleFor(next));
-    queueMicrotask(() => onCommit(...next));
+    queueMicrotask(() => host.setDuration(...next));
   };
-  const commitLatest = useRef(() => onCommit(...latest.current));
-  commitLatest.current = () => onCommit(...latest.current);
+  const commitLatest = useRef(() => host.setDuration(...latest.current));
+  commitLatest.current = () => host.setDuration(...latest.current);
   /* React Aria 在拖动和方向键松手时报 `onChangeEnd`；读屏直接改隐藏的 range 时只发原生 change，一样当作松手。 */
   useEffect(() => {
     const inputs = [...slider.current?.querySelectorAll('input[type="range"]') ?? []];

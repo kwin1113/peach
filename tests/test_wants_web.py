@@ -537,24 +537,15 @@ class FeedEntryTests(WantWebFixture):
         self.assertEqual(self.wanted(), {5: True})
 
 
-class FollowEntryTests(WantWebFixture):
-    def test_a_follow_item_can_be_wanted_and_ignoring_it_drops_the_want(self):
-        self.follow_item(status="ignored")
-        self.assertIsNone(self.get(follow="9")["want"])
-        want = self.post("/api/wants", {"action": "add", "follow": 9})["want"]
-        self.assertEqual((want["origin"], want["follow_item_id"], want["follow_provider"]),
-                         ("follow", 9, "rule34video"))
-        self.assertEqual(self.get(follow="9")["want"]["id"], want["id"])
-        self.assertEqual([row["id"] for row in self.get(follow="abc")["items"]], [want["id"]])
-        self.post("/api/follow/status", {"item": 9, "to": "ignored"})
-        self.assertIsNone(self.get(follow="9")["want"])
-
-    def test_saving_a_wanted_follow_item_marks_it_acquired(self):
+class HistoricalEntryTests(WantWebFixture):
+    def test_old_follow_entries_stay_out_of_the_active_want_list(self):
+        """旧帖子不能再加入想要；保留数据也不会向动态平台请求图片。"""
         self.follow_item()
-        self.post("/api/wants", {"action": "add", "follow": 9})
-        saved = self.post("/api/follow/save", {"item": 9})
-        item = self.get(follow="9")["want"]
-        self.assertEqual((item["phase"], item["acquired_asset_id"]), (wants.ACQUIRED, saved["asset_id"]))
+        with self.assertRaises(ValueError):
+            self.post("/api/wants", {"action": "add", "follow": 9})
+        self.execute("INSERT INTO want_item(follow_item_id,origin,title,created_at,updated_at) "
+                     "VALUES(9,'follow','旧动态','2026-01-01','2026-01-01')")
+        self.assertEqual(self.get()['items'], [])
 
 
 if __name__ == "__main__":

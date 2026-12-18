@@ -716,7 +716,6 @@ def attach_catalog_list_fields(contract: WebContract, rows: list[dict], *, assig
         path = r.pop("path", None)
         if assignment and path:
             r["file_path"] = path
-    attach_saved_follow_cards(contract, rows)
 
 
 def attach_catalog_card_identity(contract: WebContract, rows: list[dict]) -> None:
@@ -833,14 +832,6 @@ def entity_ref(contract: WebContract, kind: str, entity_id, name: str) -> dict:
     if has_image:
         ref["image_version"] = contract.entity_image_version(kind, entity_id)
         ref["avatar_focus"] = contract.avatar_focus(kind, entity_id)
-    if kind == 'creator':
-        from .follow_assets import ROOT_NAME, prioritize_avatar_urls
-        from .follow_identity import creator_avatar_refs
-        urls = prioritize_avatar_urls(Path(contract.candidate_root) / ROOT_NAME,
-                                      creator_avatar_refs(contract).get(entity_id, []))
-        if urls:
-            ref['source_avatar_url'] = urls[0]
-            ref['source_avatar_fallbacks'] = urls[1:]
     return ref
 
 
@@ -900,7 +891,6 @@ def attach_card_performers(contract: WebContract, rows):
     """给各类视频卡片补同一份表演者资料，避免首页/相关/复核卡片各说各话。"""
     if not rows:
         return
-    attach_saved_follow_cards(contract, rows)
     ids = [row["id"] for row in rows]
     qm = ",".join("?" * len(ids))
     names: dict[int, list[str]] = {}
@@ -949,34 +939,6 @@ def attach_creator_reference_details(contract: WebContract, refs):
             ref.update(rep=portrait['rep'], has_avatar=True)
             if portrait.get('avatar_stand_in'):
                 ref['avatar_stand_in'] = True
-
-
-def attach_saved_follow_cards(contract: WebContract, rows):
-    """已保存在线卡片使用关注来源的封面与内容标签。"""
-    from .follow_store import FollowStore
-    from .web_follow import _item_tags, _thumb_url
-
-    ids = [row["id"] for row in rows if row.get("location") == "online"]
-    if not ids:
-        return
-    marks = ",".join("?" * len(ids))
-    with catalog_connection(contract) as connection:
-        linked = connection.execute(
-            FollowStore._SELECT + f" WHERE i.asset_id IN ({marks}) ORDER BY i.id", ids,
-        ).fetchall()
-    by_asset = {}
-    for record in linked:
-        item = FollowStore._row(record)
-        by_asset.setdefault(item.asset_id, item)
-    for row in rows:
-        item = by_asset.get(row["id"])
-        if item is None or row.get("location") != "online":
-            continue
-        row["follow_item_id"] = item.id
-        row["follow_thumb_url"] = _thumb_url(item)
-        row["follow_tags"] = _item_tags(item)
-
-
 
 
 def _edition_label(row: dict, tags: tuple[str, ...] = (), source_names: tuple[str, ...] = ()) -> str:
@@ -1422,14 +1384,6 @@ def q_item(contract: WebContract, aid):
         d["field_sources"] = field_sources(d.get("field_owners"))
         d["field_owners"] = parse_owners(d.get("field_owners"))
         d["mutation_revision"] = int(d.get("mutation_revision") or 0)
-        # 在线资产的 `path` 是来源作品页，不是可播地址；能播的那条代理在
-        # `/follow-stream?id=<follow_item>`。保存时写的是 `follow_item.asset_id`，
-        # 反查一次就能让馆藏详情自己播，不必先跳回关注页。
-        if d.get("location") == "online":
-            row = c.execute(
-                "SELECT id FROM follow_item WHERE asset_id=? ORDER BY id LIMIT 1", (aid,),
-            ).fetchone()
-            d["follow_item_id"] = int(row[0]) if row else None
         legacy_rows = list(c.execute(
             "SELECT t.tag,t.source FROM asset_tag t WHERE t.asset_id=? AND "
             + tag_not_hidden("t.asset_id", "peach_normalize(t.tag)")
@@ -2006,16 +1960,6 @@ def q_facets(
             "FROM asset a WHERE a.medium='video' AND a.disposal IS NULL "
             + scope, scope_params).fetchone()
         out["stats"] = dict(st)
-        saved = [dict(row) for row in c.execute(
-            "SELECT a.id,a.location FROM asset a WHERE a.medium='video' "
-            "AND a.location='online' " + scope, scope_params)]
-    attach_saved_follow_cards(contract, saved)
-    follow_counts: dict[str, int] = {}
-    for item in saved:
-        for tag in set(item.get("follow_tags", [])):
-            follow_counts[tag] = follow_counts.get(tag, 0) + 1
-    out["follow_tags"] = [{"k": tag, "n": count} for tag, count in
-                          sorted(follow_counts.items(), key=lambda row: (-row[1], row[0]))[:30]]
     return out
 
 # ────────────────────────────── 写入 ──────────────────────────────

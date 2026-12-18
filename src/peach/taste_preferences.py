@@ -23,11 +23,10 @@ PROFILE_TABLES = ('asset', 'asset_entity', 'asset_preference', 'entity', 'entity
 def _policy_fingerprint():
     global _POLICY_FINGERPRINT
     if _POLICY_FINGERPRINT is None:
-        from . import (__version__, taste_browsing, taste_history, taste_sites, taste_evidence, genre_taxonomy, entities,
-                       follow_sources)
+        from . import (__version__, taste_browsing, taste_history, taste_sites, taste_evidence, genre_taxonomy, entities)
         digest = hashlib.sha256(__version__.encode())
         for path in (__file__, taste_history.__file__, taste_sites.__file__, taste_evidence.__file__, taste_browsing.__file__,
-                     genre_taxonomy.__file__, entities.__file__, follow_sources.__file__):
+                     genre_taxonomy.__file__, entities.__file__):
             try:
                 digest.update(Path(path).read_bytes())
             except OSError:

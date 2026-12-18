@@ -1,10 +1,5 @@
 import type { IdentityItem } from '@peach/card-art';
-import { entityPath } from '@peach/legacy/core';
 import { discoveryCast } from '../components/cast-popover';
-import { followCompactWhen, followIdentity, followTitle } from '../follow-feed/follow-marks';
-import { groupMediaKinds, itemForMedia, type FollowItem, type FollowPage } from '../follow-feed/follow-feed';
-import type { OnlineAuthor } from '../follow/online-vocab';
-import { onlineAuthorRingHtml } from '../index/index-controller';
 import type { Discovery } from '../jav/jav';
 import type { Recommendations, SuggestCard, SuggestGroup, SuggestItem } from './search';
 import { t } from '../../i18n';
@@ -16,11 +11,8 @@ type Latest = { id: number; code: string; release_date: string };
  *  `size` 是一页摆几条：人三行、作品一排五格。 */
 const GROUPS = [
   { kind: 'performer', label: t('catalog:searchSuggest.performersReleases'), href: '/subscriptions?tab=add', action: t('catalog:entityHero.subscribeNewReleases'), size: 3 },
-  { kind: 'author', label: t('catalog:searchSuggest.followedCreators'), href: '/subscriptions?tab=add', action: t('catalog:entityOnlineEmpty.addFollow'), size: 3 },
   { kind: 'asset', label: t('catalog:searchSuggest.recommendedVideos'), href: '/', action: t('catalog:searchSuggest.allVideos'), size: 5 },
   { kind: 'jav', label: t('catalog:searchSuggest.recommendedJav'), href: '/jav?tab=discover', action: t('catalog:searchSuggest.discoverJav'), size: 5 },
-  { kind: 'post', label: t('catalog:searchSuggest.followedPosts'), href: '/follow', action: t('catalog:searchSuggest.allFollowedPosts'), size: 5 },
-  { kind: 'photo', label: t('catalog:searchSuggest.followedImages'), href: '/follow?media=images', action: t('catalog:searchSuggest.allFollowedImages'), size: 5 },
   { kind: 'release', label: t('catalog:entityHero.subscribeNewReleases'), href: '/subscriptions', action: t('catalog:searchSuggest.manageSubscriptions'), size: 5 },
 ] as const;
 
@@ -39,8 +31,8 @@ const day = (date: string) => date.startsWith(String(new Date().getFullYear())) 
  *  没取到就是 null，只缺那一组。 */
 export async function searchRecommendations(request: Request): Promise<Recommendations> {
   const bundle = await request('/api/search/recommendations') as {
-    items?: { items?: SuggestCard[] } | null; jav?: { items?: Discovery[] } | null; follow?: FollowPage | null;
-    feeds?: { items?: Discovery[] } | null; authors?: { items?: OnlineAuthor[] } | null;
+    items?: { items?: SuggestCard[] } | null; jav?: { items?: Discovery[] } | null;
+    feeds?: { items?: Discovery[] } | null;
     latest?: Record<string, Latest>; words?: string[];
   };
   const work = (card: SuggestCard, identity: IdentityItem, href?: string): SuggestItem => ({
@@ -74,39 +66,8 @@ export async function searchRecommendations(request: Request): Promise<Recommend
   }
   pools.performer = jav && [...people.values()];
 
-  const follow = bundle.follow;
-  if (follow) {
-    const posts: SuggestItem[] = [];
-    const photos: SuggestItem[] = [];
-    const context = { sources: follow.sources || [], aliases: follow.author_aliases || [], credentials: new Set<string>() };
-    for (const group of follow.groups || []) {
-      const kinds = groupMediaKinds(group);
-      for (const media of ['videos', 'images'] as const) {
-        if (media === 'images' ? !kinds.has('image') : kinds.size && !kinds.has('video')) continue;
-        const item = itemForMedia(group, media);
-        const source = context.sources.find(source => source.id === item.source_id);
-        const sources = source?.author_key ? context.sources.filter(row => row.author_key === source.author_key) : source ? [source] : [];
-        const identity = followIdentity(item, sources, context);
-        const authorHref = identity.entityName ? entityPath('creator', identity.entityName)
-          : identity.authorKey ? `/follow?author=${encodeURIComponent(identity.authorKey)}` : undefined;
-        const image = media === 'images' ? item.media_items?.find(entry => entry.media_kind === 'image') : undefined;
-        (media === 'images' ? photos : posts).push({ value: followTitle(item), id: item.id, who: identity.author,
-          whoAvatarHtml: identity.avatar, authorHref, href: `/posts/${item.id}`, followMedia: media, mediaIndex: image?.index ?? null,
-          card: { id: item.id, thumb_url: image?.thumb_url || item.thumb_url },
-        });
-      }
-    }
-    pools.post = posts;
-    pools.photo = photos;
-  }
   pools.release = bundle.feeds ? (bundle.feeds.items || []).filter(card => card.code)
     .map(card => discovered({ ...card, sourceWork: true } as Discovery, `/works/${encodeURIComponent(card.code)}`)) : null;
-  // 头像与更新时间都用名册那一行自己的：头像官方优先、归档兜底，同艺人页「在线」那一档。
-  pools.author = bundle.authors ? (bundle.authors.items || []).map(row => ({
-    value: row.k, href: row.entity_id ? `/creators/${row.entity_id}` : `/follow?author=${encodeURIComponent(row.key)}`,
-    avatarHtml: onlineAuthorRingHtml(row),
-    subtitle: row.latest ? t('catalog:searchSuggest.lastUpdated', { time: followCompactWhen({ published_at: row.latest } as FollowItem) }) : t('catalog:searchSuggest.updateTimeNotFound'),
-  })) : null;
 
   const groups = GROUPS.map(group => {
     const pool = pools[group.kind] ?? [];

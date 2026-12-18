@@ -34,7 +34,7 @@ import { rememberRepresentatives } from './../card-art/representatives';
 import { clearHomeFeed, isFeedNewPath, renderHomeFeed } from './feed.js';
 import { renderCatalogLoading } from './loading.js';
 import { releaseHoverPreviews } from './../card-art/hover';
-import { revealRoutedPage } from './follow.js';
+import { revealSkeleton } from '../ui-kit';
 import { catalogEmpty } from './../catalog-onboarding';
 import { junkRoute } from './../junk-queue';
 import { wallAddress } from '../react/video-wall/wall-route';
@@ -484,6 +484,13 @@ export function clearCatalogGrid() {
     const grid=$('#grid');releaseHoverPreviews(grid);releaseManagedRoute(grid);
     catalogState.controller.clear();grid.innerHTML='';
   }
+
+/** 目录首屏骨架仅在内容准备好后替换。 */
+function revealRoutedPage(container){
+  const host=document.createElement('div');host.className='peach-react';
+  revealSkeleton(container,()=>{container.textContent='';container.append(host)});
+  return host;
+}
 
 export function paintCatalogGrid(surface){return paintGridPage('/',catalogGridProps,surface,{place:revealRoutedPage})}
 

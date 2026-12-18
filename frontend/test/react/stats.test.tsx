@@ -460,12 +460,12 @@ it('空馆藏提供添加媒体入口，链到媒体库设置', async () => {
   expect(linkNamed(host, '添加媒体')?.getAttribute('href')).toBe('/settings/library');
 });
 
-it('媒体配置与添加关注是两个独立去向，次要的添加关注在左', async () => {
+it('媒体配置与添加订阅是两个独立去向，次要的添加订阅在左', async () => {
   const props = legacyProps();
   const { host } = await open(payload({ by_loc: [], by_library: [] }), props);
-  expect(actionOrder(host.querySelector('[data-empty-state]'))).toEqual(['添加关注', '添加媒体']);
-  expect(linkNamed(host, '添加关注')?.getAttribute('href')).toBe('/subscriptions?tab=add');
-  expect(looksLikeButton(linkNamed(host, '添加关注'))).toBe(true);
+  expect(actionOrder(host.querySelector('[data-empty-state]'))).toEqual(['添加订阅', '添加媒体']);
+  expect(linkNamed(host, '添加订阅')?.getAttribute('href')).toBe('/subscriptions?tab=add');
+  expect(looksLikeButton(linkNamed(host, '添加订阅'))).toBe(true);
 });
 
 /** 空态里的去处画成次级实底按钮（白底、发丝边框），不是一行带下划线的文字链接。 */

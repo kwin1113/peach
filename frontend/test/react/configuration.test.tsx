@@ -6,7 +6,6 @@ import type { ConfigurationData, DownloadSettingsState } from '../../src/react/b
 import { queryClient } from '../../src/react/query';
 import { CONFIGURATION_KEY, prefetchConfiguration } from '../../src/react/settings/configuration';
 import { ConfigurationPage } from '../../src/react/settings/configuration-page';
-import type { CredentialData } from '../../src/react/follow-manage/follow-manage';
 import { buttonNamed, click, mount, section, settle, type } from './render';
 
 afterEach(() => queryClient.clear());
@@ -28,7 +27,7 @@ const full = () => data({ downloads, startup, peach_proxy: { mode: 'environment'
   entry_links: { sites: [{ key: 'javdb', label: 'JavDB', host: '', default_host: 'javdb.com' }] },
 });
 const names = ['媒体库与入库', '来源与订阅', 'AI 接入', '下载渠道', '网络与访问', '应用与维护', '系统诊断'];
-function serve(config: ConfigurationData, credentials: CredentialData = { root: '', providers: [] }) {
+function serve(config: ConfigurationData) {
   const fetcher = vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => {
     if (url.split('?')[0] === CONFIGURATION_URL) return config;
     if (url === '/api/configuration/startup') return startup;
@@ -36,16 +35,14 @@ function serve(config: ConfigurationData, credentials: CredentialData = { root: 
     if (url === '/api/configuration/indexers') return { indexers: [], max_indexers: 4 };
     if (url === '/api/configuration/jav-browser') return { enabled: false, provider: 'qbittorrent', available: true,
       providers: [{ key: 'qbittorrent', label: 'qBittorrent', configured: true, target: '/media/Movies' }] };
-    if (url === '/api/follow/credentials') return credentials;
-    if (url === '/api/settings') return { followInitialDays: 30, metadataRefreshDays: 30 };
-    if (url === '/api/follow/schedule') return { enabled: false, available: true, interval_minutes: 60 };
+    if (url === '/api/settings') return { metadataRefreshDays: 30 };
     return { mode: 'off', status: 'idle' };
   } }));
   vi.stubGlobal('fetch', fetcher);
   return fetcher;
 }
-async function open(config = full(), selected?: string, credentials?: CredentialData) {
-  serve(config, credentials);
+async function open(config = full(), selected?: string) {
+  serve(config);
   await prefetchConfiguration(new AbortController().signal);
   return mount(<QueryClientProvider client={queryClient}>
     <ConfigurationPage receipt={vi.fn()} reopenTutorial={vi.fn()} section={selected} />
@@ -112,15 +109,6 @@ it('分区深链打开来源与订阅，切换分类保留未保存字段', asyn
   expect(host.querySelector<HTMLInputElement>('#entry-link-javdb')?.value).toBe('example.invalid');
   await act(async () => { queryClient.setQueryData(CONFIGURATION_KEY, { ...full(), revision: 'rev-2' }) });
   expect(chosen(host).textContent).toBe('来源与订阅');
-});
-it.each([false, true])('来源凭据依据数据库只读状态 %s 控制写入', async (readOnly) => {
-  const host = await open(data({ ledger_read_only: readOnly }), '来源与订阅', { root: '', providers: [{
-    provider: 'fanbox', provider_label: '测试来源', followable: true, requirement: 'required',
-    needs: ['cookie'], fields: [], missing: ['cookie'],
-  }] });
-  await settle();
-  expect(host.querySelector<HTMLInputElement>('input[type="password"]')?.disabled).toBe(readOnly);
-  expect(buttonNamed('保存配置', host.querySelector('[aria-label="可配置凭据"]')!)?.disabled).toBe(readOnly);
 });
 it('未知分区回到媒体库，未提供下载渠道时省略对应分类', async () => {
   const host = await open(data({ editable: false }), '不存在');
@@ -211,4 +199,13 @@ it('媒体来源未取得时隐藏会提交媒体配置的表单，其他设置�
   expect(host.querySelector('#peachProxy')).not.toBeNull();
   await click(tabs(host).find(tab => tab.textContent === '网络与访问'));
   expect(host.querySelector('.ui-board-group-active')?.textContent).toContain('无法读取媒体目录');
+});
+
+it('来源与订阅保留刮削和 JAV 拉取，彻底停用旧关注平台接口', async () => {
+  const host = await open(full(), '来源与订阅');
+  await settle();
+  expect(host.querySelector('a[href="/sources"]')).not.toBeNull();
+  expect(host.querySelector('#feedScheduleSetting')).not.toBeNull();
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter(url => url.startsWith('/api/follow'))).toEqual([]);
+  expect(host.querySelector('#followScheduleSetting, #followInitialDaysSetting')).toBeNull();
 });

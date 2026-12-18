@@ -30,7 +30,7 @@ import { watchDecoding } from './decode-support';
 import {
   detailFallbackSource, detailStreamSession, detailStreamSource, directDetailSource, streamFallbackChain, watchesDecoding,
 } from './stream';
-import { stopTelemetry, wireFollowTelemetry, wireTelemetry } from './telemetry';
+import { stopTelemetry, wireTelemetry } from './telemetry';
 import type { MediaFacts, PlayerItem, PlayerSource, SourceQuality, VjsPlayer } from './types';
 import { ensureVideojs } from './videojs';
 import { isPlayerGuidePreview } from './guide-preview';
@@ -45,7 +45,7 @@ export interface DetailPlayerOptions {
   playbackEndControl?: boolean;
   playbackKey?: string;
   nativeVolumeSignal?: AbortSignal;
-  /** 给定片源（关注条目的 `/follow-stream`）；不给就按作品的来源解析。 */
+  /** 给定片源；不给就按作品的来源解析。 */
   source?: PlayerSource;
   /** 播放出错时要不要查来源状态判脱盘。关注条目的片源不在本机来源里，不查。 */
   checkSourceStatus?: boolean;
@@ -379,7 +379,7 @@ export function attachPlayerChrome(player: VjsPlayer, frame: HTMLElement): () =>
 export interface PlayerMedia { index: number; media_type?: string; size?: number | null }
 
 export interface MountPlayerOptions {
-  kind: 'item' | 'follow';
+  kind: 'item';
   item: PlayerItem;
   media?: PlayerMedia | null;
   /** 不给就按设置（`detailAutoplay`）。 */
@@ -399,8 +399,6 @@ export interface MountPlayerOptions {
  *  氛围光画布与统计角标在挂载之前插进媒体框：Video.js 一包，`video` 的父级就换成它自己的那层了。
  *  - 作品（`item`）：片源由 `mountDetailPlayer` 按来源解析，海报是本地图，这一次挂载第一次开播时
  *    记一次播放，离开位置与真实观看由 `wireTelemetry` 随播放写回侧栏。
- *  - 关注（`follow`）：片源是 `/follow-stream`，清晰度与字节数（`/follow-qualities`）跟默认片源并行
- *    解析——它要回源抓详情、再 HEAD 一次正片，不能挡住播放器挂载。
  *  - 沉浸模式的一格（`immerse`）：裸 Video.js、这一格自己的流会话，见 `immerse-player.ts`。
  *  返回的清理在舞台卸下这块媒体区时调：换一份媒体只拆这一个播放器；被小窗接走的只摘读数。 */
 export function mountPlayer(video: HTMLVideoElement, options: MountPlayerOptions | ImmersePlayerOptions): () => void {
@@ -412,18 +410,9 @@ export function mountPlayer(video: HTMLVideoElement, options: MountPlayerOptions
   if (frame) preparePlayerFrame(frame, video);
   const key = playbackKey(kind, item, media?.index ?? null);
   const nativeVolume = new AbortController();
-  let detail: DetailPlayerOptions = { guidePreview, playbackEndControl: kind === 'item', playbackKey: key, nativeVolumeSignal: nativeVolume.signal };
-  if (kind === 'follow') {
-    detail = {
-      ...detail,
-      source: { src: `/follow-stream?id=${item.id}${media ? `&media=${media.index}` : ''}`, type: media?.media_type || item.media_type || 'video/mp4' },
-      checkSourceStatus: false, size: media?.size, poster: item.thumb_url,
-      mediaPromise: (api(`/follow-qualities?id=${encodeURIComponent(item.id)}`) as Promise<MediaFacts | null>).catch(() => null),
-    };
-  } else {
-    const poster = detailPosterUrl(item, host.settings().javImage);
-    if (poster) video.poster = poster;
-  }
+  const detail: DetailPlayerOptions = { guidePreview, playbackEndControl: kind === 'item', playbackKey: key, nativeVolumeSignal: nativeVolume.signal };
+  const poster = detailPosterUrl(item, host.settings().javImage);
+  if (poster) video.poster = poster;
   let player: VjsPlayer | null = null, released = false, detachChrome = () => {}, trackedVideo = video;
   const resumeRequest = new AbortController();
   const release = () => {
@@ -460,8 +449,7 @@ export function mountPlayer(video: HTMLVideoElement, options: MountPlayerOptions
       onPlayer?.(mounted); return;
     }
     trackPlaybackPosition(key, trackedVideo);
-    if (kind === 'follow') wireFollowTelemetry(item, trackedVideo);
-    else {
+    {
       trackedVideo.addEventListener('play', () => {
         void (api('/api/play', { method: 'POST', body: JSON.stringify({ id: item.id }) }) as Promise<unknown>).catch(() => {});
       }, { once: true });

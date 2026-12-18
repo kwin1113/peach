@@ -43,7 +43,6 @@ from .web_catalog import (
     CATALOG_LIST_SELECT, VISIBLE_CATALOG_ASSET, attach_avatar_availability, attach_catalog_list_fields,
     catalog_root_predicate, state_predicate, tag_is_not_a_performer_name, tag_not_hidden,
 )
-from .web_follow import attach_recent_follow_fields
 from .media_sources import cost_for
 from .web_state import CACHE_TTL, WebContract, path_version
 from .taste_browsers import browser_sources, configure_browser, enabled_history_sources, enabled_bookmark_sources
@@ -713,14 +712,6 @@ def _playback_stats(contract: WebContract, scope: tuple[str, list]) -> dict:
             "SELECT id,name,creator,play_seconds,duration,max_reached,leave_ratio,o_count,"
             "CAST(last_played AS REAL) last_played FROM asset WHERE last_played IS NOT NULL "
             "ORDER BY CAST(last_played AS REAL) DESC LIMIT 12")]
-        if "follow_playback" in tables:
-            recent.extend(dict(r, kind="online", leave_ratio=None, o_count=0) for r in c.execute(
-                "SELECT fi.id,fi.title name,fs.label creator,fp.play_seconds,fi.duration,"
-                "fp.max_reached,fp.last_played FROM follow_playback fp "
-                "JOIN follow_item fi ON fi.id=fp.follow_item_id "
-                "JOIN follow_source fs ON fs.id=fi.source_id WHERE fp.last_played IS NOT NULL "
-                "ORDER BY fp.last_played DESC LIMIT 12"
-            ))
         out["recent"] = sorted(
             recent, key=lambda row: float(row.get("last_played") or 0), reverse=True,
         )[:12]
@@ -733,7 +724,6 @@ def _recent_list_rows(contract: WebContract, recent: list[dict]) -> list[dict]:
     """对最终入选的播放记录补当前媒体信息，保持缓存中的观看时间与排列。"""
     rows = [row.copy() for row in recent]
     library_ids = [row["id"] for row in rows if row["kind"] == "library"]
-    online = [row for row in rows if row["kind"] == "online"]
     with catalog_connection(contract) as connection:
         if library_ids:
             marks = ",".join("?" for _ in library_ids)
@@ -745,8 +735,6 @@ def _recent_list_rows(contract: WebContract, recent: list[dict]) -> list[dict]:
                 if row["kind"] == "library" and row["id"] in by_id:
                     asset = by_id[row["id"]]
                     row.update(asset, last_played=row["last_played"])
-        if online:
-            attach_recent_follow_fields(contract, connection, online)
     return rows
 
 

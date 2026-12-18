@@ -78,7 +78,6 @@ export function sidebarFacets(facetData,context){
       ...(preferencesState.sourceOffline(row.k)?{offline:preferencesState.OFFLINE_HINT}:{})})),
     regions:rows(facetData.regions),orientations:rows(facetData.orientations,row=>orientLabel(row.k)),years:rows(facetData.years),
     creators:rows(creators,row=>entityDisplayName('creator',row.k)),tags:rows(facetData.tags),tech:rows(facetData.tech),
-    followTags:rows(facetData.follow_tags,row=>tagLabel(row.k)),
     duration:!!facetData.stats?.duration,
   };
 }

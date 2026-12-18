@@ -12,7 +12,7 @@ import { entityOptions, fetchItems, itemsParams, prefetchEntityPage, type Entity
 import { PENDING_REFETCH_MS } from '../../src/react/components/pending-work';
 import { EntityPage } from '../../src/react/entity-page/entity-page-view';
 import { queryClient } from '../../src/react/query';
-import { buttonNamed, chooseFilter, click, mountRoot, pending, settle, type } from './render';
+import { buttonNamed, click, mountRoot, pending, settle, type } from './render';
 
 afterEach(() => { queryClient.clear() });
 notifyManager.setScheduler((notify) => notify());
@@ -31,28 +31,12 @@ const photos = (count: number, patch: Record<string, unknown> = {}) => ({
   items: Array.from({ length: count }, (_, at) => ({ id: 500 + at, name: `${String(at + 1).padStart(3, '0')}.jpg` })),
   ...patch,
 });
-const followGroup = (id: number, kind: 'video' | 'image') => ({
-  primary: { id, title: `更新 ${id}`, status: 'new', provider: 'rule34video', source_id: 1, media_kind: kind,
-    thumb_url: `/thumb/${id}`, tags: [] },
-  variants: [], duplicates: [], stack: null,
-});
-const followPage = (groups: unknown[]) => ({
-  groups, counts: { new: groups.length }, offset: 0, has_more: false, facets: {},
-  sources: [{ id: 1, provider: 'rule34video', provider_label: 'Rule34Video', author_key: 'name:jul3d' }],
-  author_facets: { providers: ['rule34video'], tags: [['cum', groups.length]] },
-});
-const heroFollow = (n: number) => ({ key: 'name:jul3d', n, providers: ['rule34video'], avatar: '', avatar_fallback: '', held: [] });
-const creator = (patch: Record<string, unknown> = {}) =>
-  entity({ kind: 'creator', canonical_name: 'Jul3D', follow: heroFollow(3), ...patch });
-
 interface Plan {
   entity?: Record<string, unknown>;
   items?: (query: URLSearchParams) => unknown;
   photos?: (query: URLSearchParams) => unknown;
   set?: (query: URLSearchParams) => unknown;
   feed?: unknown;
-  /** `/api/follow` 的回话：资料页在线视图那一页。 */
-  follow?: (query: URLSearchParams) => unknown;
   /** 每一次取资料现算一份，盖过 `entity`：写回前后服务端给的不一样时用。 */
   entityFor?: () => Record<string, unknown>;
   /** 换头像写回落地时调一下。 */
@@ -107,8 +91,6 @@ function serve(plan: Plan = {}) {
     if (url.pathname === '/api/items') return reply(plan.items ? plan.items(query) : items([1, 2, 3]));
     if (url.pathname === '/api/photos') return reply(plan.photos ? plan.photos(query) : photos(0));
     if (url.pathname === '/api/photo-set') return reply(plan.set ? plan.set(query) : photos(2, { id: 9, title: '图集' }));
-    if (url.pathname === '/api/follow/credentials') return reply({ providers: [] });
-    if (url.pathname === '/api/follow') return reply(plan.follow ? plan.follow(query) : followPage([]));
     if (url.pathname === '/api/feeds/discoveries') return reply(plan.feed ?? { items: [] });
     if (url.pathname === '/api/suggest') {
       return reply({ groups: [{ kind: query.get('kind'), items: [
@@ -139,7 +121,7 @@ function shellProps(patch: Partial<EntityPageProps> = {}): EntityPageProps {
   document.body.append(feed);
   return {
     kind: 'performer', name: NAME, filters: {}, media: { media: 'videos', set: 0 }, jav: false, seed: '42',
-    revision: 0, feedRevision: 0, photoSize: 'small', photoLayout: 'masonry', followImagesOnly: false,
+    revision: 0, feedRevision: 0, photoSize: 'small', photoLayout: 'masonry',
     javLayout: 'small', javLayouts: [['big', '大图', 'maximize'], ['small', '小图', 'layout-grid']],
     photoLayouts: [['fixed', '固定比例', 'layout-grid'], ['masonry', '瀑布流', 'columns-2']],
     states: [{ k: '', label: '全部' }, { k: 'fresh', label: '没看过' }], peopleLayout: 'big',
@@ -160,13 +142,6 @@ function shellProps(patch: Partial<EntityPageProps> = {}): EntityPageProps {
         canFlip: () => true, revealSource: vi.fn(async () => ''),
       },
     },
-    follow: {
-      helpers: { workMark: () => '', tagLabel: (tag) => tag, wireDrag: vi.fn(), wireScroller: vi.fn(),
-        listSkeletonHtml: () => '<div data-test-follow-skeleton></div>', jobProgress: vi.fn() },
-      actions: { route: vi.fn(), shuffle: vi.fn(), loaded: vi.fn(), openDetail: vi.fn(), openAuthor: vi.fn(),
-        toggleSelection: vi.fn(), setImagesOnly: vi.fn(), setPhotoLayout: vi.fn(), canFlip: () => false, toast: vi.fn(),
-        failure: vi.fn(), checkReport: vi.fn() },
-    },
     helpers: {
       portraitImg: () => '', wireDrag: vi.fn(), wireScroller: vi.fn(), wireFeedRow: vi.fn(),
       feedRowHtml: (data) => `<div class="feednewrow">${(data?.items || []).map((one) => `<div data-feed-id="${one.id}"></div>`).join('')}</div>`,
@@ -177,7 +152,7 @@ function shellProps(patch: Partial<EntityPageProps> = {}): EntityPageProps {
     actions: {
       route: vi.fn(), toggleTag: vi.fn(), clearFilter: vi.fn(), clearAll: vi.fn(), setSort: vi.fn(),
       reshuffleVideos: vi.fn(() => '77'), setJavLayout: vi.fn(), setPhotoLayout: vi.fn(), openEntity: vi.fn(), openIndex: vi.fn(),
-      javContext: vi.fn(), painted: vi.fn(), missing: vi.fn(), avatarChanged: vi.fn(), openFollowAuthor: vi.fn(),
+      javContext: vi.fn(), painted: vi.fn(), missing: vi.fn(), avatarChanged: vi.fn(),
     },
     ...patch,
   };
@@ -516,48 +491,6 @@ describe('照片墙', () => {
   });
 });
 
-describe('创作者的在线视图', () => {
-  const followCards = (props: EntityPageProps) =>
-    [...props.hosts.body.querySelectorAll<HTMLElement>('[data-follow-item]')].map((card) => card.dataset.followItem);
-
-  it('本地一件都没有：不出视频键，进页就落在在线；图片组多，默认是照片墙', async () => {
-    const page = await open({
-      entity: creator({ asset_count: 0 }),
-      follow: () => followPage([followGroup(1, 'image'), followGroup(2, 'image'), followGroup(3, 'video')]),
-    }, { kind: 'creator', name: 'Jul3D' });
-    await settle();
-    expect(page.calls('/api/follow')[0]?.searchParams.get('author')).toBe('name:jul3d');
-    expect(page.props.hosts.filter.querySelector('[data-entity-media]:not([data-online-media])')).toBeNull();
-    expect(page.props.hosts.filter.querySelector('[data-online-media] [aria-checked="true"]')
-      ?.getAttribute('data-media-view')).toBe('images');
-    expect(page.props.hosts.body.querySelector('[data-follow-wall]')).not.toBeNull();
-    expect(followCards(page.props)).toEqual(['1', '2']);
-    expect(readout(page.props)).toBe('在线 · 3 项更新');
-    expect(page.props.actions.painted).toHaveBeenLastCalledWith('online', true);
-  });
-
-  it('本地与在线都有：两个键并排，在线不先取；进在线交壳写地址，筛选只在页内重取', async () => {
-    const page = await open({
-      entity: creator({ asset_count: 3, follow: heroFollow(2) }),
-      follow: (query) => followPage(query.get('provider') ? [followGroup(3, 'video')] : [followGroup(1, 'video'), followGroup(2, 'video')]),
-    }, { kind: 'creator', name: 'Jul3D' });
-    expect([...page.props.hosts.filter.querySelectorAll<HTMLElement>('[data-media-view]')]
-      .map((key) => key.dataset.mediaView)).toEqual(['videos', 'online']);
-    expect(page.calls('/api/follow')).toHaveLength(0);
-    await click(page.props.hosts.filter.querySelector('[data-media-view="online"]'));
-    expect(page.props.actions.route).toHaveBeenLastCalledWith({}, { media: 'online', set: 0 });
-    await push({ media: { media: 'online', set: 0 } });
-    await settle();
-    expect(followCards(page.props)).toEqual(['1', '2']);
-    expect(page.props.hosts.body.querySelector('[data-follow-wall]')).toBeNull();
-    const routed = vi.mocked(page.props.actions.route).mock.calls.length;
-    await chooseFilter(page.props.hosts.filter.querySelector('[data-table-column-filter="entity-online-source"]'), 'rule34video');
-    await settle();
-    expect(page.calls('/api/follow').at(-1)?.searchParams.get('provider')).toBe('rule34video');
-    expect(followCards(page.props)).toEqual(['3']);
-    expect(page.props.actions.route).toHaveBeenCalledTimes(routed);
-  });
-});
 
 describe('写操作', () => {
   it.each(['profile', 'trash', 'purge'])('编辑资料中的删除弹窗提供三个范围，执行 %s 后返回名册', async (mode) => {

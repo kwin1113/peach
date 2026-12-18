@@ -5,9 +5,8 @@ import { ENTER_SELECTION_EVENT } from '../selection';
 import { selectSurface } from '../shell';
 /* selection 域控制器：本域状态与动作，启动由 Application 的生命周期统一安装。 */
 import { loadCatalog, pushGridPage } from './catalog.js';
-import { followLastSelectedId, followSelected, lastSelectedId, pageOpens, selectMode, selected, state, writeShell } from './../shell/index';
+import { lastSelectedId, selectMode, selected, state, writeShell } from './../shell/index';
 import { photoViewActive, pushEntityPage, setPhotoSize } from './entity.js';
-import { pushFollowFeed } from './follow.js';
 import { batchDockApi, loadBatchDock } from '../react/application-residents';
 import { censorOn, preferencesState } from './preferences.js';
 import { configureHoverPreview, releaseHoverPreviews } from './../card-art/hover';
@@ -22,16 +21,14 @@ import { photoSize } from './../appearance/layout';
 import { applyDensity, toggleDensity } from './../appearance/density';
 import { installCardArt, refitNativeImages, upgradeCover } from './../card-art/framing';
 import { t } from '../i18n';
-import { queryClient } from '../react/query';
 import { batchAction } from '../react/batch-dock/batch-dock-api';
 import { confirmBody } from '../react/components/bulk-action';
 export const selectionState = { batchDockProps: undefined, trashCount: undefined, currentSelectSurface: undefined, REGION_CHOICES: undefined, BATCH_RUNNERS: undefined, coverRecheck: undefined };
 
 export function paintSelection(){
-  // 卡片网格、垃圾队列与关注页的选中态归 React：每次推一份新的集合，卡片按引用比较才看得出变了。
+  // 卡片网格与垃圾队列的选中态归 React：每次推一份新的集合，卡片按引用比较才看得出变了。
   pushGridPage({selected:new Set(selected),selectMode});
-  pushEntityPage({selected:new Set(selected),followSelected:new Set(followSelected),selectMode});
-  pushFollowFeed({selected:new Set(followSelected),selectMode});
+  pushEntityPage({selected:new Set(selected),selectMode});
   /* 底部浮条归常驻组件 `batch-dock`（`react/batch-dock/`）：壳推计数与语境，每种语境列哪几颗键由它按语境定。 */
   selectionState.batchDockProps=selectionDockProps();
   /* 浮条宿主在 `#main` 外面，玻璃贴图的观察器看不到它长出来，画完补扫一遍。 */
@@ -39,7 +36,7 @@ export function paintSelection(){
 }
 
 export function setSelectMode(on,clear=false) {
-    writeShell(setSelectionMode({selected,followSelected},selectionSnapshot(),selectionSurface(location.pathname,location.search),!!on,clear));
+    writeShell(setSelectionMode({selected},selectionSnapshot(),selectionSurface(location.pathname),!!on,clear));
     document.body.classList.toggle('select-mode',selectMode);
     if(selectMode)releaseHoverPreviews();
     $('#selectMode').setAttribute('aria-pressed',String(selectMode));paintSelection();
@@ -48,29 +45,19 @@ export function setSelectMode(on,clear=false) {
 export function visibleCardIds(){return [...loadingState.gridCards()].map(card=>+card.dataset.id)}
 
 export function toggleSelection(id,range=false) {
-    writeShell(toggleSelected({selected,followSelected},selectionSnapshot(),selectionSurface(location.pathname,location.search),visibleCardIds(),id,range));
+    writeShell(toggleSelected({selected},selectionSnapshot(),selectionSurface(location.pathname),visibleCardIds(),id,range));
     setSelectMode(true);
   }
 
 export function selectCardRectangle(ids,add) {
   if(!selectMode&&!ids.length)return;
-  const follow=selectionSurface(location.pathname,location.search)==='follow';
-  const picks=follow?followSelected:selected;
-  if(!add)picks.clear();
-  for(const id of ids)picks.add(id);
+  if(!add)selected.clear();
+  for(const id of ids)selected.add(id);
   const anchor=ids.at(-1)??null;
-  writeShell(follow?{followLastSelectedId:anchor}:{lastSelectedId:anchor});
+  writeShell({lastSelectedId:anchor});
   if(selectMode)paintSelection();
   else setSelectMode(true);
 }
-
-export function visibleFollowIds(){return [...document.querySelectorAll('[data-follow-list] > [data-follow-item]')]
-  .map(card=>+card.dataset.followItem)}
-
-export function toggleFollowSelection(id,range=false) {
-    writeShell(toggleSelected({selected,followSelected},selectionSnapshot(),'follow',visibleFollowIds(),id,range));
-    setSelectMode(true);
-  }
 
 /* 浮条上每颗键的确认文案与撤销方式都在 `batch-dock-api.ts` 声明；这里照声明弹窗、写入、回执。 */
 function declaredAction(operation){
@@ -132,29 +119,6 @@ export async function pickBatchRegion(){
     ? t('shell:batchRegion.cleared', { count: ids.length }) : t('shell:batchRegion.set', { region: result.label, count: ids.length }));
 }
 
-export async function runFollowBatch(action,button){
-  const items=[...followSelected];if(!items.length)return;
-  const done={save:'shell:batchFollow.doneSave',seen:'shell:batchFollow.doneSeen',ignored:'shell:batchFollow.doneIgnored'};
-  const declared=declaredAction(action);
-  /* 关注页按地址重读；资料页的在线视图读的是同一族查询（`['follow-feed']`），让它们失效重取。 */
-  const reload=()=>{if(location.pathname==='/follow')writeShell({pageOpens:pageOpens+1});else void queryClient.invalidateQueries({queryKey:['follow-feed']})};
-  return confirmModal({...declaredConfirm(declared,items.length),onConfirm:async()=>{
-  setActionBusy(button);
-  try{
-    const path=action==='save'?'/api/follow/save':'/api/follow/status';
-    const body=action==='save'?{items}:{items,to:action};
-    const r=await api(path,{method:'POST',body:JSON.stringify(body)});
-    // 标记完按地址重读这一页：路由树的关注元素推一个新代次，列表重取、不重挂。
-    setSelectMode(false,true);reload();
-    receiptsState.actionReceipt(t(done[action], { count: items.length }),{undo:declared.reversal==='undo'&&r.previous?async()=>{
-      await api('/api/follow/status',{method:'POST',body:JSON.stringify({items,previous:r.previous})});
-      reload();
-    }:null});
-  }catch(error){setActionBusy(button,false);throw error}
-  finally{setActionBusy(button,false);paintSelection()}
-  }});
-}
-
 export async function runJunkBatch(operation,button){
   const ids=[...selected];if(!ids.length)return;
   const done={'dismiss-junk':'shell:batchJunk.doneNotJunk','reconsider-junk':'shell:batchJunk.doneRecheck',dispose:'shell:batchJunk.doneDispose'};
@@ -184,7 +148,7 @@ export function mountBatchDock(){
 export function installSelection11() {
 selectionState.batchDockProps = {count:0,context:'catalog',junkDismissed:false};
 selectionState.trashCount = null;
-selectionState.currentSelectSurface = ()=>selectionSurface(location.pathname,location.search);
+selectionState.currentSelectSurface = ()=>selectionSurface(location.pathname);
 applicationEffects.handler($('#selectMode'), 'onclick', ()=>{
   if(javSelectPage(location.pathname,location.search)){requestJavSelection(location.search);return}
   if(pageSelectionActive(location.pathname)){togglePageSelection();return}
@@ -198,7 +162,7 @@ applicationEffects.listen(window, ENTER_SELECTION_EVENT, ()=>{
 $('#selectMode').disabled=false;
 selectionState.REGION_CHOICES = [['jp',t('shell:region.japan')],['kr',t('shell:region.korea')],['cn',t('shell:region.china')],['west',t('shell:region.western')],
   ['other',t('shell:region.other')],['none',t('shell:region.clear')]];
-selectionState.BATCH_RUNNERS = {batch:runCatalogBatch,region:pickBatchRegion,follow:runFollowBatch,junk:runJunkBatch,
+selectionState.BATCH_RUNNERS = {batch:runCatalogBatch,region:pickBatchRegion,junk:runJunkBatch,
   clear:()=>setSelectMode(false,true)};
 applicationEffects.handler($('#density'), 'onclick', ()=>{if(photoViewActive()){
     setPhotoSize(photoSize()==='big'?'small':'big');return}
@@ -224,5 +188,5 @@ applicationEffects.listen(window, 'resize', ()=>{
 }, {passive:true});
 }
 
-function selectionSnapshot(){return {selectMode,selectSurface,lastSelectedId,followLastSelectedId}}
-export function selectionDockProps(){return selectionDock({selected,followSelected},location.pathname,location.search,state.state)}
+function selectionSnapshot(){return {selectMode,selectSurface,lastSelectedId}}
+export function selectionDockProps(){return selectionDock({selected},location.pathname,location.search,state.state)}

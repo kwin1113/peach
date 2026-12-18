@@ -4,7 +4,7 @@ import { CLEANUP_HASH_REDIRECTS } from '../cleanup-routes';
 export function canonicalPath(path: string): string {
   const url = new URL(path, 'https://peach.invalid');
   const details: [RegExp, string][] = [[/^\/item\/(\d+)$/, '/assets/'],
-    [/^\/follow\/item\/(\d+)$/, '/posts/'], [/^\/jav\/movie\/([A-Za-z0-9_-]{2,64})$/, '/works/']];
+    [/^\/jav\/movie\/([A-Za-z0-9_-]{2,64})$/, '/works/']];
   for (const [pattern, prefix] of details) {
     const match = pattern.exec(url.pathname);
     if (match) { url.pathname = prefix + (prefix === '/works/' ? match[1]!.toUpperCase() : match[1]); break }
@@ -17,11 +17,11 @@ export function canonicalPath(path: string): string {
   const pages: Record<string, string> = { '/activity': '/tasks', '/scraping': '/sources',
     '/follow-manage': '/subscriptions', '/configuration': '/settings/library', '/diagnostics': '/settings/diagnostics' };
   url.pathname = pages[url.pathname] || url.pathname;
-  if (url.pathname === '/subscriptions' && url.searchParams.get('tab') === 'tags') {
-    url.pathname = '/tags';
-    for (const key of ['tab', 'page', 'sort', 'dir']) url.searchParams.delete(key);
-    url.searchParams.set('scope', 'online');
-  }
+  // 动态和在线词表已下线，旧书签不能继续请求旧接口或带入旧筛选。
+  if (/^\/(follow|posts)(?:\/|$)/.test(url.pathname)
+      || (url.pathname === '/subscriptions' && url.searchParams.get('tab') === 'tags')) return '/subscriptions';
+  if (url.pathname === '/creators') return '/performers';
+  if (['/performers', '/tags'].includes(url.pathname) && url.searchParams.get('scope') === 'online') return url.pathname;
   const cleanup = url.pathname === '/data-cleanup' ? CLEANUP_HASH_REDIRECTS[url.hash] : undefined;
   if (cleanup) {
     url.pathname = cleanup;

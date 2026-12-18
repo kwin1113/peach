@@ -8,14 +8,6 @@ function loudnessEndpoint(src: string): string | null {
   if (!URL.canParse(src, location.href)) return null;
   const url = new URL(src, location.href);
   if (url.origin !== location.origin) return null;
-  if (url.pathname === '/follow-stream') {
-    const query = new URLSearchParams({ source: 'follow', id: url.searchParams.get('id') ?? '' });
-    for (const key of ['media', 'quality']) {
-      const value = url.searchParams.get(key);
-      if (value !== null) query.set(key, value);
-    }
-    return `/api/playback-loudness?${query}`;
-  }
   // 无会话的 /stream 是卡片预览。整片和 HLS 回退共用同一个作品增益。
   const id = url.pathname === '/stream' && url.searchParams.has('session')
     ? url.searchParams.get('id') : /^\/stream\/hls\/(\d+)\/index\.m3u8$/.exec(url.pathname)?.[1];

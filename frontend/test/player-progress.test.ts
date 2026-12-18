@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { playbackKey, playbackPosition, resolvePlaybackPosition, stopPlaybackPosition, trackPlaybackPosition } from '../src/player/progress';
-import { disposePlayer } from '../src/player/dispose';
-import { stopTelemetry, wireFollowTelemetry } from '../src/player/telemetry';
+import { stopTelemetry } from '../src/player/telemetry';
 import type { VjsPlayer } from '../src/player/types';
 import { mountDetailPlayer } from '../src/player/detail-player';
 import { configurePlayer } from '../src/player/host';
@@ -152,65 +151,5 @@ describe('视频续播位置', () => {
     video.dispatchEvent(new Event('loadedmetadata'));
     expect(() => stopPlaybackPosition(video)).not.toThrow();
     vi.restoreAllMocks();
-  });
-});
-
-describe('关注视频关闭上报', () => {
-  it('暂停状态的恢复定位不累计观看时间', () => {
-    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
-    wireFollowTelemetry(item, video);
-    video.currentTime = .7;
-    video.ontimeupdate?.(new Event('timeupdate'));
-    video.onpause?.(new Event('pause'));
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it('换源停止定时器，继续播放仍能累计与上报', () => {
-    vi.useFakeTimers();
-    const calls: RequestInit[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
-      calls.push(init);
-      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
-    }));
-    Object.defineProperty(video, 'paused', { value: false });
-    wireFollowTelemetry(item, video);
-    video.onplay?.(new Event('play'));
-    video.currentTime = 1;
-    video.ontimeupdate?.(new Event('timeupdate'));
-    video.dispatchEvent(new Event('emptied'));
-    const count = calls.length;
-    vi.advanceTimersByTime(20_000);
-    expect(calls).toHaveLength(count);
-    video.currentTime = 42;
-    video.onplay?.(new Event('play'));
-    video.currentTime = 43;
-    video.ontimeupdate?.(new Event('timeupdate'));
-    video.onpause?.(new Event('pause'));
-    expect(JSON.parse(String(calls.at(-1)?.body))).toMatchObject({ item: 12, position: 43, delta: 1 });
-    expect(calls).toHaveLength(count + 1);
-  });
-
-  it('同步销毁保留最后一段并停止定时器与页面退出监听', () => {
-    vi.useFakeTimers();
-    const calls: RequestInit[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
-      calls.push(init);
-      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
-    }));
-    const root = document.createElement('div'); root.append(video);
-    Object.defineProperty(video, 'paused', { value: false });
-    wireFollowTelemetry(item, video);
-    video.onplay?.(new Event('play'));
-    video.currentTime = 1;
-    video.ontimeupdate?.(new Event('timeupdate'));
-    video.currentTime = 42;
-    video.dispatchEvent(new Event('seeking'));
-    disposePlayer({ el: () => root, pause: () => {}, isDisposed: () => false, dispose: () => {} } as unknown as VjsPlayer);
-    expect(JSON.parse(String(calls.at(-1)?.body))).toMatchObject({ item: 12, position: 42, delta: 1 });
-    expect(calls.at(-1)?.keepalive).toBe(true);
-    const count = calls.length;
-    vi.advanceTimersByTime(60_000);
-    window.dispatchEvent(new Event('pagehide'));
-    expect(calls).toHaveLength(count);
   });
 });

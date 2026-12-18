@@ -117,7 +117,7 @@ class CapacityHistoryTests(unittest.TestCase):
         self.assertFalse(capacity_history._path(self.config).exists())
 
     def test_playback_hooks_only_record_explicit_success_and_never_initialize_network_clients(self):
-        from peach import web_activity, web_follow
+        from peach import web_activity
         database = LedgerDatabase(fresh_ledger(self.root))
         with database.write_transaction() as connection:
             connection.execute("INSERT INTO asset(location,path,name) VALUES('local','sample','sample')")
@@ -130,9 +130,6 @@ class CapacityHistoryTests(unittest.TestCase):
         capacity_history._path(self.config).unlink()
         web_activity.w_play(contract, {'id': 999})
         self.assertFalse(capacity_history._path(self.config).exists())
-        with mock.patch.object(web_follow, '_store', return_value=SimpleNamespace(record_playback=lambda _item: 'seen')):
-            self.assertEqual(web_follow.w_follow_play(contract, {'item': 1})['status'], 'seen')
-        self.assertEqual(capacity_history.project(self.config)['windows']['7d']['active_days'], 1)
         with mock.patch.object(capacity_history, 'record_activity', side_effect=OSError('private path')), \
                 self.assertLogs('peach.capacity_history', level='WARNING') as logs:
             self.assertTrue(web_activity.w_play(contract, {'id': 1})['ok'])

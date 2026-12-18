@@ -239,7 +239,6 @@ class WebContract:
         self.published_versions: tuple[float, dict, int] | None = None
         self.stale_refreshing: set[str] = set()
         self._stale_refresher = None
-        self.follow_check_lock = threading.Lock()
         #: 任务中心。每个后台任务的开始、进度与结束都写这一张表，`/tasks` 只读它。
         #: 只读端由 `api` 关掉写入：那边的账本是复制来的，写一行就是一处合不回去的分叉。
         self.task_runs = TaskRunStore(self.database)
@@ -251,7 +250,6 @@ class WebContract:
         from . import creator_identity_followup  # noqa: F401  登记创作者身份查找后继
         from . import download_postprocess  # noqa: F401  登记云下载后处理
         from . import feed_followup  # noqa: F401  登记新作资料采集后继
-        from . import follow_creators  # noqa: F401  登记关注作者建档后继
         from . import performer_alias_followup  # noqa: F401  登记补女优别名后继
         from . import performer_profile_followup  # noqa: F401  登记补女优资料后继
         from . import sample_followup  # noqa: F401  登记番号样张采集后继
@@ -259,13 +257,11 @@ class WebContract:
         from . import studio_followup  # noqa: F401  登记厂牌官网与标识补全后继
         from .followups import FollowupRunner
         self.followups = FollowupRunner(self)
-        self.follow_job = self._job("PeachFollowCheckJob", "follow-check")
         self.feed_job = self._job("PeachFeedCheckJob", "feed-check")
         self.want_job = self._job("PeachWantScrapeJob", "want-scrape")
         self.want_search_job = self._job("PeachWantSearchJob", "want-search")
         #: 想要定时查找因来源失败停下后，下一轮最早何时起（`time.monotonic()`）；None 是没在歇。
         self.want_search_resume_at = None
-        self.follow_resolve_job = self._job("PeachFollowResolveJob", "follow-resolve")
         self.taste_refresh_job = self._job("PeachTasteRefreshJob", "taste-refresh")
         self.link_prune_job = self._job("PeachLinkPruneJob", "link-prune")
         self.scraping_cover_job = self._job("PeachScrapingCoverJob", "scraping-cover")
@@ -280,12 +276,7 @@ class WebContract:
         self.media_repair_job = self._job("PeachMediaRepairJob", "media-repair")
         # 整理（ADR-0039）：同一时间只跑一批，互斥由这个任务自己的键提供。
         self.organize_job = self._job("PeachOrganizeJob", "organize")
-        self.follow_scheduler = None
-        #: 关注卡缩略图的画面签名缓存（`follow_faces.FollowFaceIndex`），由 `api` 接上；
-        #: 裸契约不联网，组里只按缩略图地址认同一张。
-        self.follow_faces = None
-        #: 订阅源的定时拉取（ADR-0042）。与追更共用 `follow_scheduler` 那一个实现，
-        #: 只是各占一个 job id 与一份状态文件；由 `api` 在装配时接上。
+        #: 仅挂载 JAV 订阅源的定时拉取（ADR-0042）。
         self.feed_scheduler = None
         #: 定时拉取上一次派存量后继的时刻（`time.monotonic()`）；None 是本进程还没派过
         #: （`web_feeds.STOCK_INTERVAL`）。
@@ -541,11 +532,9 @@ class WebContract:
         谁在跑归契约自己知道，`api` 的 lifespan 不该再列一遍任务清单。
         """
         self.resource_scan.stop()
-        self.follow_job.stop()
         self.scraping_cover_job.stop()
         self.library_processing_job.stop()
         self.thumbnail_job.stop()
-        self.follow_resolve_job.stop()
         self.taste_refresh_job.stop()
         self.link_prune_job.stop()
         self.resource_apply_job.stop()

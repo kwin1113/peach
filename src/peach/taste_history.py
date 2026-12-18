@@ -1215,7 +1215,6 @@ def _taste_analysis(
     history: dict[str, object],
     peach: dict[str, object],
     all_tags: list[dict[str, object]],
-    all_creators: list[dict[str, object]],
     inventory: dict[str, int],
 ) -> dict[str, object]:
     browser_categories = Counter(history["categories"])
@@ -1294,24 +1293,13 @@ def _taste_analysis(
         "points": points,
         "confidence": {"level": confidence, **phrase_fields("label", code=f"taste.confidence.{confidence}")},
         "explore": explore,
-        "next_steps": _next_steps(peach, all_creators, explicit),
+        "next_steps": _next_steps(peach, explicit),
     }
 
 
-def _next_steps(peach: dict[str, object], all_creators: list[dict[str, object]], explicit: int) -> list[dict[str, object]]:
-    """口味总结末尾的几步建议：关注常逛却没收的创作者、复核没打标签或没认出身份的作品、补喜欢与不喜欢。"""
-    creator_leads = [
-        row for row in all_creators
-        if int(row["web_visits"]) >= 3 and not int(row["peach_items"])
-    ][:3]
+def _next_steps(peach: dict[str, object], explicit: int) -> list[dict[str, object]]:
+    """口味建议仅指向现有的作品复核和反馈，不再为浏览记录推荐创作者关注。"""
     next_steps: list[dict[str, object]] = []
-    if creator_leads:
-        next_steps.append({
-            "kind": "follow", **phrase_fields("title", code="taste.next.follow"),
-            **phrase_fields("detail", code="taste.items",
-                            params={"items": [str(row["name"]) for row in creator_leads]}),
-            "route": "/subscriptions",
-        })
     if int(peach["coverage"]["untagged"]) or int(peach["coverage"]["unidentified"]):
         next_steps.append({
             "kind": "review", **phrase_fields("title", code="taste.next.review"),
@@ -1464,7 +1452,7 @@ def build_taste_dashboard(
 
     gaps = [row for row in all_tags if row["web_visits"] >= 2 and not row["peach_items"]][:12]
     analysis = _taste_analysis(
-        history, peach, all_tags, all_creators, _tag_inventory(ledger_connection),
+        history, peach, all_tags, _tag_inventory(ledger_connection),
     )
     # 前六个网站与前八位创作者之外的并成一端，键里记 None，输出时换成「其他网站」「其他创作者」。
     creator_flows: Counter[tuple[str | None, str | None]] = Counter()

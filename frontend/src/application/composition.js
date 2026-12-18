@@ -7,11 +7,10 @@ import { currentBarsContext, entityState, openEntity, revealForIsland, routeEnti
 import { applyFilterStateInPlace, buildBars, catalogState, clearCatalogGrid, gridTaken, loadCatalog, onlineDefaultLoc, paintCatalogGrid, refreshFacetCounts, syncCatalogFilterScreen, toggleTag } from './catalog.js';
 import { openTasteSignal, routeReview } from './playlists.js';
 import { navigationState, requestOverlay, syncNavigation, syncRouteChrome } from './navigation.js';
-import { enterFollow, followState, openFollowDetail } from './follow.js';
 import { receiptsState } from './receipts.js';
 import { reopenPostSetupTutorial } from './tutorial.js';
 import { runtimeConfigurable, selectMode, state, writeShell } from './../shell/index';
-import { indexPath, indexState, onlineAuthorRingHtml, openFollowAuthorFromIndex, openFollowTagFromIndex, routeFollowManage, showIndexContainer, showIndexTags } from './index.js';
+import { indexPath, indexState, routeFollowManage, showIndexContainer, showIndexTags } from './index.js';
 import { censorOn, loadSourceStatus, preferencesState, wireAllDrag } from './preferences.js';
 import { mountBatchDock, runCatalogBatchFor, selectCardRectangle, setSelectMode } from './selection.js';
 import { releaseHoverPreviews } from './../card-art/hover';
@@ -33,7 +32,6 @@ const effects=applicationEffects;
 const openOverlayTarget=target=>{
   if(target.kind==='item')void openItem(target.id,false);
   else if(target.kind==='jav')void openJavMovie(target.code,false);
-  else if(target.kind==='follow')void openFollowDetail(target.id,false);
   else void openQueue(target.queue,target.key,target.item,false);
 };
 installEntityShapeBootstrap();
@@ -57,8 +55,7 @@ compositionState.shellActions = {
   openItem:id=>void openItem(id),
   resumePlayback:(kind,id,time)=>{
     const resume={time,autoplay:true};
-    if(kind==='follow')void openFollowDetail(id,true,null,false,resume);
-    else void openItem(id,true,null,null,false,null,null,resume);
+    if(kind==='item')void openItem(id,true,null,null,false,null,null,resume);
   },
   catalogFileAction:(operation,ids,button)=>runCatalogBatchFor(operation,ids,button),
   openEntity:(kind,name)=>void openEntity(kind,name),
@@ -80,7 +77,6 @@ compositionState.shellActions = {
   },
   openManage,
   managePath:section=>navigationState.routePathOf('section',section)||'',
-  openFollow:()=>enterFollow(),
   receipt:(message,options)=>receiptsState.actionReceipt(message,options),
   toast:(message,options)=>receiptsState.toast(message,options),
   failure:receiptsState.actionFailure,
@@ -101,10 +97,7 @@ compositionState.shellActions = {
   enterSelectMode:()=>setSelectMode(true,false),
   clearMediaSelection:()=>selectCardRectangle([],false),
   personAvatar:(item,entityKind,big)=>indexState.personAvatar(item,entityKind,big),
-  authorAvatar:author=>onlineAuthorRingHtml(author),
   showIndexTags,
-  openFollowAuthor:openFollowAuthorFromIndex,
-  openFollowTag:openFollowTagFromIndex,
   openPlaylist:(id,resume)=>void openPlaylist(id,resume,true),
   playSavedFilter:id=>void openQueue('filter',id,null,true,null,{autoplay:true}),
   canFlip:()=>!selectMode&&!censorOn()&&!window.__scrolling&&!catalogState.reduceMotion(),
@@ -171,7 +164,6 @@ compositionState.shellActions = {
   },
 
   // 关注与播放列表用。
-  follow:followState.followFeedShell,
 
   // 目录用。
   catalog:{

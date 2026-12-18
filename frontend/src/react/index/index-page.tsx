@@ -29,7 +29,6 @@ import { IDENTITY_ROW_CLASS } from '../../identity-filter';
 
 import { BoardNavLinks, type BoardTab } from '../components/board-tabs';
 import { indexPath } from './index-controller';
-import { SortableBoardTabs } from '../components/navigation-order';
 import { EmptyState } from '../components/empty-state';
 import { Note } from '../components/note';
 import { busyProps } from '../settings/busy-props';
@@ -40,20 +39,17 @@ import { pageNavigationReady } from '../../history/page-navigation';
 import { SEGMENTED_TRACK, SEGMENT_ICON, SegmentedRadioGroup as RadioGroup } from '../components/segmented';
 import { spriteGlyph } from '../components/sprite-glyph';
 import { radioGroupKeys, radioKey } from '../components/radio-keys';
-import type { OnlineAuthor, OnlineTag } from '../follow/online-vocab';
 import {
-  INDEX_TITLES, IDENTITY_CATEGORIES, ONLINE_TAG_CATEGORIES, TAG_CATEGORIES, countText, flatItems, indexOrder, indexQuery, indexRoute, indexSource, isCompany,
+  INDEX_TITLES, IDENTITY_CATEGORIES, TAG_CATEGORIES, countText, flatItems, indexOrder, indexQuery, indexRoute, indexSource, isCompany,
   isPeople, tagGroups, type IndexKind, type IndexPage as Page, type IndexPerson, type IndexProps,
-  type IndexRoute, type IndexScope, type IndexTag, type PeopleLayout,
+  type IndexRoute, type IndexTag, type PeopleLayout,
 } from './index-data';
-import { OnlineAuthors, PeopleGrid } from './index-people';
+import { PeopleGrid } from './index-people';
 import { RosterDock, useRosterSelection } from './roster-selection';
-import { OnlineTagDock } from './online-tag-dock';
 import { TagAlphabet, TagCloud, TagDock, TagFilters, TagList, type TagEntry } from './index-tags';
 import { TagManager } from './tag-manager';
 import { NewCatalogProfile } from './catalog-membership';
-import { TagEditor, useTagStatusCounts } from './tag-operations';
-import { FilterActionButton } from '../components/filter-glass';
+import { useTagStatusCounts } from './tag-operations';
 import { t } from '../../i18n';
 import { ActionSpinner } from '../components/action-spinner';
 
@@ -63,16 +59,6 @@ const MAKER_TABS: BoardTab<'studios' | 'agencies' | 'series'>[] = [
   { value: 'studios', label: t('catalog:shared.studios'), symbol: 'clapperboard' },
   { value: 'series', label: t('catalog:shared.series'), symbol: 'file-stack' },
   { value: 'agencies', label: t('catalog:shared.agencies'), symbol: 'briefcase' },
-];
-/* 本地与在线是两套词表：计数口径、类别划分和点开去哪儿都不同，所以也是页面级的 Tabs。 */
-const SCOPE_TABS: BoardTab<IndexScope>[] = [
-  { value: 'local', label: t('catalog:shared.localLabel'), symbol: 'hard-drive' },
-  { value: 'online', label: t('catalog:shared.online'), symbol: 'rss' },
-];
-const PEOPLE_TABS: BoardTab<'performers' | 'creators' | 'online'>[] = [
-  { value: 'performers', label: t('catalog:shared.performers'), symbol: 'user-round' },
-  { value: 'creators', label: t('catalog:shared.sellers'), symbol: 'user-round' },
-  { value: 'online', label: t('catalog:shared.online'), symbol: 'rss' },
 ];
 
 function LayoutSwitch(
@@ -94,11 +80,10 @@ function LayoutSwitch(
   );
 }
 
-type Item = IndexPerson | IndexTag | OnlineAuthor | OnlineTag;
+type Item = IndexPerson | IndexTag;
 
 export function IndexPage(props: IndexProps) {
   const [managing, setManaging] = useState(false);
-  const [addingTagRule, setAddingTagRule] = useState(false);
   /* 标签页平时那排状态药丸点「已隐藏」「已屏蔽内容」：进标签管理，直接落在那一档。 */
   const [managerState, setManagerState] = useState<'active' | 'hidden' | 'blocked'>('active');
   const [route, setRoute] = useState<IndexRoute>(() => indexRoute(
@@ -124,8 +109,6 @@ export function IndexPage(props: IndexProps) {
   const listView = kind === 'tags' ? view === 'list' : layout === 'list';
   const sort = listView ? indexOrder(listSorting.value) : undefined;
   const title = INDEX_TITLES[kind], noun = INDEX_NOUNS[kind];
-  const onlineTags = kind === 'tags' && scope === 'online';
-  const onlineAuthors = kind === 'performers' && scope === 'online';
   const profileKind = scope === 'local' ? INDEX_PROFILE_KINDS[kind] : undefined;
 
   /* 地址给的那一份被规范过（旧链接换了名册、认不出的分类回到全部）：用 replace 改写地址，
@@ -142,7 +125,7 @@ export function IndexPage(props: IndexProps) {
   /* 选择键归壳：关掉时所选跟着清空，下次打开从零开始，同目录页的多选。 */
   useEffect(() => { if (!props.selectMode) setPicked(new Set()) }, [props.selectMode]);
   /* 本地名册的多选：进了多选模式才显示勾选与浮条，选择集按实体 id 记。在线创作者那一档不在内。 */
-  const rosterKind = isPeople(kind) && !onlineAuthors ? kind : null;
+  const rosterKind = isPeople(kind) ? kind : null;
 
   /* 换筛选、词表或类型时保留控件，只在结果区显示等待态。 */
   const go = (patch: Partial<IndexRoute>, replace = false) => {
@@ -200,26 +183,20 @@ export function IndexPage(props: IndexProps) {
   }, [hiddenView, pending, hiddenCount]);
   const roster = useRosterSelection(!!rosterKind && props.selectMode, rosterKind ? items as IndexPerson[] : []);
   /* 在线标签的多选按标签 id 写，页面上按名字记选中，这里换一次。 */
-  const onlinePicked = onlineTags ? (items as IndexTag[]).filter((tag) => picked.has(tag.k)) : [];
 
   /* 框换了大小，「这张图要不要补底」和人脸放大都得重算：图早加载完了，不会再自己发一次 load。
      赶在绘制之前，否则换版式那一帧是按旧框算的几何。 */
   useLayoutEffect(() => { if (root.current) refitNativeImages(root.current) }, [layout]);
 
   const tags = useMemo<TagEntry[]>(() => kind === 'tags'
-    ? (items as IndexTag[]).map((tag) => ({ ...tag, label: onlineTags ? tag.k : props.tagLabel(tag.k) })) : [], [items, kind, onlineTags]);
+    ? (items as IndexTag[]).map((tag) => ({ ...tag, label: props.tagLabel(tag.k) })) : [], [items, kind]);
   const groups = useMemo(() => kind === 'tags' && view === 'alphabet'
-    ? tagGroups(tags, (tag) => onlineTags ? tag : props.tagLabel(tag)) : [], [tags, view, kind, onlineTags]);
+    ? tagGroups(tags, (tag) => props.tagLabel(tag)) : [], [tags, view, kind]);
 
   const changeLayout = (next: PeopleLayout) => { setLayout(next); props.savePreference({ layout: next }) };
 
-  const tabs = kind === 'tags'
-    ? <SortableBoardTabs group="tags" tabs={SCOPE_TABS} value={scope} label={t('catalog:peopleIndex.tagScope')} onChange={(next) => {
-      setPicked(new Set());
-      // 在线标签全是英文，字母表才是它的形态；切过去时顺手换上，不必再点一次。
-      go({ scope: next, category: 'all', view: next === 'online' && view === 'cloud' ? 'alphabet' : view });
-    }} />
-    : isCompany(kind) || kind === 'series'
+  const tabs =
+    isCompany(kind) || kind === 'series'
         ? <BoardNavLinks tabs={MAKER_TABS} value={kind as 'studios' | 'agencies' | 'series'} label={t('catalog:peopleIndex.companyType')}
           hrefFor={(next) => indexPath({ ...route, kind: next })}
           onChange={(next) => go({ kind: next })} />
@@ -231,7 +208,6 @@ export function IndexPage(props: IndexProps) {
   };
 
   const pressTag = (tag: string) => {
-    if (onlineTags && !props.selectMode) { props.openFollowTag(tag); return }
     if (!props.selectMode) {
       const identity = tags.find(item => item.k === tag);
       if (identity?.entity_id) props.openEntity('tag', tag);
@@ -245,7 +221,7 @@ export function IndexPage(props: IndexProps) {
     });
   };
 
-  const categories = (onlineTags ? ONLINE_TAG_CATEGORIES : TAG_CATEGORIES).filter(hasEntries);
+  const categories = TAG_CATEGORIES.filter(hasEntries);
 
   const changeSearch = (next: string) => { if (next !== q) go({ q: next }, !!next) };
   const search = <IndexSearch fullWidth={listView} label={kind === 'tags' ? t('catalog:tagManager.filterTags') : t('catalog:peopleIndex.filterTitle', { title: noun })}
@@ -263,11 +239,10 @@ export function IndexPage(props: IndexProps) {
       );
     }
     if (!items.length) return <IndexEmpty kind={kind} filtered={!!q || category !== 'all'}
-      online={onlineTags || onlineAuthors} onClear={() => go({ q: '', category: 'all' })} />;
-    if (onlineAuthors) return <OnlineAuthors items={items as OnlineAuthor[]} layout={layout} props={props} sorting={listSorting} />;
+      onClear={() => go({ q: '', category: 'all' })} />;
     if (isPeople(kind)) return <PeopleGrid kind={kind} items={items as IndexPerson[]} layout={layout} props={props}
       picks={roster.picks} onRectangle={roster.rectangle} hiddenView={hiddenView} sorting={listSorting} />;
-    const actions = { online: onlineTags, picked, press: pressTag, selecting: props.selectMode,
+    const actions = { online: false, picked, press: pressTag, selecting: props.selectMode,
       rectangle: (keys: string[], add: boolean) => setPicked(current => new Set([...(add ? current : []), ...keys])) };
     if (view === 'alphabet') return <TagAlphabet groups={groups} actions={actions} />;
     return view === 'list' ? <TagList tags={tags} actions={actions} sorting={listSorting} /> : <TagCloud tags={tags} actions={actions} />;
@@ -302,16 +277,6 @@ export function IndexPage(props: IndexProps) {
         {/* 标签页有筛选浮层，查找在浮层下排（`TagFilters`）；其余名册没有浮层，留在页头。 */}
         {kind !== 'tags' && !listView ? search : null}
       </div>
-      {kind === 'performers' || kind === 'creators' ? (
-        <BoardNavLinks tabs={PEOPLE_TABS} value={onlineAuthors ? 'online' : kind} label={t('catalog:peopleIndex.roster')}
-          hrefFor={(next) => indexPath({ ...route, kind: next === 'online' ? 'performers' : next,
-            scope: next === 'online' ? 'online' : 'local', category: 'all' })}
-          onChange={(next) => {
-            if (next === 'online') props.exitSelectMode();
-            go({ kind: next === 'online' ? 'performers' : next,
-              scope: next === 'online' ? 'online' : 'local', category: 'all' });
-          }} />
-      ) : null}
       {tabs}
       {managing && kind === 'tags' ? <TagManager key={`${scope}:${managerState}`} scope={scope} state={managerState} search={q}
         onSearch={(next) => { if (next !== q) go({ q: next }, !!next) }} category={category} view={view}
@@ -334,21 +299,18 @@ export function IndexPage(props: IndexProps) {
         </div>
       ) : null}
       {kind === 'tags' ? (
-        <TagFilters categories={categories} category={category} online={onlineTags}
-          actions={onlineTags ? <FilterActionButton data-copy-interact="" onPress={() => setAddingTagRule(true)}>
-            <span data-copy-key="catalog.tagManager.addRule">{t('catalog:tagManager.addRule')}</span>
-          </FilterActionButton> : undefined}
+        <TagFilters categories={categories} category={category} online={false}
           readout={result.isPending ? undefined : readout}
           {...(!listView && { search: { value: q, onQuery: changeSearch } })}
           status={{ hidden: false, blocked: false, ...tagCounts, onChange: (hidden) => { if (hidden) openManager('hidden') },
-            ...(onlineTags ? { onBlocked: () => openManager('blocked') } : {}) }}
+          }}
           letters={groups.map(([letter]) => letter)} view={view}
           onCategory={(next) => go({ category: next })}
           onView={(next) => go({ view: next })}
           onJump={(at) => root.current?.querySelector(`[data-alpha-group="${at}"]`)
             ?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />
       ) : null}
-      <IndexTablePanel list={listView} label={onlineAuthors ? t('catalog:peopleIndex.nounOnlineCreators') : title} search={search}>
+      <IndexTablePanel list={listView} label={title} search={search}>
       <div data-index-body=""><SkeletonContent pending={pending} skeletonHtml={() => kind === 'tags'
         ? tagSkeletonHtml({ mode:view, pageSize:pagination.pageSize, selecting: props.selectMode })
         : indexSkeletonHtml({ kind, layout, mode: view, selecting: props.selectMode })}>
@@ -374,16 +336,12 @@ export function IndexPage(props: IndexProps) {
       {rosterKind ? <RosterDock kind={rosterKind} hiddenView={hiddenView} selection={roster} total={items.length}
         visible={props.selectMode} exit={props.exitSelectMode}
         membershipKind={profileKind === 'tag' || profileKind === 'agency' ? undefined : profileKind} /> : null}
-      {onlineTags ? <OnlineTagDock tags={onlinePicked} visible={props.selectMode} pageTags={items as IndexTag[]}
-        onPick={(keys) => setPicked(new Set(keys))} exit={props.exitSelectMode} /> : null}
-      {kind === 'tags' && !onlineTags && props.selectMode ? (
+      {kind === 'tags' && props.selectMode ? (
         <TagDock count={picked.size} match={match} onMatch={setMatch}
           onClear={() => setPicked(new Set())}
           onApply={() => { const chosen = [...picked]; setPicked(new Set()); props.showTags(chosen, match) }} />
       ) : null}
       </>}
-      {addingTagRule ? <TagEditor operation="rule" selected={[]} scope="online"
-        close={() => setAddingTagRule(false)} done={() => setPicked(new Set())} /> : null}
     </div>
   );
 }
@@ -391,7 +349,7 @@ export function IndexPage(props: IndexProps) {
 /** 空馆藏、筛选无结果与在线来源还没有内容分别给出可执行的去处。文案同目录页的空态
  *  （`frontend/src/catalog-onboarding.ts` 的 `catalogEmptyHtml`）。 */
 function IndexEmpty(
-  { kind, filtered, online, onClear }: { kind: IndexKind; filtered: boolean; online: boolean; onClear(): void },
+  { kind, filtered, onClear }: { kind: IndexKind; filtered: boolean; onClear(): void },
 ) {
   if (filtered) {
     return (
@@ -401,18 +359,17 @@ function IndexEmpty(
       </EmptyState>
     );
   }
-  // 在线那一档数的是来源上的东西，名字也跟着来源的说法：艺人页在线摆的是关注来源里的创作者。
-  const label = online && kind === 'performers' ? t('catalog:peopleIndex.nounOnlineCreators') : INDEX_NOUNS[kind];
+  const label = INDEX_NOUNS[kind];
   const follow = (
-    <ButtonLink size="small" variant={online ? 'primary' : 'secondary'} href="/subscriptions?tab=add">{t('catalog:entityOnlineEmpty.addFollow')}</ButtonLink>
+    <ButtonLink size="small" variant="secondary" href="/subscriptions?tab=add">{t('catalog:entityOnlineEmpty.addFollow')}</ButtonLink>
   );
   return (
     <EmptyState icon={spriteGlyph(kind === 'tags' ? 'tags' : 'user-round')} title={t('catalog:peopleIndex.emptyTitle', { label })}
-      actions={online ? follow : <>
+      actions={<>
         <ButtonLink size="small" href="/settings/library">{t('catalog:shared.addMedia')}</ButtonLink>
         {follow}
       </>}>
-      {online ? t('catalog:peopleIndex.emptyOnlineHint', { label }) : t('catalog:peopleIndex.emptyLocalHint')}
+      {t('catalog:peopleIndex.emptyLocalHint')}
     </EmptyState>
   );
 }

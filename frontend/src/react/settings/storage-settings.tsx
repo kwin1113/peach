@@ -2,19 +2,16 @@
  * 或把整个数据目录迁到别的磁盘。
  *
  * 统计结果单独圈在一块面里：上面两张图（各类占比、磁盘占用），下面逐类一行。能清理的那几类
- * 行首有勾选框，勾几类一起清，或者「全部清理」；其他行说明保留原因或提供专项清理入口。
+ * 行首有勾选框，勾几类一起清，或者「全部清理」；其他行仅说明保留原因。
  *
  * 统计与清理在服务端后台线程里跑，进行中每 1.5 秒问一次状态。统计时按上次的文件数估进度，
  * 没统计过就只报走过多少文件。迁移请求被接受后服务会退出，
  * 页面只留一句回执：托盘完成迁移后会自己重新打开 Peach。 */
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowRightLine } from '@remixicon/react';
-import { REPAIR_CENTER_PATH } from '@peach/history';
 import { confirmModal } from '@peach/legacy/ui';
 import { fmtSize } from '@peach/legacy/core';
 
 import { Button } from '@/components/base/buttons/button';
-import { LinkButton } from '@/components/base/buttons/link-button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 
 import { ApiError, apiGet, apiSend, errorMessage } from '../../api';
@@ -96,8 +93,8 @@ function CategoryRow(
   { category: StorageCategory; selected: boolean; disabled: boolean; onToggle(next: boolean): void },
 ) {
   const able = cleanable(category);
-  const followSnapshots = category.key === 'follow_snapshots';
-  const managedElsewhere = followSnapshots || category.key === 'project_archives';
+  // 保留用户历史文件的容量统计，已停用的清理任务不再提供跳转。
+  const managedElsewhere = category.key === 'follow_snapshots' || category.key === 'project_archives';
   const reason = category.cleanable
     ? category.reclaimable > 0 ? t('settings:storageSpace.afterCleanup', { effect: category.note }) : t('settings:storageSpace.nothingToClean')
     : managedElsewhere ? category.note : t('settings:storageSpace.cannotClean', { reason: category.note });
@@ -115,10 +112,6 @@ function CategoryRow(
         <p data-copy-key={`storage.category.${category.key}.description`} className="text-body-2-regular text-text-secondary">{category.description}</p>
         <p data-copy-key={`storage.category.${category.key}.${category.cleanable && !able ? 'empty' : 'note'}`}
           className="text-caption-1-regular text-text-tertiary">{reason}</p>
-        {followSnapshots ? <LinkButton href={`${REPAIR_CENTER_PATH}#repair-item-follow-evidence`} size="xs"
-          trailingIcon={RiArrowRightLine} className="mt-1 self-start whitespace-normal">
-          <span data-copy-key="storageSpace.reviewFollowSnapshots">{t('settings:storageSpace.reviewFollowSnapshots')}</span>
-        </LinkButton> : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
         <AnimatedNumber value={category.bytes} format={fmtSize} className="text-body-regular text-text-primary" />

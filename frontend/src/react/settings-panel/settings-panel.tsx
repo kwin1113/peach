@@ -485,9 +485,6 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
               <SettingsCard heading="h5" title={t('settings:sidebarFilters.catalog')} copyKey="settings.sidebarFilters.catalog">
                 <section data-sidebar-setting=""><SidebarFilterSettings host={editor} context="catalog" /></section>
               </SettingsCard>
-              <SettingsCard heading="h5" title={t('settings:sidebarFilters.follow')} copyKey="settings.sidebarFilters.follow">
-                <section data-sidebar-setting=""><SidebarFilterSettings host={editor} context="follow" /></section>
-              </SettingsCard>
             </section>
           </Group>
           <BrowseGroup host={editor} tab={shown.tab} epoch={epoch} />
@@ -592,7 +589,6 @@ function NotificationSettings({ host, epoch }: Pick<GroupProps, 'host' | 'epoch'
   const fields = [
     ['resume', 'notificationResume', t('settings:notificationCenter.resumeLimit')],
     ['recommendation', 'notificationRecommendation', t('settings:notificationCenter.recommendationLimit')],
-    ['follow', 'notificationFollow', t('settings:notificationCenter.followLimit')],
     ['task', 'notificationTask', t('settings:notificationCenter.taskLimit')],
   ] as const;
   return (

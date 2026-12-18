@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { RiSearchLine } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import { Popover } from 'react-aria-components';
 
-import { Button } from '@/components/base/buttons/button';
 import { InputBase } from '@/components/base/input/input';
 import { MENU_ITEM, MENU_ITEM_INTERACTIVE, MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
 import { cx } from '@/utils/cx';
@@ -13,7 +12,6 @@ import { ActionSpinner } from '../components/action-spinner';
 import { ActivityStatus } from '../components/activity-motion';
 import { ColumnFilterAvatar } from '../components/column-filter-avatar';
 import { composingKey } from '../components/ime';
-import { busyProps } from '../settings/use-action';
 import { SUGGEST_DEBOUNCE_MS } from './follow-manage';
 import { FieldErrorText } from '../components/configuration-fields';
 
@@ -115,13 +113,13 @@ export function SuggestMenu(
   );
 }
 
-export function FollowSearch({ label, placeholder, suggestionsLabel, value, setValue, search, suggest, kind,
-  readOnly, busy, actions, suggestOnline, lookup }: {
+/** JAV 订阅输入框，合并馆藏人物与在线演员建议，选择后才发起正式查询。 */
+export function FollowSearch({ label, placeholder, suggestionsLabel, value, setValue, search, suggest,
+  readOnly, busy, suggestOnline, pending }: {
   label: string; placeholder: string; suggestionsLabel: string; value: string; setValue(value: string): void;
   search(value: string): void; suggest(value: string, signal: AbortSignal): Promise<SuggestOption[]>;
-  kind: 'creator' | 'performer'; readOnly: boolean; busy: boolean; actions?: ReactNode;
-  suggestOnline?(value: string, signal: AbortSignal): Promise<SuggestOption[]>;
-  lookup?: { pending: boolean };
+  readOnly: boolean; busy: boolean; pending: boolean;
+  suggestOnline(value: string, signal: AbortSignal): Promise<SuggestOption[]>;
 }) {
   const [composing, setComposing] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -143,15 +141,15 @@ export function FollowSearch({ label, placeholder, suggestionsLabel, value, setV
   const current = canSuggest && term === text;
   const menuOpen = canSuggest && focused && closedAt !== value;
   const query = useQuery({
-    queryKey: ['follow-manage', 'search-suggestions', kind, term],
+    queryKey: ['follow-manage', 'search-suggestions', 'performer', term],
     queryFn: ({ signal }) => suggest(term, signal),
     enabled: current && menuOpen,
     retry: false,
   });
   const online = useQuery({
     queryKey: ['follow-manage', 'online-performers', term],
-    queryFn: ({ signal }) => suggestOnline!(term, signal),
-    enabled: Boolean(suggestOnline) && current && menuOpen && term.length >= (/^[ -~]+$/.test(term) ? 3 : 2),
+    queryFn: ({ signal }) => suggestOnline(term, signal),
+    enabled: current && menuOpen && term.length >= (/^[ -~]+$/.test(term) ? 3 : 2),
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -194,7 +192,7 @@ export function FollowSearch({ label, placeholder, suggestionsLabel, value, setV
     }
   };
 
-  return <form aria-busy={(lookup?.pending ?? busy) || undefined} className="flex flex-wrap items-end gap-2"
+  return <form aria-busy={pending || undefined} className="flex flex-wrap items-end gap-2"
     onSubmit={event => { event.preventDefault(); submit(value) }}>
     <div ref={field} className="min-w-0 flex-1 basis-64" onFocus={() => setFocused(true)}
       onBlur={event => {
@@ -206,7 +204,7 @@ export function FollowSearch({ label, placeholder, suggestionsLabel, value, setV
       }}>
       <InputBase role="combobox" aria-label={label} aria-autocomplete="list" aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined} aria-activedescendant={activeOption ? active : undefined}
-        placeholder={placeholder} value={value} leadingIcon={lookup?.pending ? ActionSpinner : RiSearchLine}
+        placeholder={placeholder} value={value} leadingIcon={pending ? ActionSpinner : RiSearchLine}
         enterKeyHint="search" disabled={readOnly} onChange={event => {
           setActive(undefined);
           setClosedAt(null);
@@ -214,10 +212,8 @@ export function FollowSearch({ label, placeholder, suggestionsLabel, value, setV
         }} onCompositionStart={() => { setComposing(true); setActive(undefined) }}
         onCompositionEnd={event => { setComposing(false); setValue(event.currentTarget.value) }} onKeyDown={onKeyDown} />
       {menuOpen ? <SuggestMenu field={field} menu={menu} id={menuId} options={options} active={active}
-        busy={suggesting} failed={suggestionsFailed} label={suggestionsLabel} kind={kind} onPick={submit} onClose={closeMenu} /> : null}
+        busy={suggesting} failed={suggestionsFailed} label={suggestionsLabel} kind="performer" onPick={submit} onClose={closeMenu} /> : null}
     </div>
-    {actions}
-    {lookup ? null : <Button type="submit" variant="primary" disabled={readOnly || !text} {...busyProps(busy)}>{t('follow:shared.search')}</Button>}
     {suggestionsFailed && !menuOpen && !suggesting ? <FieldErrorText role="status" className="basis-full">
       <span data-copy-key="follow.addCreatorSource.suggestionsFailed">{t('follow:addCreatorSource.suggestionsFailed')}</span>
     </FieldErrorText> : null}

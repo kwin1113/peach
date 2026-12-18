@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from . import catalog_rules, sample_images, timeline_sheets, web_timeline_thumbnails
 from .ai_inference import InferenceError
 from .catalog_vocabulary import NON_VISUAL_APPEARANCE, VISION_SETTINGS, VISION_SINGLE_FRAME_TAGS
-from .follow_faces import Signature
+
 
 INITIAL_FRAMES = 18
 MAX_FRAMES = 24
@@ -36,6 +36,32 @@ _SCHEMA = _object(
     poses={"type": "array", "items": _object(frame={"type": "integer"}, posture=_STRING, camera=_STRING)},
     needs_context=_FRAME_LIST,
 )
+
+
+# 时间轴只比较已有帧的签名，不需要动态缩略图的联网队列或磁盘索引。
+GRID_SIZE = 8
+
+
+@dataclass(frozen=True)
+class Signature:
+    """一张缩略图的画面签名：dHash 与 8×8 RGB 色块。"""
+    fingerprint: int
+    grid: bytes
+
+    @classmethod
+    def of(cls, image: Image.Image) -> "Signature":
+        """复用封面的感知哈希，保留时间轴抽帧的去重尺度。"""
+        # 与封面比对同一份 dHash。延迟导入：那个模块连着整套社区来源，只有算签名时才用得上。
+        from .community_catalog import fingerprint
+        grid = image.convert("RGB").resize((GRID_SIZE, GRID_SIZE), Image.Resampling.BOX)
+        return cls(fingerprint(image), grid.tobytes())
+
+    def distances(self, other: "Signature") -> tuple[int, float]:
+        """（dHash 汉明距离，色块逐格 RGB 平均差的最大值）。"""
+        cells = max((sum(abs(self.grid[cell + channel] - other.grid[cell + channel])
+                         for channel in range(3)) / 3
+                     for cell in range(0, len(self.grid), 3)), default=0.0)
+        return (self.fingerprint ^ other.fingerprint).bit_count(), cells
 
 
 @dataclass(frozen=True)

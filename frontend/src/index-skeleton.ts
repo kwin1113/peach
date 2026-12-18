@@ -47,8 +47,6 @@ const PEOPLE_LAYOUTS =[['big', t('catalog:peopleIndex.layoutLargePortrait'), 'ma
 const COMPANY_LAYOUTS = [['big', t('catalog:peopleIndex.layoutLargeLogo'), 'maximize'], ['compact', t('catalog:peopleIndex.layoutCompactLogo'), 'layout-grid']] as const;
 const SERIES_LAYOUTS = [['big', t('catalog:peopleIndex.layoutLargeSeries'), 'maximize'], ['compact', t('catalog:peopleIndex.layoutCompactSeries'), 'layout-grid']] as const;
 const MAKER_INDEX_KINDS = [['studios', t('catalog:shared.studios'), 'clapperboard'], ['series', t('catalog:shared.series'), 'file-stack'], ['agencies', t('catalog:shared.agencies'), 'briefcase']] as const;
-const INDEX_SCOPES = [['local', t('catalog:shared.localLabel'), 'hard-drive'], ['online', t('catalog:shared.online'), 'rss']] as const;
-const PEOPLE_INDEX_TABS = [['performers', t('catalog:shared.performers'), 'user-round'], ['creators', t('catalog:shared.sellers'), 'user-round'], ['online', t('catalog:shared.online'), 'rss']] as const;
 const LIST_LAYOUT = ['list', t('catalog:catalogList.viewList'), 'table'] as const;
 export const TAG_VIEWS = [['cloud', t('catalog:peopleIndex.tagCloud'), 'tags'], ['alphabet', t('catalog:peopleIndex.alphabetical'), 'text-aa'], LIST_LAYOUT] as const;
 
@@ -65,7 +63,7 @@ export function indexParams(kind: IndexPageKind, search: string): IndexParams {
   const params = new URLSearchParams(search);
   const view = params.get('view');
   return {
-    kind, q: params.get('q') || '', scope: params.get('scope') === 'online' ? 'online' : 'local',
+    kind, q: params.get('q') || '', scope: 'local',
     view: view === 'cloud' || view === 'list' ? view : 'alphabet', category: params.get('category') || 'all',
   };
 }
@@ -107,9 +105,7 @@ export function indexPlaceholderHtml({ kind, q, scope, view, category }: IndexPa
       ${actions}
       ${people ? `<div data-index-search class="ml-auto min-w-0 max-w-80 flex-1">${islandSearchInput('', q, t('catalog:peopleIndex.filterTitle', { title: noun }))}</div>` : ''}
     </div>
-    ${kind === 'tags' ? tabs(INDEX_SCOPES, scope, t('catalog:peopleIndex.tagScope')) : kind === 'performers' || kind === 'creators'
-      ? tabs(PEOPLE_INDEX_TABS, kind === 'performers' && scope === 'online' ? 'online' : kind, t('catalog:peopleIndex.roster'))
-      : company ? tabs(MAKER_INDEX_KINDS, kind, t('catalog:peopleIndex.companyType')) : ''}
+    ${company ? tabs(MAKER_INDEX_KINDS, kind, t('catalog:peopleIndex.companyType')) : ''}
     ${kind === 'tags' ? tagFilterSkeletonHtml(view, scope === 'online', q) : ''}
     ${kind === 'performers' && scope !== 'online' ? identityFilterSkeletonHtml(category) : ''}
     ${indexSkeletonHtml({ kind, layout, mode: view })}`;

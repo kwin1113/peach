@@ -1,13 +1,4 @@
-/* 关注列表里的 JAV 订阅表：
- * 一行一条源，名字前是她的资料图，列出类型、来源、状态、频率、上次拉取与新增，行尾是启用开关、
- * 拉取键与移除键（ADR-0042）。行尾这三样和关注列表那一行一一对应，两张表看起来是一回事。
- *
- * 订阅从人物页的「订阅新作」或「添加关注」按名字进，两条路都不收地址（ADR-0047、ADR-0083）。拉回来的
- * 新作排在首页与人物页筛选栏下面那一行，不在这里列——这里再列一遍就成了第二个入口，两处的
- * 已读状态会各说各话。
- * 服务端是唯一真相：开关与移除之后重取这一份，不在前端按响应拼一份新的本地状态。
- *
- * 勾选和关注列表同一套：勾在行首，点一行的空白处也是选这一行，选中了底部浮出批量操作。 */
+/** 每行一条 JAV 订阅源。启用、移除和手动拉取均在操作后重新读取服务端清单。 */
 import { cx } from '@/utils/cx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -100,7 +91,7 @@ function StatusChip({ source }: { source: FeedSource }) {
   return <Chip variant="caption" color="lime">{t('follow:shared.ok')}</Chip>;
 }
 
-/** 名字前的圆框：和关注列表的创作者圆标同一个尺寸与底色。里面那段由 `card-art` 的 `avatarInner` 拼：
+/** 名字前的圆框：里面那段由 `card-art` 的 `avatarInner` 拼：
  *  有资料图按人脸取景出图，判据是服务端的 `has_image`；没有就是首字母。整格不进读屏，名字就在旁边。 */
 function FeedAvatar({ source }: { source: FeedSource }) {
   const entity = source.entity_id
@@ -145,7 +136,7 @@ interface RowHandlers {
   remove(source: FeedSource): void;
 }
 
-/** 移除前先弹确认，和关注列表那一行同一套：删的是这条源和它的去重记忆，拉回来的新作留着
+/** 移除前先弹确认，删的是这条源和它的去重记忆，拉回来的新作留着
  *  （`feed_discovery.source_id` 置空）。写入交给弹层，忙态和失败原因都落在弹层里。 */
 function confirmRemove(sources: FeedSource[], write: () => Promise<unknown>) {
   const one = sources.length === 1 ? sources[0] : null;
@@ -161,10 +152,9 @@ function confirmRemove(sources: FeedSource[], write: () => Promise<unknown>) {
 
 export function FeedSources({ readOnly, toast, selection }: {
   readOnly: boolean; toast: Receipt;
-  selection?: {
+  selection: {
     ids: ReadonlySet<number>;
     onChange: Dispatch<SetStateAction<ReadonlySet<number>>>;
-    onActivate(): void;
   };
 }) {
   const feeds = useQuery({ queryKey: FEEDS_KEY, queryFn: ({ signal }) => fetchFeeds(signal) });
@@ -172,9 +162,7 @@ export function FeedSources({ readOnly, toast, selection }: {
   const preferences = useTablePreferences(FEED_SOURCE_TABLE, FEED_SOURCE_COLUMNS);
   const data = feeds.data;
   const sources = useMemo(() => data?.sources ?? [], [data]);
-  const [ownSelected, setOwnSelected] = useState<ReadonlySet<number>>(new Set<number>());
-  const selected = selection?.ids ?? ownSelected;
-  const setSelected = selection?.onChange ?? setOwnSelected;
+  const { ids: selected, onChange: setSelected } = selection;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useRememberedPageSize(FEED_SOURCE_TABLE);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -351,7 +339,7 @@ export function FeedSources({ readOnly, toast, selection }: {
       column.display({
         id: 'actions',
         header: label('actions'),
-        /* 行尾和关注列表表格同一个次序：启用开关、拉取键、移除键挨在一起。两枚键次级描边、
+        /* 行尾按操作频率排列。启用开关、拉取键、移除键挨在一起。两枚键次级描边、
            刷新与垃圾桶字形，xs 那一档和开关一样高。 */
         cell: (context) => (
           <span className="flex items-center gap-1">
@@ -388,14 +376,12 @@ export function FeedSources({ readOnly, toast, selection }: {
     onRowSelectionChange: (updater) => {
       const next = typeof updater === 'function' ? updater(rowSelection) : updater;
       const picked = new Set(Object.entries(next).filter(([, on]) => on).map(([id]) => Number(id)));
-      if (picked.size) selection?.onActivate();
       setSelected(picked);
     },
   });
 
   const check = () => void action.run('check', (signal) => checkFeeds(signal), () => void reload());
   const toggleRow = (id: number) => {
-    selection?.onActivate();
     setSelected((now) => {
       const next = new Set(now);
       if (next.has(id)) next.delete(id); else next.add(id);

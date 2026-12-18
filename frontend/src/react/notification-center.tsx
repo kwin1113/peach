@@ -1,15 +1,15 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RiLightbulbFlashLine, RiPulseLine, RiRssLine } from '@remixicon/react';
+import { RiLightbulbFlashLine, RiPulseLine } from '@remixicon/react';
 import { useInteractOutside } from 'react-aria';
 import { Popover } from 'react-aria-components';
 import { Button } from '@/components/base/buttons/button';
 import { Chip } from '@/components/base/badges/chip';
 import { apiGet, apiSend, errorMessage } from '../api';
-import { appSettingsStore, NOTIFICATION_LIMIT_MAX, type AppSettings } from '../appearance/settings';
+import { appSettingsStore, type AppSettings } from '../appearance/settings';
 import { codedText, serverLabelList } from '../core/server-text';
 import { playbackPosition } from '../player/progress';
-import { entityPath, realDuration } from '@peach/legacy/core';
+import { realDuration } from '@peach/legacy/core';
 import { t } from '../i18n';
 import { backgroundIssuesInterval } from './activity/background-issues';
 import { BACKGROUND_ISSUES_KEY, fetchBackgroundIssues, momentText, statusLabel, taskName, type BackgroundIssue, type TaskRunPayload } from './activity/tasks';
@@ -18,27 +18,24 @@ import { MenuDialog } from './components/menu-dialog';
 import { BoardNotificationCenter, type NotificationCenterAction, type NotificationCenterItem, type NotificationLink } from './components/board-notification-center';
 import { busyProps } from './settings/use-action';
 import type { ShellActions } from './router/shell-actions';
-import type { FollowContext, FollowItem, FollowPage } from './follow-feed/follow-feed';
-import { followCompactWhen, followTitle } from './follow-feed/follow-marks';
 import type { Discovery } from './jav/jav';
 import { fetchItem, itemKey } from './item-detail/item-detail';
 import { startupStatusText, startupStageText } from './diagnostics/startup-capture';
 import { TaskIcon } from './activity/task-icon';
 import {
-  NotificationArtwork, NotificationAssetMetadata, NotificationAuthorAvatar, NotificationFollowMetadata, NotificationPlaybackProgress,
-  notificationAssetTitle, notificationFollowIdentity, type NotificationAsset,
+  NotificationArtwork, NotificationAssetMetadata, NotificationPlaybackProgress,
+  notificationAssetTitle, type NotificationAsset,
 } from './notification-media';
 
 type Progress = { seconds: number; updated_at: number };
 interface ResumeItem extends NotificationAsset {
   key: string; kind: 'item' | 'follow'; duration?: number;
-  leave_ratio?: number; position?: Progress | null; post?: FollowItem;
+  leave_ratio?: number; position?: Progress | null;
 }
 interface Context {
   lan_without_password: boolean;
   startup?: { status: string; started_at?: number; finished_at?: number | null; issue_stage?: string | null } | null;
 }
-type Feed = Pick<FollowPage, 'groups' | 'sources' | 'author_aliases'>;
 interface Recommendation { jav?: { items?: Discovery[] } | null }
 
 const READ_KEY = 'peach.notification-center.seen.v1';
@@ -206,13 +203,10 @@ function useNotificationCards({ open, actions, issueCards, loadingIssues, close,
     queryFn: ({ signal }) => apiGet<Context>('/api/notification-context', signal), enabled: open, retry: false });
   const tasks = useQuery({ queryKey: ['notification-recent-tasks'],
     queryFn: ({ signal }) => apiGet<{ runs?: TaskRunPayload[] }>('/api/tasks?status=finished&limit=16', signal), enabled: open && limits.task > 0, retry: false });
-  const followed = useQuery({ queryKey: ['notification-follow'],
-    queryFn: ({ signal }) => apiGet<Feed>(`/api/follow?sort=new&limit=${NOTIFICATION_LIMIT_MAX}`, signal),
-    enabled: open && limits.follow > 0, retry: false });
   const recommendation = useQuery({ queryKey: ['notification-recommendation'],
     queryFn: ({ signal }) => apiGet<Recommendation>('/api/search/recommendations', signal),
     enabled: open && limits.recommendation > 0, staleTime: 300_000, retry: false });
-  const playable = (recent.data?.items || []).map(item => ({ ...item,
+  const playable = (recent.data?.items || []).filter(item => item.kind === 'item').map(item => ({ ...item,
     seconds: playbackPosition(item.key, { ...item }, restart, item.position ?? undefined) }))
     .filter(item => item.seconds > 0)
     .sort((a, b) => (b.position?.updated_at || 0) - (a.position?.updated_at || 0)).slice(0, limits.resume);
@@ -223,12 +217,6 @@ function useNotificationCards({ open, actions, issueCards, loadingIssues, close,
     queryFn: ({ signal }) => fetchItem(ingestId!, signal), staleTime: 60_000, retry: false });
   const manual = (tasks.data?.runs || []).filter(task => task.trigger === 'manual' && task.parent_run_id == null
     && task.status !== 'cancelled').slice(0, limits.task);
-  const followUpdates = followed.data?.groups?.slice(0, limits.follow) || [];
-  const followContext: FollowContext = {
-    sources: followed.data?.sources || [],
-    aliases: followed.data?.author_aliases || [],
-    credentials: new Set(),
-  };
   const recommendations = (recommendation.data?.jav?.items || [])
     .filter(item => item.asset_id && !playable.some(row => row.kind === 'item' && row.id === item.asset_id))
     // Keep the same cards when the server reshuffles its cached recommendation pool.
@@ -244,16 +232,13 @@ function useNotificationCards({ open, actions, issueCards, loadingIssues, close,
   for (const item of playable) {
     const duration = realDuration(item.duration);
     const percent = duration > 0 ? Math.min(100, 100 * item.seconds / duration) : undefined;
-    const post = item.post;
-    const identity = post ? notificationFollowIdentity(post, followContext) : undefined;
-    const href = `/${item.kind === 'item' ? 'assets' : 'posts'}/${item.id}`;
+    const href = '/assets/' + item.id;
     const link = linkFor(href);
-    const title = post ? followTitle(post) : notificationAssetTitle(item);
+    const title = notificationAssetTitle(item);
     cards.push({
       id: `resume:${item.key}:${item.seconds}`, category: 'watch', presentation: 'resume', title, titleLink: link, hideable: true,
-      visual: <NotificationArtwork item={post ? undefined : item} thumbnail={post?.thumb_url} title={title} link={link} />,
-      metadata: post && identity ? <NotificationFollowMetadata item={post} {...identity} linkFor={linkFor} />
-        : <NotificationAssetMetadata item={item} linkFor={linkFor} />,
+      visual: <NotificationArtwork item={item} title={title} link={link} />,
+      metadata: <NotificationAssetMetadata item={item} linkFor={linkFor} />,
       detail: <NotificationPlaybackProgress time={timeAt(item.seconds)} percent={percent} />,
       actions: [{ id: 'resume', label: t('shell:notifications.resume'), run: () => {
         close();
@@ -293,20 +278,6 @@ function useNotificationCards({ open, actions, issueCards, loadingIssues, close,
       actions: [actionLink(`/tasks#run-${item.id}`, t('shell:notifications.viewTask'), id)],
     });
   }
-  for (const { primary: latestFollow } of followUpdates) {
-    const id = `follow-update:${latestFollow.id}`;
-    const identity = notificationFollowIdentity(latestFollow, followContext);
-    const href = `/posts/${latestFollow.id}`;
-    cards.push({
-      id, category: 'updates', status: 'information', icon: RiRssLine, unread: true,
-      title: followTitle(latestFollow), titleLink: linkFor(href, id),
-      visual: identity.avatar ? <NotificationAuthorAvatar avatar={identity.avatar} author={identity.author}
-        link={identity.entityName ? linkFor(entityPath('creator', identity.entityName)) : undefined} /> : undefined,
-      metadata: <NotificationFollowMetadata item={latestFollow} {...identity} linkFor={linkFor} />,
-      timestamp: latestFollow.published_at ? followCompactWhen(latestFollow) : undefined,
-      actions: [actionLink(href, t('shell:notifications.viewPost'), id)],
-    });
-  }
   if (startup) {
     const when = startup.finished_at ?? startup.started_at;
     const id = `startup-diagnostics:${when ?? startup.status}`;
@@ -340,7 +311,7 @@ function useNotificationCards({ open, actions, issueCards, loadingIssues, close,
     });
   }
   const reads = [context, ...(limits.resume ? [recent] : []), ...(limits.task ? [tasks] : []),
-    ...(limits.follow ? [followed] : []), ...(limits.recommendation ? [recommendation] : [])];
+    ...(limits.recommendation ? [recommendation] : [])];
   const failed = reads.filter(query => query.error);
   if (failed.length) cards.push({
     id: 'notification-results-error', category: 'updates', status: 'error',

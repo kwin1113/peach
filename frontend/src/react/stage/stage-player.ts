@@ -20,7 +20,7 @@ import {
 import { browserSupportsNativePip, inNativePip, nativePipFailure, readyForNativePip, supportsNativePip, toggleNativePip } from '../../player/pip';
 import { t } from '../../i18n';
 
-export type StageKind = 'item' | 'follow';
+export type StageKind = 'item';
 
 /** 舞台此刻画着的那一条：小窗的标题与来源、右键菜单复制网址用的种类都从这里取。 */
 export interface StageMeta { kind: StageKind; item: PlayerItem; title: string; sub: string }
@@ -468,7 +468,7 @@ export function miniplayerTakesCard(item: PlayerItem | null | undefined): boolea
   if (item.part_group || item.edition_group) return false;
   if (item.medium && item.medium !== 'video') return false;
   if (item.cost === 'metered' && item.location !== 'online') return false;
-  if (item.location === 'online' && !item.follow_item_id) return false;
+  if (item.location === 'online') return false;
   if (stageHost().sourceOffline(String(item.root_id || item.location || ''))) return false;
   return true;
 }

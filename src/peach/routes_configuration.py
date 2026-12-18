@@ -1109,20 +1109,15 @@ def _repair_center(request: Request) -> dict:
         directories.append(ledger_backups.organize_dir(settings_file.active().directory('generated')))
     except (OSError, ValueError):
         pass
-    reclaim = getattr(request.app.state, 'follow_evidence', None)
-    backfill = getattr(request.app.state, 'follow_backfill', None)
     from . import legacy_repairs
     covers = getattr(request.app.state, 'cover_repair', None)
     with request.app.state.web_contract.read_connection() as connection:
         result = repair_center.snapshot(connection, receipt, backup_directories=directories,
-                                        follow_evidence_status=reclaim.status() if reclaim and service.available else None,
                                         confirm_pending=legacy_repairs.confirm_pending(
                                             connection, service.contract,
                                             revision=(str(service.contract.db_path),
                                                       request.app.state.web_contract.ledger_revision()))
                                         if service.available else {},
-                                        follow_backfill_status=backfill.snapshot(connection)
-                                        if backfill and service.available else None,
                                         cover_repair_status=covers.status() if covers and service.available else None)
     return {**result, 'available': service.available}
 
@@ -1132,20 +1127,6 @@ def read_repair_center(request: Request, _args=Depends(require_auth)):
     """「修复与迁移」：各项修复的结果、修复前的备份，以及等用户确认的项。"""
     local_only(request)
     return _repair_center(request)
-
-
-@router.post('/api/configuration/repairs/follow-evidence')
-def reclaim_follow_evidence(request: Request, _args=Depends(require_auth)):
-    """关注抓取的旧快照不在升级时自动删，由用户在「修复与迁移」里看过数量与体积、确认后在后台删。"""
-    local_only(request)
-    same_origin(request)
-    try:
-        if not request.app.state.upgrade_repairs.available:
-            raise UserValueError('api.configuration.primaryOnly')
-        request.app.state.follow_evidence.start()
-        return _repair_center(request)
-    except ValueError as exc:
-        raise HTTPException(409, error_detail(exc)) from exc
 
 
 @router.post('/api/configuration/repairs/{item}')

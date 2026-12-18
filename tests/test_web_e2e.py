@@ -39,7 +39,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-from peach import cover_repair, follow_assets, link_marks, scraping_access, settings_file, taste_history
+from peach import cover_repair, link_marks, scraping_access, settings_file, taste_history
 from peach import platform as peach_platform
 from peach.config import FFMPEG_DIR
 from peach.ffmpeg import FFmpegResolver
@@ -426,11 +426,6 @@ class WebE2ESmokeTests(unittest.TestCase):
         if browser_example is None:
             raise AssertionError('浏览器示例域名没有可缓存的主机')
         browser_example.write_bytes(mark)
-        icon_root = generated / follow_assets.ROOT_NAME
-        for provider in follow_assets.SOURCE_ICON_URLS:
-            cached = follow_assets.cache_path(icon_root, "icons", provider)
-            cached.parent.mkdir(parents=True, exist_ok=True)
-            cached.write_bytes(mark)
         seed_metadata_cache(media, config.directory('sources'))
         result = process_library(config, cls.db, generated, generated / "covers",
                                  provider_factory=refuse_network)

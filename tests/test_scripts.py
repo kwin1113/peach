@@ -20,9 +20,7 @@ from unittest import mock
 
 from datetime import datetime, timezone
 
-from peach import follow_backfill, follow_image_dims, scripting
-from peach.follow_sources import FollowCandidate, SourceFetch
-from peach.follow_store import FollowStore
+from peach import scripting
 from peach.http import HttpResponse
 from peach.metadata import relayed
 from peach.migrations import upgrade
@@ -1341,34 +1339,6 @@ class OperationalScriptTests(unittest.TestCase):
         cls.creator_attributions = load_script("audit_creator_attributions")
         cls.rehome_unknown = load_script("rehome_unknown_jav")
 
-    def tmp_ledger(self) -> Path:
-        """一份只含 rule34xxx 追更条目的临时账本：一条已有类型和时长、一条都还没有。
-
-        临时目录先 `.resolve()`：CI runner 的临时目录都是别名（macOS `/var` 软链到
-        `/private/var`，Windows `RUNNER~1` 展开成 `runneradmin`），不 resolve 的路径
-        喂给被测代码只会在 CI 上红。
-        """
-        root = Path(tempfile.mkdtemp()).resolve()
-        database = root / "ledger.db"
-        connection = sqlite3.connect(database)
-        connection.executescript(
-            "CREATE TABLE follow_source(id INTEGER PRIMARY KEY, provider TEXT);"
-            "CREATE TABLE follow_item(id INTEGER PRIMARY KEY, source_id INTEGER,"
-            " external_id TEXT, url TEXT, media_url TEXT, published_at TEXT,"
-            " published_precision TEXT, duration REAL, metadata_json TEXT);")
-        connection.execute("INSERT INTO follow_source VALUES(1,'rule34xxx')")
-        connection.executemany(
-            "INSERT INTO follow_item VALUES(?,1,?,?,?,?,'exact',?,?)",
-            [(1, "18622796", "https://rule34.xxx/index.php?id=18622796",
-              "https://api-cdn-mp4.rule34.xxx/images/1/a.mp4", "2026-09-14T03:02:05Z", 20.0,
-              json.dumps({"tag_types": {"nier": "copyright"}})),
-             (2, "18622794", "https://rule34.xxx/index.php?id=18622794",
-              "https://api-cdn-mp4.rule34.xxx/images/1/b.mp4", "2026-09-14T03:02:05Z", None,
-              json.dumps({"tag_types": {}}))])
-        connection.commit()
-        connection.close()
-        return database
-
     def test_import_has_no_filesystem_or_log_side_effect(self):
         self.assertIsNone(self.clean_names._logf)
         self.assertIsNone(self.scrape_codes._logf)
@@ -1568,302 +1538,6 @@ class OperationalScriptTests(unittest.TestCase):
         # 定论复用，会让配置问题被冻结成来源判决，续跑再也不问这个番号。
         self.assertEqual(self.scrape_codes.SETTLED_ERROR_KINDS, frozenset({"not_found"}))
 
-    def test_rule34_detail_backfill_reuses_the_connector_and_is_resumable(self):
-        """标签类型、上传时间要另问 dapi，视频时长在原文件头里，存量行靠常规检查补不到。
-
-        判据与「修复与迁移」的后台项共用 `follow_backfill` 一份；备份先做、
-        分批提交，续跑只跳过上一趟真正写入的条目。
-        """
-        backfill = load_script("backfill_rule34_details")
-        self.assertIs(backfill.post_pending, follow_backfill.post_pending)
-        self.assertIs(backfill.write_update, follow_backfill.write_update)
-        # 连接与备份走共享的 `open_for_write`／`open_readonly`，WAL 正确性由
-        # `scripting` 那条回归测试守住；这里只钉「用的是那一份」。断言源码里有没有
-        # `reader.backup(writer)` 这串字符的话，脚本一改成调用共享实现就会红——
-        # 而那次行为恰恰是变好了。
-        self.assertIs(backfill.open_for_write, scripting.open_for_write)
-        self.assertIs(backfill.open_readonly, scripting.open_readonly)
-        self.assertEqual(backfill.BACKUP_REQUIRED, scripting.BACKUP_REQUIRED)
-
-        # 缺 `--backup` 的 `--apply` 在读输入之前就停，返回 2 且一行都不写。
-        database = self.tmp_ledger()
-        args = backfill.build_parser().parse_args(
-            ["--db", str(database), "--apply"])
-        self.assertEqual(backfill.run(args), 2)
-
-        # 上传时间错没错要问过才知道，所以每条都排队；续跑只扣掉已经写入的。
-        connection = sqlite3.connect(database)
-        self.addCleanup(connection.close)
-        connection.row_factory = sqlite3.Row
-        pending = backfill.pending_rows(connection, 0)
-        self.assertEqual([row["external_id"] for row in pending], ["18622796", "18622794"])
-        self.assertEqual([row["external_id"] for row in backfill.pending_rows(connection, 0, {1})],
-                         ["18622794"])
-        # 只补类型时只挑还没有非空类型的条目，空表与缺键一样算缺。
-        self.assertEqual([row["external_id"] for row in backfill.pending_rows(
-            connection, 0, missing_types=True)], ["18622794"])
-
-        # 只补不抹：已有的类型与时长不覆盖，帖子页没给上传时间就不动它。
-        typed, untyped = pending
-        detail = {"tag_types": {"a": "artist"}, "published_at": "2026-05-01T16:32:21Z"}
-        self.assertEqual(follow_backfill.plan_update(typed, detail, 60.054),
-                         {"published_at": "2026-05-01T16:32:21Z"})
-        plan = follow_backfill.plan_update(untyped, detail, 60.054)
-        self.assertEqual((plan["published_at"], plan["duration"]),
-                         ("2026-05-01T16:32:21Z", 60.054))
-        self.assertEqual(json.loads(plan["metadata_json"]), {"tag_types": {"a": "artist"}})
-        self.assertIsNone(follow_backfill.plan_update(
-            typed, {"tag_types": {"a": "artist"}, "published_at": None}, None))
-
-        # 写入与续跑：写过的条目在 CSV 里记 `written=yes`，下一趟 `--resume` 跳过它。
-        writer = sqlite3.connect(database)
-        self.addCleanup(writer.close)
-        backfill._apply(writer, [(2, plan)])
-        row = connection.execute(
-            "SELECT published_at, duration, published_precision FROM follow_item WHERE id=2"
-        ).fetchone()
-        self.assertEqual(tuple(row), ("2026-05-01T16:32:21Z", 60.054, "exact"))
-        out = database.parent / "log.csv"
-        backfill.write_rows(out, backfill.FIELDS, [{"item_id": 2, "written": "yes"},
-                                          {"item_id": 1, "written": "no"}], fill_missing=True)
-        self.assertEqual(backfill.written_ids(out), {2})
-        # 旧版日志写的「是／否」照样认。
-        backfill.write_rows(out, backfill.FIELDS, [{"item_id": 2, "written": "是"},
-                                          {"item_id": 1, "written": "否"}], fill_missing=True)
-        self.assertEqual(backfill.written_ids(out), {2})
-
-    def test_rule34_duration_only_backfill_touches_nothing_but_empty_durations(self):
-        """授权只覆盖时长时：只挑缺时长的 mp4，不问 dapi，只写 `duration`。"""
-        backfill = load_script("backfill_rule34_details")
-        database = self.tmp_ledger()
-        seeding = sqlite3.connect(database)
-        seeding.execute(
-            "INSERT INTO follow_item VALUES(3,1,'18622790','https://rule34.xxx/?id=3',"
-            "'https://api-cdn.rule34.xxx/images/1/c.jpeg','2026-09-14T03:02:05Z',"
-            "'exact',NULL,'{}')")
-        seeding.commit()
-        untouched = seeding.execute(
-            "SELECT id, published_at, published_precision, metadata_json FROM follow_item"
-            " ORDER BY id").fetchall()
-        seeding.close()
-        heads = []
-
-        class Connector:
-            def _detail(self, post_id):
-                raise AssertionError("只补时长不该问 dapi")
-
-            def _video_seconds(self, url):
-                heads.append(url)
-                return 60.054
-
-        out = database.parent / "duration.csv"
-        args = backfill.build_parser().parse_args(
-            ["--db", str(database), "--apply", "--backup", str(database.parent / "b.db"),
-             "--out", str(out), "--delay", "0", "--duration-only"])
-        with mock.patch.object(backfill, "build_connector", return_value=Connector()), \
-                redirect_stdout(io.StringIO()):
-            self.assertEqual(backfill.run(args), 0)
-        self.assertEqual(heads, ["https://api-cdn-mp4.rule34.xxx/images/1/b.mp4"])
-        after = sqlite3.connect(database)
-        self.addCleanup(after.close)
-        self.assertEqual(dict(after.execute("SELECT id, duration FROM follow_item")),
-                         {1: 20.0, 2: 60.054, 3: None})
-        self.assertEqual(after.execute(
-            "SELECT id, published_at, published_precision, metadata_json FROM follow_item"
-            " ORDER BY id").fetchall(), untouched)
-        self.assertEqual(backfill.written_ids(out), {2})
-
-    def test_rule34video_character_backfill_only_retypes_the_site_character_group(self):
-        """存量行只把站方 Characters 组里的名字改记 character，别的类型与列一格不动。"""
-        backfill = load_script("backfill_rule34video_characters")
-        self.assertIs(backfill.open_for_write, scripting.open_for_write)
-        self.assertIs(backfill.inspect_video, follow_backfill.inspect_video)
-        root = Path(tempfile.mkdtemp()).resolve()
-        self.addCleanup(shutil.rmtree, root, True)
-        database = root / "ledger.db"
-        seeding = sqlite3.connect(database)
-        seeding.executescript(
-            "CREATE TABLE follow_source(id INTEGER PRIMARY KEY, provider TEXT);"
-            "CREATE TABLE follow_item(id INTEGER PRIMARY KEY, source_id INTEGER,"
-            " external_id TEXT, url TEXT, metadata_json TEXT);"
-            "INSERT INTO follow_source VALUES(1,'rule34video');")
-        typed = {"tags": ["harry potter (harry potter)", "d.mon (overwatch)", "sex"],
-                 "tag_types": {"harry potter (harry potter)": "general",
-                               "d.mon (overwatch)": "general", "sex": "general",
-                               "3D": "metadata"}}
-        seeding.executemany("INSERT INTO follow_item VALUES(?,1,?,?,?)", [
-            (1, "4708183", "https://rule34video.com/video/4708183/x/",
-             json.dumps(typed)),
-            (2, "4708184", "https://rule34video.com/video/4708184/y/",
-             json.dumps({"tags": []}))])
-        seeding.commit()
-        seeding.close()
-        detail = (
-            b'<html><body><div class="vp-group vp-group--characters">'
-            b'<a class="tag_item" href="https://rule34video.com/tags/h/">'
-            b'harry potter (harry potter)</a></div><div class="vp-group">'
-            b'<a class="tag_item" href="https://rule34video.com/tags/d/">d.mon (overwatch)</a>'
-            b'<a class="tag_item" href="https://rule34video.com/tags/s/">sex</a>'
-            b'</div></body></html>')
-        asked = []
-
-        class Connector:
-            def probe(self, url, headers=None):
-                asked.append(url)
-                return HttpResponse(200, {}, detail)
-
-            def _raise_if_rate_limited(self, response):
-                return None
-
-        out = root / "characters.csv"
-        common = ["--db", str(database), "--out", str(out), "--delay", "0"]
-        with mock.patch.object(backfill, "build_connector", return_value=Connector()), \
-                redirect_stdout(io.StringIO()):
-            self.assertEqual(backfill.run(backfill.build_parser().parse_args(common)), 0)
-            with closing(sqlite3.connect(database)) as peek:
-                self.assertEqual(json.loads(peek.execute(
-                    "SELECT metadata_json FROM follow_item WHERE id=1").fetchone()[0]), typed)
-            self.assertEqual(backfill.run(backfill.build_parser().parse_args(
-                common + ["--apply", "--backup", str(root / "b.db")])), 0)
-        # 没有 `tag_types` 的行留给常规检查，不问详情页。
-        self.assertEqual(asked, ["https://rule34video.com/video/4708183/x/"] * 2)
-        after = sqlite3.connect(database)
-        self.addCleanup(after.close)
-        rows = dict(after.execute("SELECT id, metadata_json FROM follow_item"))
-        self.assertEqual(json.loads(rows[1]), {
-            **typed, "tag_types": {**typed["tag_types"],
-                                   "harry potter (harry potter)": "character"}})
-        self.assertEqual(json.loads(rows[2]), {"tags": []})
-        self.assertEqual(backfill.settled_ids(out), {1})
-        # 旧版日志写的中文取值照样认：写过的与「无需改动」的都算问定。
-        backfill.write_rows(out, backfill.FIELDS, [
-            {"item_id": 1, "result": "取得", "written": "是"}, {"item_id": 2, "result": "无需改动", "written": "否"},
-            {"item_id": 3, "result": "未取得", "written": "否"}], fill_missing=True)
-        self.assertEqual(backfill.settled_ids(out), {1, 2})
-
-    def test_rule34_backfill_without_credentials_stops_before_the_backup(self):
-        """分类与上传时间要问 dapi，dapi 要账号凭据；缺凭据就在备份与写入之前停。"""
-        backfill = load_script("backfill_rule34_details")
-        database = self.tmp_ledger()
-        backup = database.parent / "b.db"
-        store = mock.Mock()
-        store.load.return_value = None
-        args = backfill.build_parser().parse_args(
-            ["--db", str(database), "--apply", "--backup", str(backup),
-             "--out", str(database.parent / "r.csv"), "--delay", "0"])
-        with mock.patch.object(backfill, "credential_store_for", return_value=store), \
-                mock.patch.object(backfill, "build_connector") as build, \
-                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            self.assertEqual(backfill.run(args), 2)
-        store.load.assert_called_once_with("rule34xxx")
-        build.assert_not_called()
-        self.assertFalse(backup.exists())
-
-    def test_follow_image_dims_backfill_reads_archives_first_and_probes_headers_for_the_rest(self):
-        """图片墙的比例占位要每张图都有宽高；存量行里只有 fanbox 记过。
-
-        rule34.xxx 的尺寸就在归档的 dapi 响应里，不发请求；归档站只问文件头。
-        判据与落库都复用 `follow_image_dims` 与 `FollowStore.set_image_dims`，
-        只补空缺，条数不变，第二遍无事可做。
-        """
-        backfill = load_script("backfill_follow_image_dims")
-        self.assertIs(backfill.open_for_write, scripting.open_for_write)
-        self.assertIs(backfill.probe_image_dims, follow_image_dims.probe_image_dims)
-
-        root = Path(tempfile.mkdtemp()).resolve()
-        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
-        database = fresh_ledger(root)
-        self.assertEqual(backfill.run(backfill.build_parser().parse_args(
-            ["--db", str(database), "--apply"])), 2)
-
-        moment = datetime(2026, 9, 1, tzinfo=timezone.utc)
-        connection = sqlite3.connect(database)
-        connection.row_factory = sqlite3.Row
-        store = FollowStore(lambda: connection, sources_root=root / "sources")
-        def seed(provider, ref, candidates):
-            source_id = store.register(provider=provider, ref=ref, label=ref,
-                                       url=f"https://{provider}.test/{ref}", semantics="work",
-                                       moment=moment)
-            store.record(source_id, SourceFetch(
-                provider=provider, ref=ref, request_url=f"https://{provider}.test/{ref}",
-                semantics="work", candidates=tuple(candidates), raw_body=None), moment=moment)
-        seed("rule34xxx", "tag", [
-            FollowCandidate(provider="rule34xxx", external_id="11", title="a",
-                            url="https://rule34.xxx/index.php?id=11",
-                            media_url="https://api-cdn.rule34.xxx/images/1/a.jpg",
-                            thumb_url="https://api-cdn.rule34.xxx/samples/1/a.jpg"),
-            # 视频不占图片墙，不问——带缩略图也一样。
-            FollowCandidate(provider="rule34xxx", external_id="12", title="v",
-                            url="https://rule34.xxx/index.php?id=12",
-                            media_url="https://api-cdn-mp4.rule34.xxx/images/1/v.mp4",
-                            thumb_url="https://api-cdn.rule34.xxx/samples/1/v.jpg"),
-        ])
-        seed("pawchive", "user", [
-            FollowCandidate(provider="pawchive", external_id="21", title="b",
-                            url="https://pawchive.pw/post/21",
-                            media_url="https://file.pawchive.pw/data/ab/cd/abcd.png",
-                            thumb_url="https://img.pawchive.pw/thumbnail/data/ab/cd/abcd.png"),
-            # 多图帖只问卡面那一张，其余几张只在详情里翻。
-            FollowCandidate(provider="pawchive", external_id="23", title="d",
-                            url="https://pawchive.pw/post/23",
-                            media_url="https://file.pawchive.pw/data/ij/kl/one.png",
-                            thumb_url="https://img.pawchive.pw/thumbnail/data/ij/kl/one.png",
-                            extra={"media_items": [
-                                {"id": f"/ij/kl/{name}.png", "media_kind": "image",
-                                 "url": f"https://file.pawchive.pw/data/ij/kl/{name}.png",
-                                 "thumb_url": f"https://img.pawchive.pw/thumbnail/data/ij/kl/{name}.png",
-                                 "resource_provider": "pawchive"}
-                                for name in ("one", "two")]}),
-        ])
-        connection.commit()
-        connection.close()
-        archive = root / "follow" / "rule34xxx" / "k"
-        archive.mkdir(parents=True)
-        (archive / "20260901T000000Z-abc.raw").write_bytes(json.dumps(
-            [{"id": 11, "width": 1280, "height": 720}, {"id": 12, "width": 1920, "height": 1080},
-             {"id": 99, "width": 1, "height": 1}]
-        ).encode())
-        (archive / "20260901T000000Z-abc.json").write_bytes(b"{}")
-
-        seen = []
-        def transport(request, timeout, max_bytes):
-            seen.append(request)
-            header = (b"\x89PNG\r\n\x1a\n" + (13).to_bytes(4, "big") + b"IHDR"
-                      + (800).to_bytes(4, "big") + (600).to_bytes(4, "big"))
-            return HttpResponse(206, {}, header)
-
-        out = root / "dims.csv"
-        args = backfill.build_parser().parse_args([
-            "--db", str(database), "--archives", str(root / "follow"), "--out", str(out),
-            "--apply", "--backup", str(root / "backup.db")])
-        with redirect_stdout(io.StringIO()):
-            self.assertEqual(backfill.run(args, transport=transport), 0)
-
-        self.assertEqual(len(seen), 2, "rule34.xxx 从归档取，只有归档站要探测")
-        self.assertEqual(seen[0].headers["Range"], "bytes=0-65535")
-        self.assertTrue(all("img.pawchive.pw/thumbnail/" in request.url for request in seen),
-                        [request.url for request in seen])
-        connection = sqlite3.connect(database)
-        self.addCleanup(connection.close)
-        dims = {row[0]: json.loads(row[1]) for row in connection.execute(
-            "SELECT external_id, metadata_json FROM follow_item")}
-        self.assertEqual((dims["11"]["width"], dims["11"]["height"]), (1280, 720))
-        self.assertEqual((dims["21"]["width"], dims["21"]["height"]), (800, 600))
-        first, second = dims["23"]["media_items"]
-        self.assertEqual((first["width"], first["height"]), (800, 600))
-        self.assertNotIn("width", second)
-        self.assertNotIn("width", dims["12"])
-        with out.open(encoding="utf-8", newline="") as handle:
-            rows = list(csv.DictReader(handle))
-        self.assertEqual({(row["external_id"], row["mode"], row["result"]) for row in rows},
-                         {("11", "archive", "found"), ("21", "probe", "found"), ("23", "probe", "found")})
-        self.assertTrue((root / "backup.db").exists())
-
-        # 第二遍：全部已有尺寸，没有待补，也不再发请求。
-        connection.row_factory = sqlite3.Row
-        items = FollowStore(lambda: connection).items()
-        self.assertEqual(backfill.pending_targets(items, set()), [])
-
     def test_test_entrypoints_guard_the_worktree_source_and_are_the_only_documented_command(self):
         """两个入口用哪个 venv、给运行器什么环境与参数，由 `test_test_environment.py` 真跑入口验；
         这里守的是那条用例碰不到的：拒收别处源码的核对、主工作树定位和两边相同的测试域。"""
@@ -1983,7 +1657,7 @@ class OperationalScriptTests(unittest.TestCase):
         runner = load_script("test_runner")
         follow = {path.name for path in runner.selected_files("follow")}
         full = {path.name for path in runner.selected_files("full")}
-        self.assertIn("test_follow_web.py", follow)
+        self.assertIn("test_follow_scheduler.py", follow)
         self.assertIn("test_migrations.py", follow)
         self.assertNotIn("test_media.py", follow)
         self.assertGreater(len(full), len(follow))
@@ -2011,7 +1685,7 @@ class OperationalScriptTests(unittest.TestCase):
             with mock.patch.object(runner, '_import_index', return_value=({}, {}, frozenset())):
                 return runner.scopes_for_changes(paths)
         # 前缀表：多个文件取并集，反斜杠路径也认。
-        self.assertEqual(pick(["src/peach/follow_store.py", "web/app.js"])[0], ("follow", "web"))
+        self.assertEqual(pick(["src/peach/follow_scheduler.py", "web/app.js"])[0], ("follow", "web"))
         self.assertEqual(pick(["src\\peach\\tray.py"])[0], ("sync", "tooling"))
         self.assertEqual(pick(["scripts/probe.py", "pyproject.toml", ".github/workflows/test.yml"])[0],
                          ("full",))
@@ -2019,7 +1693,7 @@ class OperationalScriptTests(unittest.TestCase):
                          ("checks",))
         self.assertEqual(pick(["src/peach/web_entity.py", "src/peach/routes_pages.py"])[0],
                          ("catalog", "tooling", "web"))
-        self.assertEqual(pick(["src/peach/web_follow.py"])[0], ("follow",))
+        self.assertEqual(pick(["src/peach/follow_avatar.py"])[0], ("follow",))
         # 模块名 ↔ 测试文件名推断，登记在几个域就跑几个域。
         self.assertEqual(pick(["src/peach/media.py"])[0], ("media",))
         self.assertEqual(pick(["src/peach/jobs.py"])[0], ("media", "tooling"))
@@ -4716,8 +4390,6 @@ class ScriptingConventionTests(unittest.TestCase):
 
     #: 会真写 ledger、已经收口到本模块的脚本。
     LEDGER_WRITERS = (
-        "backfill_rule34_details",
-        "backfill_rule34video_characters",
         "clean_names",
         "install_entity_links",
         "localize_performer_names",

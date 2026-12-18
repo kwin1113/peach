@@ -18,14 +18,12 @@ import { textLang } from '../../core/text-lang';
 import { entityDisplayName, nameScript } from '../../core/entity-names';
 import { useEntityNames } from '../use-entity-names';
 
-import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { ButtonLink } from '@/components/base/buttons/button';
 import { javSubscriptionPath } from '../follow-manage/jav-subscription-path';
 
-import { Note } from '../components/note';
 import { PendingWork } from '../components/pending-work';
 import { ProfileEditButton, FavoriteButton } from '../library-shortcuts/shortcut-controls';
 import { AvatarPicker } from '../avatar-picker/avatar-picker-page';
-import { busyProps } from '../settings/busy-props';
 import { FeedNewRow } from '../feed-new/feed-new-row';
 import { AddCatalogVideos, isMembershipKind } from '../index/catalog-membership';
 import { Glyph } from './glyph';
@@ -35,7 +33,7 @@ import { visiblePortrait, type VisiblePortrait } from '../entity-page/entity-por
 import {
   COMPANY_ALIASES_SHOWN, agencyOf, companyFactRows, entityFeedTip, entryMarks, factRows, heroLinks, isCompany, nameLine, shownTags,
   type EntityHeroActions, type EntityHeroData, type EntityHeroHelpers, type EntityHeroProps,
-  type HeroCostar, type HeroFollow, type LinkMark, type LinkView,
+  type HeroCostar, type LinkMark, type LinkView,
 } from './entity-hero';
 import { isPersonEntity } from '../../core/entity-links';
 import { codedText, serverLabels } from '../../core/server-text';
@@ -123,7 +121,6 @@ export function EntityHeroPage({ kind, name, entity, feedNew, feedHost, feedErro
               <div ref={linkRow} data-entity-links="">{links.map((link, at) => <HeroLinkView key={at} link={link} />)}</div>
             ) : null}
             {marks.length || entity.feed || findFeed ? <EntryMarks entity={entity} actions={actions} helpers={helpers} findFeed={findFeed} /> : null}
-            {entity.follow?.held.length ? <HeldAuthors follow={entity.follow} displayName={displayName} actions={actions} /> : null}
           </div>
           {facts.length ? (
             <dl data-entity-facts="">
@@ -203,7 +200,6 @@ function AliasLine({ kind, entity, actions }: { kind: string; entity: EntityHero
       <div data-entity-alias="meta">
         <IdentityMeta entity={entity} />
         <span data-meta-item="" title={t('catalog:shared.videos')}><Glyph name="film" /><span>{count}</span></span>
-        {entity.follow?.key ? <FollowMeta follow={entity.follow} actions={actions} /> : null}
         {agencyNode ? <span data-meta-item="" title={t('catalog:shared.agencies')}><Glyph name="briefcase" /><span>{agencyNode}</span></span> : null}
         {line ? (
           <div data-meta-item="names">
@@ -264,52 +260,6 @@ function CompanyAliases({ aliases }: { aliases: string[] }) {
           <dl><NameGroup names={aliases.map((name) => ({ name }))} /></dl>
         </MorePop>
       ) : null}
-    </div>
-  );
-}
-
-/** 关注里绑在这位名下的来源：读数是还没入库的更新，整段是站内去处（同事务所链接的钨蓝），
- *  点开切到这一页的在线视图。 */
-function FollowMeta({ follow, actions }: { follow: HeroFollow; actions: EntityHeroActions }) {
-  const from = follow.providers.join(' · ');
-  return (
-    <span data-meta-item="" data-entity-follow="" title={from ? t('catalog:entityHero.followingFrom', { source: from }) : t('catalog:entityHero.following')}>
-      <Glyph name="rss" />
-      <a href="?media=online" onClick={(event) => { event.preventDefault(); actions.openFollowAuthor(follow.key) }}>
-        {t('catalog:entityHero.updateCount', { count: follow.n })}
-      </a>
-    </span>
-  );
-}
-
-/** 关注里有同名作者、还没认是不是同一个人：每组一条提示，认了才把那组来源绑到这位名下。
- *  名字相同不算证据（ADR-0095），所以这里只问，不替人绑。 */
-function HeldAuthors({ follow, displayName, actions }: {
-  follow: HeroFollow; displayName: string; actions: EntityHeroActions;
-}) {
-  const [busy, setBusy] = useState('');
-  const confirm = async (key: string, name: string) => {
-    if (busy) return;
-    setBusy(key);
-    try {
-      await actions.confirmFollowAuthor(key, name);
-    } catch {
-      /* 失败回执由壳发，按钮回到可按。 */
-    } finally {
-      setBusy('');
-    }
-  };
-  return (
-    <div data-entity-held="" className="flex flex-col gap-2">
-      {follow.held.map((group) => (
-        <Note key={group.key} tone="info" title={t('catalog:entityHero.sameNameAuthor', { name: group.name })}
-          action={<Button size="small" {...busyProps(busy === group.key)}
-            onClick={() => { void confirm(group.key, group.name) }}>{t('catalog:entityHero.samePerson')}</Button>}>
-          {t('catalog:entityHero.samePersonAsk', {
-            details: [group.providers.join(' · '), t('catalog:entityHero.updateCount', { count: group.n })].filter(Boolean).join(' · '), name: displayName,
-          })}
-        </Note>
-      ))}
     </div>
   );
 }

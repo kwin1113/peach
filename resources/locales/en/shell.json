@@ -643,7 +643,7 @@
   "networkBanner": {
     "checkProxy": "Check Peach proxy",
     "dismiss": "Dismiss",
-    "offline": "Peach can't reach the internet. Fetching, Following updates, and online sources are unavailable; local media still works."
+    "offline": "Peach cannot reach the internet. Metadata, subscription updates, and online sources are unavailable. Local media still works."
   },
   "objectOrder": {
     "save": "Save order"
@@ -760,7 +760,7 @@
     "settings": "Settings",
     "sources": "Sources",
     "stats": "Stats",
-    "subscriptions": "Subscriptions",
+    "subscriptions": "Manage subscriptions",
     "tags": "Tags",
     "tasks": "Tasks",
     "taste": "Taste",
@@ -952,7 +952,6 @@
   },
   "skeleton": {
     "loadingCollection": "Loading collection",
-    "loadingFollowing": "Loading Following",
     "loadingJunkFiles": "Loading junk files",
     "loadingRecommendations": "Loading recommendations",
     "loadingSettings": "Loading settings",
@@ -1037,7 +1036,7 @@
     "visibleColumns": "{{table}} visible columns"
   },
   "tablePagination": {
-    "followingDefault": "Following list pagination",
+    "followingDefault": "Subscription list pagination",
     "label": "{{table}} pagination",
     "next": "Next",
     "page": "Page {{page}}",
@@ -1091,7 +1090,6 @@
     "unknownSound": "Unknown UI sound \"{{name}}\""
   },
   "upNext": {
-    "backToFollowing": "Back to Following",
     "browseCollection": "Browse collection",
     "emptyHint": "Go back to the list to pick something else.",
     "emptyTitle": "Nothing up next",

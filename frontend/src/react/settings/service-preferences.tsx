@@ -1,19 +1,17 @@
 /* Peach 配置中的采集档位与来源更新偏好，读写复用设置接口和查询缓存。 */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { appSettingsStore } from '@peach/appearance';
 import { SettingsRow } from '@/components/application/settings/settings-rows';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { Button } from '@/components/base/buttons/button';
 
-import { FOLLOW_INITIAL_RANGE_OPTIONS } from '../../application/initial-follow-ranges';
 import { errorMessage } from '../../api';
 import { momentText } from '../activity/tasks';
 import { Note } from '../components/note';
 import {
   SCHEDULE_RUNS, SCHEDULES, SETTINGS_KEY, THUMBNAIL_JOBS_KEY, fetchSettings, fetchThumbnailJobs, schedulePollInterval,
-  useRunSchedule, useSaveSchedule, useSaveSettings, useSaveThumbnailMode, type FollowScheduleStatus,
+  useRunSchedule, useSaveSchedule, useSaveSettings, useSaveThumbnailMode, type FeedScheduleStatus,
 } from '../settings-panel/settings-data';
 import { NumberSetting } from '../settings-panel/number-setting';
 import { ErrorText, Rows, Section, Stack, TaskCenterLink } from './section';
@@ -98,50 +96,15 @@ export function VideoThumbnailControls({ epoch = 0, disabled = false }: { epoch?
   );
 }
 
-export function FollowPreferenceRows({ receipt }: { receipt(message: string): void }) {
-  const store = appSettingsStore();
-  useSyncExternalStore(store.subscribe, store.version);
-  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: ({ signal }) => fetchSettings(signal), refetchOnMount: 'always' });
-  const initial = useSaveSettings();
-  const initialDays = settings.data?.followInitialDays ?? store.value.followInitialDays;
-  const error = initial.error || settings.error;
-  return (
-    <Section guide="follow-options" title={t('settings:followFetch.title')}>
-      <Rows>
-        <ScheduleRow kind="follow" />
-        <ScheduleRow kind="feed" />
-        <SettingsRow label={t('settings:followFetch.initialRange')} description={t('settings:followFetch.initialRangeHelp')}>
-          <div id="followInitialDaysSetting" className="shrink-0">
-            <Select aria-label={t('settings:followFetch.initialRange')} selectedKey={String(initialDays)}
-              isDisabled={settings.isFetching || initial.isPending}
-              onSelectionChange={(key) => {
-                if (key === null) return;
-                initial.mutate({ followInitialDays: Number(key) }, { onSuccess: (saved) => {
-                  if (typeof saved.followInitialDays === 'number') store.value.followInitialDays = saved.followInitialDays;
-                  store.save();
-                  receipt(t('settings:followSchedule.initialRangeSaved'));
-                } });
-              }}>
-              {FOLLOW_INITIAL_RANGE_OPTIONS.map(([key, label]) => <SelectItem key={key} id={key}>{label}</SelectItem>)}
-            </Select>
-          </div>
-        </SettingsRow>
-        <SettingsRow label={t('settings:followFetch.avatarRefresh')} description={t('settings:followFetch.avatarRefreshHelp')}><span className="shrink-0">{t('settings:followSchedule.avatarRefresh')}</span></SettingsRow>
-        <SettingsRow label={t('settings:followFetch.faviconRefresh')} description={t('settings:followFetch.faviconRefreshHelp')}><span className="shrink-0">{t('settings:followSchedule.faviconRefresh')}</span></SettingsRow>
-      </Rows>
-      {error ? <Stack divided><ErrorText>{errorMessage(error)}</ErrorText></Stack> : null}
-    </Section>
-  );
+/** 只控制 JAV 订阅源拉取，保留原间隔、定时状态和手动重试入口。 */
+export function FeedPreferenceRows() {
+  return <Section guide="follow-options" title={t('settings:followFetch.title')}>
+    <Rows><ScheduleRow kind="feed" /></Rows>
+  </Section>;
 }
 
-/* 关注与订阅源两份定时共用的一行：开关加间隔分钟数，用设置里那枚 `NumberSetting`。间隔框只在开着时出现；
-   关掉再开填回关掉前的那个数，记在 `peach.number.<id>`，跟着这台浏览器走。 */
+/** 调度关闭后保留当前浏览器记忆的间隔，再次启用时恢复。 */
 const SCHEDULE_ROWS = {
-  follow: {
-    id: 'followScheduleSetting', label: () => t('settings:followFetch.autoCheck'), help: () => t('settings:followSchedule.autoCheckHelp'),
-    input: () => t('settings:followSchedule.autoCheckInterval'),
-    running: () => t('settings:followSchedule.checking'), activity: 'follow-check', failure: () => t('settings:followSchedule.lastCheckFailed'),
-  },
   feed: {
     id: 'feedScheduleSetting', label: () => t('settings:followFetch.feedSchedule'), help: () => t('settings:followSchedule.feedScheduleHelp'),
     input: () => t('settings:followSchedule.feedScheduleInterval'),
@@ -188,7 +151,7 @@ function ScheduleRow({ kind }: { kind: keyof typeof SCHEDULES }) {
 /* 每轮开始时服务端清空上一轮的原因，所以正在跑的那一轮不显示；下一轮成功同样清空。
    「立即重试」让调度自己提前跑一轮：手动检查不经过调度，跑完了这条原因也不会消失。 */
 function ScheduleFailure({ kind, status, title }: {
-  kind: keyof typeof SCHEDULE_RUNS; status: FollowScheduleStatus | undefined; title: string;
+  kind: keyof typeof SCHEDULE_RUNS; status: FeedScheduleStatus | undefined; title: string;
 }) {
   const run = useRunSchedule(kind);
   if (!status?.enabled || status.running || !status.last_error) return null;

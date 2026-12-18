@@ -14,12 +14,18 @@ from peach.follow_scheduler import (
 
 
 class FollowScheduleStoreTests(unittest.TestCase):
-    def test_defaults_are_enabled_hourly_and_updates_are_atomic(self):
+    def test_jav_schedule_ignores_retired_creator_preferences(self):
+        """沿用用户的 JAV 周期，旧关注设置不参与默认值或写回。"""
         with tempfile.TemporaryDirectory() as temporary:
+            legacy = Path(temporary) / "follow-schedule.json"
+            preference = '{"enabled": false, "interval_minutes": 60}'
+            legacy.write_text(preference)
             store = FollowScheduleStore(Path(temporary))
-            self.assertEqual(store.load(), FollowScheduleConfig(True, 60))
+            self.assertEqual(store.load(), FollowScheduleConfig(True, 360))
             store.save(FollowScheduleConfig(False, 180))
             self.assertEqual(store.load(), FollowScheduleConfig(False, 180))
+            self.assertEqual(legacy.read_text(), preference)
+            self.assertTrue((Path(temporary) / "feed-schedule.json").is_file())
 
     def test_unbounded_intervals_are_rejected(self):
         with self.assertRaises(ValueError):

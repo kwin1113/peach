@@ -2,6 +2,7 @@
  *
  * 每一路播放带一个会话号，服务端按它登记在途的读取；切走、关闭、离开页面时按会话取消，
  * 已经没人看的读取不再占着 本地盘。详情与沉浸模式共用这一套（沉浸模式每格一个会话）。 */
+import { t } from '../i18n';
 import { api } from '@peach/legacy/core';
 
 import { randomId } from '../core/random-id';
@@ -59,13 +60,6 @@ export function streamFallbackChain(
   };
 }
 
-/* 在线作品的 `path` 是来源作品页，不是可播地址。能播的那条代理在 `/follow-stream?id=<follow_item>`，
-   保存时写了 `follow_item.asset_id`，`/api/item` 反查后回传 `follow_item_id`。 */
-function followStreamSource(item: PlayerItem): PlayerSource | null {
-  return item.location === 'online' && item.follow_item_id
-    ? { src: `/follow-stream?id=${item.follow_item_id}`, type: 'video/mp4' } : null;
-}
-
 /** 起播片源只有这一个判据，详情和沉浸模式共用：服务端说要转码分片就给分片，否则直读。
  *  编码兼容性转码附带原画试播地址，让当前浏览器自己做最终判断；缺 ctts 的文件不走试播，
  *  先等文件头修复或兼容分片。
@@ -75,8 +69,8 @@ function followStreamSource(item: PlayerItem): PlayerSource | null {
 export async function playableStreamSource(
   item: PlayerItem, session: string, hevc: HevcPlayback = 'auto',
 ): Promise<PlayerSource> {
-  const proxied = followStreamSource(item);
-  if (proxied) return proxied;
+  // 历史动态保留元数据，禁止旧书签触发网络请求或误播同号本地文件。
+  if (item.location === 'online') throw new Error(t('catalog:detailGate.onlineUnresolved'));
   const decode = await decodeParam(hevc).catch(() => '');
   const started = performance.now();
   try {

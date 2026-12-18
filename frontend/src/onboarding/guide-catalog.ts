@@ -52,9 +52,7 @@ export const INTERFACE_CHAPTERS: GuideChapter[] = [
     page('quality', t('onboarding:guideJav.qualityTitle'), t('onboarding:guideJav.qualityBody'), '/quality-goals', '[data-goal-id], #main [data-empty-state]'),
   ] },
   { id: 'follow', kind: 'interface', title: t('onboarding:shared.followCreators'), summary: t('onboarding:guideFollow.summary'), steps: [
-    page('feed', t('onboarding:guideFollow.feedTitle'), t('onboarding:guideFollow.feedBody'), '/follow', '[data-follow-item], [data-follow-empty] [data-empty-state]'),
     page('sources', t('onboarding:guideFollow.sourcesTitle'), t('onboarding:guideFollow.sourcesBody'), '/subscriptions', byLabel('follow:followManagePage.sectionTabs')),
-    page('credentials', t('onboarding:guideFollow.credentialsTitle'), t('onboarding:guideFollow.credentialsBody'), '/settings/subscriptions', '[data-guide-target="credentials"]'),
   ] },
   { id: 'viewing', kind: 'interface', title: t('onboarding:guideViewing.title'), summary: t('onboarding:guideViewing.summary'), steps: [
     page('wall', t('onboarding:guideViewing.wallTitle'), t('onboarding:guideViewing.wallBody'), '/', '#wallBtn'),
@@ -138,7 +136,6 @@ export const SETTING_CHAPTERS: GuideChapter[] = [
   ], saved) },
   { id: 'subscriptions', kind: 'settings', title: CONFIGURATION_SECTIONS.subscriptions, summary: t('onboarding:guideSubscriptions.summary'), steps: fields('subscriptions', [
     ['sources', t('onboarding:guideSubscriptions.sourcesTitle'), t('onboarding:guideSubscriptions.sourcesBody'), '[data-guide-target="sources"]'],
-    ['credentials', t('onboarding:guideSubscriptions.credentialsTitle'), t('onboarding:guideSubscriptions.credentialsBody')],
     ['follow-options', t('onboarding:guideSubscriptions.followOptionsTitle'), t('onboarding:guideSubscriptions.followOptionsBody')],
     ['entry-links', t('onboarding:guideSubscriptions.entryLinksTitle'), t('onboarding:guideSubscriptions.entryLinksBody')],
     ['indexers', t('onboarding:guideSubscriptions.indexersTitle'), t('onboarding:guideSubscriptions.indexersBody')],
@@ -210,11 +207,7 @@ const FIELD_DETAILS: Record<string, readonly [string, string][]> = {
     [t('onboarding:guideLibrary.monitorLocalTitle'), t('onboarding:guideLibrary.monitorLocalBody')],
   ],
   'follow-options': [
-    [t('onboarding:guideSubscriptions.initialRangeTitle'), t('onboarding:guideSubscriptions.initialRangeBody')],
-    [t('onboarding:guideSubscriptions.autoCheckTitle'), t('onboarding:guideSubscriptions.autoCheckBody')],
-    [t('onboarding:guideSubscriptions.checkIntervalTitle'), t('onboarding:guideSubscriptions.checkIntervalBody')],
     [t('onboarding:guideSubscriptions.feedFetchTitle'), t('onboarding:guideSubscriptions.feedFetchBody')],
-    [t('onboarding:guideSubscriptions.iconRefreshTitle'), t('onboarding:guideSubscriptions.iconRefreshBody')],
   ],
   download: [
     [t('onboarding:guideDownloads.findCheckTitle'), t('onboarding:guideDownloads.findCheckBody')],

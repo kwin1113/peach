@@ -5,9 +5,7 @@
 `MediaOffline`、`MediaUnavailable`）由 `api.py` 的异常处理器统一收口，路由里不要
 再手抄同一组 try/except。
 
-有一条贯穿整层的规矩：**上游地址一律不外露**。`/follow-stream`、`/follow-cover`、
-`/link-mark` 都只接受账本里的 id，自己去查地址；接受前端递过来的 URL 就等于开了一个
-任意地址抓取的口子。
+外链图标、封面等只接受已有记录标识，服务器自行核对地址。
 """
 from __future__ import annotations
 
@@ -19,9 +17,8 @@ import re
 import threading
 import time
 from functools import partial
-from dataclasses import replace
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Literal
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -35,24 +32,19 @@ from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.requests import ClientDisconnect
 
 from . import (
-    avatar_face, avatar_online, avatar_picker, avatar_provider, cover_artwork, error_reporting,
-    follow_assets, follow_providers, images, interface_text,
+    avatar_face, avatar_online, avatar_picker, avatar_provider, cover_artwork, follow_assets, images, interface_text,
     jav_poster_crop, link_marks, link_status, peach_proxy, public_http, scraping_access, site_icons,
     social_links, subtitles,
-    taste_history, timeline_sheets, web_follow, web_timeline_thumbnails,
+    taste_history, timeline_sheets, web_timeline_thumbnails,
 )
-from .playback_loudness import cached_video, local_video
+from .playback_loudness import local_video
 from .config import GENERATED_DIR, PROJECT_ROOT
 from .entities import resolve_entity_id
 from .fsutil import atomic_path
 from .follow import FollowSourceError
 from .follow_avatar import profile_avatar_tiers, profile_identities, resolve_official_avatar
-from .follow_covers import (
-    PLACEHOLDER_CONTENT_TYPE, PLACEHOLDER_IMAGE, FollowCoverUnavailable,
-)
-from .follow_store import FollowStore
 from .follow_stream import (
-    FollowMediaUnavailable, FollowProxyError, ResolvedFollowMedia, open_upstream,
+    FollowProxyError, ResolvedFollowMedia, open_upstream,
 )
 from .media import MediaOffline, MediaUnavailable
 from .previews import ENTITY_IMAGE_KINDS, ENTITY_THUMB_TYPE, PreviewUnavailable, entity_image_key
@@ -71,12 +63,22 @@ from .web_subtitle_tracks import _subtitle_bytes, _subtitle_rows, subtitle_track
 
 router = APIRouter()
 
-#: 生成物的缓存时长。这些端点按 asset / follow_item id 取图：内容换了 id 也就换了
+#: 生成物的缓存时长。这些端点按馆藏记录 id 取图：内容换了 id 也就换了
 #: （封面重生成写的是新文件），所以一年也不嫌长。
 #: 不加 immutable——那会让浏览器连刷新都不再回源，真要换图就只能干等过期。
 MEDIA_CACHE_SECONDS = 365 * 24 * 3600
 
 #: 头像单独短一档：id 不变但人会换头像，作者换得还挺勤。
+#: 图里不写字：这一层不知道界面语言，画一个中性的播放三角就够。
+PLACEHOLDER_CONTENT_TYPE = "image/svg+xml"
+PLACEHOLDER_IMAGE = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">'
+    '<rect width="160" height="90" fill="#1f1f22"/>'
+    '<path d="M68 33 100 45 68 57 Z" fill="#4c4c52"/>'
+    '</svg>'
+).encode("utf-8")
+
+
 AVATAR_CACHE_SECONDS = AVATAR_REFRESH_SECONDS
 
 
@@ -113,9 +115,6 @@ def _asset_response(request: Request, path: Path | None, *, placeholder: bool = 
                         headers={"cache-control": "no-store"})
     return _image_response(request, path, media_type=follow_assets.content_type(path))
 
-#: 文件名里不能出现的字符，按 Windows 的最严口径取——落盘的那台多半是它。
-_UNSAFE_FILENAME = re.compile('[\\/:*?"<>|]+|[\x00-\x1f]+')
-
 #: FANBOX 官方身份的两种写法：pixiv 数字 user id，或 FANBOX 创作者 id。
 _FANBOX_IDENTITY_RE = re.compile(r"[A-Za-z0-9_-]{1,80}")
 
@@ -138,25 +137,6 @@ def _image_response(request: Request, path: Path, media_type: str | None = None)
             "Cache-Control": response.headers["cache-control"],
         })
     return response
-
-
-def _attachment_disposition(title: str, url: str) -> str:
-    """按条目标题构造下载文件名，扩展名沿用上游地址的后缀。
-
-    不回传上游地址：主机名和签名同样是不该外露的东西，和 `/follow-stream`
-    整体的边界一致。`filename*` 用 RFC 5987 编码，标题里的中文和日文才落得下来。
-    """
-    stem = _UNSAFE_FILENAME.sub(" ", str(title or "")).strip() or "peach-media"
-    stem = " ".join(stem.split())[:120]
-    suffix = Path(urlsplit(str(url or "")).path).suffix.lower()
-    if not re.fullmatch(r"\.[a-z0-9]{2,5}", suffix):
-        suffix = ".mp4"
-    name = f"{stem}{suffix}"
-    # 标题整条都是中日文时，ascii 回退会只剩空格和标点，浏览器落下来是个没名字的
-    # 文件。回退名必须自己站得住，不能是「把非 ASCII 删掉之后剩下的」。
-    ascii_stem = "".join(ch for ch in stem if ch.isascii() and (ch.isalnum() or ch in " -_[]().")).strip()
-    ascii_name = f"{ascii_stem}{suffix}" if ascii_stem else f"peach-media{suffix}"
-    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
 def _repaired_header(state, asset_id: int, source: Path, stat=None):
@@ -534,27 +514,17 @@ def stream_plan(request: Request, id: int, session: str = "", mode: str = "", de
     return _record_stream_plan(state, id, source_path, result, started, located, capabilities)
 
 
-def _follow_cache_key(item_id: int, media: int | None = None, quality: int | None = None) -> str:
-    return f"follow:{item_id}:media:{media}:quality:{quality}"
-
-
 @router.get("/api/playback-loudness", name="read_playback_loudness")
 @router.post("/api/playback-loudness", name="prepare_playback_loudness")
-def playback_loudness(request: Request, response: Response, id: int, source: Literal["asset", "follow"] = "asset",
+def playback_loudness(request: Request, response: Response, id: int, source: Literal["asset"] = "asset",
                       media: int | None = None, quality: int | None = None,
                       args: dict[str, str] = Depends(require_auth)):
     state = request.app.state
     response.headers["Cache-Control"] = "private, no-store"
     unavailable = {"gain_db": None, "status": "unavailable"}
-    identity: str | int = id
-    if source == "follow":
-        with state.database.read_connection() as connection:
-            if FollowStore(lambda: connection).item(id) is None:
-                return unavailable
-        identity = _follow_cache_key(id, media, quality)
-        located = cached_video(cache_for(state.web_contract), identity)
-    else:
-        located = local_video(state.media_engine, id)
+    # 只接受馆藏播放，防止旧动态编号误命中同号本地作品。
+    identity = id
+    located = local_video(state.media_engine, id)
     if located is None:
         return unavailable
     path, stat = located
@@ -968,30 +938,13 @@ def avatar(request: Request, id: int, args: dict[str, str] = Depends(require_aut
     return _image_response(request, path, media_type="image/jpeg")
 
 
-@router.api_route("/follow-avatar", methods=["GET", "HEAD"])
-def follow_avatar(request: Request, service: str = "", id: str = "",
-                  provider: str = "", ref: str = "",
-                  args: dict[str, str] = Depends(require_auth)):
-    """作者头像：官方资料页的那张（`service`+`id`）或归档站的那张（`provider`+`ref`）。
-
-    两种都由服务端取回存在本机再交给页面，浏览器不直接碰对方站点。地址只从固定主机
-    拼：官方那条由 `resolve_official_avatar` 认 pixiv.pximg.net 一个主机、
-    `profile_avatar_tiers` 认 X、Patreon 与 FANBOX 各自的图床，归档那条由
-    `follow_assets.mirror_avatar_url` 按 provider 查表；前端递不进任何 URL。
-    查官方资料与取图共用应用那一条 client，不每次请求另开连接池。
-    """
+def _profile_avatar(request: Request, service: str, id: str):
+    """仅从已登记的人物资料解析头像，来源链接由服务端核对。"""
     state = request.app.state
     transport = state.http_transport
     client = transport.client
     failures: list[UserFacingError] = []
-    if provider:
-        target = follow_assets.mirror_avatar_url(provider, ref)
-        if target is None:
-            return _asset_response(request, None, placeholder=False)
-
-        def fetch():
-            return follow_assets.fetch_image(client, target)
-    elif service == "profile":
+    if service == "profile":
         # 名片上的 X、Patreon 与 pixiv：每家取到能用的最大一档，几家之间留像素最多的那张。
         identities = profile_identities(id)
         if not identities:
@@ -1022,7 +975,7 @@ def follow_avatar(request: Request, service: str = "", id: str = "",
             except (OSError, FollowSourceError):
                 return None
             return follow_assets.fetch_image(client, resolved)
-    key = follow_assets.avatar_cache_key(provider=provider, ref=ref, service=service, id=id)
+    key = follow_assets.avatar_cache_key(service=service, id=id)
     path, background = _cached_follow_asset(state, "avatars", key, AVATAR_REFRESH_SECONDS, fetch)
     if path is None and service == "profile":
         body = _avatar_failure(failures)
@@ -1044,330 +997,8 @@ def _avatar_failure(failures: list[UserFacingError]) -> dict:
     return message_fields("api.media.socialAvatarUnavailable", key="error")
 
 
-@router.api_route("/source-icon", methods=["GET", "HEAD"])
-def source_icon(request: Request, provider: str = "", args: dict[str, str] = Depends(require_auth)):
-    """来源站标优先取应用资源，缓存未取得时显示地球；未知来源返回 404。"""
-    state = request.app.state
-    if provider in follow_assets.SOURCE_ICON_URLS:
-        bundled = PROJECT_ROOT / 'resources' / 'site-marks' / f'{provider}.png'
-        if bundled.is_file():
-            return _image_response(request, bundled, media_type='image/png')
-    target = follow_assets.SOURCE_ICON_URLS.get(provider)
-    if target is None:
-        path = None
-    else:
-        client = state.http_transport.client
-        path, background = _cached_follow_asset(
-            state, "icons", provider, FAVICON_REFRESH_SECONDS,
-            lambda: follow_assets.legible_icon(follow_assets.fetch_image(client, target)))
-    if path is None:
-        return Response((PROJECT_ROOT / 'resources' / 'site-marks' / 'globe.svg').read_bytes(),
-                        status_code=404, media_type='image/svg+xml', headers={'cache-control': 'no-store'})
-    response = _asset_response(request, path)
-    response.background = background
-    return response
-
-
-#: 人脸探针，题材头像与换头像按番号取的封面共用。YuNet 的模型是个 232 KB 的 ONNX，
-#: 首次用到时才去取；取不到时回 None，圆标退回样式表里的默认取景、封面退回正封取景
-#: ——没网不该等于这一排一张图都没有。取不到之后隔 `avatar_face.RETRY_SECONDS` 再试。
+#: 换头像按番号取封面时复用人脸探针。
 _WORK_FACE_PROBE = avatar_face.FaceProbe()
-
-
-#: 脸框至少要占画面长边这么多，才算这张图里看得见是谁。
-#
-#: 数是从落盘那一档反推的：`icon_side()` 要求落盘的图里脸框有 `FACE_PX_IN_STORE` 个
-#: 像素，而默认存 `ICON_SIDE` 那么大——脸占到长边这个比例，正好一条线。低于它的图不
-#: 是「存小了」，是脸在画面里本来就只有那么点，存多大都改不了圆标里露出的是别的东西。检出分数挡不住这一类——那个后脑勺是 0.83。
-_WORK_ICON_FACE_SHARE = follow_assets.FACE_PX_IN_STORE / follow_assets.ICON_SIDE
-
-
-def _usable_face(record: dict | None) -> bool:
-    """这张脸够不够撑起一枚圆标：构图上占得住，像素上放得大。
-
-    两条线问的是两件事，缺一条就漏一类。占比（`_WORK_ICON_FACE_SHARE`）问的是圆里落
-    下的到底是不是脸；像素（`FACE_PX_IN_STORE`）问的是这张脸放得大放不大——页面按脸
-    框放大时不许上采样，源图里那张脸有多少像素就是放大的天花板。`FACE_PX_IN_STORE` 正是「脸要填
-    满圆标那六成得有多少像素」，所以这条线不是新定的数，是那一档的定义本身。
-
-    两关合起来也保证了落盘那份够用：占比过关意味着 `icon_side()` 算出来就是
-    `ICON_SIDE`，缩完脸仍有 `ICON_SIDE × 占比` ≥ `FACE_PX_IN_STORE` 个像素；源图比
-    `ICON_SIDE` 还小的时候根本不缩，像素这一关直接就是落盘那份的读数。
-    """
-    return (avatar_face.face_share(record) >= _WORK_ICON_FACE_SHARE
-            and avatar_face.face_px_width(record) >= follow_assets.FACE_PX_IN_STORE)
-
-
-def _work_icon_targets(state, local: list[str], tag: str):
-    """这个题材可以拿来当代表图的地址，本库那几张在前。
-
-    后半截是生成器，本库这几张里挑得出脸就一个字节都不出网：`_pick_work_icon` 一找到
-    够大的脸就返回，站点那一趟根本不会被求值。走到那里的只有「本库这几张全都看不清」
-    ——那多半是这个题材在库里只有一两条更新，而站上同一个标签下有成千上万帖。
-    """
-    yield from local
-    seen = set(local)
-    for url in web_follow.work_icon_search_urls(state.web_contract, tag,
-                                                transport=state.http_transport):
-        if url not in seen:
-            seen.add(url)
-            yield url
-
-
-def _pick_work_icon(client, targets: Iterable[str]) -> tuple[bytes | None, dict | None]:
-    """按热度顺着候选找第一张看得清脸的图，返回落盘用的字节和人脸记录。
-
-    只取最热那一张的话，圆标里有一半是身体特写——最热的帖子常常就是特写。
-
-    「检出了脸」这一关太松，收下的常常不是脸：YuNet 在一张 3072×4096 的远景图上会给
-    出一个占长边百分之五、分数 0.69 的框，罩在肩背的纹身上，而圆标正是按这个框取景放
-    大的，于是圆里是一小块皮肤。判据因此是 `_usable_face`：脸得在画面里占得住，还得
-    有足够多的像素撑到放大到头，两条都过才停，否则继续看下一张候选。
-
-    一张都过不了这两关的题材按「没有头」处理：退回第一张取得到的图，不写人脸记录，
-    页面于是按样式表里的默认取景显示整张封面。这类题材多半真的给不出正脸——顶着头发
-    的背影、非人形的主角，或者站上那个标签下本来就只有远景。与其把画面里最大的那块
-    皮肤放大成一枚认不出的圆，不如老实摆一张全身：它至少还认得出是哪部作品。
-
-    检脸看的是站点那张高清封面，落盘的是缩过的那份：两件事要的尺寸不是一个数——
-    250px 的缩略图里一张脸只剩十几个像素，而显示出来只有 28px。
-
-    黑边在这三步之前就裁掉。站点上的 3D 封面常把 21:9 的画面压进 16:9 的帧里，上下
-    各留一道纯黑；那两道黑边跟着进圆标，圆里直接露出黑条，还把画面撑高、让 cover 把
-    脸缩得更小。裁完再检脸，坐标才落在这张图自己的坐标系里。
-    """
-    first: bytes | None = None
-    for target in targets:
-        body = follow_assets.fetch_image(client, target)
-        if not body:
-            continue
-        body = follow_assets.trim_letterbox(body)
-        record = _WORK_FACE_PROBE.on_bytes(body)
-        if _usable_face(record):
-            return _stored_icon(body, record)
-        if first is None:
-            first = body
-    return _stored_icon(first, None) if first is not None else (None, None)
-
-
-def _stored_icon(body: bytes, record: dict | None) -> tuple[bytes, dict | None]:
-    """缩到圆标那一档，并把记录里的源图像素换成落盘那张的。
-
-    存多大由 `icon_side` 按这张脸占画面多少来定，不是一个固定值：页面能放大到多少，
-    上限之一就是落盘那张里脸框有几个像素。
-
-    记录必须描述图旁边那个文件：页面拿 `naturalWidth` 核对脸框说的是不是同一张图，
-    对不上就退回几何居中。脸框本身是归一化的，比例缩放不动它；「这张脸有多少像素」
-    问的则是浏览器手里那张图，答案也只能是缩完之后的那个数。
-    """
-    small = follow_assets.shrink_image(body, follow_assets.icon_side(record))
-    size = follow_assets.image_size(small) if record else None
-    if size:
-        record = {**record, "px": [size[0], size[1]]}
-    return small, record
-
-
-@router.api_route("/work-icon", methods=["GET", "HEAD"])
-def work_icon(request: Request, work: str = "",
-              args: dict[str, str] = Depends(require_auth)):
-    """题材的代表图。
-
-    `work` 只是题材的身份，不是地址：服务端按它在账本里排出按热度排好的几个候选，
-    再核对图床主机是不是 `web_follow` 登记的那个。排这一步在缓存回调里做，本机那份
-    还新鲜时一行账本都不读；取回的字节照样要先能认成图片才落盘。
-
-    候选顺着往下取，停在第一张看得清脸的，判据见 `_pick_work_icon`。人脸记录跟着落盘
-    的那张图写在旁边，页面据它把取景挪到脸上、按脸框放大：圆标只有 28px，按几何中心
-    裁一张全身图出来常常只剩一截身子，而挪到哪、放多大都要看这张图里脸在哪、有多少
-    像素，猜不出来。
-    """
-    state = request.app.state
-    root = web_follow.work_root(work)
-    if not root:
-        return _asset_response(request, None)
-    client = state.http_transport.client
-    cache_root = _asset_root(state)
-    cached = follow_assets.cache_path(cache_root, "works", root)
-
-    picked: dict | None = None
-    replaced = False
-
-    def fetch():
-        nonlocal picked, replaced
-        with state.database.read_connection() as connection:
-            store = FollowStore(lambda: connection)
-            targets = web_follow.work_icon_urls(store, root)
-            tag = web_follow.work_icon_tag(store, root)
-        body, picked = _pick_work_icon(client, _work_icon_targets(state, targets, tag))
-        replaced = bool(body)
-        return body
-
-    path = follow_assets.cached_image(cache_root, "works", root, None, fetch)
-    if replaced:
-        # 换了图，旧的脸记录必须一起换：留着它页面会拿上一张的脸心给这一张取景，
-        # 而那在界面上和「这张图本来就该这么摆」看不出区别。
-        avatar_face.drop_sidecar(cached)
-        if path is not None and picked is not None:
-            avatar_face.write_sidecar(path, picked)
-    return _asset_response(request, path)
-
-
-def _report_follow_media_failure(item, error: Exception, *, operation: str, phase: str,
-                                 media_index: int | None = None) -> None:
-    """媒体失败按来源、资源来源和操作定位；地址与凭据交给统一脱敏入口。"""
-    rows = web_follow._raw_media_items(item)
-    index = media_index if media_index is not None else 0
-    resource_provider = item.provider
-    if ((operation != "image" or media_index is not None) and 0 <= index < len(rows)
-            and isinstance(rows[index], dict)):
-        resource_provider = str(rows[index].get("resource_provider") or item.provider)
-    if resource_provider not in follow_providers.PROVIDERS:
-        resource_provider = "unknown"
-    error_reporting.event(
-        "follow-media", error, provider=item.provider, source_id=getattr(item, "source_id", None),
-        item_id=item.id, resource_provider=resource_provider, operation=operation,
-        phase=phase, media_index=media_index, upstream_status=getattr(error, "status_code", None),
-    )
-
-
-def _follow_media_size(state, item, target: ResolvedFollowMedia) -> int | None:
-    """正片的字节数，取不到就是 None。
-
-    完整本地缓存未提供大小时问上游。一次 HEAD 就够，
-    正文一个字节都不取，而且走的是播放同一条 `open_upstream`——逐跳白名单和非 2xx 拒收
-    都在那里，这里不另开一条出网路径。
-
-    上游不给 content-length（分块传输、签名 URL 过期、限流挡住）时返回 None，
-    播放器那边退回按秒的读数；不拿估算的字节数冒充实测。
-    """
-    try:
-        response = open_upstream(state.http_transport.client, "HEAD", target, incoming={})
-    except (FollowProxyError, OSError, httpx.HTTPError) as error:
-        _report_follow_media_failure(item, error, operation="size", phase="upstream")
-        return None
-    try:
-        size = int(response.headers.get("content-length") or 0)
-    except ValueError:
-        size = 0
-    finally:
-        response.close()
-    return size or None
-
-
-@router.api_route("/follow-qualities", methods=["GET"])
-def follow_qualities(request: Request, id: int, args: dict[str, str] = Depends(require_auth)):
-    """这条关注视频有哪些清晰度可选，以及默认档有多少字节。
-
-    单独一个端点而不是塞进 /api/follow：解析要抓一次来源详情页，列表一次几百条，
-    逐条解析等于几百个外部请求。这里只在用户展开某个条目、播放器要画菜单时问一次，
-    解析结果本身在 resolver 里有缓存。
-
-    只有 rule34video 给多档（video_url 加 video_alt_url{,2,3}）；其余来源返回空表，
-    播放器据此只显示「原画」。取不到不是错误——签名 URL 会过期、来源也可能改版，
-    那时照常播默认档就行。
-
-    `size` 优先读取默认档的完整本地缓存；缺少缓存时用一次 HEAD 取得。
-    文件大小和时长提供平均码率，供播放器把缓冲秒数换成 MB/s。
-    """
-    state = request.app.state
-    with state.database.read_connection() as connection:
-        item = FollowStore(lambda: connection).item(id)
-    if item is None:
-        return JSONResponse({"error": "no such follow item"}, status_code=404)
-    cached = cache_for(state.web_contract).stored(_follow_cache_key(item.id))
-    size = cached[1]['size'] if cached is not None and cached[1]['status'] == 200 else None
-    try:
-        resolved = state.follow_media_resolver.resolve(item)
-    except FollowMediaUnavailable as error:
-        _report_follow_media_failure(item, error, operation="qualities", phase="resolve")
-        return {"qualities": [], "size": size}
-    # 档位数量不写死：正则匹配 video_url 与任意编号的 video_alt_urlN，
-    # 站点给几档就是几档（实测同一作者下有 4 档也有 5 档的条目）。
-    # 2160 按站点自己的写法叫 4K，不叫 2160p。
-    return {"qualities": [
-        {"height": height, "label": "4K" if height >= 2160 else f"{height}p"}
-        for height, _ in resolved.qualities if height
-    ], "size": size if size is not None else _follow_media_size(state, item, resolved)}
-
-
-@router.api_route("/follow-stream", methods=["GET", "HEAD"])
-def follow_stream(request: Request, id: int, media: int | None = None,
-                  quality: int | None = None, download: int = 0,
-                  args: dict[str, str] = Depends(require_auth)):
-    """Play a remote follow candidate through Peach without exposing its upstream URL."""
-    state = request.app.state
-    with state.database.read_connection() as connection:
-        item = FollowStore(lambda: connection).item(id)
-    if item is None:
-        return JSONResponse({"error": "no such follow item"}, status_code=404)
-    if request.method == "GET":
-        state.playback_loudness.note_activity()
-    phase = "resolve"
-    try:
-        key = _follow_cache_key(item.id, media, quality)
-        cache = cache_for(state.web_contract)
-        extra = {"content-disposition": _attachment_disposition(item.title, item.media_url or item.url)} if download else None
-        cached = cache.response(key, request, headers=extra)
-        if cached is not None:
-            return cached
-        target = state.follow_media_resolver.resolve(item, media, quality)
-        phase = "upstream"
-        # 跟重定向、逐跳过白名单、非 2xx 一律不转发，都在 follow_stream 里；
-        # 这里只负责把 Peach 的请求接到那个流上。
-        extra = {"content-disposition": _attachment_disposition(item.title, target.url)} if download else None
-        return cache.stream(key, request,
-            lambda: open_upstream(state.http_transport.client, request.method, target, incoming=request.headers),
-            headers=extra, on_complete=lambda: state.loudness_queue.enqueue((key,)))
-    except FollowMediaUnavailable as error:
-        _report_follow_media_failure(item, error, operation="stream", phase=phase, media_index=media)
-        return JSONResponse(error_fields(error), status_code=404)
-    except FollowProxyError as error:
-        # 上游的状态码与正文不转发：403 页面、限流提示、错误 JSON 交给播放器
-        # 没有用处，还会把上游主机和提示语抄给浏览器。对外统一是 502。
-        _report_follow_media_failure(item, error, operation="stream", phase=phase, media_index=media)
-        return JSONResponse({"error": "follow media unavailable"}, status_code=502)
-    except (OSError, httpx.HTTPError) as error:
-        LOGGER.exception("follow media proxy failed for provider %s item %s", item.provider, id)
-        _report_follow_media_failure(item, error, operation="stream", phase=phase, media_index=media)
-        return JSONResponse({"error": "follow media unavailable"}, status_code=502)
-
-@router.api_route("/follow-image", methods=["GET", "HEAD"])
-def follow_image(request: Request, id: int, media: int | None = None,
-                 args: dict[str, str] = Depends(require_auth)):
-    state = request.app.state
-    with state.database.read_connection() as connection:
-        item = FollowStore(lambda: connection).item(id)
-    if item is None:
-        return Response(status_code=404)
-    cache = cache_for(state.web_contract)
-    phase = "resolve"
-    try:
-        if media is None:
-            url = web_follow._remote_thumb_url(item)
-        else:
-            rows = web_follow._raw_media_items(item)
-            if media < 0 or media >= len(rows):
-                raise UserValueError("api.media.mediaIndexMissing")
-            url = rows[media].get("thumb_url") or rows[media].get("url")
-        from .http import public_https_url
-        if not public_https_url(url or ""):
-            raise UserValueError("api.media.imageSourceUnavailable")
-        key = f"image:{url}"
-        hit = cache.response(key, request)
-        if hit is not None:
-            return hit
-        target = ResolvedFollowMedia(url, item.url,
-            allowed_hosts=follow_providers.hosts().get(item.provider, ()), public_hosts=True)
-        if media is not None:
-            resolved = state.follow_media_resolver.resolve(item, media)
-            if resolved.headers:
-                target = replace(resolved, url=url)
-        phase = "upstream"
-        return cache.stream(key, request, lambda: open_upstream(
-            state.http_transport.client, request.method, target, incoming=request.headers))
-    except (ValueError, FollowMediaUnavailable, FollowProxyError, OSError, httpx.HTTPError) as error:
-        _report_follow_media_failure(item, error, operation="image", phase=phase, media_index=media)
-        return Response(status_code=404, headers={"cache-control": "no-store"})
 
 
 @router.api_route("/cover-image", methods=["GET", "HEAD"])
@@ -1487,31 +1118,6 @@ def jav_preview(request: Request, code: str, ref: str, args: dict[str, str] = De
         return Response(status_code=404, headers={"cache-control": "no-store"})
 
 
-@router.api_route("/follow-cover", methods=["GET", "HEAD"])
-def follow_cover(request: Request, id: int, media: int | None = None,
-                 args: dict[str, str] = Depends(require_auth)):
-    """Return a cached clear still for a follow video; keep its URL server-side.
-
-    `media` 与 `/follow-stream` 同义，按原始媒体清单的序号点名帖子里的某个视频。
-    """
-    state = request.app.state
-    with state.database.read_connection() as connection:
-        item = FollowStore(lambda: connection).item(id)
-    if item is None:
-        return JSONResponse({"error": "no such follow item"}, status_code=404)
-    try:
-        if item.provider == "rule34video":
-            # 同作品别的版本只在磁盘缓存未命中时才去查：命中的请求不该先算一遍整库分组。
-            path = state.follow_cover_service.cover(
-                item, media, alternatives=lambda: web_follow.cover_alternatives(state.web_contract, item.id))
-        else:
-            path = state.follow_cover_service.cover(item, media)
-    except FollowCoverUnavailable:
-        # 失败响应不包含可解码图像，图片组件以 error 状态显示占位并允许重试。
-        return Response(status_code=404, headers={"cache-control": "no-store"})
-    return _image_response(request, path, media_type="image/jpeg")
-
-
 @router.api_route("/logo", methods=["GET", "HEAD"])
 def logo(request: Request, studio: str = "", variant: str = "",
          args: dict[str, str] = Depends(require_auth)):
@@ -1610,8 +1216,7 @@ def _site_mark_response(state, url: str, root: Path, *, allow_fetch: bool = True
 def link_mark(request: Request, id: int = 0, args: dict[str, str] = Depends(require_auth)):
     """资料页外链的圆标：站点自己最好的那份图标资产，能上色就上色。
 
-    地址只从账本按链接 id 解析，绝不接受前端递过来的 URL——和 `/follow-stream`
-    同一条规矩，否则这就是一个任意地址抓取的口子。取哪一份交给 `site_icons`：
+    地址只从账本按链接 id 解析，拒绝前端直接传入 URL。取哪一份交给 `site_icons`：
     先读首页声明的 apple-touch-icon / SVG / manifest，都没有才落到 favicon.ico。
 
     失效链接只读已有圆标：停放域名的首页可能已经换成跳转脚本。
@@ -1748,48 +1353,12 @@ def _remember_library(providers_root: Path, body: bytes, origin: dict,
         cache.store(str(origin.get("upstream_url") or ""), body, inspected)
 
 
-def _picker_online_projection(item) -> avatar_online.MediaChoices:
-    """候选与关注卡共用可见媒体和封面策略，HTTP 地址由 web 层决定。"""
-    indexes = tuple(media["index"] for media in web_follow._media_items(item)
-                    if media["media_kind"] == "image")
-    if (not web_follow._raw_media_items(item) and not item.hidden_media
-            and web_follow._media_kind(item) == "image" and item.media_url):
-        indexes = (None,)
-    return avatar_online.MediaChoices(cover=web_follow._thumb_url(item), images=indexes)
-
-
 def _picker_online(request: Request, connection, entity_id: int):
-    """复用关注代理的主机、凭据与有界封面判据，按候选缓存原图。"""
+    """仅允许从已登记的人物资料链接读取头像。"""
     state = request.app.state
     providers_root, _ = _picker_roots(state.web_contract)
     cache = avatar_provider.AvatarCandidateCache(providers_root / "follow-content")
     avatar_origin: dict = {}
-
-    def media(item, index):
-        target = state.follow_media_resolver.resolve(item, index)
-        upstream = open_upstream(state.http_transport.client, "GET", target, incoming={})
-        try:
-            chunks, length = [], 0
-            deadline = time.monotonic() + avatar_picker.FETCH_TIMEOUT
-            for chunk in upstream.iter_bytes():
-                if time.monotonic() > deadline:
-                    raise avatar_picker.PickerError("errors.routesMedia.imageTimedOut")
-                length += len(chunk)
-                if length > avatar_picker.MAX_IMAGE_BYTES:
-                    raise avatar_picker.PickerError("errors.avatarPicker.imageTooLarge")
-                chunks.append(chunk)
-            return b"".join(chunks)
-        finally:
-            upstream.close()
-
-    def image(item, url):
-        if url.startswith("/follow-cover"):
-            return state.follow_cover_service.cover(item).read_bytes()
-        if url.startswith("/follow-stream"):
-            return media(item, None)
-        if not avatar_picker.allowed_source(url):
-            raise avatar_picker.PickerError("errors.routesMedia.coverAddressUnusable")
-        return avatar_picker.fetch_image(state.http_transport, url)
 
     def avatar(params, ref):
         cached = avatar_online.cached_profile_avatar(providers_root, entity_id, params)
@@ -1802,7 +1371,7 @@ def _picker_online(request: Request, connection, entity_id: int):
         remembered = cache.lookup(f"peach:online/{entity_id}/{ref}")
         if remembered is not None:
             return remembered
-        response = follow_avatar(request, args={}, **params)
+        response = _profile_avatar(request, **params)
         if isinstance(response, FileResponse):
             return Path(response.path).read_bytes()
         if isinstance(response, JSONResponse):
@@ -1816,16 +1385,10 @@ def _picker_online(request: Request, connection, entity_id: int):
 
     def resolve(ref):
         avatar_origin.clear()
-        def remembered(fetch):
-            def wrapped(*args):
-                found = cache.lookup(f"peach:online/{entity_id}/{ref}")
-                return found if found is not None else fetch(*args)
-            return wrapped
         try:
             body, origin = avatar_online.resolve(ref, connection, entity_id,
-                project=_picker_online_projection,
-                image=remembered(image), avatar=lambda params: avatar(params, ref), media=remembered(media))
-        except (OSError, httpx.HTTPError, FollowMediaUnavailable, FollowProxyError, FollowCoverUnavailable) as error:
+                avatar=lambda params: avatar(params, ref))
+        except (OSError, httpx.HTTPError) as error:
             raise avatar_picker.PickerError("errors.routesMedia.onlineImageNotFound") from error
         cache.store(f"peach:online/{entity_id}/{ref}", body, avatar_picker.accept_image(body))
         origin.update(avatar_origin)
@@ -1844,9 +1407,7 @@ def avatar_choices(request: Request, kind: str = "performer", id: int = 0,
     providers_root, avatar_root = _picker_roots(state)
     id = current_entity_id(state, id)
     with state.read_connection() as connection:
-        online = [choice for choice in avatar_online.choices(
-            connection, id, project=_picker_online_projection, providers_root=providers_root)
-            if kind == "creator" or choice.source == "social"]
+        online = avatar_online.choices(connection, id, providers_root=providers_root)
         listing = avatar_picker.choices(
             connection, providers_root, avatar_root, _picker_kind(kind), id,
             cover_root=state.cover_root, online=online)
@@ -1938,14 +1499,9 @@ async def avatar_frame(request: Request, args: dict[str, str] = Depends(require_
             found, origin = avatar_picker.resolve(
                 ref, connection, providers_root, entity_id, transport,
                 _picker_artwork(request), online=_picker_online(request, connection, entity_id))
-            listed = avatar_online.choices(connection, entity_id, project=_picker_online_projection) if ref.startswith("follow:") else []
         found = avatar_picker.prepare_image(found)
         _remember_library(providers_root, found, origin, avatar_picker.accept_image(found))
         choice = avatar_picker.framed(ref, found, probe, source="", label="")
-        if ref.startswith("follow:"):
-            original = next((one for one in listed if ref in one.bases), None)
-            if original:
-                choice = replace(choice, bases=original.bases)
         return choice
 
     try:

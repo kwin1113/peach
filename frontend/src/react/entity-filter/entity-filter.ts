@@ -5,7 +5,7 @@
  * 动作通过接口交回页面与控制器，本模块不拼请求。 */
 
 /** 这一页此刻摆的是哪一类东西。 */
-export type EntityView = 'people' | 'videos' | 'photos' | 'online';
+export type EntityView = 'people' | 'videos' | 'photos';
 
 /** 左端那一组视图键。只有一类东西时壳不给（`null`）：一枚孤零零的键没有可切的对象。 */
 export interface EntityViewKeys {
@@ -103,13 +103,6 @@ export interface EntityFilterActions {
   /** 图集里的「全部照片」。 */
   photoBack(): void;
   /** 在线视图：换媒体、换状态、按下或抬起一个来源、一枚标签，换排序、换一批，图片墙的两样偏好。 */
-  onlineMedia(media: 'videos' | 'images'): void;
-  onlineShuffle(): void;
-  onlineImagesOnly(on: boolean): void;
-  onlineStatus(status: string): void;
-  onlineProvider(provider: string): void;
-  onlineTag(tag: string): void;
-  onlineSort(key: string, dir: 'asc' | 'desc'): void;
 }
 
 /** 仍由遗留层给的接线与 HTML。 */

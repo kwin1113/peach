@@ -581,17 +581,6 @@
     "summary": "Detected {{face}}, not detected {{none}}, unreadable {{unreadable}}",
     "noneNote": "Covers without a detected face fall back to the fixed framing; display is unaffected."
   },
-  "prune_follow_compilations": {
-    "description": "Remove stored multi-creator compilation items. Lists them by default; deletes only with `--apply`.",
-    "dbHelp": "Current database path",
-    "reviewHelp": "Where to write the review CSV",
-    "applyHelp": "Actually delete; lists only by default",
-    "jsonHelp": "Machine-readable output",
-    "row": "{{visual}} on-screen creators ({{credited}} credited)  {{source}}  {{title}}",
-    "removed": "Deleted {{count}} items; review list {{review}}",
-    "willRemove": "Would delete {{count}} items; review list {{review}}",
-    "backup": "Database backup {{backup}}"
-  },
   "drop_stale_genre_candidates": {
     "description": "Drop metadata candidates whose genre is still in English",
     "applyHelp": "Actually change the file; only reports counts by default",
@@ -1438,41 +1427,6 @@
     "sameSpelling": "; this spelling matches several people in the database: {{names}}",
     "absentFromLedger": "{{count}} people on the roster are not in the database: {{names}}{{more}}"
   },
-  "backfill_rule34_details": {
-    "description": "Fill in tag types, upload times, and video durations for rule34.xxx follow items",
-    "limitHelp": "Only process the first N items; 0 means all",
-    "resumeHelp": "Skip items already written in --out and continue the previous run",
-    "durationOnlyHelp": "Only fill missing mp4 durations: skip dapi, read only the file header, write only duration",
-    "missingTypesHelp": "Only pick items that have no tag types yet",
-    "pending": "rule34xxx: {{total}} items, {{done}} already written, {{pending}} to ask this run",
-    "credentialUnavailable": "rule34xxx credentials unavailable: {{error}}",
-    "credentialMissing": "rule34xxx needs user_id and api_key; write them to peach-data/secrets/follow/rule34xxx.json",
-    "backup": "Backup: {{backup}}",
-    "rateLimited": "{{streak}} misses in a row; treating it as rate limiting and pausing {{seconds}} s",
-    "progress": "{{index}}/{{total}}: upload times {{publishedAt}}, durations {{duration}}, types {{types}}, not found {{missing}}",
-    "summary": "upload times corrected {{publishedAt}}, durations filled {{duration}}, types filled {{types}}, not found {{missing}} → {{out}}",
-    "dryRun": "dry-run: {{summary}}; add --apply --backup to write",
-    "written": "Written: {{summary}}; follow_item {{before}} → {{after}}",
-    "notPostId": "external_id is not a post number",
-    "noTagTypes": "dapi returned no tag types",
-    "noCreatedAt": "dapi returned no created_at",
-    "durationMissing": "Duration not found"
-  },
-  "backfill_rule34video_characters": {
-    "description": "Record the characters that rule34video lists separately in follow items as character",
-    "limitHelp": "Only process the first N items; 0 means all",
-    "resumeHelp": "Skip items in --out already written or needing no change, and continue the previous run",
-    "pending": "rule34video items with recorded types: {{done}} settled last run, {{pending}} to ask this run",
-    "backup": "Backup: {{backup}}",
-    "stopped": "Rate limited {{limited}} times in a row; stopped at item {{index}}; continue with --resume",
-    "cooldown": "Rate limited; pausing {{wait}} s",
-    "progress": "{{index}}/{{total}}: characters recorded on {{found}} items ({{names}} names), no change {{unchanged}}, not found {{missing}}",
-    "summary": "characters recorded on {{found}} items ({{names}} names), no change {{unchanged}}, not found {{missing}}, skipped {{skipped}} → {{out}}",
-    "dryRun": "dry-run: {{summary}}; add --apply --backup to write",
-    "written": "Written: {{summary}}; follow_item {{before}} → {{after}}",
-    "notDetailPage": "The URL is not a detail page",
-    "noDetail": "No details could be parsed from the detail page"
-  },
   "localize_studio_names": {
     "codesHelp": "Maximum codes with different prefixes to check per label",
     "depthHelp": "Maximum codes to try per prefix (only to replace 404s)",
@@ -1530,27 +1484,6 @@
     "output": "→ {{output}} (list only; no files deleted)",
     "confirmed": "Confirmed",
     "suspect": "Suspect"
-  },
-  "backfill_follow_image_dims": {
-    "description": "Fill in the intrinsic width and height of followed images",
-    "archivesHelp": "Root of the raw response archives (one subdirectory per source)",
-    "modeHelp": "archives: only check archives; probe: only send requests; by default both",
-    "providerHelp": "Only process these sources; repeatable",
-    "limitHelp": "Only process the first N images; 0 means all",
-    "pending": "{{items}} follow items, {{targets}} images missing dimensions",
-    "archived": "{{count}} rule34.xxx posts with dimensions in the archives",
-    "backup": "Backup: {{backup}}",
-    "progress": "{{position}}/{{total}}: found {{found}}, written {{written}}",
-    "found": "Found {{found}}/{{total}} images → {{out}}",
-    "dryRun": "dry-run: {{found}} images can be written; add --apply --backup to write",
-    "written": "Written {{written}} images; follow_item {{before}} → {{after}}",
-    "viaThumbnail": "thumbnail",
-    "viaMediaUrl": "media URL",
-    "resolverRefused": "Resolver refused: {{error}}",
-    "attemptFailed": "{{via}}: {{error}}: {{detail}}",
-    "noAddress": "No URL to ask",
-    "notArchived": "This post is not in the archive",
-    "alreadySized": "Already has dimensions; unchanged"
   },
   "fetch_fc2_metadata": {
     "notOnSite": "The site has no such video",

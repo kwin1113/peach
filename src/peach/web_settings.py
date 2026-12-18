@@ -32,7 +32,7 @@ from .profiles import DEFAULT_PROFILE_ID
 
 #: 默认侧栏顺序。旧配置中的下线入口由 normalise_sidebar_order 统一过滤。
 DEFAULT_SIDEBAR_ORDER = (
-    "", "follow", "jav", "performers", "tags", "studios", "flagged", "manage",
+    "", "jav", "performers", "tags", "studios", "flagged", "manage",
 )
 #: 可以加进侧栏、但默认不在的入口。播放列表和沉浸模式都是从一条作品或一个索引里
 #: 发起的动作，常驻一格换来的是每次都要跳过它，所以归到这里等人自己加。
@@ -44,8 +44,6 @@ OPTIONAL_SIDEBAR_KEYS = (
 ALL_SIDEBAR_KEYS = frozenset(DEFAULT_SIDEBAR_ORDER) | frozenset(OPTIONAL_SIDEBAR_KEYS)
 SIDEBAR_KEY_ALIASES = {"ads": "data-cleanup", "dupes": "data-cleanup"}
 
-FOLLOW_INITIAL_DAYS = (0, 7, 30, 90)
-DEFAULT_FOLLOW_INITIAL_DAYS = 30
 #: 搜索框下拉里列几条最近搜索；0 是不记录。记录本身就在账本里（`/api/search-history`），
 #: 上限跟着它走，否则同一份记录在两台设备上显示的条数不一样。
 SEARCH_HISTORY_LIMIT_MAX = 50
@@ -73,7 +71,7 @@ NAME_LANGUAGE_CHOICES = ("zh-CN", "ja", "en", "ja-local", "local-ja")
 SYNCED_SETTING_KEYS = frozenset({
     "sidebarOrder", "sidebarFilters", "manageOrder", "navigationOrders", "sortControls", "libraryOrder", "tableLayouts",
     "browsePreferences",
-    "followInitialDays", "postSetupTutorialDone",
+    "postSetupTutorialDone",
     "organizeTemplates", "feedHideGroupCompilations", "feedHideSoloCompilations",
     "feedHideExcerpts", "searchHistoryLimit", "codePatterns", "performerNameLanguage", "taskSpeedMode",
     "interfaceLanguage", "javBrowserWantOnNoMatch", "wantStaleSearchDays", "wantStaleAttemptLimit",
@@ -95,8 +93,7 @@ class SettingsContract(Protocol):
 DEFAULT_MANAGE_ORDER = ('stats', 'taste', 'cleanup', 'follow', 'activity', 'configuration')
 SIDEBAR_FILTER_CHOICES = {
     'catalog': ('storage', 'duration', 'region', 'releaseYear', 'orientation', 'creators', 'contentTags', 'videoProperties',
-                'followingTags', 'rating', 'resolution', 'size', 'release'),
-    'follow': ('storage', 'duration', 'contentTags'),
+                'rating', 'resolution', 'size', 'release'),
 }
 NAVIGATION_ORDERS = {
     'review': ('metadata_fields', 'creator_tags', 'code_creators', 'western_identity', 'performer_avatars',
@@ -104,14 +101,13 @@ NAVIGATION_ORDERS = {
     'configuration': ('library', 'sources', 'ai', 'downloads', 'network', 'maintenance', 'diagnostics'),
     'favorites': ('all', 'filters', 'performer', 'creator', 'tag', 'series', 'studio', 'agency'),
     'jav': ('library', 'wants', 'releases', 'discover', 'online'),
-    'follow': ('list', 'add', 'tags'),
-    'tags': ('local', 'online'),
+    'follow': ('list', 'add'),
+    'tags': ('local',),
     'preferences': ('appearance', 'browsing', 'jav', 'search', 'content'),
 }
 FILTER_CONTROL_KEYS = {
     'catalog': ('performer', 'studio', 'tags'),
     'jav': ('performer', 'studio', 'tags'),
-    'follow': ('source', 'tags'),
     'releases': ('performer', 'studio', 'tags'),
     'discover': ('performer', 'studio', 'tags'),
     'javOnline': ('performer', 'studio', 'tags'),
@@ -119,7 +115,6 @@ FILTER_CONTROL_KEYS = {
 SORT_CONTROL_KEYS = {
     'catalog': (*FILTER_CONTROL_KEYS['catalog'], 'rating', 'o', 'plays', 'dur', 'size', 'new', 'played', 'release'),
     'jav': (*FILTER_CONTROL_KEYS['jav'], 'release', 'rating', 'o', 'plays', 'dur', 'size', 'new', 'played'),
-    'follow': (*FILTER_CONTROL_KEYS['follow'], 'new', 'hot', 'dur'),
     'releases': (*FILTER_CONTROL_KEYS['releases'], 'release_date', 'source_score', 'duration', 'code', 'taste'),
     'discover': (*FILTER_CONTROL_KEYS['discover'], 'taste', 'release_date', 'source_score', 'duration', 'code'),
     'javOnline': (*FILTER_CONTROL_KEYS['javOnline'], 'release', 'dur', 'code'),
@@ -150,6 +145,9 @@ def normalise_sort_controls(raw):
 
 
 def sort_controls_patch(raw):
+    """旧页面提交混合配置时丢弃已下线的动态分组，其余字段保持严格校验。"""
+    if isinstance(raw, dict) and 'follow' in raw:
+        raw = {key: value for key, value in raw.items() if key != 'follow'}
     if not isinstance(raw, dict) or set(raw) - SORT_CONTROL_KEYS.keys():
         raise UserValueError('api.settings.sortControlsInvalid')
     for group, saved in raw.items():
@@ -276,21 +274,6 @@ def normalise_sidebar_order(raw) -> list[str]:
     return seen or list(DEFAULT_SIDEBAR_ORDER)
 
 
-def normalise_follow_initial_days(raw) -> int:
-    """首次采集的历史天数；0 表示不限时间。"""
-    if isinstance(raw, bool):
-        return DEFAULT_FOLLOW_INITIAL_DAYS
-    try:
-        days = int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_FOLLOW_INITIAL_DAYS
-    return days if days in FOLLOW_INITIAL_DAYS else DEFAULT_FOLLOW_INITIAL_DAYS
-
-
-def follow_initial_days(contract: SettingsContract) -> int:
-    return normalise_follow_initial_days(_stored(contract).get("followInitialDays"))
-
-
 def normalise_search_history_limit(raw) -> int | None:
     """0 到上限之间的整数原样收下，其余一律当没设置过。
 
@@ -392,7 +375,6 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
         **({"libraryOrder": payload["libraryOrder"]} if isinstance(payload.get("libraryOrder"), list) else {}),
         "avatarRefreshDays": AVATAR_REFRESH_SECONDS // 86400,
         "faviconRefreshDays": FAVICON_REFRESH_SECONDS // 86400,
-        "followInitialDays": normalise_follow_initial_days(payload.get("followInitialDays")),
         "postSetupTutorialDone": payload.get("postSetupTutorialDone") is True,
         "organizeTemplates": normalise_organize_templates(payload.get("organizeTemplates")),
         "codePatterns": _stored_code_patterns(payload),
@@ -495,8 +477,6 @@ def w_settings(contract: SettingsContract, body) -> dict:
         merged["manageOrder"] = normalise_manage_order(body["manageOrder"])
     if "sidebarOrder" in body:
         merged["sidebarOrder"] = normalise_sidebar_order(body["sidebarOrder"])
-    if "followInitialDays" in body:
-        merged["followInitialDays"] = normalise_follow_initial_days(body["followInitialDays"])
     if "postSetupTutorialDone" in body:
         merged["postSetupTutorialDone"] = body["postSetupTutorialDone"] is True
     if "organizeTemplates" in body:

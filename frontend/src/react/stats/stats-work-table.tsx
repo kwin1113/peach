@@ -20,7 +20,7 @@ interface WorkRow {
   catalog_title?: string | null; author_key?: string; author_name?: string; author_avatar_url?: string;
 }
 const workKey = (row: WorkRow) => `${row.kind ?? 'library'}:${row.id}`;
-const workUrl = (row: WorkRow) => `/${row.kind === 'online' ? 'posts' : 'assets'}/${row.id}`;
+const workUrl = (row: WorkRow) => row.kind === 'online' ? '/stats' : '/assets/' + row.id;
 const asMedia = (row: WorkRow): MediaItem => ({
   ...row, name: row.name || '', creator: row.creator || '', code: row.code || '',
 });
@@ -34,10 +34,9 @@ function WorkPeople({ row }: { row: WorkRow }) {
     return <ListPeople item={row.kind === 'online' && media.creator_entity ? { ...media, creator: media.creator_entity.name || media.creator || '' } : media} selectMode={false} openEntity={openEntity} openUnowned={openUnowned} />;
   }
   const name = row.author_name || row.creator;
-  const href = row.author_key ? '/follow?' + new URLSearchParams({ author: row.author_key }) : '';
   return <ListCredits avatar={row.author_avatar_url
     ? <span data-media-avatar=""><img src={row.author_avatar_url} alt="" loading="lazy" /></span> : null} cast={null}>
-    {href ? <a href={href} data-media-who="">{name || row.author_key}</a> : name || '—'}
+    {name || row.author_key || '—'}
   </ListCredits>;
 }
 

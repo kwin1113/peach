@@ -13,13 +13,13 @@ import { SiteIcon } from '../components/source-label';
 import { IndexSearch } from '../index/index-search';
 import { TableToolbar } from '../components/table-toolbar';
 import { TableSelectionHeader } from '../components/table-selection-header';
-import { SourceIcon } from './source-view';
 
 export interface SearchResult {
   id: string;
   name: string;
   selectionName?: string;
-  provider: string;
+  /** 订阅查找只接受 JAV 的两个来源，统一走公共站点图标。 */
+  provider: 'javdb' | 'dmm';
   providerLabel: string;
   url: string;
   details?: ReactNode;
@@ -48,8 +48,7 @@ const columns = column.columns([
     </div> }),
   column.display({ id: 'provider', header: () => t('follow:searchResults.source'),
     cell: ({ row: { original: item } }) => <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      {item.provider === 'javdb' || item.provider === 'dmm'
-        ? <SiteIcon site={item.provider} /> : <SourceIcon provider={item.provider} />}{item.providerLabel}
+      <SiteIcon site={item.provider} />{item.providerLabel}
     </span> }),
   column.display({ id: 'address', header: () => t('follow:searchResults.address'),
     cell: ({ row: { original: { url } } }) => <LinkButton href={url} target="_blank" rel="noopener noreferrer"

@@ -1,10 +1,8 @@
-import { connectFollowController } from './follow.js';
 import { connectIndexController } from './index.js';
 import { connectPhotoController } from './entity.js';
 import { installLifecycle1 } from './lifecycle.js';
 import { clearCatalogGrid, installCatalog7, installCatalog12, installCatalog19 } from './catalog.js';
 import { installLayout18 } from './layout.js';
-import { installFollow15 } from './follow.js';
 import { cancelQueueRequest, installNavigation2, installNavigation4 } from './navigation.js';
 import { installLoading3 } from './loading.js';
 import { installPreferences5, installPreferences23 } from './preferences.js';
@@ -37,10 +35,8 @@ export function initializeApplication() {
   installCatalog12();
   installFeed13();
   installPlaylists14();
-  installFollow15();
   installIndex16();
   installEntity17();
-  connectFollowController();
   connectIndexController();
   connectPhotoController();
   installLayout18();

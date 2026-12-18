@@ -581,17 +581,6 @@
     "summary": "检出 {{face}}，未检出 {{none}}，读图失败 {{unreadable}}",
     "noneNote": "未检出的会退回固定取景，不影响显示。"
   },
-  "prune_follow_compilations": {
-    "description": "清退已入库的跨作者合集条目。默认只列清单，`--apply` 才删。",
-    "dbHelp": "当前账本路径",
-    "reviewHelp": "复核 CSV 的落盘位置",
-    "applyHelp": "真的删除；缺省只列清单",
-    "jsonHelp": "机器可读输出",
-    "row": "{{visual}} 位画面作者（名单 {{credited}} 位）  {{source}}  {{title}}",
-    "removed": "已删除 {{count}} 条，复核清单 {{review}}",
-    "willRemove": "将删除 {{count}} 条，复核清单 {{review}}",
-    "backup": "账本备份 {{backup}}"
-  },
   "drop_stale_genre_candidates": {
     "description": "摘掉 genre 还停在英文的资料候选",
     "applyHelp": "真的改文件；默认只报数",
@@ -1438,41 +1427,6 @@
     "sameSpelling": "；账本里这个写法对上 {{names}}",
     "absentFromLedger": "名册上 {{count}} 位不在账本里：{{names}}{{more}}"
   },
-  "backfill_rule34_details": {
-    "description": "补齐 rule34.xxx 追更条目的标签类型、上传时间与视频时长",
-    "limitHelp": "只处理前 N 条，0 为全部",
-    "resumeHelp": "跳过 --out 里已经写入的条目，接着上一趟跑",
-    "durationOnlyHelp": "只补 mp4 缺的时长：不问 dapi，只读原文件头，只写 duration",
-    "missingTypesHelp": "只挑还没有标签类型的条目",
-    "pending": "rule34xxx 共 {{total}} 条，已写入 {{done}} 条，本趟待问 {{pending}} 条",
-    "credentialUnavailable": "rule34xxx 凭据不可用：{{error}}",
-    "credentialMissing": "rule34xxx 需要 user_id 与 api_key；请把它们写进 peach-data/secrets/follow/rule34xxx.json",
-    "backup": "备份：{{backup}}",
-    "rateLimited": "连续 {{streak}} 条取不到，按限流处理，静默 {{seconds}} 秒",
-    "progress": "{{index}}/{{total}}：上传时间 {{publishedAt}}，时长 {{duration}}，类型 {{types}}，未取得 {{missing}}",
-    "summary": "上传时间改正 {{publishedAt}}，补时长 {{duration}}，补类型 {{types}}，未取得 {{missing}} → {{out}}",
-    "dryRun": "dry-run：{{summary}}；加 --apply --backup 才真正写入",
-    "written": "已写入：{{summary}}；follow_item {{before}} → {{after}}",
-    "notPostId": "external_id 不是帖子号",
-    "noTagTypes": "dapi 没有给出标签分类",
-    "noCreatedAt": "dapi 没有给出 created_at",
-    "durationMissing": "时长未取得"
-  },
-  "backfill_rule34video_characters": {
-    "description": "把 rule34video 追更条目里站方单列的角色改记成 character",
-    "limitHelp": "只处理前 N 条，0 为全部",
-    "resumeHelp": "跳过 --out 里已经写入或无需改动的条目，接着上一趟跑",
-    "pending": "rule34video 已记类型的条目：上一趟问定 {{done}} 条，本趟待问 {{pending}} 条",
-    "backup": "备份：{{backup}}",
-    "stopped": "连续 {{limited}} 次被限流，停在第 {{index}} 条；用 --resume 接着跑",
-    "cooldown": "被限流，静默 {{wait}} 秒",
-    "progress": "{{index}}/{{total}}：改记角色 {{found}} 条（{{names}} 个名字），无需改动 {{unchanged}}，未取得 {{missing}}",
-    "summary": "改记角色 {{found}} 条（{{names}} 个名字），无需改动 {{unchanged}}，未取得 {{missing}}，跳过 {{skipped}} → {{out}}",
-    "dryRun": "dry-run：{{summary}}；加 --apply --backup 才真正写入",
-    "written": "已写入：{{summary}}；follow_item {{before}} → {{after}}",
-    "notDetailPage": "url 不是详情页",
-    "noDetail": "详情页没有解析出细节"
-  },
   "localize_studio_names": {
     "codesHelp": "每个厂牌最多查几个不同前缀的番号",
     "depthHelp": "同前缀最多试几个番号（只为顶替 404）",
@@ -1530,27 +1484,6 @@
     "output": "→ {{output}}（仅清单，未删任何文件）",
     "confirmed": "确认",
     "suspect": "存疑"
-  },
-  "backfill_follow_image_dims": {
-    "description": "补齐关注图片的固有宽高",
-    "archivesHelp": "原始响应归档根目录（各来源一个子目录）",
-    "modeHelp": "archives 只对归档、probe 只发请求，默认两路都走",
-    "providerHelp": "只处理这些来源，可重复给",
-    "limitHelp": "只处理前 N 张，0 为全部",
-    "pending": "关注条目 {{items}} 条，待补尺寸 {{targets}} 张",
-    "archived": "归档里有尺寸的 rule34.xxx 帖子 {{count}} 个",
-    "backup": "备份：{{backup}}",
-    "progress": "{{position}}/{{total}}：已取得 {{found}}，已写入 {{written}}",
-    "found": "取得 {{found}}/{{total}} 张 → {{out}}",
-    "dryRun": "dry-run：可写入 {{found}} 张；加 --apply --backup 才真正写入",
-    "written": "已写入 {{written}} 张；follow_item {{before}} → {{after}}",
-    "viaThumbnail": "缩略图",
-    "viaMediaUrl": "媒体地址",
-    "resolverRefused": "解析器拒收：{{error}}",
-    "attemptFailed": "{{via}}：{{error}}: {{detail}}",
-    "noAddress": "没有可问的地址",
-    "notArchived": "归档里没有这个帖子",
-    "alreadySized": "已有尺寸，未改动"
   },
   "fetch_fc2_metadata": {
     "notOnSite": "站上无此作品",

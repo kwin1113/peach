@@ -25,7 +25,7 @@ export {
   cancelDetailStream, cancelStreamSession, directStreamSource, newStreamSession, playableStreamSource,
 } from './stream';
 export type { TelemetryOptions } from './telemetry';
-export { wireFollowTelemetry, wireTelemetry } from './telemetry';
+export { wireTelemetry } from './telemetry';
 export type { PlayerItem, VjsPlayer } from './types';
 export { ensureVideojs } from './videojs';
 export { mountPreviewPlayer } from './preview-player';

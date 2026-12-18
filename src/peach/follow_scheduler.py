@@ -1,4 +1,4 @@
-"""APScheduler-backed automatic follow checks and their persisted preference."""
+"""JAV 订阅的自动拉取和持久化配置，独立使用原有的 feed 状态文件。"""
 from __future__ import annotations
 
 import json
@@ -14,12 +14,11 @@ from apscheduler.jobstores.base import JobLookupError
 from apscheduler.schedulers.background import BackgroundScheduler
 from .update_tasks import UpdateBusy
 from .fsutil import atomic_write_text
-from . import interface_text
+from . import feeds, interface_text
 from .user_messages import UserFacingError, UserValueError
 
 
 LOGGER = logging.getLogger(__name__)
-JOB_ID = "peach-follow-update"
 MIN_INTERVAL_MINUTES = 15
 MAX_INTERVAL_MINUTES = 7 * 24 * 60
 #: 连续失败时下一次最多推迟到原间隔的几倍。失败最常见的原因是上游临时挡回来或者
@@ -37,8 +36,7 @@ def _stamp(moment: datetime | None = None) -> str:
         "+00:00", "Z")
 
 
-#: 订阅源拉取（ADR-0042）借用同一个实现，只是换一个 job id 与一份自己的状态文件。
-#: 间隔、退避、跳过与状态上报只有一份：第二套定时会长出第二种「上次什么时候跑的」。
+#: 订阅源拉取（ADR-0042）沿用既有任务标识，不再读取创作者调度配置。
 FEED_JOB_ID = "peach-feed-update"
 RUNTIME_COUNTS = ('last_checked', 'last_added', 'consecutive_failures')
 RUNTIME_TIMES = ('last_started_at', 'last_finished_at', 'last_skipped_at', 'failing_since', 'next_run_at')
@@ -52,13 +50,13 @@ FEED_UNAVAILABLE_CODE = "errors.followScheduler.feedWriterOnly"
 @dataclass(frozen=True)
 class FollowScheduleConfig:
     enabled: bool = True
-    interval_minutes: int = 60
+    interval_minutes: int = feeds.DEFAULT_INTERVAL_MINUTES
 
 
 class FollowScheduleStore:
     """Small replace-on-write state file; scheduling preferences are not ledger truth."""
 
-    def __init__(self, state_root: Path, filename: str = "follow-schedule.json",
+    def __init__(self, state_root: Path, filename: str = "feed-schedule.json",
                  default: FollowScheduleConfig | None = None):
         self.path = Path(state_root) / filename
         self.default = default or FollowScheduleConfig()
@@ -84,7 +82,7 @@ class FollowScheduleStore:
         except FileNotFoundError:
             return self.default
         except (OSError, TypeError, ValueError, json.JSONDecodeError):
-            LOGGER.warning("invalid follow schedule preference at %s; using defaults", self.path)
+            LOGGER.warning("invalid feed schedule preference at %s; using defaults", self.path)
             return self.default
 
     def save(self, config: FollowScheduleConfig) -> None:
@@ -100,11 +98,11 @@ class FollowUpdateScheduler:
     """Own one interval job and expose its state to the settings surface."""
 
     def __init__(self, state_root: Path, run_check: Callable[[], dict], *, available: bool,
-                 job_id: str = JOB_ID, filename: str = "follow-schedule.json",
+                 job_id: str = FEED_JOB_ID, filename: str = "feed-schedule.json",
                  default: FollowScheduleConfig | None = None,
                  tick_minutes: int | None = None,
                  unavailable_message: str =
-                 "automatic follow updates are available only on the ledger writer",
+                 "automatic feed updates are available only on the ledger writer",
                  unavailable_code: str | None = None):
         self.job_id = job_id
         #: 多久跑一次。不给就等于设置里的间隔；订阅源给的是 `feeds.TICK_MINUTES`：
@@ -158,7 +156,7 @@ class FollowUpdateScheduler:
         except FileNotFoundError:
             return
         except (OSError, ValueError, TypeError):
-            LOGGER.warning('automatic follow runtime state unavailable at %s', self._runtime_path,
+            LOGGER.warning('automatic feed runtime state unavailable at %s', self._runtime_path,
                            exc_info=True)
             self._fail('labels.followScheduler.runtimeUnavailable')
 
@@ -281,7 +279,7 @@ class FollowUpdateScheduler:
         skipped = False
         try:
             # 这一轮在 `task_run` 里的记录由 `run_check` 那条路上的 BackgroundJob 落下
-            # （`w_follow_check` 按 `automatic` 传 `trigger="scheduled"`），开始、进度、
+            # （`w_feed_check` 按 `automatic` 传 `trigger="scheduled"`），开始、进度、
             # 结束三样都在里面。这里不再记第二条：轮询和手动检查是同一件事的两种发起
             # 方式，各记一条在活动页上就成了两轮。
             try:
@@ -324,7 +322,7 @@ class FollowUpdateScheduler:
                     self._fail('labels.followScheduler.sourcesFailed', {'count': len(failures)})
             self._settle(failed=bool(failures))
         except Exception as error:  # the background job must never terminate the scheduler
-            LOGGER.exception("automatic follow update failed")
+            LOGGER.exception("automatic feed update failed")
             with self._state_lock:
                 if isinstance(error, UserFacingError):
                     self._fail(error.code, error.params)

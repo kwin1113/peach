@@ -17,8 +17,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from .web_state import catalog_connection
-from . import (company_profiles, entity_profile_corrections, entry_links, feeds, interface_text, link_status, performer_header, web_feeds,
-               web_follow)
+from . import (company_profiles, entity_profile_corrections, entry_links, feeds, interface_text, link_status, performer_header, web_feeds)
 from .catalog_rules import (LENGTH_TAGS, dir_expr, photo_set_title, solo_performer_clause, tag_cat)
 from .coded_text import Said, coded
 from .entities import (
@@ -368,7 +367,6 @@ def q_entity(contract: WebContract, args):
                  else {"entry_links": []})
         _attach_editable_profile(c, d, kind, alias_rows)
         # 创作者在关注里的那一面（ADR-0096）：绑在名下的来源和同名等确认的那几组。
-        d["follow"] = web_follow.entity_follow(contract, c, d["id"]) if kind == "creator" else None
         d["pending_work"] = pending_work(contract, c, kind, d["id"])
         scope = scope_predicate(kind, "ae.entity_id") + _tag_scope_visibility(kind, "ae.entity_id", "a.id")
         count, rep = c.execute(
@@ -807,8 +805,7 @@ def roster_hidden(alias: str = "e") -> str:
 def _attach_index_following(connection, rows: list[dict]) -> None:
     """名册人物的订阅状态按已启用、绑定实体的来源汇总。"""
     following = {source[0] for source in connection.execute(
-        "SELECT entity_id FROM feed_source WHERE enabled=1 "
-        "UNION SELECT entity_id FROM follow_source WHERE enabled=1")}
+        "SELECT entity_id FROM feed_source WHERE enabled=1")}
     for row in rows:
         row['following'] = row['entity_id'] in following
 

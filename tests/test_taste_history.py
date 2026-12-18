@@ -442,6 +442,22 @@ class TasteHistoryTests(unittest.TestCase):
         self.assertNotIn("https://", report)
         self.assertNotIn("private takeout title", report)
 
+    def test_creator_visits_no_longer_suggest_adding_a_follow(self):
+        """保留历史浏览证据，但不再引导用户进入已下线的创作者关注。"""
+        from support.ledger import fresh_ledger
+        exported = self.root / "history.json"
+        exported.write_text(json.dumps([
+            {"url": "https://onlyfans.com/demo", "dt": 1_700_000_000 + n * 86400, "metadata": None}
+            for n in range(4)
+        ]), encoding="utf-8")
+        store = self.root / "sources" / "history.sqlite"
+        import_history_exports([exported], store, host="test-host")
+        with closing(sqlite3.connect(fresh_ledger(self.root))) as db:
+            db.row_factory = sqlite3.Row
+            dashboard = build_taste_dashboard(store, db)
+        self.assertEqual(dashboard["rankings"]["browser_creators"][0]["web_visits"], 4)
+        self.assertNotIn("follow", [step["kind"] for step in dashboard["analysis"]["next_steps"]])
+
     def test_browserexport_json_and_peach_behavior_build_one_private_dashboard(self):
         exported = self.root / "history.json"
         exported.write_text(json.dumps([

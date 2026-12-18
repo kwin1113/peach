@@ -15,7 +15,7 @@ from unittest.mock import patch
 from support.ledger import fresh_ledger
 
 from peach import (code_creators, data_storage, downloads, entity_classification, feed_followup,
-                   follow_discovery, ledger_backups, library_processing, previews, release_notices, release_updates,
+                   ledger_backups, library_processing, previews, release_notices, release_updates,
                    repair_center, task_outcomes, task_runs, task_stages, taste_history, taste_preferences, web_entry,
                    web_stats)
 from peach.jobs import BackgroundJob
@@ -155,7 +155,6 @@ def registered_keys() -> set[str]:
     keys |= set(library_processing.FIELD_CODES.values())
     keys |= {f"labels.feedFollowup.cover.{name}" for name in feed_followup.COVER_REASONS}
     keys |= {f"labels.codeCreators.reason.{name}" for name in code_creators.REASONS}
-    keys |= {f"labels.followDiscovery.tagType.{kind}" for kind in follow_discovery.TAG_TYPES}
     keys |= {catalog_vocabulary.EDITION_LABEL_CODE_PREFIX + edition for edition in catalog_vocabulary.EDITION_ORDER}
     if HAS_DEPS:
         from peach import routes_pages

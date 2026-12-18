@@ -26,9 +26,9 @@
     "studios": "片商与厂牌"
   },
   "followTabs": {
-    "follows": "关注列表",
+    "follows": "订阅列表",
     "manageTags": "标签管理",
-    "newFollow": "添加关注"
+    "newFollow": "添加订阅"
   },
   "javTabs": {
     "collection": "馆藏",
@@ -44,7 +44,7 @@
     "quality": "高清版",
     "review": "人工复核",
     "stats": "统计",
-    "subscriptions": "关注管理",
+    "subscriptions": "订阅管理",
     "taste": "口味",
     "trash": "回收站"
   },

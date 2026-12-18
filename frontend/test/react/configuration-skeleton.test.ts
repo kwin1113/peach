@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  CREDENTIAL_PROVIDERS, configurationContentSkeleton, credentialSkeletonRows, rememberShape, SHAPE_KEY,
+  configurationContentSkeleton, rememberShape, SHAPE_KEY,
 } from '../../src/configuration-skeleton';
 import { downloadsShape, maintenanceShape, networkShape } from '../../src/react/settings/configuration-shape';
 import type { ConfigurationData } from '../../src/react/bundle';
@@ -25,43 +25,11 @@ it('AI 接入加载时四张服务卡各有一个文字标题和可访问名称'
   }
 });
 
-describe('来源凭据骨架', () => {
-  it('站点行取自静态登记，名字写真名；没有记录时按都没配，必填的展开', () => {
-    const credentials = card(draw('来源与订阅'), '来源凭据');
-    const names = [...credentials.querySelectorAll('b')].map(node => node.textContent);
-    const configurable = CREDENTIAL_PROVIDERS.filter(row => row.requirement === 'required' || row.requirement === 'optional');
-    const none = CREDENTIAL_PROVIDERS.filter(row => row.requirement === 'none');
-    expect(names).toEqual([...configurable, ...none].map(row => row.label));
-    expect([...credentials.querySelectorAll('h4')].map(node => node.textContent)).toEqual(['可配置凭据', '不需要凭据']);
-    const required = CREDENTIAL_PROVIDERS.filter(row => row.requirement === 'required');
-    expect(credentialSkeletonRows().filter(row => row.open).map(row => row.provider)).toEqual(required.map(row => row.provider));
-    // 展开的那几行画出各自要填的字段。
-    const fields = [...credentials.querySelectorAll('span.text-body-medium')].map(node => node.textContent);
-    for (const row of required) expect(fields).toEqual(expect.arrayContaining(row.fields!));
-  });
-
-  it('只在该来源上次可用浏览器登录时折起手动表单，兼容旧记录', () => {
-    const provider = CREDENTIAL_PROVIDERS.find(row => row.requirement === 'required' && row.browser_login)!;
-    const sourceRow = () => [...draw('来源与订阅').querySelectorAll('b')]
-      .find(name => name.textContent === provider.label)!.parentElement!.parentElement!;
-    rememberShape('credentials', { done: [] });
-    const manual = sourceRow();
-    expect(manual.querySelectorAll('.ui-configuration-skeleton-input')).toHaveLength(provider.fields!.length);
-    expect(manual.textContent).not.toContain('在浏览器登录并连接');
-    rememberShape('credentials', { done: [], browserLogin: [provider.provider] });
-    const browser = sourceRow();
-    expect(browser.querySelector('button')?.textContent).toContain('在浏览器登录并连接');
-    expect(browser.textContent).toContain('手动提供登录凭据');
-    expect(browser.querySelectorAll('.ui-configuration-skeleton-input')).toHaveLength(0);
-  });
-
-  it('上次记下已配好的来源收起，其余照登记', () => {
-    const [first] = CREDENTIAL_PROVIDERS.filter(row => row.requirement === 'required');
-    rememberShape('credentials', { done: [first!.provider] });
-    const rows = credentialSkeletonRows();
-    expect(rows.find(row => row.provider === first!.provider)).toMatchObject({ done: true, open: false });
-    expect(rows.map(row => row.provider)).toEqual(CREDENTIAL_PROVIDERS.map(row => row.provider));
-  });
+it('订阅设置加载时仅显示通用站点入口和 JAV 调度，移除创作者凭据表单', () => {
+  const root = draw('来源与订阅');
+  expect(root.textContent).toContain('采集来源与登录状态');
+  expect(root.textContent).toContain('订阅源拉取');
+  expect(root.textContent).not.toMatch(/来源凭据|首次采集范围|FANBOX/);
 });
 
 describe('随配置变化的分区按上次记录的结构画', () => {

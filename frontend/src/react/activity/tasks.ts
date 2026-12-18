@@ -266,15 +266,11 @@ export function problemDestination(run: TaskRunPayload, latest = true): { href: 
     'link-prune': ['/data-cleanup#link-manager', t('manage:taskLinks.problemLinks')],
     // 「需要处理」不收这里的可重试项：问题清单有几百项，先看清单再在那张卡上重试。
     'library-processing': ['/data-cleanup#libraryProcessing', t('manage:taskLinks.unfinished')],
-    'follow-check': ['/subscriptions', t('manage:taskLinks.followSources')],
     'feed-check': ['/subscriptions', t('manage:taskLinks.feeds')],
-    'follow-resolve': ['/subscriptions?tab=add', t('manage:taskLinks.sourceLookup')],
     'resource-scan': ['/data-cleanup#resource-sync', t('manage:taskLinks.resourceSync')],
     'resource-apply': ['/data-cleanup#resource-sync', t('manage:taskLinks.resourceSync')],
     'media-repair': ['/data-cleanup#mediaRepair', t('manage:taskLinks.mediaRepair')],
     'taste-refresh': ['/taste', t('manage:taskLinks.tasteSources')],
-    'follow-evidence-reclaim': ['/settings/maintenance/repairs', t('manage:taskLinks.repairs')],
-    'follow-backfill': ['/settings/maintenance/repairs', t('manage:taskLinks.repairs')],
     'cover-artwork-repair': ['/settings/maintenance/repairs', t('manage:taskLinks.repairs')],
   };
   const target = targets[run.task_key];

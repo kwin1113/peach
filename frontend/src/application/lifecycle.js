@@ -7,8 +7,6 @@ import { wireImageFallbacks } from './../card-art/image-fallback';
 import { catalogState } from './catalog.js';
 import { recalledHomeFeed } from './feed.js';
 import { layoutState } from './layout.js';
-import { followState } from './follow.js';
-import { t } from '../i18n';
 export function installLifecycle1() {
 initBoardControls();
 wireBusyActions(document);
@@ -28,17 +26,4 @@ layoutState.sidebarProps = {content:null,filters:{},latest:null};
 layoutState.sidebarSurface = '';
 layoutState.sidebarCatalog = null;
 layoutState.sidebarContentSeq = 0;
-followState.followFilter = '';
-followState.followAuthors = new Set();
-followState.followProviders = new Set();
-followState.followTags = new Set();
-followState.followWorks = new Set();
-followState.followMediaView = 'videos';
-followState.FOLLOW_FEED_SORTS = [['new',t('shell:followSort.updated')],['hot',t('shell:followSort.popular')],['dur',t('shell:followSort.duration')]];
-followState.FOLLOW_RANDOM_SORT = 'rand';
-followState.followSort = 'new';
-followState.followDir = 'desc';
-followState.followSeed = 0;
-followState.followDurMin = 0;
-followState.followDurMax = 0;
 }

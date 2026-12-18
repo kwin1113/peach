@@ -53,13 +53,13 @@ function shellActions(): ShellActions {
   return {
     openItem: vi.fn(), openEntity: vi.fn(), openTag: vi.fn(), openTasteSignal: vi.fn(), navigate: vi.fn(),
     playSavedFilter: vi.fn(),
-    openManage: vi.fn(), managePath: vi.fn((section: string) => sections[section] ?? ''), openFollow: vi.fn(),
+    openManage: vi.fn(), managePath: vi.fn((section: string) => sections[section] ?? ''),
     receipt: vi.fn(), toast: vi.fn(), failure: vi.fn(), revealSource: vi.fn(async () => ''),
     reopenTutorial: vi.fn(async () => {}),
     routeReview: vi.fn(), routeFollowManage: vi.fn(), saveFollowPreference: vi.fn(), srcBadge: () => '',
     routeIndex: vi.fn(), savePeopleLayout: vi.fn(), exitSelectMode: vi.fn(),
-    personAvatar: vi.fn(() => ({ html: '', face: '' })), authorAvatar: vi.fn(() => ''), showIndexTags: vi.fn(),
-    openFollowAuthor: vi.fn(), openFollowTag: vi.fn(), openPlaylist: vi.fn(), canFlip: () => true,
+    personAvatar: vi.fn(() => ({ html: '', face: '' })), showIndexTags: vi.fn(),
+    openPlaylist: vi.fn(), canFlip: () => true,
     surfaceChanged: vi.fn(), clearSearch: vi.fn(), openImmerse: vi.fn(), openOverlay: vi.fn(), closeStage: vi.fn(), grid: {} as ShellActions['grid'],
   };
 }
@@ -422,8 +422,8 @@ it('复核页与关注管理页把地址写回壳，不重开', async () => {
   const follow = element<FollowManageProps>('/subscriptions', r, {
     tab: 'list', page: 2, sort: '', dir: '', pageSize: 20, layout: 'default', readOnly: false, readOnlyMessage: '', writerUrl: '',
   }, actions, go);
-  expect([follow.route, follow.savePreference, follow.openFollow, follow.page])
-    .toEqual([actions.routeFollowManage, actions.saveFollowPreference, actions.openFollow, 2]);
+  expect([follow.route, follow.savePreference, follow.page])
+    .toEqual([actions.routeFollowManage, actions.saveFollowPreference, 2]);
 });
 
 it('回执、打开作品与资料页都交回壳：都走过去时回执', async () => {
@@ -600,10 +600,10 @@ it('索引页：页内写地址、存版式、头像与去处都接到壳的那�
   const actions = shellActions();
   const props = (r.INDEX_ROUTES['/performers'].page(
     { ...tagsOpen(), kind: 'performers' } as never, actions, vi.fn()) as ReactElement<Record<string, unknown>>).props;
-  expect([props.route, props.savePreference, props.exitSelectMode, props.personAvatar, props.authorAvatar,
-    props.openEntity, props.showTags, props.openFollowAuthor, props.openFollowTag]).toEqual([
-    actions.routeIndex, actions.savePeopleLayout, actions.exitSelectMode, actions.personAvatar, actions.authorAvatar,
-    actions.openEntity, actions.showIndexTags, actions.openFollowAuthor, actions.openFollowTag]);
+  expect([props.route, props.savePreference, props.exitSelectMode, props.personAvatar,
+    props.openEntity, props.showTags]).toEqual([
+    actions.routeIndex, actions.savePeopleLayout, actions.exitSelectMode, actions.personAvatar,
+    actions.openEntity, actions.showIndexTags]);
   expect([props.kind, props.layout, props.selectMode, props.configurable]).toEqual(['performers', 'big', false, false]);
   expect((props.tagLabel as (tag: string) => string)('JK制服')).toBe('JK制服');
 });
@@ -615,5 +615,5 @@ it('索引页的路径不经 React Router 的 navigate：同页换 search 与跨
   for (const path of ['/performers', '/tags?view=cloud', '/studios']) r.managedGo(path, actions, navigate);
   expect(navigate).not.toHaveBeenCalled();
   expect(vi.mocked(actions.navigate).mock.calls).toEqual([['/performers'], ['/tags?view=cloud'], ['/studios']]);
-  expect(r.ROUTED_PATHS).toEqual(expect.arrayContaining(['/performers', '/creators', '/studios', '/agencies', '/tags']));
+  expect(r.ROUTED_PATHS).toEqual(expect.arrayContaining(['/performers', '/studios', '/agencies', '/tags']));
 });

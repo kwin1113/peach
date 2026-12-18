@@ -5,7 +5,6 @@
 **取资料复用 Feed 那一套。** 问来源链是 `feed_followup.collect`，取图与落盘是
 `feed_followup.ensure_cover`：封面按番号装进本机封面目录，Feed 卡、想要清单和文件入库后的
 资产卡用的是同一张。Feed 壳已经取到的资料在登记时抄进快照，这里只补库外番号和壳上还缺的。
-关注条目没有番号，缩略图沿用关注卡那份投影（`web_follow.item_thumbs`）。
 
 **两处起跑。** 登记一条缺资料或缺封面的想要，当场起一轮 `want_job`；Feed 每拉一轮订阅，
 跑完顺带再起一轮，作为取不到时的重试。两处读同一份 `backlog`，隔 `RETRY_AFTER` 才重试，
@@ -21,7 +20,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-from . import feed_followup, wants, web_follow
+from . import feed_followup, wants
 from .downloads import edition_preferences
 from .jobs import TaskRunConflict
 from .user_messages import UserInterruptedError, UserValueError
@@ -310,20 +309,17 @@ def start_search(contract, *, trigger: str = "scheduled") -> dict | None:
         return None
 
 
-def _cover(contract, row: dict, thumbs: dict) -> tuple[str | None, bool]:
-    """(封面地址, 是不是远程图)。本机封面优先，其次关注卡的缩略图，最后是来源给的地址。"""
+def _cover(contract, row: dict) -> tuple[str | None, bool]:
+    """(封面地址, 是不是远程图)。优先本机封面，其次为来源地址。"""
     code = row["code"]
     if code and contract.has_cover(code):
         return f"/cover?code={quote(code)}&thumb=1", False
-    thumb = thumbs.get(row["follow_item_id"]) if row["follow_item_id"] else None
-    if thumb:
-        return thumb, False
     return row["cover_url"], bool(row["cover_url"])
 
 
-def _payload(contract, row: dict, today: date, thumbs: dict) -> dict:
+def _payload(contract, row: dict, today: date) -> dict:
     from .wants_magnets import search_for
-    cover, remote = _cover(contract, row, thumbs)
+    cover, remote = _cover(contract, row)
     return {
         "id": int(row["id"]), "code": row["code"], "origin": row["origin"],
         "has_magnets": search_for(contract.follow_secrets_root).known_magnets(row['code'], row['release_date']) if row['code'] else None,
@@ -341,18 +337,11 @@ def _payload(contract, row: dict, today: date, thumbs: dict) -> dict:
 
 
 def q_wants(contract, args) -> dict:
-    """清单页的全部行与四段计数；带 `follow=<条目 id>` 只回这一条关注条目的想要。"""
+    """仅显示番号与订阅新作；原动态记录保留在账本中。"""
     today = date.today()
-    follow = str(args.get("follow") or "")
     with contract.database.read_connection() as connection:
-        rows = wants.list_rows(connection)
-        if follow.isdigit():
-            rows = [row for row in rows if row["follow_item_id"] == int(follow)]
-        thumbs = web_follow.item_thumbs(
-            contract, connection, [row["follow_item_id"] for row in rows if row["follow_item_id"]])
-    items = [_payload(contract, row, today, thumbs) for row in rows]
-    if follow.isdigit():
-        return {"ok": True, "want": items[0] if items else None}
+        rows = [row for row in wants.list_rows(connection) if row["follow_item_id"] is None]
+    items = [_payload(contract, row, today) for row in rows]
     counts = {name: 0 for name in wants.PHASES}
     for item in items:
         counts[item["phase"]] += 1
@@ -397,13 +386,11 @@ def q_want_magnets(contract, args) -> dict:
 def _add(connection, body) -> dict:
     if type(body.get("feed")) is int:
         return wants.add_feed(connection, body["feed"])
-    if type(body.get("follow")) is int:
-        return wants.add_follow(connection, body["follow"])
     return wants.add_code(connection, str(body.get("code") or ""))
 
 
 def w_wants(contract, body) -> dict:
-    """登记（`add`：`code`、`feed` 或 `follow` 三选一）、移除、重置查找（`remove`/`reset` 带 `ids`）。"""
+    """登记（`add`：`code` 或 `feed` 二选一）、移除、重置查找（`remove`/`reset` 带 `ids`）。"""
     action = str(body.get("action") or "")
     if action == 'found':
         changed = reconcile_resources(contract, _ids(body))
@@ -416,10 +403,8 @@ def w_wants(contract, body) -> dict:
         start_scrape(contract)
         with contract.database.read_connection() as connection:
             listed = [item for item in wants.list_rows(connection) if item["id"] == row["id"]]
-            thumbs = web_follow.item_thumbs(contract, connection,
-                                            [row["follow_item_id"]] if row["follow_item_id"] else [])
         return {"ok": True, "created": row["created"],
-                "want": _payload(contract, listed[0], date.today(), thumbs)}
+                "want": _payload(contract, listed[0], date.today())}
     if action == "restore":
         # 撤销移除或重置：`rows` 是那一次回执里的 `previous`，原样写回。
         rows = body.get("rows")

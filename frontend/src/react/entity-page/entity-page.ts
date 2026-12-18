@@ -15,7 +15,6 @@ import { errorMessage } from '../../api';
 import type { CatalogGridProps, MediaPage, MediaPageOptions } from '../catalog-grid/types';
 import type { EntityBodyActions, EntityBodyHelpers, EntityCodeSet, EntityLocalPhoto, PhotoLayout, PhotoSize } from '../entity-body/entity-body';
 import type { EntityComboItem, EntitySortKey, EntityView, SegmentOption } from '../entity-filter/entity-filter';
-import type { FollowFeedActions, FollowFeedHelpers } from '../follow-feed/follow-feed';
 import type { EntityHeroData, HeroCostar } from '../entity-hero/entity-hero';
 import { feedNewKey, feedNewOptions, type FeedRowHtml } from '../feed-new/feed-new';
 import type { IndexPerson, PeopleLayout } from '../index/index-data';
@@ -28,7 +27,7 @@ export const ENTITY_FILTER_KEYS = ['loc', 'creator', 'tag', 'state', 'dur_min', 
 export type EntityFilters = Readonly<Record<string, string>>;
 
 /** 地址栏上的媒体视图：`media=photos`、`media=online` 与目录图集 `set=<id>`。名册不进地址栏，见 `rosterView`。 */
-export interface EntityMedia { media: 'videos' | 'photos' | 'online'; set: number }
+export interface EntityMedia { media: 'videos' | 'photos'; set: number }
 export const EMPTY_MEDIA: EntityMedia = { media: 'videos', set: 0 };
 
 /** `/api/entity` 里这一页读到的字段：资料卡那份，外加标签计数与名册。名字对不上时回 `{error}`。 */
@@ -115,7 +114,6 @@ export interface EntityPageActions {
   /** 换过头像：壳丢掉自己缓存着的那几排头像（顶部三条），下次画时按新版本号重取。 */
   avatarChanged(): void;
   /** 去关注页，只看这一位名下来源的更新（名册在线档那一格点开的同一个入口）。 */
-  openFollowAuthor(key: string): void;
 }
 
 /** 仍由遗留层拼的 HTML 与接线。 */
@@ -170,8 +168,6 @@ export interface EntityPageProps extends SharedGridProps {
   feedRevision: number;
   photoSize: PhotoSize;
   photoLayout: PhotoLayout;
-  /** 关注图片墙的「仅显示图片」（`followImagesOnly`），在线视图与关注页共用这一个设置。 */
-  followImagesOnly: boolean;
   /** JAV 卡片版式的现值与可选项。 */
   javLayout: string;
   javLayouts: readonly SegmentOption[];
@@ -183,11 +179,6 @@ export interface EntityPageProps extends SharedGridProps {
   hosts: EntityPageHosts;
   /** 卡片上的助手与动作就是目录那一份；照片墙多一枚定位源文件。 */
   card: { helpers: EntityBodyHelpers; actions: Omit<EntityBodyActions, 'loadMorePhotos'> };
-  /** 在线视图里的关注卡：骨架、拖动与进度同关注页那一份；动作是资料页语境的一份，换筛选、侧栏与
-   *  图片偏好都不接（这一页不画关注页的侧栏）。多选认关注条目，选择集是 `followSelected`。 */
-  follow: { helpers: FollowFeedHelpers; actions: FollowFeedActions };
-  /** 在线视图里选中的关注条目，和作品区的 `selected` 分开。 */
-  followSelected?: ReadonlySet<number>;
   helpers: EntityPageHelpers;
   actions: EntityPageActions;
 }

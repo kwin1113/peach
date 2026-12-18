@@ -14,7 +14,6 @@ import { useEntityNames } from '../use-entity-names';
 
 import { cardClass } from '../components/card';
 import { spriteGlyph } from '../components/sprite-glyph';
-import type { OnlineAuthor } from '../follow/online-vocab';
 import { ENTITY_KINDS, INDEX_TITLES, isCompany, personReadout, type IndexKind, type IndexPerson, type IndexProps, type PeopleLayout } from './index-data';
 import { IndexList, type IndexListRow, type IndexListSorting } from './index-list';
 import { IndexProfileEdit } from './index-profile-edit';
@@ -165,40 +164,6 @@ export function PeopleGrid(
       {list ? <IndexList preferenceId={`index-${kind}`} label={INDEX_TITLES[kind]} summary="columnDetails" actions={Boolean(picks)}
         rows={cells.map(({ key, count, cell }) => personRow(key, count, cell))}
         sorting={sorting} selecting={Boolean(picks)} onRectangle={onRectangle} />
-        : cells.map(({ key, cell }) => <Cell key={key} big={big} {...cell} />)}
-    </div>
-  );
-}
-
-/** 在线那一档：关注来源里的创作者。建过档的点开去他的创作者资料页；还没建档的名下那批东西
- *  全在关注页上，点开等于「关注 · 这个人」；数据库里有同名创作者、等用户认的，读数带「待确认」，
- *  点开去那位的资料页，认人的按钮在那里。`data-follow-author` 挂的是关注页那套创作者键。 */
-export function OnlineAuthors(
-  { items, layout, props: host, sorting }:
-  { items: OnlineAuthor[]; layout: PeopleLayout; props: IndexProps; sorting?: IndexListSorting | undefined },
-) {
-  useEntityNames();
-  const big = layout === 'big';
-  const list = layout === 'list';
-  const cells = items.map((author) => {
-    const cell: PersonCellProps = {
-      'data-follow-author': author.key, 'data-kind': 'performer',
-      name: entityDisplayName('creator', author.k, author.entity_id),
-      readout: author.held_by ? t('catalog:peopleIndex.updateCountUnconfirmed', { count: author.n })
-        : t('catalog:entityHero.updateCount', { count: author.n }),
-      onPress: () => {
-        if (author.entity_id) host.openEntity('creator', author.k);
-        else if (author.held_by) host.openEntity('creator', author.held_by);
-        else host.openFollowAuthor(author.key);
-      },
-      children: <Ring html={host.authorAvatar(author)} company={false} layout={layout} />,
-    };
-    return { key: author.key, cell, count: author.n };
-  });
-  return (
-    <div data-index-grid="" data-layout={layout} data-cells="people" className={list ? undefined : 'index-grid-person gap-3'}>
-      {list ? <IndexList preferenceId="index-online-authors" label={t('catalog:peopleIndex.nounOnlineCreators')} summary="columnDetails"
-        rows={cells.map(({ key, count, cell }) => personRow(key, count, cell))} sorting={sorting} />
         : cells.map(({ key, cell }) => <Cell key={key} big={big} {...cell} />)}
     </div>
   );

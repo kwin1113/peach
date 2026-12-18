@@ -9,12 +9,12 @@
 import { t } from '../../i18n';
 import type { BulkReversal } from '../components/bulk-action';
 
-/** 目录（含资料页与标签页）、回收站、垃圾文件、关注页。 */
-export type BatchContext = 'catalog' | 'trash' | 'junk' | 'follow';
+/** 目录（含资料页与标签页）、回收站、垃圾文件。 */
+export type BatchContext = 'catalog' | 'trash' | 'junk';
 
-/** 一颗键回到壳的哪条流程：`batch` 走 `/api/batch`，`region` 是判定产地的弹层，`follow` 写关注条目，
+/** 一颗键回到壳的哪条流程：`batch` 走 `/api/batch`，`region` 是判定产地的弹层，
  *  `junk` 是垃圾文件的判定，`clear` 退出多选。 */
-export type BatchGroup = 'batch' | 'region' | 'follow' | 'junk' | 'clear';
+export type BatchGroup = 'batch' | 'region' | 'junk' | 'clear';
 
 /** 确认弹窗：标题与按钮同一个动词，正文写范围与做什么；能否撤销那一句由 `reversal` 补。 */
 export interface BatchConfirm {
@@ -79,16 +79,6 @@ export function batchActions(context: BatchContext, junkDismissed = false): Batc
               confirm: confirm(t('shell:batchJunk.markNotJunk'), 'shell:batchJunk.confirmNotJunk') },
         { group: 'junk', operation: 'dispose', label: t('manage:shared.moveToTrash'), glyph: 'trash', danger: true, reversal: 'undo', holdToConfirm: true,
           confirm: confirm(t('shell:shared.moveToTrash'), 'shell:batchJunk.confirmDispose') },
-        CLEAR,
-      ];
-    case 'follow':
-      return [
-        { group: 'follow', operation: 'save', label: t('manage:batchDock.saveToDatabase'), glyph: 'bookmark-plus', reversal: 'irreversible',
-          confirm: confirm(t('shell:batchFollow.saveSelected'), 'shell:batchFollow.confirmSave') },
-        { group: 'follow', operation: 'seen', label: t('manage:batchDock.markWatched'), glyph: 'eye', reversal: 'undo',
-          confirm: confirm(t('follow:followDetail.markSeen'), 'shell:batchFollow.confirmSeen') },
-        { group: 'follow', operation: 'ignored', label: t('manage:shared.ignore'), glyph: 'eye-off', reversal: 'undo',
-          confirm: confirm(t('shell:batchFollow.ignoreSelected'), 'shell:batchFollow.confirmIgnore', t('shell:batchFollow.ignoreRecovery')) },
         CLEAR,
       ];
     default:

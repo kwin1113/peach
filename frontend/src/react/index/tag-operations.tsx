@@ -16,12 +16,12 @@ import { TagNameInput } from './tag-name-input';
 
 export type TagId = number | string;
 export type TagScope = 'local' | 'online';
-const BLOCK_SCOPES = ['follow', 'jav_releases'] as const;
+const BLOCK_SCOPES = ['jav_releases'] as const;
 type BlockScope = typeof BLOCK_SCOPES[number];
-const BLOCK_LABELS = { follow: 'catalog:tagOperations.scopeFollow', jav_releases: 'catalog:tagOperations.scopeReleases' } as const;
+const BLOCK_LABELS = { jav_releases: 'catalog:tagOperations.scopeReleases' } as const;
 export interface ManagedTag { entity_id?: number; id?: string; k: string; n: number; hidden: boolean; blocked?: boolean; block_scopes?: BlockScope[];
   named?: boolean; aliases: string[]; cat?: string; favorite?: boolean }
-const previousScopes = (tag: ManagedTag): BlockScope[] => tag.block_scopes ?? (tag.blocked ? ['follow'] : []);
+const previousScopes = (tag: ManagedTag): BlockScope[] => BLOCK_SCOPES.filter(scope => tag.block_scopes?.includes(scope));
 const scopeLabel = (scopes: readonly BlockScope[]) => joinList(scopes.map(scope => t(BLOCK_LABELS[scope])));
 export const tagBlockScopeLabel = (tag: ManagedTag) => scopeLabel(previousScopes(tag));
 export const managedTagId = (tag: ManagedTag): TagId => tag.id ?? tag.entity_id!;
@@ -178,7 +178,7 @@ export function TagEditor({ operation, selected, close, done, scope = 'local' }:
 }) {
   const initial = useRef({ operation, selected, close, done, scope });
   const draft = useRef<TagDraft>({ name: selected[0]?.k || '', target_id: selected[0] ? managedTagId(selected[0]) : 0,
-    scopes: operation === 'editBlock' && selected[0] ? previousScopes(selected[0]) : ['follow'], hide: false, block: operation === 'editBlock' });
+    scopes: operation === 'editBlock' && selected[0] ? previousScopes(selected[0]) : ['jav_releases'], hide: false, block: operation === 'editBlock' });
   const [blocked, setBlocked] = useState(true);
   const controller = useRef(new AbortController());
   useEffect(() => {

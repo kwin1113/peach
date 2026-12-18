@@ -23,8 +23,6 @@ import { detailSkeletonBody } from '../../board-skeleton';
 import { revealCardCover, takeCardCover } from '../jav-detail/card-cover-entry';
 import { applyTheaterMode, closePlayerMenu, type PlayerResume } from '../../player';
 import { adoptToasts, overlayHost, topOverlay } from '../components/overlay-host';
-import { followItemKey, prefetchFollowDetail, type FollowDetailActions, type FollowDetailProps } from '../follow-detail/follow-detail';
-import { FollowDetailPage } from '../follow-detail/follow-detail-page';
 import { chooseItem, itemKey, prefetchItemDetail, queueKey, type DetailQueue, type ItemDetailActions, type ItemDetailProps } from '../item-detail/item-detail';
 import { ItemDetailPage } from '../item-detail/item-detail-page';
 import { javDetailKey, prefetchJavDetail, type JavDetailProps } from '../jav-detail/jav-detail';
@@ -40,7 +38,6 @@ type Phase = 'skeleton' | 'reveal' | 'content';
 type Content =
   | { kind: 'item'; props: ItemDetailProps }
   | { kind: 'jav'; props: JavDetailProps }
-  | { kind: 'follow'; props: FollowDetailProps };
 
 interface View {
   generation: number;
@@ -137,12 +134,9 @@ function StageDialog({ view: current }: { view: View }) {
     return () => dialog.removeEventListener('cancel', cancel);
   }, []);
   const { phase, content } = current;
-  /* 原地换条时关注详情按条目重建：选中的那份媒体、写操作的忙碌与失败都只属于上一条。作品详情
-     自己按条目给 `Detail` 换键，队列取数留在外层不重来。 */
   const body = content.kind === 'item'
     ? <ItemDetailPage {...content.props} />
-    : content.kind === 'jav' ? <JavDetailPage key={content.props.code} {...content.props} cardCover={current.cover} />
-    : <FollowDetailPage key={content.props.id} {...content.props} />;
+    : <JavDetailPage key={content.props.code} {...content.props} cardCover={current.cover} />;
   return (
     <dialog ref={ref} id="stage" data-stage="" data-stage-kind={content.kind} data-cover-entry={current.cover ? '' : undefined} aria-label={t('catalog:stagePlayer.detailsLabel')}
       onKeyDown={(event) => {
@@ -198,7 +192,6 @@ function contentFor(request: StageRequest): Content {
   const settings = () => stageHost().player.settings();
   /* 原地换条沿用浮窗开着时的代次（dialog 不重建），所以按这一次打开的 request 认：换条与重开都换一份新的。 */
   const live = () => view?.request === request;
-  if (request.kind === 'item') {
     const { kind: _kind, resume: _resume, actions: base, ...props } = request;
     const actions: ItemDetailActions = {
       ...base,
@@ -215,21 +208,6 @@ function contentFor(request: StageRequest): Content {
       }),
     };
     return { kind: 'item', props: { ...props, actions } };
-  }
-  const { kind: _kind, resume: _resume, actions: base, ...props } = request;
-  const actions: FollowDetailActions = {
-    ...base,
-    close: requestClose,
-    present: (item, kind) => {
-      player.setStageMeta({ kind: 'follow', item, title: item.title || '', sub: item.author || item.source_label || '' });
-      toggleStageModes(kind === 'video' && settings().ambientMode, kind === 'video' && settings().theaterMode);
-      queueMicrotask(() => { if (live()) base.present(item, kind) });
-    },
-    mountPlayer: (frame, item, media, options) => player.attachStagePlayer(frame, {
-      kind: 'follow', item, media, poster: item.thumb_url || undefined, onError: options.onError, resume: takeResume(item.id),
-    }),
-  };
-  return { kind: 'follow', props: { ...props, actions } };
 }
 
 /* 骨架抬成一层淡出，内容同时从模糊里清晰起来；走完（或 1s 兜底）摘掉那一层。 */
@@ -277,8 +255,7 @@ async function open(request: StageRequest, returnPosition?: StageReturnPosition 
   view = { generation: mine, request, content, phase: 'skeleton' };
   // 查询错误留在缓存，由详情呈现原因与重试。旧图快照可能晚于请求返回。
   const waiting = (content.kind === 'item' ? prefetchItemDetail(content.props, abort.signal)
-    : content.kind === 'jav' ? prefetchJavDetail(content.props, abort.signal)
-    : prefetchFollowDetail(content.props, abort.signal)).catch(() => {});
+    : prefetchJavDetail(content.props, abort.signal)).catch(() => {});
   if (mine !== generation || view?.request !== request) { await waiting; return }
   const cached = cachedContent(content);
   const card = request.kind === 'jav' ? takeCardCover(request.code) : undefined;
@@ -316,7 +293,6 @@ async function open(request: StageRequest, returnPosition?: StageReturnPosition 
 /** 可立即完整呈现的详情沿用查询缓存，刷新只更新内容。 */
 function cachedContent(content: Content): boolean {
   if (content.kind === 'jav') return !!queryClient.getQueryData(javDetailKey(content.props.code));
-  if (content.kind === 'follow') return !!queryClient.getQueryData(followItemKey(content.props.id));
   const { queue: ref, id } = content.props;
   const queue = ref ? queryClient.getQueryData<DetailQueue>(queueKey(ref)) : null;
   if (ref && !queue) return false;
@@ -342,7 +318,6 @@ async function swap(request: StageRequest, dialog: HTMLDialogElement): Promise<v
   try {
     if (content.kind === 'item') await prefetchItemDetail(content.props, abort.signal);
     else if (content.kind === 'jav') await prefetchJavDetail(content.props, abort.signal);
-    else await prefetchFollowDetail(content.props, abort.signal);
   } catch {
     if (abort.signal.aborted) return;
   }
@@ -422,9 +397,7 @@ function update(patch: StagePatch): void {
   if (!view) return;
   view = { ...view, content: view.content.kind === 'item'
     ? { kind: 'item', props: { ...view.content.props, ...patch } }
-    : view.content.kind === 'jav' ? view.content
-    : { kind: 'follow', props: { ...view.content.props,
-      ...(patch.relatedLimit === undefined ? {} : { relatedLimit: patch.relatedLimit }) } } };
+    : view.content };
   paint();
 }
 

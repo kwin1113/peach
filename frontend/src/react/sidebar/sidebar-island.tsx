@@ -206,17 +206,12 @@ function Groups({ host: at, content, filters, latest, columns }: {
   const [position, setPosition] = useCatalogListPosition(columns?.listScope ?? '');
   const columnRef = useRef<HTMLDivElement>(null);
   const save = useCommitSidebarFilterOrder(at.store, content.kind);
-  const key = content.kind === 'catalog' ? content.key
-    : `follow:${content.selected.join(',')}:${content.tags.map((row) => row.value).join(',')}`
-      + `:${(content.providers || []).map((row) => row.value).join(',')}:${filters.provider ?? ''}`
-      + `:${content.duration ? 1 : 0}:${filters.dur_min ?? ''}:${filters.dur_max ?? ''}`;
+  const key = content.key;
   /* 每份聚合只淡入比上一次变了的徽标。 */
-  useLayoutEffect(() => { if (content.kind === 'catalog') popBadges(at.scroll, 'drawer') }, [at, key, content.kind]);
-  const groups = content.kind === 'catalog'
-    ? catalogGroups(at, content.facets, filters, latest, key)
-    : followGroups(at, content, filters);
+  useLayoutEffect(() => { popBadges(at.scroll, 'drawer') }, [at, key]);
+  const groups = catalogGroups(at, content.facets, filters, latest, key);
   const order: readonly string[] = at.store.value.sidebarFilters?.[content.kind] ?? SIDEBAR_FILTER_DEFAULTS[content.kind];
-  if (content.kind === 'catalog' && columns) {
+  if (columns) {
     const selected = readColumnFilters(position.filters.column_filters);
     const onChange = (next: Record<string, string>) =>
       setPosition(current => ({ ...current, filters: next, pagination: { ...current.pagination, pageIndex: 0 } }));
@@ -305,34 +300,6 @@ function catalogGroups(
     creators: spec(t(SIDEBAR_FILTER_LABELS.creators), 'artist', facets.creators, 'creator', false, 'creator'),
     contentTags: spec(t(SIDEBAR_FILTER_LABELS.contentTags), 'general', facets.tags, 'tag', false, 'tag'),
     videoProperties: spec(t(SIDEBAR_FILTER_LABELS.videoProperties), 'meta', facets.tech, 'tag', false, 'tech'),
-    followingTags: facets.followTags.length ? {
-      kind: 'online', active: false,
-      body: <FollowChips rows={facets.followTags} host={at} selected={null} badges />,
-    } : null,
-  };
-}
-
-/* 关注页与关注详情：次序同目录那一列，来源、时长在前，内容标签在后。来源与时长回的是关注页的筛选，
-   不是目录的 `commitContextFilter`。 */
-function followGroups(
-  at: SidebarHost, content: Extract<SidebarContent, { kind: 'follow' }>, filters: SidebarProps['filters'],
-): GroupSpecs {
-  const providers = content.providers || [];
-  const provider = selectedValues(filters, 'provider');
-  const selected = new Set(content.selected);
-  return {
-    storage: providers.length ? {
-      kind: 'src', active: providers.some((row) => provider.includes(row.value)),
-      body: <ChipList rows={providers} filterKey="provider" multi={false} selected={provider} counts={null} host={at}
-        onToggle={(_key, value) => at.selectFollowProvider(value)} />,
-    } : null,
-    duration: content.duration
-      ? { kind: 'meta', active: false, body: <Duration host={at} filters={filters} commit={at.setFollowDuration} /> }
-      : null,
-    contentTags: content.tags.length ? {
-      kind: 'online', active: content.tags.some((row) => selected.has(row.value)),
-      body: <FollowChips rows={content.tags} host={at} selected={selected} badges={false} />,
-    } : null,
   };
 }
 
@@ -403,11 +370,9 @@ function Dot({ dot }: { dot?: SidebarDot }) {
   return <i data-sidebar-cost={dot.cost} />;
 }
 
-function ChipList({ rows, filterKey, multi, selected, counts, host: at, onToggle = at.toggleChip }: {
+function ChipList({ rows, filterKey, multi, selected, counts, host: at }: {
   rows: SidebarChip[]; filterKey: string; multi: boolean; selected: string[];
   counts: Map<string, number> | null; host: SidebarHost;
-  /** 点下去回给谁：缺省是目录筛选，关注页换成它自己的。 */
-  onToggle?: SidebarHost['toggleChip'];
 }) {
   return (
     <div data-sidebar-chips="">
@@ -417,7 +382,7 @@ function ChipList({ rows, filterKey, multi, selected, counts, host: at, onToggle
           <button type="button" key={row.value} data-sidebar-chip="" aria-pressed={selected.includes(row.value)}
             data-key={filterKey} data-val={row.value} data-multi={multi ? '1' : '0'}
             data-offline={row.offline ? '' : undefined} disabled={!!row.offline} title={row.offline || row.label}
-            onClick={() => onToggle(filterKey, row.value, multi)}>
+            onClick={() => at.toggleChip(filterKey, row.value, multi)}>
             <Dot dot={row.dot} />
             <span data-sidebar-chip-label="">{row.label}</span>
             {n === null ? null : <CountBadge variant="inline" data-sidebar-count="" badge={`${filterKey}:${row.value}`} value={n} />}
@@ -481,23 +446,5 @@ function MoreList({ epoch, title, rows, latest, limit, filterKey, selected, coun
             aria-label={t(expanded ? 'navigation:sidebarFilters.collapseGroup' : 'navigation:sidebarFilters.expandGroup', { title })} onClick={more}><Icon name="chevron-down" /></button>
         : null}
     </>
-  );
-}
-
-function FollowChips({ rows, host: at, selected, badges }: {
-  rows: SidebarChip[]; host: SidebarHost; selected: Set<string> | null; badges: boolean;
-}) {
-  return (
-    <div data-sidebar-chips="">
-      {rows.map((row) => (
-        <button type="button" key={row.value} data-sidebar-chip="" data-online="" data-follow-drawer-tag={row.value}
-          aria-pressed={selected ? selected.has(row.value) : undefined} title={row.label}
-          onClick={() => (selected ? at.selectFollowTag(row.value) : at.openFollowTag(row.value))}>
-          <span data-sidebar-chip-label="">{row.label}</span>
-          <CountBadge variant="inline" data-sidebar-count="" badge={badges ? `follow:${row.value}` : undefined}
-            value={badges ? row.n ?? 0 : row.n ?? ''} />
-        </button>
-      ))}
-    </div>
   );
 }

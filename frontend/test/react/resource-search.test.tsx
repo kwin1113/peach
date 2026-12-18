@@ -3,18 +3,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ResourceSearch } from '../../src/react/activity/resource-search';
 import { IndexerSettings } from '../../src/react/settings/indexer-settings';
-import { SourceLink } from '../../src/react/follow-manage/source-view';
 import { queryClient } from '../../src/react/query';
 import { buttonNamed, click, mount, section, settle, submit, type } from './render';
 
 afterEach(() => queryClient.clear());
 
-it('来源名称链接到该来源', async () => {
-  const host = await mount(<SourceLink source={{ id: 1, provider: 'kemono', provider_label: 'Kemono',
-    ref: 'fanbox/1', label: '演示作者', url: 'https://example.com/author', enabled: true }} />);
-  expect(host.textContent).toContain('演示作者');
-  expect(host.querySelector('a')?.href).toBe('https://example.com/author');
-});
 const field = (host: HTMLElement, label: string) => [...host.querySelectorAll('label')]
   .find((node) => node.textContent?.trim() === label)?.closest('[data-input-size]')?.querySelector('input');
 /** 索引器展开后各栏只写「名称」「API key」，读屏名带着第几个索引器。 */

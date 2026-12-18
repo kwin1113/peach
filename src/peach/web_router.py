@@ -13,7 +13,6 @@ from __future__ import annotations
 from contextlib import nullcontext
 
 from . import media_libraries, settings_file
-from .follow_discovery import MAX_SUGGESTIONS, MAX_TERM_LENGTH
 from .review_csv import candidate_root_version
 from .web_activity import (
     w_activity,
@@ -86,30 +85,6 @@ from .web_feeds import (
     w_feed_schedule_run,
     w_feed_source,
 )
-from .web_follow import (
-    q_follow,
-    q_follow_authors,
-    q_follow_check,
-    q_follow_credentials,
-    q_follow_schedule,
-    q_follow_suggest,
-    q_follow_tags,
-    w_follow_activity,
-    w_follow_author_alias,
-    w_follow_check,
-    w_follow_creator,
-    w_follow_credential,
-    w_follow_image_dims,
-    w_follow_media_hide,
-    w_follow_play,
-    w_follow_resolve,
-    w_follow_save,
-    w_follow_schedule,
-    w_follow_schedule_run,
-    w_follow_source,
-    w_follow_status,
-    w_follow_tag,
-)
 from .web_links import w_links, w_links_check, w_links_prune
 from .web_library_processing import q_library_processing, q_library_processing_issues, w_library_processing
 from .web_media_repair import q_media_repair, w_media_repair
@@ -159,6 +134,9 @@ def _get_item(contract, args):
 
 
 def _get_index(contract, args):
+    # 仅保留本地名册；旧卖家查询不能再拉取平台列表。
+    if args.get("kind") == "creators":
+        raise ContractRouteNotFound("/api/index")
     return q_index(
         contract,
         args.get("kind", "tags"),
@@ -288,25 +266,6 @@ def _get_suggest(contract, args):
         lambda: q_suggest(contract, query, limit, kinds))
 
 
-def _get_follow_suggest(contract, args):
-    """关注添加框的建议，同样每敲一下来一次，同样走 LRU。
-
-    这一路会打一次 rule34.xxx 的公开补全，缓存住的正是它：退格再敲回同一段前缀
-    不该让站点多挨一枪。
-    """
-    query = str(args.get("q") or "").strip()[:MAX_TERM_LENGTH]
-    try:
-        limit = min(max(int(args.get("limit", str(MAX_SUGGESTIONS))), 1),
-                    MAX_SUGGESTIONS * 2)
-    except (TypeError, ValueError):
-        limit = MAX_SUGGESTIONS
-    if not query:
-        return {"q": "", "groups": []}
-    return contract.cached_lru(
-        f"follow-suggest:{limit}:{query}",
-        lambda: q_follow_suggest(contract, query, limit))
-
-
 def _get_search_history(contract, args):
     return q_search_history(contract, int(args.get("limit", "10")))
 
@@ -342,32 +301,23 @@ def _get_entity_shapes(contract, args):
 #: 安装教程每一项只读这几个字段。载荷形状由 `test_post_setup_tutorial_only_carries_progress_counts`
 #: 钉住：多带一个字段就是又把明细搬回来了。
 POST_SETUP_SCRAPING_FIELDS = ("source", "accepts_cookie", "cookie_saved")
-POST_SETUP_CREDENTIAL_FIELDS = ("provider", "requirement", "present", "missing")
 
 
 def _post_setup_tutorial_progress(contract):
     """六项进度各自只算一个读数，不带明细。
 
-    首页右下角那张卡要的是「导入了几项、哪几个来源存了凭证、有没有历史、关注开了几个、
-    凭证齐不齐、还剩几条复核」。整份口味分析、完整关注列表和每条候选的全文都与它无关，
-    实测那一套在真实馆藏上要二十多秒、三百多 KB，而这里几条 COUNT 与几列投影不到半秒。
+    首页只汇总馆藏、刮削来源、口味与复核，不再探测创作者平台。
     复核条数仍取自复核页的同一份缓存：那一栏的数字必须和 `/review` 页上的一致，口径只能有一份。
     """
     where, params = catalog_filter(contract, {})
     with contract.read_connection() as connection:
         total = connection.execute(
             "SELECT count(*) FROM asset a WHERE " + " AND ".join(where), params).fetchone()[0]
-        follow_sources = [
-            {"provider": row[0], "enabled": bool(row[1])}
-            for row in connection.execute("SELECT provider,enabled FROM follow_source")]
     return {
         "library": {"total": int(total)},
         "scraping": {"sources": [{key: source[key] for key in POST_SETUP_SCRAPING_FIELDS}
                                  for source in q_scraping(contract, {})["sources"]]},
         "taste": {"history_sources": history_source_count(contract.taste_history_store)},
-        "follow": {"sources": follow_sources},
-        "credentials": {"providers": [{key: row[key] for key in POST_SETUP_CREDENTIAL_FIELDS}
-                                      for row in q_follow_credentials(contract, {})["providers"]]},
         "review": {"counts": _get_review(contract, {"counts": "1"})["counts"]},
     }
 
@@ -427,14 +377,6 @@ GET_HANDLERS = {
     "/api/feeds/lookup": q_feed_lookup,
     "/api/feeds/suggest": q_feed_suggest,
     "/api/feeds/schedule": q_feed_schedule,
-    "/api/follow": q_follow,
-    "/api/follow/credentials": q_follow_credentials,
-    "/api/follow/tags": q_follow_tags,
-    "/api/follow/authors": q_follow_authors,
-    "/api/follow/schedule": q_follow_schedule,
-    "/api/follow/check": q_follow_check,
-    "/api/follow/suggest": _get_follow_suggest,
-    "/api/follow/resolve": lambda contract, args: contract.follow_resolve_job.snapshot() or {"status": "idle"},
     "/api/taste/refresh": lambda contract, args: contract.taste_refresh_job.snapshot() or {"status": "idle"},
     "/api/links/prune": lambda contract, args: contract.link_prune_job.snapshot() or {"status": "idle"},
     "/api/resource-sync/apply": lambda contract, args: contract.resource_apply_job.snapshot() or {"status": "idle"},
@@ -505,21 +447,6 @@ POST_HANDLERS = {
     "/api/feeds/discovery": w_feed_discovery,
     "/api/feeds/schedule": w_feed_schedule,
     "/api/feeds/schedule/run": w_feed_schedule_run,
-    "/api/follow/check": w_follow_check,
-    "/api/follow/schedule": w_follow_schedule,
-    "/api/follow/schedule/run": w_follow_schedule_run,
-    "/api/follow/source": w_follow_source,
-    "/api/follow/author-alias": w_follow_author_alias,
-    "/api/follow/creator": w_follow_creator,
-    "/api/follow/resolve": w_follow_resolve,
-    "/api/follow/credential": w_follow_credential,
-    "/api/follow/status": w_follow_status,
-    "/api/follow/tag": w_follow_tag,
-    "/api/follow/media/hide": w_follow_media_hide,
-    "/api/follow/image-dims": w_follow_image_dims,
-    "/api/follow/save": w_follow_save,
-    "/api/follow/play": w_follow_play,
-    "/api/follow/activity": w_follow_activity,
     "/api/activity": w_activity,
     "/api/play": w_play,
     "/api/feedback": w_feedback,
@@ -576,7 +503,6 @@ READ_ONLY_POST_ROUTES = frozenset({
     "/api/folders/preview",
     "/api/custom-metadata",
     "/api/scraping/settings", "/api/scraping/check",
-    "/api/follow/resolve", "/api/follow/credential",
     "/api/taste/refresh", "/api/taste/source", "/api/resource-sync/scan",
     "/api/links/check",
     # 整理的预览只出一份计划 CSV，不动文件也不改账本；执行与回滚不在这里。

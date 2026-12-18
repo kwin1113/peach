@@ -108,10 +108,9 @@ describe('片源判据', () => {
     expect(video.hasAttribute('src')).toBe(false);
   });
 
-  it('保存过的在线作品走关注条目的代理，不问 stream-plan', async () => {
+  it('历史动态资产不得再向旧媒体代理或本地流接口发请求', async () => {
     const calls = stubFetch(() => null);
-    const source = await playableStreamSource({ id: 7, location: 'online', follow_item_id: 42 }, 's1');
-    expect(source).toEqual({ src: '/follow-stream?id=42', type: 'video/mp4' });
+    await expect(playableStreamSource({ id: 7, location: 'online', follow_item_id: 42 }, 's1')).rejects.toThrow();
     expect(calls).toEqual([]);
   });
 

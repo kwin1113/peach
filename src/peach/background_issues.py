@@ -215,8 +215,6 @@ PROVIDERS: tuple[Provider, ...] = (
     _media_capacity,
     _source_auth,
     _tunnel,
-    _scheduler("follow_scheduler", "follow-schedule", "labels.backgroundIssues.followSchedule.title",
-               "/settings/subscriptions#followScheduleSetting", "labels.backgroundIssues.followSchedule.link", "/api/follow/schedule/run"),
     _scheduler("feed_scheduler", "feed-schedule", "labels.backgroundIssues.feedSchedule.title",
                "/settings/subscriptions#feedScheduleSetting", "labels.backgroundIssues.feedSchedule.link", "/api/feeds/schedule/run"),
     _push_discovery,

@@ -370,13 +370,11 @@ class WebDataTests(unittest.TestCase):
         self.assertEqual(rm_web.dispatch_api_get(self.contract, "/api/entity/latest", {})["items"], {})
 
     def test_search_recommendations_bundle_every_group_in_one_read(self):
-        """搜索推荐一个请求取齐五份：作品照 `/api/items` 的口径，关注那份不带推荐栏用不上的筛选项，
+        """搜索推荐只包含馆藏和新作，
         占位推荐词取自馆藏作品的番号与署名。"""
         bundle = rm_web.dispatch_api_get(self.contract, "/api/search/recommendations", {})
-        self.assertEqual(set(bundle), {"items", "jav", "follow", "feeds", "authors", "latest", "words"})
+        self.assertEqual(set(bundle), {"items", "jav", "feeds", "latest", "words"})
         self.assertEqual({row["id"] for row in bundle["items"]["items"]}, {1, 2})
-        if bundle["follow"] is not None:
-            self.assertNotIn("facets", bundle["follow"])
         self.assertIn("ABC-001", bundle["words"])
         self.assertTrue(all(len(word) > 1 for word in bundle["words"]))
 
@@ -760,7 +758,7 @@ class WebDataTests(unittest.TestCase):
             con.commit()
         self.assertFalse(rm_web.q_index(self.contract, 'performers', q='Alice')['items'][0]['following'])
 
-    def test_people_index_marks_enabled_follow_sources_by_confirmed_identity(self):
+    def test_historical_follow_sources_never_set_the_jav_subscription_badge(self):
         from peach.entity_classification import write_claim
         with closing(sqlite3.connect(self.db_path)) as con:
             con.execute("INSERT INTO follow_source(entity_id,provider,ref,label,url,created_at,updated_at) "
@@ -768,14 +766,14 @@ class WebDataTests(unittest.TestCase):
                         "'2026-01-01','2026-01-01')")
             con.commit()
         rows = rm_web.q_index(self.contract, 'performers', q='Creator', limit=1)['items']
-        self.assertTrue(rows[0]['following'])
+        self.assertFalse(rows[0]['following'])
         with closing(sqlite3.connect(self.db_path)) as con:
             write_claim(con, entity_id=12, facet='account_role', value='seller',
                         source='source:fc2', source_url='https://adult.contents.fc2.com/article/42/',
                         evidence='seller account', status='observed', confidence=1)
             con.commit()
         rows = rm_web.q_index(self.contract, 'creators', q='Creator', limit=1)['items']
-        self.assertTrue(rows[0]['following'])
+        self.assertFalse(rows[0]['following'])
         with closing(sqlite3.connect(self.db_path)) as con:
             con.execute("UPDATE follow_source SET enabled=0")
             con.commit()
@@ -1021,14 +1019,12 @@ class WebDataTests(unittest.TestCase):
         self.assertEqual(stats["consumption"]["liked"], 1)
         self.assertEqual(stats["replays"], [{"k": 1, "n": 2}, {"k": 3, "n": 1}])
         by_identity = {(row["kind"], row["id"]): row for row in stats["recent"]}
-        library, online = by_identity["library", 1], by_identity["online", 1]
+        library = by_identity["library", 1]
         self.assertEqual([ref["id"] for ref in library["performer_entities"]], [11])
         self.assertNotIn("snapshot_path", library)
         self.assertNotIn("path", library)
-        self.assertEqual(online["follow_item_id"], 1)
-        self.assertEqual(online["author_key"], "name:source")
-        self.assertIsNone(online["creator_entity"])
-        self.assertNotIn("performer_entities", online)
+        # 保留历史播放总数，但不能从“最近播放”回到下线的动态。
+        self.assertEqual({kind for kind, _ in by_identity}, {"library"})
         activity = stats["play_activity"]
         self.assertRegex(activity["timezone"], r"^UTC[+-]\d{2}:\d{2}$")
         self.assertEqual(activity["days"], [
@@ -2103,11 +2099,9 @@ class WebDataTests(unittest.TestCase):
             "/api/library-shortcuts", "/api/library-shortcuts/queue", "/api/folders",
             "/api/media-directory", "/api/media-directory/trash",
             "/api/custom-metadata",
-            "/api/follow", "/api/follow/credentials", "/api/follow/schedule",
-            "/api/follow/check", "/api/follow/resolve", "/api/follow/suggest",
             "/api/taste/refresh",
             "/api/links/prune", "/api/resource-sync/apply",
-            "/api/follow/tags", "/api/follow/authors",
+
             "/api/taste", "/api/settings", "/api/links", "/api/organize", "/api/organize/example", "/api/orphan-records",
             "/api/feeds", "/api/feeds/check", "/api/feeds/discoveries", "/api/feeds/lookup",
             "/api/feeds/schedule", "/api/feeds/suggest",
@@ -2119,7 +2113,7 @@ class WebDataTests(unittest.TestCase):
             "/api/taste/signals",
         })
         self.assertEqual(set(rm_web.POST_HANDLERS), {
-            "/api/tag-management", "/api/tag-management/preview", "/api/follow/tag",
+            "/api/tag-management", "/api/tag-management/preview",
             "/api/downloads", "/api/downloads/cancel", "/api/downloads/postprocess",
             "/api/library-processing", "/api/thumbnail-jobs", "/api/media-repair",
             "/api/media-processing",
@@ -2138,12 +2132,7 @@ class WebDataTests(unittest.TestCase):
             "/api/purge-missing", "/api/orphan-records/attach",
             "/api/links/check", "/api/links/prune",
             "/api/resource-sync/scan", "/api/resource-sync/apply",
-            "/api/follow/check", "/api/follow/status", "/api/follow/media/hide",
-            "/api/follow/image-dims", "/api/follow/save",
-            "/api/follow/play", "/api/follow/activity",
-            "/api/follow/source", "/api/follow/resolve", "/api/follow/credential",
-            "/api/follow/author-alias", "/api/follow/creator", "/api/follow/schedule",
-            "/api/follow/schedule/run", "/api/feeds/schedule", "/api/feeds/schedule/run",
+            "/api/feeds/schedule", "/api/feeds/schedule/run",
             "/api/taste/refresh", "/api/taste/source", "/api/settings",
             "/api/entity-name", "/api/entity-alias", "/api/entity-merge",
             "/api/organize/preview", "/api/organize/apply", "/api/organize/rollback",
@@ -3714,18 +3703,13 @@ class WebDataTests(unittest.TestCase):
             candidate_root=root / "candidates", follow_secrets_root=root / "secrets",
             taste_history_store=store)
         payload = rm_web.dispatch_api_get(contract, "/api/post-setup-tutorial", {})
-        self.assertEqual(set(payload), {"library", "scraping", "taste", "follow", "credentials", "review"})
+        self.assertEqual(set(payload), {"library", "scraping", "taste", "review"})
         # 馆藏读数与首页列表同一条 WHERE：图片与回收站不算。
         self.assertEqual(payload["library"], {"total": 2})
         self.assertEqual(payload["taste"], {"history_sources": 1})
-        self.assertEqual(payload["follow"], {"sources": [
-            {"provider": "kemono", "enabled": True}, {"provider": "rule34", "enabled": False}]})
         self.assertTrue(payload["scraping"]["sources"])
         for source in payload["scraping"]["sources"]:
             self.assertEqual(set(source), {"source", "accepts_cookie", "cookie_saved"})
-        self.assertTrue(payload["credentials"]["providers"])
-        for provider in payload["credentials"]["providers"]:
-            self.assertEqual(set(provider), {"provider", "requirement", "present", "missing"})
         self.assertEqual(set(payload["review"]), {"counts"})
         self.assertTrue(all(isinstance(value, int) for value in payload["review"]["counts"].values()))
         self.assertLess(len(json.dumps(payload, ensure_ascii=False)), 8_000)

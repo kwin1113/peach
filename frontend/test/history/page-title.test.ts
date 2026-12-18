@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { homeRouteLabel, mediaRouteLabel, postRouteLabel, presentPost } from '../../src/history/page-title';
+import { homeRouteLabel, mediaRouteLabel } from '../../src/history/page-title';
 import { registerResponseEntities } from '../../src/core/entity-links';
 import { routeMetaOf } from '../../src/history/route-meta';
 
@@ -32,12 +32,4 @@ it('按 ID 直达的资料页取到资料后标签是名字，取到之前不猜
   expect(routeMetaOf('/performers/987654')?.title).toBe('资料');
   registerResponseEntities('/api/entity?kind=performer&id=987654', { id: 987654, kind: 'performer', canonical_name: '月野江すい' });
   expect(routeMetaOf('/performers/987654')?.title).toBe('月野江すい');
-});
-
-it('关注详情只认当前地址那一条，没有标题时用作者', () => {
-  presentPost(5, ' ', 'Kou');
-  expect(postRouteLabel('/posts/5')).toBe('Kou');
-  expect(postRouteLabel('/posts/6')).toBe('');
-  presentPost(6, '新作预告');
-  expect(postRouteLabel('/posts/6')).toBe('新作预告');
 });

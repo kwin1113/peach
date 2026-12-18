@@ -255,7 +255,7 @@ class TestPlanningTests(unittest.TestCase):
                                                      contents={'tests/support/ledger.py': content})[0], ('full',))
 
     def test_ci_jobs_follow_their_own_inputs(self):
-        for path in ('tests/test_follow_store.py', 'tests/test_metadata_sources.py',
+        for path in ('tests/test_follow_scheduler.py', 'tests/test_metadata_sources.py',
                      '.github/workflows/project-board.yml'):
             with self.subTest(path=path):
                 plan = ci_plan.plan('pull_request', [path])
@@ -473,7 +473,7 @@ class TestPlanningTests(unittest.TestCase):
     def test_explicit_roots_keep_separate_test_consumers_and_relative_source_importers(self):
         with tempfile.TemporaryDirectory() as directory:
             roots = [(Path(directory) / name).resolve() for name in ('main', 'worker')]
-            files = ({'tests/test_follow_web.py': 'from peach import media\n',
+            files = ({'tests/test_follow_assets.py': 'from peach import media\n',
                       'src/peach/web_reader.py': 'from . import unmapped_hub\n'},
                      {'tests/test_code_creators.py': 'from peach import media, unmapped_hub\n'})
             for root, contents in zip(roots, files):
@@ -608,7 +608,7 @@ class TestPlanningTests(unittest.TestCase):
                                           {'os': 'macos-latest', 'python': '3.14'}])
 
     def test_pull_request_uses_changed_domains(self):
-        rows = ci_plan.plan('pull_request', ['src/peach/follow_store.py'])['matrix']['include']
+        rows = ci_plan.plan('pull_request', ['src/peach/follow_scheduler.py'])['matrix']['include']
         self.assertTrue(any(r['scope'] == 'auto' for r in rows))
         self.assertFalse(any(r['scope'] == 'full' for r in rows))
         self.assertEqual(runner.scopes_for_changes(['scripts/localize_performer_names.py'])[0],
@@ -727,7 +727,7 @@ class TestPlanningTests(unittest.TestCase):
     def test_modules_without_a_namesake_test_run_where_their_importers_are_tested(self):
         """按名字推不出测试的模块，跟着直接导入它的测试与源码文件选域；推不出时仍是 full。"""
         index = (
-            {'test_follow_web.py': frozenset({'hub', 'ring_b'})},
+            {'test_follow_assets.py': frozenset({'hub', 'ring_b'})},
             {'src/peach/hub.py': frozenset(), 'src/peach/web_reader.py': frozenset({'hub'}),
              'src/peach/lonely.py': frozenset(), 'src/peach/orphan_user.py': frozenset({'lonely'}),
              'src/peach/ring_a.py': frozenset({'ring_b'}), 'src/peach/ring_b.py': frozenset({'ring_a'}),
@@ -738,7 +738,7 @@ class TestPlanningTests(unittest.TestCase):
         def scopes(path):
             return runner.scopes_for_changes([path])[0]
         with patch.object(runner, '_import_index', return_value=index):
-            # 测试 test_follow_web（follow、web）直接导入；源码 web_reader 按前缀归 catalog。
+            # 测试 test_follow_assets（follow、web）直接导入；源码 web_reader 按前缀归 catalog。
             self.assertEqual(scopes('src/peach/hub.py'), ('follow', 'catalog', 'web'))
             # 唯一的导入者自己也推不出域：未知面。
             self.assertEqual(scopes('src/peach/lonely.py'), ('full',))
@@ -818,7 +818,7 @@ class TestPlanningTests(unittest.TestCase):
     def test_a_planned_shard_runs_the_files_its_parent_assigned(self):
         with tempfile.TemporaryDirectory() as directory:
             plan = Path(directory) / 'plan.json'
-            plan.write_text(json.dumps([['test_scripts.py'], ['test_http.py', 'test_follow_web.py']]),
+            plan.write_text(json.dumps([['test_scripts.py'], ['test_http.py', 'test_follow_assets.py']]),
                             encoding='utf-8')
             report = Path(directory) / 'shard.json'
             suite = unittest.TestSuite([unittest.FunctionTestCase(lambda: None)])
@@ -828,7 +828,7 @@ class TestPlanningTests(unittest.TestCase):
                                               '--shard-index', '1', '--shard-count', '2',
                                               '--timings', str(report), '--shard-plan', str(plan)]), 0)
             build.assert_called_once_with('follow', 'tooling', shard_index=1, shard_count=2,
-                                          assigned_names=['test_http.py', 'test_follow_web.py'])
+                                          assigned_names=['test_http.py', 'test_follow_assets.py'])
 
     def test_parallel_shards_hand_every_child_the_same_plan_in_dispatch_order(self):
         class Done:
@@ -980,9 +980,7 @@ class TestPlanningTests(unittest.TestCase):
     def test_a_test_reading_a_repository_file_runs_when_that_file_changes(self):
         """读了仓库里某个文件的测试，必须登记在改那个文件会选到的域里。
 
-        域表是人手维护的，漏登记不会报错，只会在 CI 上红：`tests/test_follow_web.py` 读
-        `web/app.js`，却只登记在 follow 域，于是改了 `web/app.js` 跑 `auto` 时它根本不在
-        选中的文件里。这一条按测试源码里真实存在的路径拼接反查，把漏登记变成本地就红。
+        域表是人手维护的，漏登记不会报错，只会在 CI 上红。这一条按测试源码里真实存在的路径拼接反查，把漏登记变成本地就红。
 
         判据覆盖整棵树。同一个漏洞在 `scripts/` 与 `docs/` 上一样成立：`test_babepedia_match.py`
         读 `scripts/match_babepedia_creators.py` 却只登记在 metadata 域，改那个脚本时 `auto`

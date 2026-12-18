@@ -17,9 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from peach import taste_history, taste_preferences, web_batch, web_follow, web_state, web_stats
-from peach.follow_sources import FollowCandidate, SourceFetch
-from peach.follow_store import FollowStore
+from peach import taste_history, taste_preferences, web_batch, web_state, web_stats
 from peach.previews import entity_image_key, logo_key
 from peach.repository import LedgerDatabase, in_background
 from peach.web_catalog import CATALOG_TOTAL_TABLES, FACETS_TABLES, GROUP_TABLES, TOPS_TABLES
@@ -443,15 +441,9 @@ class DeclaredTablesTests(unittest.TestCase):
             return real_cached(contract, key, lambda: self.reads.measure(key, tables, fn),
                                *inputs, tables=tables, **options)
 
-        real_inputs = web_follow._follow_inputs
-
-        def follow_inputs(contract, connection):
-            return self.reads.measure("follow-inputs", web_follow.FOLLOW_GROUP_TABLES,
-                                      lambda: real_inputs(contract, connection))
 
         mock.patch.object(LedgerDatabase, "connect", connect).start()
         mock.patch.object(WebContract, "cached_until_changed", cached_until_changed).start()
-        mock.patch.object(web_follow, "_follow_inputs", follow_inputs).start()
         self.addCleanup(mock.patch.stopall)
 
     def _seed_ledger(self):
@@ -512,33 +504,6 @@ class DeclaredTablesTests(unittest.TestCase):
                 (json.dumps({"libraryShortcuts": {"favorites": [
                     {"entity_id": 11}, {"kind": "tag", "name": "足交"},
                     {"kind": "tag", "scope": "online", "tag_id": "animation", "name": "animation"}]}}),))
-        with self.contract.database.write_transaction() as connection:
-            store = FollowStore(lambda: connection, sources_root=self.contract.follow_sources_root)
-            source_id = store.register(provider="rule34video", ref="alice", label="Alice",
-                                       url="https://rule34video.test/alice", semantics="work",
-                                       moment=self.MOMENT)
-            store.record(source_id, SourceFetch(
-                provider="rule34video", ref="alice", request_url="https://rule34video.test/alice",
-                semantics="work", raw_body=b"<html/>", candidates=(
-                    FollowCandidate(provider="rule34video", external_id="1", title="Fiona - Paizuri",
-                                    url="https://rule34video.com/video/1/x/", duration=20.0,
-                                    media_url="https://example.test/1.mp4",
-                                    thumb_url="https://rule34video.com/t/1.jpg",
-                                    extra={"tags": ["animation", "fiona"],
-                                           "tag_types": {"animation": "general", "fiona": "character"}},
-                                    published_at="2026-08-18T00:00:00Z"),
-                    FollowCandidate(provider="rule34video", external_id="2", title="Fiona - Paizuri (Nude)",
-                                    url="https://rule34video.com/video/2/x/",
-                                    thumb_url="https://rule34video.com/t/2.jpg"))),
-                moment=self.MOMENT)
-            items = store.items()
-            store.save_asset(items[0].id, confirm=True)
-            store.record_playback(items[1].id, moment=self.MOMENT)
-            connection.execute(
-                "INSERT INTO follow_author_alias(alias_key,alias_name,canonical_key,canonical_name,"
-                "source,created_at,updated_at) VALUES('alice2','Alice2','alice','Alice','manual',"
-                "'2026-01-01','2026-01-01')")
-
     @staticmethod
     def _seed_history(path: Path):
         with closing(sqlite3.connect(path)) as store, store:
@@ -584,20 +549,12 @@ class DeclaredTablesTests(unittest.TestCase):
             self._get("/api/items", loc=loc, limit="10")
         self._get("/api/parts", id="1")
         self._get("/api/item", id="1")
-        for kind in ("performers", "creators", "studios", "agencies", "tags"):
+        for kind in ("performers", "studios", "agencies", "tags"):
             self._get("/api/index", kind=kind)
         self._get("/api/stats")
         self._get("/api/folders")
         self._get("/api/ads", limit="10")
         self._get("/api/duplicates", limit="10")
-        with closing(sqlite3.connect(self.db_path)) as connection:
-            source_id, item_id = (str(connection.execute(f"SELECT min(id) FROM {table}").fetchone()[0])
-                                  for table in ("follow_source", "follow_item"))
-        for args in ({}, {"summary": "1"}, {"item": item_id}, {"source": source_id},
-                     {"author": "Alice"}, {"status": "new", "sort": "old"}, {"offset": "1"}):
-            self._get("/api/follow", **args)
-        self._fresh()
-        web_follow.cover_alternatives(self.contract, int(item_id))
         self._fresh()
         self.reads.measure("taste", web_stats.TASTE_TABLES,
                            lambda: web_stats.q_taste(self.contract, {"window": "all"}))
@@ -612,7 +569,6 @@ class DeclaredTablesTests(unittest.TestCase):
             "FACETS_TABLES": FACETS_TABLES, "INDEX_TABLES": INDEX_TABLES,
             "STATS_TABLES": web_stats.STATS_TABLES, "PLAY_STATS_TABLES": web_stats.PLAY_STATS_TABLES,
             "CATALOG_TOTAL_TABLES": CATALOG_TOTAL_TABLES,
-            "FOLLOW_GROUP_TABLES": web_follow.FOLLOW_GROUP_TABLES,
             "TASTE_TABLES": web_stats.TASTE_TABLES,
             "PROFILE_TABLES": taste_preferences.PROFILE_TABLES,
             "JUNK_SCORE_TABLES": web_batch.JUNK_SCORE_TABLES,
@@ -775,7 +731,6 @@ class ResultVersionTablesTests(unittest.TestCase):
         "index": ("catalog", "follow", "discoveries"),
         "stats": ("catalog", "follow"),
         "taste": ("catalog", "follow"),
-        "follow-feed": ("catalog", "follow"),
     }
     #: 刻意不刷新的组合：在线播放每十秒写一次 `follow_playback`，跟着它刷新的话，看片
     #: 期间整组页面每次心跳重取一遍；统计页的在线播放读数等下一次别的写入再更新。
@@ -786,7 +741,7 @@ class ResultVersionTablesTests(unittest.TestCase):
         declared = {
             "catalog-grid": GROUP_TABLES, "index": INDEX_TABLES, "stats": web_stats.STATS_TABLES,
             "catalog-totals": CATALOG_TOTAL_TABLES,
-            "taste": web_stats.TASTE_TABLES, "follow-feed": web_follow.FOLLOW_GROUP_TABLES,
+            "taste": web_stats.TASTE_TABLES,
         }
         missing = {}
         for page, keys in self.REFRESHED_BY.items():

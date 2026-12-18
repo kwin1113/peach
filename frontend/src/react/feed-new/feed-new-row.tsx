@@ -23,14 +23,14 @@ import { t } from '../../i18n';
 import { useWorkContextMenu, type WorkContextOperation } from '../components/work-context-menu';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Note } from '../components/note';
-import { selectMode, selected, followSelected, subscribeShell } from '@peach/shell';
+import { selectMode, selected, subscribeShell } from '@peach/shell';
 import { useRectangleSelection } from '../components/rectangle-selection';
 import { SelectionDock } from '../components/selection-dock';
 import type { BulkAction } from '../components/bulk-action';
 import { applyFeedBatch } from './feed-new';
 
 const readSelectMode = () => selectMode;
-const mediaSelectionCount = () => selected.size + followSelected.size;
+const mediaSelectionCount = () => selected.size;
 
 /** 封面格的「优先处理」「立即重试」：不进后台那条队，当场取这一部的封面，等的时候是不定进度圆环。
  *  取完只换这一格，不重画整行；没取到就落成「无封面」，原因换成这一次的。回这一部取没取到。 */

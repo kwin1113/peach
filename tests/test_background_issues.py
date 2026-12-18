@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from peach import background_issues  # noqa: E402
 from peach.background_issues import IssueLog  # noqa: E402
-from peach.follow_scheduler import FollowUpdateScheduler  # noqa: E402
+from peach.follow_scheduler import FEED_JOB_ID, FollowUpdateScheduler  # noqa: E402
 from peach.metadata_amane import bridge_python  # noqa: E402
 from peach.tunnel import TunnelSnapshot  # noqa: E402
 from support.amane import write_amane_metadata  # noqa: E402
@@ -65,14 +65,16 @@ class BackgroundIssueTests(unittest.TestCase):
     def test_a_failing_scheduler_carries_its_own_start_and_a_retry(self):
         scheduler = FollowUpdateScheduler(
             self.root / "state", lambda: {"ok": True, "checked": 1, "results": [{"ok": False}]},
-            available=True)
+            available=True, job_id=FEED_JOB_ID, filename="feed-schedule.json")
+        # 旧关注调度残留报错时，不应再给出失效的重试入口。
         self.contract.follow_scheduler = scheduler
+        self.contract.feed_scheduler = scheduler
         scheduler._run()
         scheduler._run()
         [row] = self.collect()
         self.assertEqual({key: row[key] for key in ("key", "href", "link_label", "retry", "retry_available")}, {
-            "key": "follow-schedule", "href": "/settings/subscriptions#followScheduleSetting",
-            "link_label": "打开关注调度", "retry": "/api/follow/schedule/run", "retry_available": True})
+            "key": "feed-schedule", "href": "/settings/subscriptions#feedScheduleSetting",
+            "link_label": "打开订阅源调度", "retry": "/api/feeds/schedule/run", "retry_available": True})
         self.assertEqual(row["since"], scheduler.status()["failing_since"])
         self.assertNotIn("1 个来源检查失败", json.dumps(row, ensure_ascii=False))
 
