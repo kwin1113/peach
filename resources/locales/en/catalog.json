@@ -755,6 +755,9 @@
     "worthALook": "Worth a look"
   },
   "filmography": {
+    "preview": "Enlarge cover · {{title}}",
+    "openLocal": "Open local video",
+    "coverHint": "Click a cover to enlarge it. Select codes for a batch PT search.",
     "hiddenSelected": "{{count}} other selected titles are filtered out and will be skipped",
     "local": "Local media",
     "invertState": "Invert status",

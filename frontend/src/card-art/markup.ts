@@ -248,12 +248,13 @@ export interface CoverItem {
    要推多远，只有同时拿到图片和容器的比例才知道。人物在画面里的位置差别很大，写死的锚点会
    把一部分作品裁掉下巴或整个切出画外；取不到人脸就退回固定取景。 */
 export function coverImage(item: CoverItem, layout: 'big' | 'small', eager = false,
-  options: { fill?: boolean; fallbacks?: string[] } = {}): string {
+  options: { fill?: boolean; fallbacks?: string[]; source?: string } = {}): string {
   /* 装了 DMM 竖版正封的，大图位直接用它，小图位仍看整张横图；两张地址都挂在元素上，
      大图／小图原地切换时换图不换元素（`relayoutJavImages`）。 */
   const front = !options.fill && item.cover_frame?.front && item.poster_box?.method !== 'manual' ? cardFrontUrl(item) : '';
   const whole = cardCoverUrl(item);
-  const src = front && layout === 'big' ? front : whole;
+  // 库外片单传入同源代理地址。沿用馆藏的取景、宽封套判断和懒加载，地址写入 HTML 前先转义。
+  const src = options.source ? esc(options.source) : front && layout === 'big' ? front : whole;
   const pair = front ? ` data-cover-front="${esc(front)}" data-cover-whole="${esc(whole)}"` : '';
   const wide = /ブルーレイ|blu[\s-]?ray/i.test(String(item.title || item.display_title || item.name || ''));
   const f = item.cover_frame || {};

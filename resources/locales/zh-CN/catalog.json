@@ -715,6 +715,9 @@
     "worthALook": "值得看看"
   },
   "filmography": {
+    "preview": "放大封面 · {{title}}",
+    "openLocal": "查看本地影片",
+    "coverHint": "点击封面看大图，勾选番号批量搜 PT",
     "hiddenSelected": "另有 {{count}} 部已勾选作品不符合筛选条件，不参与本次搜索",
     "local": "本地媒体",
     "invertState": "反选状态",

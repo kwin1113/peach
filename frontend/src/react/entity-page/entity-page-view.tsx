@@ -436,7 +436,8 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
           </Button>}
           <PerformerSubscriptions id={entityId} name={name} />
         </div>
-        {showWorks && <Filmography id={entityId} name={name} />}
+        {/* 片单与本地媒体共用原页的工具栏和作品正文宿主。 */}
+        {showWorks && createPortal(<Filmography id={entityId} name={name} toolbar={hosts.filter} />, hosts.body)}
       </div>}
       {merging && entityId ? <MergeDialog kind={kind} currentId={Number(entityId)} close={() => setMerging(false)} onMerged={merged} /> : null}
       {contributingName && entityId ? <NameContributionDialog entityId={Number(entityId)} close={() => setContributingName(false)}

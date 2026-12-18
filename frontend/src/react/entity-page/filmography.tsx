@@ -1,5 +1,14 @@
 /** 艺人详情默认加载历史片单。本次浏览的补充来源与多选不写回订阅。 */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { appSettingsStore, javLayout, storeJavLayout, JAV_LAYOUTS, cardRatio, gridLayout } from '@peach/appearance';
+import { coverImage, coverUrl, remoteCoverUrl } from '@peach/card-art';
+import { MediaGrid } from '../catalog-grid/catalog-grid-page';
+import { CatalogDisplayControls } from '../catalog-grid/catalog-view-toggle';
+import { useCatalogView } from '../catalog-grid/catalog-view';
+import { Segments } from '../entity-filter/entity-filter-page';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
+import { ArtSlot } from '../components/art-slot';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -12,7 +21,7 @@ import { card, note, row, stack } from '../pt/shared';
 
 interface Source { id: string; name?: string; proof?: string }
 interface Work {
-  code: string; key: string; title: string; date: string; cover: string;
+  asset_id?: number; code: string; key: string; title: string; date: string; cover: string;
   kind: 'solo' | 'group' | 'compilation' | 'unknown'; state: 'missing' | 'owned' | 'downloading' | 'tracked';
 }
 interface List { items: Work[]; sources: Source[] }
@@ -88,6 +97,7 @@ function mergeWorks(local: Work[], sources: History[]) {
     const prior = items.get(work.key);
     if (!prior) { items.set(work.key, { ...work }); continue }
     if (rank[work.state] > rank[prior.state]) prior.state = work.state;
+    if (work.state === 'owned' && work.asset_id) prior.asset_id = work.asset_id;
     if (!prior.cover) prior.cover = work.cover;
     if (!prior.date || (work.date && work.date < prior.date)) prior.date = work.date;
     if (!prior.title || prior.title === prior.code) prior.title = work.title;
@@ -157,8 +167,76 @@ function Facet<T extends string>({ options, value, change, reset, invert }: {
   </div>;
 }
 
+/** 只使用 Peach 的同源图片接口。先尝试本地封面，再尝试站点签名图、已有番号资料和本地视频海报。 */
+function FilmCover({ work, size }: { work: Work; size: 'big' | 'small' | 'list' }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const [preview, setPreview] = useState(false);
+  const local = work.state === 'owned' && work.asset_id;
+  const sources = [
+    local && work.code && coverUrl(work, true),
+    work.cover?.startsWith('/cover-image?') && work.cover,
+    work.code && remoteCoverUrl(work),
+    local && '/poster?id=' + local + '&c=4',
+  ];
+  const src = sources.find((url): url is string => !!url && !failed.includes(url));
+  const title = work.code || work.title;
+  const compact = size === 'list';
+  const cls = compact ? 'relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg' : 'w-full';
+  // 远程资源缺失时仅替换图片，保留状态、番号和可操作的勾选区域。
+  if (!src) return <div data-media-pic="" className={cls}><span data-media-nopic="">{work.code || tr('noCode')}</span></div>;
+  const fail = () => setFailed(previous => previous.includes(src) ? previous : [...previous, src]);
+  const layout = size === 'big' ? 'big' : 'small';
+  const poster = src.startsWith('/poster?');
+  const label = tr('preview', { title });
+  return <>
+    <button type="button" data-media-pic="" className={cls} aria-label={label} title={label} onClick={() => setPreview(true)}>
+      {compact || poster
+        ? <img src={src} loading="lazy" className="size-full object-contain" alt="" onError={fail} />
+        : <ArtSlot artwork={{ kind: 'cover', html: coverImage({ code: work.code, title: work.title }, layout, false, { source: src }) }}
+            onFailed={fail} />}
+    </button>
+    {preview && <ModalFrame isOpen width="collections" fitVisualViewport onOpenChange={setPreview}>
+      <ModalHeader title={title} onClose={() => setPreview(false)} />
+      <div data-modal-body="" className="min-h-0 overflow-auto">
+        <img className="mx-auto max-h-[75dvh] w-full object-contain" alt={title} src={src} onError={fail} />
+      </div>
+    </ModalFrame>}
+  </>;
+}
+
+/** 同一份作品在两种视图共用选择和跳转规则。未入库记录没有资产 ID，不接入本地文件操作。 */
+function FilmTile({ work, size, checked, disabled, toggle }: {
+  work: Work; size: 'big' | 'small' | 'list'; checked: boolean; disabled: boolean; toggle(next: boolean): void;
+}) {
+  const compact = size === 'list';
+  return <article data-film-work="" data-media-card={compact ? undefined : ''} data-selected={checked ? '' : undefined}
+    className={compact ? 'flex min-w-0 items-center gap-3 border-t border-separator-border pt-3' : undefined}>
+    <FilmCover work={work} size={size} />
+    <div className="min-w-0 flex-1">
+      <label className={row}>
+        <input type="checkbox" className="size-4 shrink-0" disabled={disabled}
+          checked={checked} onChange={event => toggle(event.target.checked)} />
+        <strong>{work.code || tr('noCode')}</strong>
+        <span className={note}>{tr(work.state)}</span>
+      </label>
+      <div className="line-clamp-2 text-body-2-regular" title={work.title}>{work.title}</div>
+      <div className={row}>
+        <span className={note}>{work.date || tr('undated')} · {tr(work.kind)}</span>
+        {work.state === 'owned' && !!work.asset_id &&
+          <a className="underline" href={'/assets/' + work.asset_id}>{tr('openLocal')}</a>}
+      </div>
+    </div>
+  </article>;
+}
+
 /** 片单与筛选区。跨页勾选以番号为准，新到的状态若变为在库或下载中，提交清单同步排除。 */
-function Timeline({ entity, local }: { entity: number; local: List }) {
+function Timeline({ entity, local, toolbar }: { entity: number; local: List; toolbar?: Element }) {
+  // 和本地媒体共用显示偏好；切换视图只换渲染方式，筛选、页码、片单请求和选择状态由本层持有。
+  const settings = appSettingsStore();
+  useSyncExternalStore(settings.subscribe, settings.version, settings.version);
+  const view = useCatalogView();
+  const size = view === 'list' ? 'list' : javLayout();
+  const ratio = cardRatio(gridLayout({ active: true, home: false, portrait: false }));
   const { history, load } = useHistory(entity, local.sources);
   const items = useMemo(() => mergeWorks(local.items, Object.values(history)), [local.items, history]);
   const [state, setState] = useState<Work['state'][]>([]);
@@ -201,7 +279,12 @@ function Timeline({ entity, local }: { entity: number; local: List }) {
     setPage(next);
     list.current?.scrollIntoView?.({ block: 'start' });
   }
-  return <div className={stack}>
+  const tools = <div className={card} data-film-tools="">
+    <div className={row}>
+      <CatalogDisplayControls cardLayout={<Segments label={t('catalog:entityFilter.javCardLayout')}
+        value={javLayout()} options={JAV_LAYOUTS} onChange={storeJavLayout} />} />
+      <span className={note}>{tr('coverHint')}</span>
+    </div>
     <Facet options={states} value={state} reset="title" invert="invertState"
       change={next => { setState(next); setPage(1) }} />
     <Facet options={kinds} value={kind} reset="anyKind" invert="invertKind"
@@ -238,37 +321,29 @@ function Timeline({ entity, local }: { entity: number; local: List }) {
       {pending && <span className={note}>{tr('loading')}</span>}
       {(overLimit || picked.length >= batchCodeLimit) && <span className={note}>{tr('limit', { count: batchCodeLimit })}</span>}
     </div>
+  </div>;
+  const tiles = shown.map(work => <FilmTile key={work.key} work={work} size={size}
+    disabled={!canPick(work) || (picked.length >= batchCodeLimit && !selected.has(work.code))}
+    checked={canPick(work) && selected.has(work.code)} toggle={next => pick([work], next)} />);
+  return <div className={stack}>
+    {toolbar ? createPortal(tools, toolbar) : tools}
     {!visible.length && !pending && <p>{tr('empty')}</p>}
-    {shown.map((work, index) => <div key={work.key}>
-      {(!index || work.date.slice(0, 4) !== shown[index - 1].date.slice(0, 4)) &&
-        <h3 className="mb-2 text-title-2-medium">{work.date.slice(0, 4) || tr('undated')}</h3>}
-      <label data-film-work="" className="flex min-w-0 items-center gap-3 border-t border-separator-border pt-3">
-        <input type="checkbox" className="size-4 shrink-0" disabled={!canPick(work) || (picked.length >= batchCodeLimit && !selected.has(work.code))}
-          checked={canPick(work) && selected.has(work.code)} onChange={event => pick([work], event.target.checked)} />
-        {work.cover && <img src={work.cover} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-lg object-cover"
-          onError={event => { event.currentTarget.hidden = true }} />}
-        <div className="min-w-0 flex-1">
-          <div className={row}>
-            <strong>{work.code || tr('noCode')}</strong>
-            <span className={note}>{work.date} · {tr(work.kind)} · {tr(work.state)}</span>
-          </div>
-          <div className="line-clamp-2 text-body-2-regular">{work.title}</div>
-        </div>
-      </label>
-    </div>)}
+    {view === 'cards' ? <div data-entity-grid="" data-film-size={size} style={{ '--card-ratio': ratio } as CSSProperties}>
+      <MediaGrid>{tiles}</MediaGrid>
+    </div> : <div className={stack} data-catalog-view-mode="list">{tiles}</div>}
     {pages > 1 && <Pagination page={current} pages={pages} onPage={change} label={tr('title')} />}
   </div>;
 }
 
 /** 进入艺人详情即加载。离开时取消片单请求，保留 PT 操作本身的确认流程。 */
-export function Filmography({ id, name }: { id: number; name: string }) {
+export function Filmography({ id, name, toolbar }: { id: number; name: string; toolbar?: Element }) {
   const list = useQuery({
     queryKey: ['filmography', id], refetchOnWindowFocus: false, retry: false, gcTime: 0, refetchOnReconnect: false,
     queryFn: ({ signal }) => apiGet<List>(url(id), signal),
   });
-  return <section className={card} aria-label={name + ' · ' + tr('title')} data-filmography="">
+  return <section className={stack} aria-label={name + ' · ' + tr('title')} data-filmography="">
     {list.isPending ? <p role="status">{tr('loading')}</p> : list.error
       ? <Button size="small" onClick={() => list.refetch()}>{tr('retry')}</Button>
-      : <Timeline key={id} entity={id} local={list.data} />}
+      : <Timeline key={id} entity={id} local={list.data} toolbar={toolbar} />}
   </section>;
 }

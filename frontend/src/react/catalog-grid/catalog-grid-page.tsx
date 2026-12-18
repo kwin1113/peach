@@ -65,7 +65,7 @@ function Icon({ name }: { name: string }) {
 }
 
 /** 元信息按实际网格列数选择固定或自然高度。 */
-function MediaGrid({ children, selectMode }: { children: ReactNode; selectMode?: boolean }) {
+export function MediaGrid({ children, selectMode }: { children: ReactNode; selectMode?: boolean }) {
   const grid = useRef<HTMLDivElement>(null);
   const [single, setSingle] = useState(false);
   useLayoutEffect(() => {

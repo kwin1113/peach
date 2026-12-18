@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a0beb8c1-22c4-4c7e-b6ab-1ba0401a1e53", e._sentryDebugIdIdentifier = "sentry-dbid-a0beb8c1-22c4-4c7e-b6ab-1ba0401a1e53");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "0dcf6f35-f020-48fb-a43f-8246aee7b669", e._sentryDebugIdIdentifier = "sentry-dbid-0dcf6f35-f020-48fb-a43f-8246aee7b669");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -2269,6 +2269,9 @@ var We = "peach.settings.v1", Ge = {
 		worthALook: "Worth a look"
 	},
 	filmography: {
+		preview: "Enlarge cover · {{title}}",
+		openLocal: "Open local video",
+		coverHint: "Click a cover to enlarge it. Select codes for a batch PT search.",
 		hiddenSelected: "{{count}} other selected titles are filtered out and will be skipped",
 		local: "Local media",
 		invertState: "Invert status",
@@ -10607,6 +10610,9 @@ var We = "peach.settings.v1", Ge = {
 		worthALook: "值得看看"
 	},
 	filmography: {
+		preview: "放大封面 · {{title}}",
+		openLocal: "查看本地影片",
+		coverHint: "点击封面看大图，勾选番号批量搜 PT",
 		hiddenSelected: "另有 {{count}} 部已勾选作品不符合筛选条件，不参与本次搜索",
 		local: "本地媒体",
 		invertState: "反选状态",
@@ -61909,4 +61915,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=a0beb8c1-22c4-4c7e-b6ab-1ba0401a1e53
+//# debugId=0dcf6f35-f020-48fb-a43f-8246aee7b669
