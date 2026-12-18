@@ -37,6 +37,9 @@ def view(row, request_id=None):
               "client_task_id": str(row["client_task_id"]) if row["client_task_id"] else None,
               "next_action": next_action, "request_id": request_id or opaque_id("req_")}
     if request_id is None:
+        # 仅公开预计恢复时间，不暴露预算、目录或站点凭据。
+        if state == "queued" and row["reason"] == "RATE_LIMITED":
+            result["retry_at"] = json.loads(row["budget_json"]).get("retry_at")
         result.update({key: row[key] for key in ("reason", "attempt_count", "revision", "updated_at")})
     return result
 

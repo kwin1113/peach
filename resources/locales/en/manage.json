@@ -1793,6 +1793,7 @@
     "IGNORED": "Ignored",
     "MISSING_EVIDENCE": "Missing required information",
     "SOURCE_TIMEOUT": "Site timed out",
+    "resumeAfterLimit": "Automatic retry expected at {{time}}. No need to submit again.",
     "RATE_LIMITED": "Site rate limited",
     "edit": "Edit",
     "addSite": "Add site",

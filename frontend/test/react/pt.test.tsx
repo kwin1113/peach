@@ -138,6 +138,19 @@ it('只读模式仍可看任务和 Tracker，不出现搜索、下载控制和�
   expect(writes).toEqual([]);
 });
 
+it('限流排队显示自动恢复时间，不提供重复取种操作', async () => {
+  const { host, writes } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
+      intent_id: 'I4', revision: 3, submission_state: 'queued', reason: 'RATE_LIMITED',
+      retry_at: '2026-12-19T15:11:22.000Z', allowed_actions: ['cancel'],
+    }] },
+  });
+  expect(host.textContent).toContain('站点限流');
+  expect(host.textContent).toContain('自动重试');
+  expect(host.textContent).not.toContain('再次取种');
+  expect(writes).toEqual([]);
+});
+
 it('取种地址被拒时说明具体原因，二次确认才重试原任务', async () => {
   const { host, press, writes } = await render(<PtActivity />, {
     'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{

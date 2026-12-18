@@ -1671,6 +1671,7 @@
     "IGNORED": "已忽略",
     "MISSING_EVIDENCE": "缺少必要信息",
     "SOURCE_TIMEOUT": "站点超时",
+    "resumeAfterLimit": "预计 {{time}} 自动重试，无需重复提交",
     "RATE_LIMITED": "站点限流",
     "edit": "编辑",
     "addSite": "添加站点",

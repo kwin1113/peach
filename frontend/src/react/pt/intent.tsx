@@ -5,7 +5,7 @@ import { block, date, enc, label, note, Problem, pt, requestKey, row, useAction,
 
 export interface Intent extends IntentAccepted {
   target_id: string; code_key?: string; downloader_id: string; reason?: string; revision: number;
-  allowed_actions: string[]; updated_at: string;
+  allowed_actions: string[]; updated_at: string; retry_at?: string;
 }
 
 /** 仅按服务端授权操作。提交结果未知只能核对，重取种子需再次告知配额风险。 */
@@ -21,6 +21,9 @@ export function IntentRow({ value, writable, destination }: { value: Intent; wri
   return <div className={block}>
     <strong>{value.code_key || value.target_id} · {label(value.submission_state)}</strong>
     <span className={note}>{destination || value.downloader_id} · {date(value.updated_at)} {value.reason && label(value.reason)}</span>
+    {/* 仅在服务端明确承诺自动恢复时给出预计时间，前端不主动发起取种。 */}
+    {value.submission_state === 'queued' && value.reason === 'RATE_LIMITED' && value.retry_at &&
+      <span role="status">{pt('resumeAfterLimit', { time: date(value.retry_at) })}</span>}
     {consent !== undefined && consent === value.revision && <span role="alert">{pt('quotaWarning')}</span>}
     {writable && <div className={row}>
       {allowed.filter(name => value.allowed_actions?.includes(name)).map(name =>

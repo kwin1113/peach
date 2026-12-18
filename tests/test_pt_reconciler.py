@@ -254,6 +254,16 @@ class StagingTests(unittest.TestCase):
             self.assertEqual(c.execute('SELECT ownership FROM pt_client_task').fetchone()[0], 'adopted_observe')
         self.assertFalse(self.callbacks)
 
+    def test_quality_gap_held(self):
+        """质量和中字后缀不能掩盖缺卷。"""
+        worker = self.make_worker(['ABC-123-CD1-C.mp4', 'ABC-123-CD3-C.mp4'])
+        worker.tick()
+        self.clock = 306
+        worker.tick()
+        self.assertFalse(self.callbacks)
+        with self.db.read_connection() as con:
+            self.assertEqual(con.execute("SELECT target_state FROM pt_target").fetchone()[0], 'review')
+
     def test_ambiguous_or_non_contiguous_movies_held(self):
         """分卷不连续，禁止最大文件法误判。"""
         worker = self.make_worker(['ABC-123-CD1.mkv', 'ABC-123-CD3.mkv'])

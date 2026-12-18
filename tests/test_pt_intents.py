@@ -2,6 +2,8 @@
 import json
 import sqlite3
 import unittest
+from unittest.mock import patch
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
@@ -17,7 +19,7 @@ from peach.pt_clients.base import (
 )
 from peach.pt_intents import IntentEngine
 from peach.pt_search import save_observation
-from peach.pt_sites.base import SiteProtocolDrift, SiteRelease, utc_now_text
+from peach.pt_sites.base import SiteProtocolDrift, SiteRateLimited, SiteRelease, utc_now_text
 from peach.pt_sites.mteam import DownloadAddressRejected
 from peach.pt_sites.bencode_strict import validate_torrent
 from peach.pt_types import DownloadState, SeedingState, TrackerState, V1Error
@@ -157,6 +159,55 @@ class IntentTests(unittest.TestCase):
     def activity(self):
         """只读取持久观测，模拟重新打开站点管理页。"""
         return json.loads(self.rows("pt_site_connection")[0]["capabilities_json"] or "{}")["activity"]
+
+    def test_rate_limit_waits_across_restart(self):
+        """额度不足时不浪费详情请求，重启保留时间，到期只取一次。"""
+        self.submit()
+        now = int(time.time() * 1000)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET budget_json=?",
+                        (json.dumps({"events": {"acquire": [now] * 10}}),))
+        with patch.object(self, "detail", wraps=self.detail) as detail:
+            self.engine.tick()
+            waiting = self.engine.get(1)
+            self.assertEqual((waiting["submission_state"], waiting["reason"]), ("queued", "RATE_LIMITED"))
+            self.assertGreater(waiting["retry_at"], utc_now_text())
+            self.assertEqual(waiting["attempt_count"], 0)
+            engine = self.build()
+            engine.recover()
+            engine.tick()
+            self.assertEqual(engine.get(1)["revision"], waiting["revision"])
+            detail.assert_not_called()
+            self.assertFalse(self.resolves)
+        # 在临时账本模拟时间窗口已过，不修改系统时间。
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET budget_json='{}',cooldown_until=NULL")
+            con.execute("UPDATE pt_download_intent SET budget_json=json_set(budget_json,'$.retry_at',?)",
+                        ("2000-01-01T00:00:00.000Z",))
+        engine.tick()
+        engine.tick()
+        self.assertEqual(engine.get(1)["submission_state"], "submitted")
+        self.assertNotIn("retry_at", engine.get(1))
+        self.assertEqual((len(self.adds), len(self.resolves)), (1, 1))
+
+    def test_detail_limit_and_uncertain_resolve(self):
+        """详情限流可等待，取种已发出后结果未知必须停止，不能自动重复取种。"""
+        self.submit()
+        error = SiteRateLimited("limited", retry_after_ms=90000)
+        with patch.object(self, "detail", side_effect=error):
+            self.engine.tick()
+        waiting = self.engine.get(1)
+        self.assertEqual(waiting["reason"], "RATE_LIMITED")
+        self.assertGreater(waiting["retry_at"], utc_now_text())
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET cooldown_until=NULL")
+            con.execute("UPDATE pt_download_intent SET budget_json=json_remove(budget_json,'$.retry_at')")
+        with patch.object(self, "resolve", side_effect=error) as resolve:
+            self.engine.tick()
+            self.engine.tick()
+            resolve.assert_called_once()
+        self.assertEqual(self.engine.get(1)["submission_state"], "acquisition_unknown")
+        self.assertFalse(self.adds)
 
     def test_stage_transitions_retry_and_recovery(self):
         """取种不确定与下载器未核实相互独立，重启回读不得再发送。"""

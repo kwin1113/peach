@@ -26,8 +26,8 @@ def connection(con, connection_id: int, revision: int | None = None):
     return row
 
 
-def charge(con, row, kind: str, now: datetime) -> None:
-    """调用方持有短事务。合计同站同账号全部窗口，计入已停用分区的历史消耗。"""
+def wait_ms(con, row, kind: str, now: datetime) -> int:
+    """只读合计同站同账号全部窗口，包括已停用分区的消耗和站点冷却。"""
     ms = int(now.timestamp() * 1000)
     combined = BudgetLedger(BUDGET_WINDOWS)
     histories = con.execute("SELECT budget_json,cooldown_until FROM pt_site_connection "
@@ -43,8 +43,15 @@ def charge(con, row, kind: str, now: datetime) -> None:
     combined.state["events"].get(kind, []).sort()
     if row["kind"] == "mteam":
         waits.append(combined.check(kind, ms) or 0)
-    if max(waits) > 0:
-        raise SiteRateLimited("shared budget exhausted", retry_after_ms=max(waits))
+    return max(waits)
+
+
+def charge(con, row, kind: str, now: datetime) -> None:
+    """仅在发出请求前的短写事务中复查并扣费，提前测算不占用名额。"""
+    ms = int(now.timestamp() * 1000)
+    delay = wait_ms(con, row, kind, now)
+    if delay > 0:
+        raise SiteRateLimited("shared budget exhausted", retry_after_ms=delay)
     ledger = BudgetLedger(BUDGET_WINDOWS, json.loads(row["budget_json"]))
     ledger.prune(ms)
     ledger.consume(kind, ms)

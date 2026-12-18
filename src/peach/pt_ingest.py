@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import ntpath
 import os
+import re
 import stat
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -151,6 +152,16 @@ def inspect_sources(registry, spec, files, snapshot, *, sidecars=False) -> list[
     return result
 
 
+# 只剥离带分隔符的明确版本/分辨率，保留 CD、分卷字母和其他不确定的尾部。
+_PT_VERSION_TAIL = re.compile(r"(?:[-_. ](?:c|ch|uc|中字|中文字幕|[48]k|720p|1080p|2160p|4320p))+$", re.I)
+
+
+def video_part(path: Path) -> str:
+    """入库与硬链接目标统一识别，例如 ABC-123-C 是单片，ABC00123_2_8K 是第二卷。"""
+    stem = _PT_VERSION_TAIL.sub("", path.stem)
+    return catalog_rules.part_marker(stem + path.suffix)
+
+
 def main_files(candidates: list[SourceFile], code: str) -> list[SourceFile]:
     """稳定番号并且分卷连续才可自动入库，不按体积猜测正片。"""
     videos = [f for f in candidates if f.path.suffix.lower() in catalog_rules.VIDEO_EXTENSIONS
@@ -160,7 +171,7 @@ def main_files(candidates: list[SourceFile], code: str) -> list[SourceFile]:
         parsed = catalog_rules.release_code_from_filename(item.path.name)
         if not parsed or catalog_rules.normalise_code_key(parsed) != catalog_rules.normalise_code_key(code):
             return []
-        marker = catalog_rules.part_marker(item.path.name)
+        marker = video_part(item.path)
         if marker and not marker.isdecimal():
             return []
         keyed.append((int(marker or 0), item))

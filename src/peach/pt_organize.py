@@ -128,7 +128,7 @@ def _videos(ctx, spec, rows, sources, selected):
     result = []
     for row in mains:
         native = sources[row['id']]
-        marker = pt_ingest.catalog_rules.part_marker(native.path.name)
+        marker = pt_ingest.video_part(native.path)
         part = f'.CD{int(marker)}' if marker and marker.isdecimal() else ''
         name = _safe(code + part + native.path.suffix)
         result.append(_item(ctx, row, native, indices[str(row['file_index'])], 'video',

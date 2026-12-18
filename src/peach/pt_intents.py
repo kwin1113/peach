@@ -19,9 +19,9 @@ from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
 from .pt_search import clean_release
-from .pt_site_requests import charge, connection, record_stage, reserve_read, site_slot
+from .pt_site_requests import charge, connection, record_stage, reserve_read, site_slot, wait_ms
 from .pt_sites.base import (
-    AcquireAttempt, SiteProtocolDrift, SiteRelease, parse_utc_text, utc_now_text,
+    AcquireAttempt, SiteProtocolDrift, SiteRateLimited, SiteRelease, parse_utc_text, utc_now_text,
 )
 from .pt_sites.bencode_strict import TorrentRejected
 from .pt_sites.presets import tracker_hosts
@@ -63,6 +63,8 @@ def _accept(con, operation, key, digest, row):
 
 def _error_reason(exc):
     """只保存稳定原因码。底层异常可能夹带端点、地址或身份信息。"""
+    if isinstance(exc, SiteRateLimited):
+        return "RATE_LIMITED"
     if isinstance(exc, (TorrentRejected, V1Error)):
         return exc.reason
     # 只有通用协议异常需要重分类，下载地址被拒等具体原因必须原样保留。
@@ -348,11 +350,21 @@ class IntentEngine:
         if row["submission_state"] == "queued" and self._rule_withdrawn(row):
             self._finish(row,"cancelled","REVISION_CONFLICT")
             return
+        data = json.loads(row["budget_json"])
+        # 等待期间不轮询站点、不写修订；重启沿用持久时间。上面的订阅撤销检查仍立即生效。
+        if row["reason"] == "RATE_LIMITED" and data.get("retry_at", "") > utc_now_text():
+            return
+        data.pop("retry_at", None)
         with self._write() as con:
-            intent = tx.change(con, row, "rechecking")
-        data = json.loads(intent["budget_json"])
+            intent = tx.change(con, row, "rechecking", budget_json=json.dumps(data))
         with self.db.read_connection() as con:
             site = tx.require_config(con, intent, data)
+            # 整批任务耗尽取种额度时不要再消耗详情请求，也不要把本地额度误记成全站故障。
+            if site is not None and site["kind"] == "mteam":
+                now = datetime.now(UTC)
+                delay = max(wait_ms(con, site, kind, now) for kind in ("detail", "acquire"))
+                if delay:
+                    raise SiteRateLimited("shared budget exhausted", retry_after_ms=delay)
         if data.get("transport") == "magnet":
             self._commit_submit(intent, data, intent["info_hash"], data["size_bytes"])
             return
@@ -626,6 +638,16 @@ class IntentEngine:
                 return
         reason = _error_reason(exc)
         state = row["submission_state"]
+        # 只在尚未申领取种地址时自动等待。进入 acquiring 后结果不确定，仍需人工核对。
+        if state == "rechecking" and isinstance(exc, SiteRateLimited) and not row["submit_attempt_id"]:
+            data = json.loads(row["budget_json"])
+            delay = max(1000, exc.retry_after_ms or 60000)
+            data["retry_at"] = utc_now_text(datetime.now(UTC) + timedelta(milliseconds=delay))
+            with self._write() as con:
+                current = tx.load(con, intent_id)
+                if current["revision"] == row["revision"]:
+                    tx.change(con, row, "queued", reason=reason, budget_json=json.dumps(data))
+            return
         _LOGGER.warning("PT intent %s in %s: %s (%s)", intent_id, state, reason, type(exc).__name__)
         if state == "acquiring":
             if json.loads(row["budget_json"]).get("cancel_requested"):

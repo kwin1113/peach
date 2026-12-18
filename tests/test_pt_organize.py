@@ -119,6 +119,32 @@ class OrganizationFixture(unittest.TestCase):
         return result.json()
 
 
+class ChineseLinkTests(OrganizationFixture):
+    """单文件中字后缀不应被解释成第三卷。"""
+
+    names = ['ABC-123-C.mp4']
+    automatic = True
+
+    def test_single_link(self):
+        """只创建硬链接，原件仍在原位。"""
+        self.run_worker()
+        self.assertTrue((self.data.root / self.names[0]).samefile(self.library / 'ABC-123/ABC-123.mp4'))
+
+
+class QualityLinkTests(OrganizationFixture):
+    """分辨率尾缀前的分卷号在登记和硬链接时应保持一致。"""
+
+    names = ['ABC00123_2_8K.mp4', 'ABC00123_1_8K.mp4', 'ABC00123_3_8K.mp4']
+    automatic = True
+
+    def test_ordered_links(self):
+        """卷号来自文件名，不按下载器返回顺序命名。"""
+        self.run_worker()
+        for number in (1, 2, 3):
+            source = self.data.root / f'ABC00123_{number}_8K.mp4'
+            self.assertTrue(source.samefile(self.library / f'ABC-123/ABC-123.CD{number}.mp4'))
+
+
 class AutomaticLinkTests(OrganizationFixture):
     """从下载器已完成快照到媒体库可见目录，使用真实文件系统。"""
 
