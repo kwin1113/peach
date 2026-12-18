@@ -12,6 +12,7 @@ import { DeleteIcon, OpenDetailsIcon, SelectItemsIcon } from '../components/acti
 import { entityDisplayName } from '../../core/entity-names';
 import { useEntityNames } from '../use-entity-names';
 
+import { Button } from '@/components/base/buttons/button';
 import { cardClass } from '../components/card';
 import { spriteGlyph } from '../components/sprite-glyph';
 import { ENTITY_KINDS, INDEX_TITLES, isCompany, personReadout, type IndexKind, type IndexPerson, type IndexProps, type PeopleLayout } from './index-data';
@@ -98,7 +99,7 @@ export function PeopleGrid(
   { kind, items, layout, props, picks, onRectangle, hiddenView = false, sorting }:
   {
     kind: Exclude<IndexKind, 'tags'>; items: IndexPerson[]; layout: PeopleLayout;
-    props: Pick<IndexProps, 'personAvatar' | 'openEntity'>;
+    props: Pick<IndexProps, 'personAvatar' | 'openEntity'> & Partial<Pick<IndexProps, 'configurable'>>;
     /** 多选模式下才有：点一格切换选中，不进资料页。 */
     picks?: RosterPicks;
     onRectangle?: RectangleCommit | undefined;
@@ -139,10 +140,14 @@ export function PeopleGrid(
     /* 读数一行：作品数、身份分类，编辑资料里新建的档案（ADR-0165）再接一个「自建」。 */
     const readout = [
       personReadout(kind, item),
+      ...(item.following && item.unread !== undefined ? [t('catalog:peopleIndex.unreadReleases', { count: item.unread })] : []),
       ...(item.identity_labels?.length ? [serverLabels('identity.category', item.identity_categories, item.identity_labels).join(' / ')] : []),
       ...(item.user_created ? [t('catalog:itemEdit.userCreated')] : []),
     ].join(' · ');
     const key = `${entityKind}:${item.entity_id || item.k}`;
+    // 订阅键与打开资料的按钮同级，避免嵌套按钮或多选模式下误写订阅。
+    const subscription = props.configurable && !picks && !hiddenView && id && kind === 'performers' && entityKind === 'performer'
+      ? rosterActions(kind, false).find(action => action.key === (item.following ? 'unfollow' : 'follow')) : undefined;
     const cell: PersonCellProps = {
       'data-k': item.k, 'data-kind': entityKind, 'data-rectangle-key': id ? String(id) : undefined,
       'data-user-created': item.user_created ? '' : undefined,
@@ -152,7 +157,12 @@ export function PeopleGrid(
       onContextMenu: event => menu.onContextMenu(event, context()),
       onKeyDown: event => { if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) menu.onKeyDown(event, context()) },
       children: <Ring html={avatar.html} face={avatar.face} company={company} layout={layout} />,
-      editor: picks && id ? <IndexProfileEdit kind={entityKind} id={id} name={item.k} portrait={avatar.html} overlay={!list} /> : null,
+      editor: picks && id ? <IndexProfileEdit kind={entityKind} id={id} name={item.k} portrait={avatar.html} overlay={!list} />
+        : subscription ? <div className="flex justify-center pb-2">
+          <Button size="small" variant="secondary" onClick={() => { void runBulkAction(subscription, [item], toastHost) }}>
+            {t(item.following ? 'catalog:peopleIndex.unsubscribe' : 'catalog:peopleIndex.subscribe')}
+          </Button>
+        </div> : null,
     };
     return { key, cell, count: kind === 'agencies' ? (item.members ?? 0) : item.n };
   });
@@ -161,7 +171,7 @@ export function PeopleGrid(
       data-select-mode={picks ? '' : undefined} {...rectangle}
       className={list ? undefined : `${company ? 'index-grid-company' : 'index-grid-person'} gap-3`}>
       {menu.menu}
-      {list ? <IndexList preferenceId={`index-${kind}`} label={INDEX_TITLES[kind]} summary="columnDetails" actions={Boolean(picks)}
+      {list ? <IndexList preferenceId={`index-${kind}`} label={INDEX_TITLES[kind]} summary="columnDetails" actions={Boolean(picks) || cells.some(({ cell }) => Boolean(cell.editor))}
         rows={cells.map(({ key, count, cell }) => personRow(key, count, cell))}
         sorting={sorting} selecting={Boolean(picks)} onRectangle={onRectangle} />
         : cells.map(({ key, cell }) => <Cell key={key} big={big} {...cell} />)}

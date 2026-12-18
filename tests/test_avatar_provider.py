@@ -25,6 +25,19 @@ def image_bytes(image_format: str = "JPEG", size: tuple[int, int] = (600, 800)) 
 
 
 class AvatarProviderTests(unittest.TestCase):
+    def test_late_background_result_cannot_replace_manual_portrait(self):
+        """任务出发后才手选头像，落盘时也应保护新选择；仍允许再次手动更换。"""
+        from peach.avatar_provider import install_entity_avatar
+        with tempfile.TemporaryDirectory() as directory:
+            args = (Path(directory), "performer", 1)
+            first, second = image_bytes(), image_bytes("PNG")
+            target = install_entity_avatar(*args, first, "image/jpeg", {"user_selected": True}, probe_face=False)
+            with self.assertRaises(FileExistsError):
+                install_entity_avatar(*args, second, "image/png", {"provider": "gfriends"}, probe_face=False)
+            self.assertEqual(target.read_bytes(), first)
+            install_entity_avatar(*args, second, "image/png", {"user_selected": True}, probe_face=False)
+            self.assertEqual(target.read_bytes(), second)
+
     def test_common_rasters_have_a_static_browser_preview(self):
         for image_format in ("JPEG", "PNG", "WEBP", "AVIF", "GIF", "BMP", "TIFF", "ICO", "JPEG2000"):
             with self.subTest(image_format=image_format):

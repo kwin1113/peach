@@ -737,6 +737,55 @@ class CoverFaceFollowupTests(LedgerTestCase):
         return json.loads((self.avatars / f"performer-{self.person}.img.provenance.json")
                           .read_text(encoding="utf-8"))
 
+    def test_subscription_retries_after_local_cover_arrives(self):
+        """首轮头像可能早于封面。没有新文件时不循环，封面后到时自动重试。"""
+        from PIL import Image
+        from peach.avatar_followup import stock
+        from peach.followups import Attempts, attempts_root
+
+        attempts = Attempts(attempts_root(self.root / "generated"))
+        with self.database.write_transaction(notify=False) as con:
+            con.execute("INSERT INTO feed_source(id,kind,name,url,entity_id,created_at) "
+                        "VALUES(1,'dmm-actress','梨奈','https://example.com/1',?,'t')", (self.person,))
+            con.execute("INSERT INTO feed_discovery(id,source_id,code,performers,discovered_at) "
+                        "VALUES(1,1,'ABC-013','梨奈','t')")
+            con.execute("INSERT INTO feed_discovery_entity(discovery_id,entity_id) VALUES(1,?)", (self.person,))
+        self.run_followup()
+        with self.database.read_connection() as con:
+            self.assertFalse(stock(con, self.avatars, attempts, limit=1))
+            Image.new("RGB", (600, 400)).save(self.covers / "ABC-013.jpg")
+            self.assertEqual(len(stock(con, self.avatars, attempts, limit=1)), 1)
+
+    def test_subscription_only_gets_solo_avatar_without_overwriting_user_choice(self):
+        """零馆藏订阅走存量补图，拒绝错人或合演封面，手选后不再覆盖。"""
+        from PIL import Image
+        from peach.avatar_followup import stock
+        from peach.followups import Attempts, attempts_root
+
+        attempts = Attempts(attempts_root(self.root / "generated"))
+        key = followup_key("performer", self.person)
+        with self.database.write_transaction(notify=False) as con:
+            con.execute("INSERT INTO feed_source(id,kind,name,url,entity_id,created_at) "
+                        "VALUES(1,'dmm-actress','梨奈','https://example.com/1',?,'t')", (self.person,))
+            for i, cast in enumerate(("梨奈", "其他人", "梨奈、其他人"), 1):
+                code = f"ABC-00{i}"
+                con.execute("INSERT INTO feed_discovery(id,source_id,code,performers,discovered_at) "
+                            "VALUES(?,1,?,?,'t')", (i, code, cast))
+                con.execute("INSERT INTO feed_discovery_entity(discovery_id,entity_id) VALUES(?,?)",
+                            (i, self.person))
+                Image.new("RGB", (600 if i == 1 else 900, 400)).save(self.covers / (code + ".jpg"))
+        with self.database.read_connection() as con:
+            self.assertEqual([item.key for item in stock(con, self.avatars, attempts, limit=1)], [key])
+        self.run_followup()
+        self.assertEqual(self.provenance()["asset_code"], "ABC-001")
+        portrait = self.avatars / f"performer-{self.person}.img"
+        Path(str(portrait) + ".provenance.json").write_text('{"user_selected":true}')
+        portrait.write_bytes(b"selected")
+        self.run_followup()
+        self.assertEqual(portrait.read_bytes(), b"selected")
+        with self.database.read_connection() as con:
+            self.assertEqual(stock(con, self.avatars, attempts, limit=1), [])
+
     def test_the_widest_face_wins_over_the_biggest_cover(self):
         """戴面具的大图检不出脸，对头像毫无用处；挑的是脸上有多少像素。"""
         self.work(1, "FC2-PPV-1", (1800, 1000))
@@ -1973,7 +2022,7 @@ class EntityPendingWorkTests(LedgerTestCase):
                 (asset_id,))
         with closing(sqlite3.connect(self.db)) as connection:
             self.assertEqual(pending_work(contract, connection, "performer", entity_id), [
-                {"task_key": "download-postprocess", "label": "云下载后处理", "status": "running"}])
+                {"task_key": "download-postprocess", "label": "下载后处理", "status": "running"}])
         self.assertEqual([row["task_key"] for row in q_item(WebContract(self.db), asset_id)["pending_work"]],
                          ["download-postprocess"])
         with closing(sqlite3.connect(self.db)) as connection, connection:

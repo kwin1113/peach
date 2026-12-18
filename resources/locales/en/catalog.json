@@ -895,6 +895,12 @@
     "added": "Assigned video files: {{count, number}}"
   },
   "peopleIndex": {
+    "subscribed": "Subscribed",
+    "collected": "In library",
+    "uncollected": "No library items",
+    "unreadReleases": "{{count, number}} unwatched",
+    "subscribe": "Subscribe",
+    "unsubscribe": "Unsubscribe",
     "alphabetical": "A–Z",
     "backToTags": "Back to tags",
     "columnActions": "Actions",

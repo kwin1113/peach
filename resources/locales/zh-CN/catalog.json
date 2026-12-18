@@ -850,6 +850,12 @@
     "added": "已归类 {{count, number}} 个视频文件"
   },
   "peopleIndex": {
+    "subscribed": "已订阅",
+    "collected": "已有馆藏",
+    "uncollected": "暂无馆藏",
+    "unreadReleases": "{{count, number}} 部未看",
+    "subscribe": "订阅",
+    "unsubscribe": "取消订阅",
     "alphabetical": "字母表",
     "backToTags": "返回标签浏览",
     "columnActions": "操作",

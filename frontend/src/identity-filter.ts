@@ -7,7 +7,9 @@ import { islandButton } from './island-skeleton';
 import { t } from './i18n';
 
 export const IDENTITY_CATEGORIES: readonly (readonly [string, string])[] = [
-  ['all', t('catalog:shared.all')], ['japanese_av', t('catalog:shared.actresses')], ['amateur', t('catalog:identityFilter.amateur')], ['western', t('catalog:identityFilter.western')], ['blogger', t('catalog:identityFilter.influencers')], ['animation', t('catalog:identityFilter.animators')],
+  ['all', t('catalog:shared.all')],
+  ['subscribed', t('catalog:peopleIndex.subscribed')], ['collected', t('catalog:peopleIndex.collected')],
+  ['uncollected', t('catalog:peopleIndex.uncollected')], ['japanese_av', t('catalog:shared.actresses')], ['amateur', t('catalog:identityFilter.amateur')], ['western', t('catalog:identityFilter.western')], ['blogger', t('catalog:identityFilter.influencers')], ['animation', t('catalog:identityFilter.animators')],
 ];
 
 /** 页面那一行的容器类，骨架与页面同一串。 */

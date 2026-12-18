@@ -357,7 +357,7 @@ def _plan_followups(contract, codes: list[str], *, automatic: bool) -> tuple[lis
         # 入库的日子它一轮都不跑，存量就一直停在原地；定时拉取每天都跑。
         planned += avatar_followup.stock(
             connection, contract.avatar_root, Attempts(attempts_root(contract.candidate_root)),
-            limit=MAX_FOLLOWUPS - len(planned))
+            limit=MAX_FOLLOWUPS - len(planned), cover_root=contract.cover_root)
     contract.feed_stock_planned_at = time.monotonic()
     return planned, True
 

@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "29e04094-f503-4624-8a60-c57976bb23be", e._sentryDebugIdIdentifier = "sentry-dbid-29e04094-f503-4624-8a60-c57976bb23be");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7325d713-f0d9-4a1b-806e-ccdb984f77ae", e._sentryDebugIdIdentifier = "sentry-dbid-7325d713-f0d9-4a1b-806e-ccdb984f77ae");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -2409,6 +2409,12 @@ var We = "peach.settings.v1", Ge = {
 		added: "Assigned video files: {{count, number}}"
 	},
 	peopleIndex: {
+		subscribed: "Subscribed",
+		collected: "In library",
+		uncollected: "No library items",
+		unreadReleases: "{{count, number}} unwatched",
+		subscribe: "Subscribe",
+		unsubscribe: "Unsubscribe",
 		alphabetical: "A–Z",
 		backToTags: "Back to tags",
 		columnActions: "Actions",
@@ -10662,6 +10668,12 @@ var We = "peach.settings.v1", Ge = {
 		added: "已归类 {{count, number}} 个视频文件"
 	},
 	peopleIndex: {
+		subscribed: "已订阅",
+		collected: "已有馆藏",
+		uncollected: "暂无馆藏",
+		unreadReleases: "{{count, number}} 部未看",
+		subscribe: "订阅",
+		unsubscribe: "取消订阅",
 		alphabetical: "字母表",
 		backToTags: "返回标签浏览",
 		columnActions: "操作",
@@ -61749,4 +61761,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=29e04094-f503-4624-8a60-c57976bb23be
+//# debugId=7325d713-f0d9-4a1b-806e-ccdb984f77ae

@@ -208,9 +208,14 @@ def counts(connection, kind, query, visible_clause, entity_clause='1'):
     另外排除的那部分（从名册隐藏的），分类计数和列出来的格数要对得上。"""
     predicates = category_predicates(connection=connection)
     sql = ('SELECT ' + ','.join(f'COALESCE(SUM(({value})),0)' for value in predicates.values()) + ' '
-           'FROM entity e WHERE ' + index_scope(connection, kind) + ' AND ' + entity_clause + ' AND EXISTS ('
+           'FROM entity e WHERE ' + index_scope(connection, kind) + ' AND ' + entity_clause + ' AND (EXISTS ('
            'SELECT 1 FROM asset_entity ae CROSS JOIN asset a ON a.id=ae.asset_id '
            'WHERE ae.entity_id=e.id AND ' + visible_clause + ') ')
+    # 作品、自建和有效订阅都能让艺人进入名册，分类标签的计数也必须遵守相同边界。
+    if kind == "performer":
+        sql += ("OR json_extract(e.metadata_json,'$.user_created') IS 1 OR (e.kind='performer' "
+                "AND EXISTS(SELECT 1 FROM feed_source fs WHERE fs.entity_id=e.id AND fs.enabled=1)) ")
+    sql += ') '
     params = []
     if query:
         sql += 'AND e.canonical_name LIKE ? '

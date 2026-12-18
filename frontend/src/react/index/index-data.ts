@@ -61,6 +61,8 @@ export interface IndexPerson {
   /** 与 `identity_labels` 一一对应的分类 id，按它取译文。 */
   identity_categories?: string[];
   following?: boolean;
+  /** 与人物新作页使用相同可见范围。 */
+  unread?: number;
   entity_id?: number;
   id?: number;
   k: string;

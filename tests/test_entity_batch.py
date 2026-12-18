@@ -256,6 +256,59 @@ class EntityBatchTests(unittest.TestCase):
             self.run_batch('delete', entity_ids=[1, 2], token=plan['token'])
         self.assertEqual([row['entity_id'] for row in self.roster()['items']], [1, 2])
 
+    def test_subscribed_roster_filters_before_paging(self):
+        """双来源不重复，零馆藏、自建、隐藏和停用分别遵守名册范围。"""
+        with self.contract.write_transaction() as c:
+            for i in (6, 7, 8):
+                c.execute("INSERT INTO entity(id,kind,canonical_name,normalized_name,created_at,updated_at)"
+                          " VALUES(?,'performer',?,?,'t','t')", (i, f'空档{i}', f'空档{i}'))
+            c.execute("UPDATE entity SET metadata_json=json_object('user_created',1) WHERE id=7")
+            for i, eid in enumerate([1, 6, 6, 8]):
+                c.execute("INSERT INTO feed_source(kind,name,url,entity_id,enabled,created_at)"
+                          " VALUES('javdb-actor','姓名',?,?,?,'t')", (f'https://example.com/{i}', eid, eid != 8))
+        def ids(category):
+            """从用户可见的列表取出规范身份。"""
+            return [item["entity_id"] for item in self.roster(category)["items"]]
+        self.assertEqual(ids("all"), [1, 2, 6, 7])
+        self.assertEqual(ids("subscribed"), [1, 6])
+        self.assertEqual(ids("collected"), [1, 2])
+        self.assertEqual(ids("uncollected"), [6])
+        page = q_index(self.contract, "performers", q="空档", limit=1)
+        self.assertTrue(page["has_more"])
+        self.assertEqual(page["items"][0]["n"], 0)
+        self.assertTrue(page["items"][0]["following"])
+        self.run_batch('hide', entity_ids=[6])
+        self.assertEqual(ids("hidden"), [6])
+        self.assertEqual(ids("subscribed"), [1])
+        self.run_batch('unhide', entity_ids=[6])
+        self.run_batch('unfollow', entity_ids=[6])
+        self.assertEqual(ids("all"), [1, 2, 7])
+
+    def test_unread_and_representative_cover_use_visible_releases(self):
+        """名册只计未看且未入库的新作，忽略项不能被当作封面。"""
+        from peach.web_feeds import q_feed_discoveries
+        self.contract.cover_root = self.root / "covers"
+        self.contract.cover_root.mkdir()
+        with self.contract.write_transaction() as c:
+            c.execute("INSERT INTO feed_source(id,kind,name,url,entity_id,created_at)"
+                      " VALUES(1,'javdb-actor','姓名','https://example.com/1',1,'t')")
+            for i in range(1, 5):
+                c.execute("INSERT INTO feed_discovery(id,code,source_id,title,discovered_at,read_at,ignored_at)"
+                          " VALUES(?,?,1,'作品','2026-01-01',?,?)",
+                          (i, f"ABC-00{i}", 't' if i == 2 else None, 't' if i == 3 else None))
+                c.execute("INSERT INTO feed_discovery_entity(discovery_id,entity_id) VALUES(?,1)", (i,))
+            c.execute("UPDATE asset SET code='ABC-004' WHERE id=1")
+        from PIL import Image
+        for code in ("ABC-001", "ABC-003"):
+            Image.new("RGB", (240, 320)).save(self.contract.cover_root / (code + ".jpg"))
+        row = self.roster('subscribed')["items"][0]
+        self.assertEqual(row["unread"], 1)
+        self.assertEqual(row["representative_cover"]["code"], "ABC-001")
+        self.assertEqual(len(q_feed_discoveries(self.contract, {"entity": 1})["items"]), 2)
+        with self.contract.write_transaction() as c:
+            c.execute("UPDATE feed_discovery SET read_at='t'")
+        self.assertEqual(self.roster('subscribed')["items"][0]["unread"], 0)
+
     def roster(self, category=''):
         return q_index(self.contract, 'performers', category=category)
 

@@ -169,7 +169,9 @@ export function IndexPage(props: IndexProps) {
   if (pageCounts && !result.isPlaceholderData) lastCounts.current = { key: countsKey, counts: pageCounts };
   const categoryCounts = pageCounts ?? (lastCounts.current?.key === countsKey ? lastCounts.current.counts : undefined);
   const waiting = result.isPending && !categoryCounts;
-  const hasEntries = ([key]: readonly [string, string]) => key === 'all' || waiting || Number(categoryCounts?.[key] || 0) > 0;
+  const hasEntries = ([key]: readonly [string, string]) =>
+    // 常用馆藏筛选始终可选，身份分类继续按实际人数显示。
+    key === 'all' || (kind === 'performers' && ['subscribed', 'collected', 'uncollected'].includes(key)) || waiting || Number(categoryCounts?.[key] || 0) > 0;
   /* 从名册隐藏的那几项收在「已隐藏」里：有隐藏的、或正看着这一档时才摆出这颗键。 */
   const hiddenCount = result.data?.pages[0]?.hidden ?? 0;
   const hiddenView = category === 'hidden';

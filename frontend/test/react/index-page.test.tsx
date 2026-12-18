@@ -13,6 +13,7 @@ import { refitNativeImages } from '@peach/card-art';
 import { tagLabel } from '@peach/legacy/tags';
 
 import { indexKey, indexRoute, type IndexProps, type IndexRoute } from '../../src/react/index/index-data';
+import * as legacyUi from '@peach/legacy/ui';
 import { IndexPage } from '../../src/react/index/index-page';
 import { queryClient } from '../../src/react/query';
 import { buttonNamed, click, mount, pending, settle, type } from './render';
@@ -123,6 +124,39 @@ describe('地址栏上的类型', () => {
 });
 
 describe('名册', () => {
+  it('零馆藏卡片可筛选订阅并确认取消，保留未看数且不误开资料页', async () => {
+    const item = { ...person('示例'), entity_kind: 'performer', following: true, n: 0, unread: 3 };
+    const writes: unknown[] = [];
+    // 由测试宿主模拟用户先取消再确认，真实请求和刷新逻辑仍经过卡片入口。
+    const confirm = vi.spyOn(legacyUi, 'confirmModal').mockResolvedValueOnce({ confirmed: false })
+      .mockImplementation(async options => { await options.onConfirm?.(); return { confirmed: true } });
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (url === '/api/entity-batch') {
+        writes.push(JSON.parse(String(init.body)));
+        item.following = writes.length === 2;
+        return Response.json({ entity_ids: [1], skipped: [] });
+      }
+      return Response.json({ items: [item], has_more: false, categories: {} });
+    });
+    const given = props();
+    const host = await open(given); await settle();
+    for (const [label, category] of [['已订阅', 'subscribed'], ['已有馆藏', 'collected'], ['暂无馆藏', 'uncollected'], ['全部', 'all']]) {
+      await click(buttonNamed(label, host)); await settle();
+      expect(given.route).toHaveBeenLastCalledWith(expect.objectContaining({ category }), { replace: false });
+    }
+    expect(cells(host)[0]?.textContent).toContain('3 部未看');
+    await click(buttonNamed('取消订阅', host)); await settle();
+    expect(writes).toHaveLength(0);
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ confirmLabel: '取消订阅新作' }));
+    await click(buttonNamed('取消订阅', host)); await settle();
+    expect(writes).toEqual([{ operation: 'unfollow', entity_ids: [1] }]);
+    await click(buttonNamed('订阅', host)); await settle();
+    expect(writes[1]).toEqual({ operation: 'follow', entity_ids: [1] });
+    expect(buttonNamed('取消订阅', host)).toBeTruthy();
+    confirm.mockRestore();
+    expect(given.openEntity).not.toHaveBeenCalled();
+  });
+
   it('订阅标记随名册状态显示，标记区域仍打开人物资料', async () => {
     seed(indexKey('performers', ''), [person('甲', { following: true }), person('乙', { entity_id: 2, following: false })]);
     const given = props();
@@ -143,7 +177,7 @@ describe('名册', () => {
     const host = await open(given);
     expect(host.querySelector('[data-index-title]')?.textContent).toBe('艺人');
     expect(cells(host)[0]?.textContent).toContain('动画作者');
-    expect(host.querySelector('[aria-label="身份分类"]')?.textContent).toBe('全部动画作者');
+    expect(host.querySelector('[aria-label="身份分类"]')?.textContent).toBe('全部已订阅已有馆藏暂无馆藏动画作者');
     await click(buttonNamed('动画作者', host));
     await settle();
     expect(given.route).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'animation' }), { replace: false });
@@ -154,7 +188,7 @@ describe('名册', () => {
   it('艺人分类显示有内容的分类，卖家地址不接受女优筛选', async () => {
     seed(indexKey('performers', ''), [person('女优', { identity_labels:['女优','西方'] })], false, { japanese_av:1, western:1 });
     const host = await open(props());
-    expect(host.querySelector('[aria-label="身份分类"]')?.textContent).toBe('全部女优西方');
+    expect(host.querySelector('[aria-label="身份分类"]')?.textContent).toBe('全部已订阅已有馆藏暂无馆藏女优西方');
     expect(indexRoute({ kind:'creators', q:'', scope:'local', view:'alphabet', category:'japanese_av' }).category).toBe('all');
   });
   it('换分类等新一页时，分类按钮行沿用上一份计数，不塌缩', async () => {
@@ -163,14 +197,14 @@ describe('名册', () => {
     serve(() => answer.answer);
     const host = await open(props());
     const row = () => host.querySelector('[aria-label="身份分类"]')?.textContent;
-    expect(row()).toBe('全部女优素人西方');
+    expect(row()).toBe('全部已订阅已有馆藏暂无馆藏女优素人西方');
     await click(buttonNamed('素人', host));
     await settle();
-    expect(row()).toBe('全部女优素人西方');
+    expect(row()).toBe('全部已订阅已有馆藏暂无馆藏女优素人西方');
     expect(buttonNamed('素人', host)?.getAttribute('aria-checked')).toBe('true');
     await answer.release({ items: [person('素人')], categories: { japanese_av:1, amateur:2 }, has_more: false });
     await settle();
-    expect(row()).toBe('全部女优素人');
+    expect(row()).toBe('全部已订阅已有馆藏暂无馆藏女优素人');
   });
   it('旧的卖家动画作者链接规范成艺人分类后，用 replace 改写地址', async () => {
     seed(indexKey('performers', '', 'animation'), [person('动画作者')], false, { animation:1 });
@@ -201,7 +235,7 @@ describe('名册', () => {
     expect(given.personAvatar).toHaveBeenCalledWith(expect.objectContaining({k:'真人账号'}),'creator',true);
     await click(cells(host)[0]);
     expect(given.openEntity).toHaveBeenCalledWith('creator','真人账号');
-    expect(host.querySelector('[aria-label="身份分类"]')?.textContent).toBe('全部网黄博主');
+    expect(host.querySelector('[aria-label="身份分类"]')?.textContent).toBe('全部已订阅已有馆藏暂无馆藏网黄博主');
   });
   it('首屏读缓存，读数带加号，大图版式按大格取头像', async () => {
     seed(indexKey('performers', ''), [person('甲'), person('乙')], true);

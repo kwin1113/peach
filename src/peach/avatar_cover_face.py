@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -77,6 +78,32 @@ def single_works(connection, entity_id: int,
         "ORDER BY a.id", (int(entity_id), role))]
 
 
+def subscription_covers(connection, cover_root: Path, entity_id: int) -> list[str]:
+    """仅取已绑定订阅中正名吻合的单人作品，最多检查四张本地封面，不联网。"""
+    from .catalog_rules import normalise_code_key
+    from .performer_alias_followup import match_key
+
+    # 订阅来源归属不足以证明单人出演，缺名单、多人或异名均跳过。
+    rows = connection.execute(
+        "SELECT d.code,d.performers,e.canonical_name FROM feed_source s "
+        "JOIN entity e ON e.id=s.entity_id JOIN feed_discovery d ON d.source_id=s.id "
+        "JOIN feed_discovery_entity de ON de.discovery_id=d.id AND de.entity_id=e.id "
+        "WHERE e.kind='performer' AND s.enabled=1 AND e.id=? AND d.ignored_at IS NULL "
+        "AND d.performers<>'' AND NOT EXISTS(SELECT 1 FROM feed_discovery_entity x "
+        "WHERE x.discovery_id=d.id AND x.entity_id<>e.id) "
+        "ORDER BY COALESCE(d.release_date,d.discovered_at) DESC,d.id DESC LIMIT 64", (entity_id,))
+    result = []
+    for code, cast, name in rows:
+        if re.search(r"[,，、;/]", cast) or not match_key(name) or match_key(cast) != match_key(name):
+            continue
+        key = normalise_code_key(code)
+        if key and key not in result and (Path(cover_root) / f"{key}.jpg").is_file():
+            result.append(key)
+            if len(result) == 4:
+                break
+    return result
+
+
 def faces(connection, cover_root: Path, entity_id: int, probe) -> list[CoverFace]:
     """检得出脸的那些封面，脸最宽的在前；脸一样宽时像素多的在前。
 
@@ -94,7 +121,11 @@ def faces(connection, cover_root: Path, entity_id: int, probe) -> list[CoverFace
     """
     found: list[CoverFace] = []
     seen: set[str] = set()
-    for asset_id, code, _snapshot in single_works(connection, entity_id):
+    works = single_works(connection, entity_id)
+    # 馆藏优先。没有单人馆藏时才使用新作，零值表示无本地媒体，绝不伪造资产记录。
+    if not works:
+        works = [(0, code, "") for code in subscription_covers(connection, cover_root, entity_id)]
+    for asset_id, code, _snapshot in works:
         key = artwork_key(asset_id, code)
         if not key or key in seen:
             continue
@@ -216,7 +247,7 @@ def cut(face: CoverFace) -> tuple[bytes, dict] | None:
     sheet = {"sheet_cell": face.cell} if face.cell is not None else {}
     return body, {"source": "cover face", "provider": PROVIDER, "source_kind": SOURCE_KIND,
                   "external_id": face.code, "upstream_url": f"peach:cover-face/{face.code}",
-                  "asset_id": face.asset_id,
+                  "asset_id": face.asset_id or None,
                   "asset_code": face.code, "crop_box": list(box),
                   "crop_source_px": [face.width, face.height],
                   "crop_source_sha256": hashlib.sha256(face.body).hexdigest(),

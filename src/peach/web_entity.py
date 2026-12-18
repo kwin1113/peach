@@ -458,6 +458,8 @@ def q_entity(contract: WebContract, args):
         d["logo_version"] = contract.logo_version(d["canonical_name"])
     # 大位那条链的后两环同样要随资料下发：实体图取不到就直接从代表作头像起步，两样
     # 都取不到就一个 `<img>` 都不出。判定在库连接之外做，它读的是目录索引。
+    if kind == "performer":
+        _attach_performer_releases(contract, [d], "id")
     d["has_image"] = contract.has_entity_image(kind, d["id"])
     if kind in {"studio", "agency"} and d["has_image"]:
         d["user_image"] = contract.user_entity_image(kind, d["id"])
@@ -938,11 +940,21 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category, sort=""
                    + " AND " + hidden_clause + ' ')
             par = []
             if q: sql += "AND e.canonical_name LIKE ? "; par.append(f"%{q}%")
-            clause, values = entity_classification.filter_sql('' if category == 'hidden' else category,connection=c)
+            # 用 EXISTS 避免同一位艺人的多个来源把馆藏数或分页行数放大。
+            subscribed = ("(e.kind='performer' AND EXISTS (SELECT 1 FROM feed_source fs "
+                          "WHERE fs.entity_id=e.id AND fs.enabled=1))")
+            filters = {"subscribed": subscribed, "collected": "n>0",
+                       "uncollected": "n=0 AND " + subscribed} if kind == "performers" else {}
+            eligible = "n>0 OR user_created"
+            if kind == "performers":
+                eligible += " OR " + subscribed
+            having = filters.get(category, eligible)
+            identity = "" if category == "hidden" or category in filters else category
+            clause, values = entity_classification.filter_sql(identity, connection=c)
             sql += clause
             par.extend(values)
             order = _index_order(sort, "n DESC,e.id ASC")
-            sql += f"GROUP BY e.id,e.canonical_name HAVING n>0 OR user_created ORDER BY {order} LIMIT ? OFFSET ?"
+            sql += f"GROUP BY e.id,e.canonical_name HAVING {having} ORDER BY {order} LIMIT ? OFFSET ?"
             par.extend((limit + 1, offset))
             rows = [dict(r) for r in c.execute(sql, par)]
             has_more = len(rows) > limit
@@ -983,6 +995,30 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category, sort=""
     return rows, has_more, category_counts, hidden
 
 
+def _attach_performer_releases(contract, rows, key):
+    """整页一次查询。未看数和封面遵循新作页的入库、忽略、合集、标签与待补图规则。"""
+    people = {r[key]: r for r in rows if r.get("entity_kind", "performer") == "performer"}
+    if not people:
+        return
+    for person in people.values():
+        person["unread"] = 0
+    # 在名册缓存外计算，以便已读状态和后台新装的封面无需重扫馆藏就能出现。
+    with contract.database.read_connection() as con:
+        listed = web_feeds.register_listed(contract, con, filter_tags=True)
+        for entity_id, code, unread in con.execute(
+                "SELECT de.entity_id,d.code,d.read_at IS NULL FROM feed_discovery_entity de "
+                "JOIN feed_discovery d ON d.id=de.discovery_id "
+                "WHERE de.entity_id IN (SELECT value FROM json_each(?)) AND d.ignored_at IS NULL AND "
+                + " AND ".join(listed) + " ORDER BY COALESCE(d.release_date,d.discovered_at) DESC,d.id DESC",
+                (json.dumps(list(people)),)):
+            person = people[entity_id]
+            person["unread"] += unread
+            # 仅使用已缓存的本地封面作候补，不将作品图安装成艺人肖像。
+            if "representative_cover" not in person and contract.has_cover(code):
+                person["representative_cover"] = {"code": code, "cover_version": contract.cover_version(code),
+                                                  "cover_frame": contract.cover_frame(code)}
+
+
 def _decorate_index(contract: WebContract, kind, rows, has_more, category_counts):
     if kind in INDEX_ENTITY_KINDS:
         entity_kind = INDEX_ENTITY_KINDS[kind]
@@ -995,6 +1031,8 @@ def _decorate_index(contract: WebContract, kind, rows, has_more, category_counts
             row["has_image"] = contract.has_entity_image(row_kind, row.get("entity_id"))
             row["image_version"] = contract.entity_image_version(row_kind, row.get("entity_id"))
         attach_avatar_availability(contract, rows)
+        if kind == "performers":
+            _attach_performer_releases(contract, rows, "entity_id")
         if entity_kind == "series" and rows:
             with catalog_connection(contract) as connection:
                 _attach_series_covers(contract, connection, rows, "entity_id")

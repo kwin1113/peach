@@ -34,6 +34,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from collections.abc import Callable
@@ -42,7 +43,7 @@ from pathlib import Path
 
 from . import avatar_cover_face, avatar_picker, face_match, gfriends
 from .avatar_provider import (
-    MIN_LONG_SIDE, MIN_SHORT_SIDE, AvatarCandidateCache, InspectedAvatar, acceptable_avatar,
+    MIN_LONG_SIDE, MIN_SHORT_SIDE, AvatarCandidateCache, InspectedAvatar, ManualPortraitExists, acceptable_avatar,
 )
 from .followups import Attempts, Followup, FollowupType, attempts_root, register
 from .task_outcomes import codes, is_outcome, joined, outcome_parts, part, said
@@ -216,7 +217,20 @@ def _fingerprint(works, aliases, offsite, gallery: str = "") -> str:
     return f"{int(works or 0)}:{int(aliases or 0)}:{int(offsite or 0)}:r{MATCH_RULE}" + (f":g{gallery}" if gallery else "")
 
 
-def fingerprint(connection: sqlite3.Connection, entity_id: int, providers_root=None) -> str:
+def _cover_revision(connection, entity_id, cover_root):
+    """订阅封面可能晚于头像任务到达。只对选中的少量候选读文件时间，不读取图片正文。"""
+    if cover_root is None:
+        return ""
+    entries = []
+    for code in avatar_cover_face.subscription_covers(connection, cover_root, entity_id):
+        try:
+            entries.append((code, (Path(cover_root) / f"{code}.jpg").stat().st_mtime_ns))
+        except OSError:
+            continue
+    return ":c" + hashlib.sha256(json.dumps(entries).encode()).hexdigest()[:16] if entries else ""
+
+
+def fingerprint(connection: sqlite3.Connection, entity_id: int, providers_root=None, cover_root=None) -> str:
     """会让这条后继结论变的量，写成 `作品数:别名数:avwikidb 编号数:r版本`。
 
     多一部作品就多一张封面可截、可比；多一个别名就多一个名字去图库里找（`神山ももか`
@@ -227,11 +241,12 @@ def fingerprint(connection: sqlite3.Connection, entity_id: int, providers_root=N
         f"SELECT {_WORK_COUNT}, {_ALIAS_COUNT}, {_OFFSITE_COUNT} FROM entity e WHERE e.id=?",
         (int(entity_id),)).fetchone()
     gallery = gfriends.index_revision(Path(providers_root) / avatar_picker.GFRIENDS_CACHE) if providers_root is not None else ""
-    return _fingerprint(*(row if row else (0, 0, 0)), gallery)
+    stamp = _fingerprint(*(row if row else (0, 0, 0)), gallery)
+    return stamp + _cover_revision(connection, entity_id, cover_root) if providers_root else stamp
 
 
 def stock(connection: sqlite3.Connection, avatar_root, attempts, *, limit: int,
-          skip=()) -> list[Followup]:
+          skip=(), cover_root=None) -> list[Followup]:
     """库里早就登记、至今缺头像的女优与个人博主，作品多的在前，最多 `limit` 条（ADR-0053）。
 
     跑过一次、指纹也没变的不再派（`attempts`）：作品和别名都没变，封面和图库命中也不会变。
@@ -243,18 +258,26 @@ def stock(connection: sqlite3.Connection, avatar_root, attempts, *, limit: int,
     index_dir = attempts.root.parent / "performer-avatars" / avatar_picker.GFRIENDS_CACHE
     gallery = gfriends.index_revision(index_dir)
     refresh_needed = gfriends.index_stale(index_dir)
+    cover_root = cover_root or Path(avatar_root).parent / "covers"
+    subscribed = {r[0] for r in connection.execute("SELECT entity_id FROM feed_source WHERE enabled=1")}
     for row in connection.execute(
             f"SELECT e.id,e.kind,e.canonical_name,{_WORK_COUNT} AS assets,"
             f" {_ALIAS_COUNT} AS aliases, {_OFFSITE_COUNT} AS offsite"
             f" FROM entity e WHERE {_candidates(connection)}"
-            " AND EXISTS(SELECT 1 FROM asset_entity ae WHERE ae.entity_id=e.id)"
+            # 已订阅艺人允许零馆藏，其他身份照旧需要作品。多个来源只派一次。
+            " AND (EXISTS(SELECT 1 FROM asset_entity ae WHERE ae.entity_id=e.id)"
+            " OR (e.kind='performer' AND EXISTS(SELECT 1 FROM feed_source fs "
+            "WHERE fs.entity_id=e.id AND fs.enabled=1)))"
             " ORDER BY assets DESC, e.id"):
         entity_id, kind = int(row["id"]), str(row["kind"])
         key = followup_key(kind, entity_id)
+        if key in skip or not needs_avatar(avatar_root, kind, entity_id):
+            continue
         current = _fingerprint(row["assets"], row["aliases"], row["offsite"], gallery if kind == "performer" else "")
         refresh = kind == "performer" and refresh_needed
-        if (key in skip or not needs_avatar(avatar_root, kind, entity_id)
-                or (attempts.settled(key, current) and not refresh)):
+        if kind == "performer" and entity_id in subscribed:
+            current += _cover_revision(connection, entity_id, cover_root)
+        if attempts.settled(key, current) and not refresh:
             continue
         name = str(row["canonical_name"] or "")
         found.append(Followup.item(key, TASK_KEY, name))
@@ -272,7 +295,10 @@ def run(contract, key: str, handle) -> dict:
     不取决于她的作品和名字，记下来就要等到她多一部作品才会再试。账号此刻没有本人身份
     依据的那一次（`NO_IDENTITY`）同样不记。
     """
-    summary = _run(contract, key, handle)
+    try:
+        summary = _run(contract, key, handle)
+    except ManualPortraitExists:
+        return said("hasAvatar")
     _kind, entity_id = parse_key(key)
     refresher = getattr(contract, "gfriends_index", None)
     if (_kind == "performer" and refresher is not None and refresher.error
@@ -284,7 +310,8 @@ def run(contract, key: str, handle) -> dict:
         return summary
     with contract.database.read_connection() as connection:
         providers_root = contract.candidate_root / "provider-cache" / "performer-avatars"
-        current = fingerprint(connection, entity_id, providers_root if _kind == "performer" else None)
+        current = fingerprint(connection, entity_id, providers_root if _kind == "performer" else None,
+                              getattr(contract, "cover_root", None))
     Attempts(attempts_root(contract.candidate_root)).record(key, current, outcome_parts(summary))
     return summary
 

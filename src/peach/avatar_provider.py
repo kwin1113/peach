@@ -134,6 +134,10 @@ def file_sha256(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+class ManualPortraitExists(FileExistsError):
+    """自动补图期间用户手选了头像，应放弃本次旧结果。"""
+
+
 def install_entity_avatar(avatar_root: Path, kind: str, entity_id: int, body: bytes,
                           content_type: str, provenance: dict,
                           face: dict | None = None, *, probe_face: bool = True) -> Path:
@@ -153,6 +157,14 @@ def install_entity_avatar(avatar_root: Path, kind: str, entity_id: int, body: by
     destination = avatar_root / f"{entity_image_key(kind, entity_id)}.img"
     destination.parent.mkdir(parents=True, exist_ok=True)
     with FileLock(destination.with_suffix('.install.lock'), timeout=30):
+        # 持有同一文件锁时再检查，避免联网或识别期间的用户选择被迟到的结果覆盖。
+        if not provenance.get("user_selected") and destination.is_file():
+            try:
+                prior = json.loads(Path(f"{destination}.provenance.json").read_text(encoding="utf-8"))
+            except (FileNotFoundError, ValueError):
+                prior = {}
+            if isinstance(prior, dict) and prior.get("user_selected"):
+                raise ManualPortraitExists()
         atomic_write_bytes(destination, body)
         Path(f"{destination}.ct").write_text(content_type, encoding="utf-8")
         record = FaceProbe()(destination) if probe_face and face is None else face
