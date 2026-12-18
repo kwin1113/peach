@@ -5,6 +5,9 @@
 """
 from __future__ import annotations
 
+#: M-Team 在业务码 1 下返回的无效令牌原文，按大小写折叠后精确匹配。
+MTEAM_INVALID_KEY_MESSAGES = frozenset({"key無效", "key无效"})
+
 # ---- 文件名与资源名 ----
 
 #: 字幕文件名末尾的中日韩文语言记号 → BCP 47 语言码（`subtitles.LANGUAGE_TOKENS` 的另一半）。

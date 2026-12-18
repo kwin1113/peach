@@ -37,6 +37,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from .. import peach_proxy
+from ..content_words import MTEAM_INVALID_KEY_MESSAGES
 from ..follow_secrets import credential_store_for
 from ..pt_types import ConnectionKind, PromoEndKind
 from . import bencode_strict
@@ -500,7 +501,7 @@ class MTeamAdapter(SiteAdapter):
         if code not in (0, "0"):
             # 站点对错误令牌同样返回 HTTP 200。仅识别明确的业务拒绝，不把所有非零码归为认证失败。
             message_text = str(payload.get("message", ""))
-            if code in (1, "1") and message_text.strip().casefold() in {"key無效", "key无效"}:
+            if code in (1, "1") and message_text.strip().casefold() in MTEAM_INVALID_KEY_MESSAGES:
                 raise InvalidApiKey("M-Team rejected the API key")
             message = redact_text(message_text, [self._credential])
             raise SiteError(f"M-Team business error code={code}: {message}")
