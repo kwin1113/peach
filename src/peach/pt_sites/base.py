@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -236,6 +237,28 @@ class AcquireAttempt:
     connection_name: str
 
 
+def site_labels(raw: Any, *, credential: str | None = None) -> tuple[str, ...]:
+    """只接收短文本标签，保留站点拼写。数字位掩码、凭据、链接和任意结构不能当作标签。"""
+    if isinstance(raw, str):
+        raw = re.split(r"[,，、|;；]", raw[:4096])
+    if not isinstance(raw, (tuple, list)):
+        return ()
+    names: dict[str, str] = {}
+    for item in raw[:128]:
+        if not isinstance(item, str) or len(item) > 64 or (credential and credential in item):
+            continue
+        name = item.strip()
+        key = unicodedata.normalize("NFKC", name).casefold()
+        # 站点标记可以含空格、连字符和 HDR10+ 等符号，不从 URL 或 HTML 中提取词语。
+        if (not key or key.isdecimal() or not re.fullmatch(r"[\w .+#()\-·&]+", key)
+                or not any(c.isalpha() for c in key) or re.fullmatch(r"[a-z0-9_-]{32,}", key)):
+            continue
+        names.setdefault(key, name)
+        if len(names) == 32:
+            break
+    return tuple(names.values())
+
+
 @dataclass(frozen=True)
 class SiteRelease:
     """一个站点发布在某个连接下的观测快照（映射 `pt_release_observation` 的字段）。"""
@@ -257,6 +280,8 @@ class SiteRelease:
     promo_until: str | None = None
     promo_evidence: dict[str, Any] = field(default_factory=dict)
     magnet_only: bool = False
+    # 每个发布独立的原生标签，不与标题推断或同番号其他版本合并。
+    site_labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

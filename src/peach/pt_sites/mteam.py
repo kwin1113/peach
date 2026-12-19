@@ -61,6 +61,7 @@ from .base import (
     SiteRelease,
     parse_utc_text,
     redact_text,
+    site_labels,
     utc_now_text,
 )
 from .presets import MTEAM
@@ -561,6 +562,9 @@ class MTeamAdapter(SiteAdapter):
             observed_at=utc_now_text(now),
             title=title if isinstance(title, str) else "",
             subtitle=subtitle if isinstance(subtitle, str) else "",
+            # 新标签直接给出名称，旧字段仅在没有可用新标签时作为文本回退。
+            site_labels=(site_labels(row.get("labelsNew"), credential=self._credential)
+                         or site_labels(row.get("labels"), credential=self._credential)),
             category=_optional_text(row.get("category")),
             size_bytes=nonnegative_int(row.get("size")),
             seeders=nonnegative_int(status.get("seeders")),

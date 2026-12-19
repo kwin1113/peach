@@ -611,3 +611,49 @@ it('独立下载队列按状态和番号筛选，进度来自下载器，筛选�
   expect(queue.textContent).not.toContain('ABC-123');
   expect(writes).toEqual([]);
 });
+
+it('站点标签按选择顺序优先于免费，缺失跳过，调整顺序仅重排本地结果', async () => {
+  const { press, writes } = await render(<PtSearch />, {
+    search: (body: { query: string }) => ({ ...session, search_id: body.query }),
+    'search/ABC-123': { ...complete, items: [
+      { ...release('free', 'ABC-123'), verified_free: true, promo_end_kind: 'indefinite', site_labels: ['4K'] },
+      { ...release('first', 'ABC-123'), site_labels: ['中字'] },
+      { ...release('second', 'ABC-123'), site_labels: ['AI破解'] },
+      { ...release('blocked', 'ABC-123'), site_labels: ['AI破解'], allowed_actions: [] },
+    ] },
+    'search/ABC-124': { ...complete, items: [{ ...release('fallback', 'ABC-124'), site_labels: ['中字'] }] },
+    'search/ABC-125': { ...complete, items: [release('none', 'ABC-125')] },
+    intents: () => ({ intent_id: 'I', submission_state: 'queued' }),
+  });
+  await press('批量搜 PT');
+  await type(document.querySelector('textarea'), 'ABC-123 ABC-124 ABC-125');
+  await press('开始批量搜索');
+  await press('中字');
+  await press('AI破解');
+  expect(document.body.textContent).toContain('未命中所选标签，已跳过');
+  expect(document.body.textContent).toContain('ABC-123 first');
+  await click(document.querySelector('button[aria-label="上移 AI破解"]'));
+  expect(document.body.textContent).toContain('ABC-123 second');
+  await press('批量下载');
+  expect(writes.map(x => x.path)).toEqual(['search', 'search', 'search']);
+  await press('确认批量下载');
+  expect(writes.slice(3).map(x => x.body.candidate_id)).toEqual(['second', 'fallback']);
+});
+
+it('站点标签也能过滤手动搜索的多选列表，同一作品全选时优先高排名版本', async () => {
+  const { host, press, writes } = await render(<PtSearch initial="test" />, {
+    search: session, 'search/A': { ...complete, items: [
+      release('none', 'ABC-123'), { ...release('one', 'ABC-123'), site_labels: ['AI破解'] },
+      { ...release('two', 'ABC-123'), site_labels: ['中字'] }, release('excluded', 'ABC-124'),
+    ] },
+    intents: () => ({ intent_id: 'I', submission_state: 'queued' }),
+  });
+  await press('搜索资源');
+  await press('中字');
+  await press('AI破解');
+  expect(host.textContent).not.toContain('ABC-124 excluded');
+  await press('全选可下载');
+  await press('批量下载');
+  await press('确认批量下载');
+  expect(writes.slice(1).map(x => x.body.candidate_id)).toEqual(['two']);
+});

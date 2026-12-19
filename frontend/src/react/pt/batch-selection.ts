@@ -4,7 +4,7 @@ import type { Page, Status } from './shared';
 export interface Search { search_id: string; expires_at: string; library: string; started: number }
 export interface Candidate {
   candidate_id: string; target_id: string; connection_id: string; site_id: string; release_id: string;
-  code_key?: string; height?: number; chinese_subtitles?: boolean; verified_free?: boolean;
+  site_labels?: string[]; code_key?: string; height?: number; chinese_subtitles?: boolean; verified_free?: boolean;
   name: string; transport: 'torrent' | 'magnet'; allowed_actions: string[]; reasons: string[]; match: string;
   size_bytes?: number; seeders?: number; download_factor?: string; promo_end_kind?: string; promo_until?: string;
 }
@@ -57,11 +57,31 @@ export function free(item: Candidate, now = Date.now()) {
     (item.promo_end_kind === 'fixed' && Date.parse(item.promo_until || '') > now));
 }
 
-/** 只推荐服务端校验过的精确结果。顺序稳定，缺失画质或做种数排在已知值之后。 */
-export function recommend(items: Candidate[], status: Status) {
+/** 展示名称保留站点原文，仅在同一标签比较时忽略大小写和全半角差异。 */
+export const labelKey = (text: string) => text.normalize('NFKC').trim().toLowerCase();
+
+/** 命中任意选中标签即可。多个命中以排名最高者为准，不按标签数量累计。 */
+export function rankLabels(items: Candidate[], order: string[]): Candidate[] {
+  if (!order.length) return items;
+  const ranks = new Map(order.map((name, index) => [labelKey(name), index]));
+  const groups: Candidate[][] = order.map(() => []);
+  for (const item of items) {
+    const rank = Math.min(...(item.site_labels ?? []).map(name => ranks.get(labelKey(name)) ?? Infinity));
+    if (Number.isFinite(rank)) groups[rank].push(item);
+  }
+  return groups.flat();
+}
+
+/** 同一标签内仍按已核实优惠、字幕、画质和做种排序。未选择时沿用原排序。 */
+export function qualityOrder(items: Candidate[]) {
   const now = Date.now();
-  return items.filter(item => item.match === 'exact' && item.transport === 'torrent' && available(item, status))
-    .sort((a, b) => Number(free(b, now)) - Number(free(a, now)) ||
-      Number(!!b.chinese_subtitles) - Number(!!a.chinese_subtitles) ||
-      (b.height ?? 0) - (a.height ?? 0) || (b.seeders ?? -1) - (a.seeders ?? -1));
+  return [...items].sort((a, b) => Number(free(b, now)) - Number(free(a, now)) ||
+    Number(!!b.chinese_subtitles) - Number(!!a.chinese_subtitles) ||
+    (b.height ?? 0) - (a.height ?? 0) || (b.seeders ?? -1) - (a.seeders ?? -1));
+}
+
+/** 优先级不能使模糊匹配、无权限或非 PT 结果变为可投递。 */
+export function recommend(items: Candidate[], status: Status, order: string[] = []) {
+  const eligible = items.filter(item => item.match === 'exact' && item.transport === 'torrent' && available(item, status));
+  return rankLabels(qualityOrder(eligible), order);
 }

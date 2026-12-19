@@ -16,7 +16,7 @@ from .pt_decision import decide, identity, rank_key, recommendation_features
 from .pt_site_requests import connection, observed_search, reserve_read, site_slot
 from .pt_sites.base import (
     PagingMonitor, SearchPage, SiteAuthError, SiteGatewayError, SiteProtocolDrift,
-    SiteRateLimited, SiteRelease, redact_text, utc_now_text,
+    SiteRateLimited, SiteRelease, redact_text, site_labels, utc_now_text,
 )
 from .pt_types import V1Error, opaque_id
 from .repository import LedgerDatabase
@@ -37,7 +37,7 @@ def clean_release(release: SiteRelease) -> SiteRelease:
     """拒绝包含链接的发布标识，保留优惠字段的已知证据。"""
     if not release.remote_id or _clean(release.remote_id) != release.remote_id:
         raise SiteProtocolDrift("invalid release identifier")
-    return replace(release, title=_clean(release.title), subtitle=_clean(release.subtitle),
+    return replace(release, site_labels=site_labels(release.site_labels), title=_clean(release.title), subtitle=_clean(release.subtitle),
                    promo_evidence={k: _clean(v) for k, v in release.promo_evidence.items()
                                    if k in {"reason", "raw_discount"} and isinstance(v, str)})
 
@@ -46,7 +46,7 @@ def save_observation(con, connection_id: int, release: SiteRelease) -> int:
     """同一入口同一发布更新观测，较慢的旧页面不得覆盖更新的字段。"""
     release = clean_release(release)
     summary = {key: getattr(release, key) for key in (
-        "id_source", "title", "subtitle", "published_at", "promo_evidence", "magnet_only")}
+        "id_source", "title", "subtitle", "published_at", "promo_evidence", "magnet_only", "site_labels")}
     params = (connection_id, release.remote_id, identity(release), release.size_bytes,
               release.download_factor, release.upload_factor, release.promo_end_kind,
               release.promo_until, release.seeders, json.dumps(summary), release.observed_at, utc_now_text())
@@ -419,6 +419,7 @@ class SearchService:
                 "target_id": str(target), "code_key": identity(release),
                 "site_id": row["site_id"], "connection_id": str(row["id"] or "magnet"),
                 "release_id": release.remote_id, "transport": transport, "name": release.title,
+                "site_labels": list(release.site_labels),
                 "size_bytes": release.size_bytes, "seeders": release.seeders,
                 "download_factor": release.download_factor, "promo_end_kind": release.promo_end_kind,
                 "promo_until": release.promo_until, "match": "exact" if code and identity(release) else "review",

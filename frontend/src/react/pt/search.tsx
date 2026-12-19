@@ -12,6 +12,8 @@ import { API, block, Choice, choices, date, enc, fields, label, note, Problem, p
 
 import { Destination, size, summary } from './destination';
 import { available, chooseOne, toggleOne, type Candidate, type Search, type Results, type Source, type Submission } from './batch-selection';
+import { LabelPriority, SiteLabels } from './site-labels';
+import { qualityOrder, rankLabels } from './batch-selection';
 import { BatchButton } from './batch';
 import { BatchRecovery } from './batch-submit';
 
@@ -89,6 +91,7 @@ function Magnet({ hash }: { hash: string }) {
 /** 二种游标各自处理。修订变化后由首屏开始重读，选择仅以候选 ID 保留。 */
 function Matches({ search, status, submit }: { search: Search; status: Status; submit(body: Submission): void }) {
   const [selected, select] = useState('');
+  const [order, setOrder] = useState<string[]>([]);
   const [selection, setSelection] = useState<string[]>([]);
   const [expired, setExpired] = useState(false);
   const action = useAction();
@@ -109,7 +112,8 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
   if (expired) return <span>{pt('expired')}</span>;
   if (query.error) return <Problem error={query.error} retry={query.refetch} />;
   if (!first) return <span role="status">{pt('running')}</span>;
-  const items = query.data?.pages.filter(page => page.revision === first.revision).flatMap(page => page.items) || [];
+  const all = query.data?.pages.filter(page => page.revision === first.revision).flatMap(page => page.items) || [];
+  const items = rankLabels(order.length ? qualityOrder(all) : all, order);
   // 页面修订后只接受仍然有效的候选，防止旧勾选在权限变化后被提交。
   const options = items.filter(item => available(item, status));
   const picked = chooseOne(options.filter(item => selection.includes(item.candidate_id)));
@@ -139,7 +143,14 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
         </Button>}
     </div>)}
     <Problem error={action.error} />
-    {!items.length && first.state === 'complete' && <p>{pt('empty')}</p>}
+    {!items.length && first.state === 'complete' && <p>{pt(order.length ? 'labelEmpty' : 'empty')}</p>}
+    <LabelPriority items={all} value={order} change={next => {
+      // 只替换已选作品的版本，不能因切换标签自动扩大手动勾选的作品范围。
+      const targets = new Set(picked.map(item => item.target_id));
+      setOrder(next);
+      pick(chooseOne(rankLabels(next.length ? qualityOrder(all) : all, next)
+        .filter(item => targets.has(item.target_id) && available(item, status) && item.match === 'exact')));
+    }} />
     {controls}
     {options.length > chooseOne(options).length && <span className={note}>{pt('batchVersions')}</span>}
     {items.map(item => {
@@ -153,6 +164,7 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
             onChange={() => pick(toggleOne(picked, item))} />}
           <strong>{item.site_id} · {item.name}</strong>
         </label>
+        <SiteLabels item={item} />
         <span>{label(item.transport)} · {size(item.size_bytes)} · {pt('seeders')} {item.seeders ?? pt('unknown')}
           {' · '}{pt('factor')} {item.download_factor == null ? pt('unknown') : item.download_factor + '×'}
           {' · '}{item.promo_end_kind === 'fixed' ? date(item.promo_until) : label(item.promo_end_kind)}</span>

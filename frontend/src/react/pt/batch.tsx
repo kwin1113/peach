@@ -7,6 +7,7 @@ import { v1Get, v1Send } from '../../api/v1';
 import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { Destination, size, summary } from './destination';
 import { available, chooseOne, free, parseCodes, recommend, type Candidate, type Results, type Search } from './batch-selection';
+import { LabelPriority, SiteLabels } from './site-labels';
 import { DeliveryList, useBatchSubmit } from './batch-submit';
 import { API, block, Choice, date, enc, label, note, Problem, pt, requestKey, row, stack,
   type Status, useAction, useRead } from './shared';
@@ -14,7 +15,8 @@ import { API, block, Choice, date, enc, label, note, Problem, pt, requestKey, ro
 interface Work {
   code: string;
   choices: Candidate[];
-  selected?: Candidate;
+  // 未手选时跟随推荐，显式跳过不会因其他行的重试而恢复。
+  manual?: string;
   error?: unknown;
   warning?: string;
   expires: number;
@@ -42,16 +44,16 @@ async function searchWork(code: string, library: string, status: Status, signal:
     items.push(...page.items);
   }
   const choices = recommend(items, status);
-  return { code, choices, selected: choices[0], warning, expires };
+  return { code, choices, warning, expires };
 }
 
 /** 优惠证据不足时明确提示可能计流量；不按标题里的 FREE 字样判断。 */
 function Info({ item }: { item: Candidate }) {
   const promotion = free(item) ? pt('batchFree') + (item.promo_until ? ' · ' + date(item.promo_until) : '')
     : pt('batchMetered') + (item.download_factor != null ? ' · ' + item.download_factor + '×' : '');
-  return <span className={note}>{[item.site_id, size(item.size_bytes), item.transport === 'torrent' && promotion,
+  return <><SiteLabels item={item} /><span className={note}>{[item.site_id, size(item.size_bytes), item.transport === 'torrent' && promotion,
     item.chinese_subtitles && pt('batchChinese'), item.height && item.height + 'p',
-    pt('seeders') + ' ' + (item.seeders ?? pt('unknown'))].filter(Boolean).join(' · ')}</span>;
+    pt('seeders') + ' ' + (item.seeders ?? pt('unknown'))].filter(Boolean).join(' · ')}</span></>;
 }
 
 /** 逐个搜索，失败保留原行，重试不重复查询其他番号。修改输入后移除旧结果。 */
@@ -60,6 +62,7 @@ function CodePicker({ codes, status, library, review, hidden }: {
 }) {
   const [text, setText] = useState(() => parseCodes(codes.join('\n')).join('\n'));
   const [target, setTarget] = useState(library || status.libraries[0]?.id || '');
+  const [order, setOrder] = useState<string[]>([]);
   const [works, setWorks] = useState<Work[]>([]);
   const [progress, setProgress] = useState('');
   const action = useAction();
@@ -81,7 +84,18 @@ function CodePicker({ codes, status, library, review, hidden }: {
     }
     setProgress('');
   });
-  const chosen = works.filter(work => work.selected);
+  // 原始候选保留在 works，切换优先级直接重算，清除后可找回先前被过滤的发布。
+  const ranked = works.map(work => {
+    const choices = recommend(work.choices, status, order);
+    const selected = work.manual ? choices.find(item => item.candidate_id === work.manual) : choices[0];
+    return { ...work, choices, selected, missed: !!order.length && !!work.choices.length && !choices.length };
+  });
+  const changeOrder = (next: string[]) => {
+    setOrder(next);
+    // 改变推荐规则时重新选版，但尊重用户明确跳过的作品。
+    setWorks(rows => rows.map(work => work.manual && work.manual !== 'skip' ? { ...work, manual: undefined } : work));
+  };
+  const chosen = ranked.filter(work => work.selected);
   const items = chooseOne(chosen.flatMap(work => work.selected || []));
   const expires = Math.min(...chosen.map(work => work.expires));
   if (hidden) return null;
@@ -90,10 +104,10 @@ function CodePicker({ codes, status, library, review, hidden }: {
       <strong>{pt('batchCodes')}</strong>
       <textarea rows={3} className="w-full rounded-lg border border-separator-border bg-transparent p-3 text-body-medium"
         placeholder={'ABC-123\nABC-124'} value={text} disabled={action.busy}
-        onChange={event => { setText(event.target.value); setWorks([]) }} />
+        onChange={event => { setText(event.target.value); setWorks([]); setOrder([]) }} />
     </label>
     <Choice name="library" value={target} options={status.libraries} disabled={action.busy}
-      select={value => { setTarget(value); setWorks([]) }} />
+      select={value => { setTarget(value); setWorks([]); setOrder([]) }} />
     {tooLong && <span role="alert">{pt('batchLong')}</span>}
     <p className={note}>{pt('batchHint', { count: queries.length, limit: batchCodeLimit })}</p>
     <div className={row}>
@@ -105,21 +119,22 @@ function CodePicker({ codes, status, library, review, hidden }: {
       {!target && <span>{pt('noLibrary')}</span>}
     </div>
     <Problem error={action.error} />
-    {works.map(work => <div key={work.code} className={block}>
+    <LabelPriority items={works.flatMap(work => work.choices)} value={order} change={changeOrder} />
+    {ranked.map(work => <div key={work.code} className={block}>
       <div className={row}>
         <strong>{work.code}</strong>
         {work.warning && <span>{work.warning}</span>}
-        {!work.choices.length && !work.error && <span>{pt('batchEmpty')}</span>}
+        {!work.choices.length && !work.error && <span>{pt(work.missed ? 'labelMiss' : 'batchEmpty')}</span>}
         <Problem error={work.error} />
-        {(!work.choices.length || work.warning || work.expires <= Date.now()) &&
+        {((!work.choices.length && !work.missed) || work.warning || work.expires <= Date.now()) &&
           <Button size="small" variant="secondary" disabled={action.busy} onClick={() => start([work.code], true)}>{pt('retry')}</Button>}
       </div>
       {!!work.choices.length && <>
         <Choice name="batchSource" value={work.selected?.candidate_id || 'skip'}
           options={[{ id: 'skip', label: pt('batchSkip') }, ...work.choices.map((item, index) => ({
-            id: item.candidate_id, label: (index ? '' : pt('batchBest') + ' · ') + item.site_id + ' · ' + item.name + ' · ' + size(item.size_bytes),
+            id: item.candidate_id, label: (index ? '' : pt('batchBest') + ' · ') + item.site_id + ' · ' + item.name + ' · ' + size(item.size_bytes) + (item.site_labels?.length ? ' · ' + item.site_labels.join(' / ') : ''),
           }))]} select={id => setWorks(rows => rows.map(entry => entry.code === work.code
-            ? { ...entry, selected: entry.choices.find(item => item.candidate_id === id) } : entry))} />
+            ? { ...entry, manual: id } : entry))} />
         {work.selected && <Info item={work.selected} />}
       </>}
     </div>)}

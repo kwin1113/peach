@@ -140,6 +140,22 @@ class _LogCapture:
 
 
 class SearchContractTests(MTeamTestCase):
+    def test_native_labels(self):
+        """新字段优先，旧格式兼容可读文本；丢弃位掩码、空值和异常标签。"""
+        page = spec_sample_page()
+        base = page['data']['data'][0]
+        page['data']['data'] = [
+            dict(base, labelsNew=[' 中字 ', 'AI破解', 'AI破解', 'HDR10+', 'hdr10+', 2, {}, ''], labels='过时'),
+            dict(base, id='43', labels='中字, AI 破解|4K'),
+            dict(base, id='44', labelsNew=None, labels='65536'),
+            dict(base, id='45', labelsNew=['https://site.invalid/key', 'passkey=secret', 'x' * 130]),
+        ]
+        adapter, recorder = self.make_adapter(routes={'search': [json_response(page)]})
+        rows = adapter.search('ABC-123').releases
+        self.assertEqual([r.site_labels for r in rows], [
+            ('中字', 'AI破解', 'HDR10+'), ('中字', 'AI 破解', '4K'), (), ()])
+        self.assertEqual(len(recorder.requests), 1)
+
     def test_search_sends_authorization_mode_and_paging(self):
         adapter, recorder = self.make_adapter(routes={"search": [json_response(spec_sample_page())]})
         page = adapter.search("ABC-123", categories=("410",))

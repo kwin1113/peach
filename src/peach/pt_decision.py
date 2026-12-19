@@ -73,7 +73,9 @@ def _promo_reason(release: SiteRelease, require: dict, now: datetime) -> str | N
 def recommendation_features(release: SiteRelease, decision: Decision) -> dict:
     """只暴露排序所需的公开特征。免费判断复用订阅规则，不泄露原始站点响应。"""
     return {"height": decision.evidence["height"],
-            "chinese_subtitles": CHINESE_SUBTITLES in decision.evidence["editions"],
+            # 站点明确标注的中字参与批量推荐，不把标题推断反向写成站点标签。
+            "chinese_subtitles": bool({"中字", "中文字幕"}.intersection(release.site_labels))
+            or CHINESE_SUBTITLES in decision.evidence["editions"],
             "verified_free": _promo_reason(release, {}, datetime.now(UTC)) is None}
 
 
