@@ -699,3 +699,33 @@ it('站点失败时只提示失败，不误报无精确匹配', async () => {
   expect(document.body.textContent).toContain('站点请求失败');
   expect(document.body.textContent).not.toContain('无可下载的精确匹配');
 });
+
+it('批量搜索分开展示已有任务、已入库、站点无资源和精确匹配失败', async () => {
+  const { press, writes } = await render(<BatchButton codes={['AA-101', 'AA-102', 'AA-103', 'AA-104']} />, {
+    search: (body: { query: string }) => ({ ...session, search_id: body.query }),
+    'search/AA-101': { ...complete, items: [{ ...release('a', 'AA-101'), allowed_actions: [], reasons: ['IN_PROGRESS'] }] },
+    'search/AA-102': { ...complete, items: [{ ...release('b', 'AA-102'), allowed_actions: [], reasons: ['ALREADY_OWNED'] }] },
+    'search/AA-103': { ...complete, sources: [{ status: 'ok', received: 0 }], items: [] },
+    'search/AA-104': { ...complete, sources: [{ status: 'ok', received: 1 }], items: [] },
+  });
+  await press('批量搜 PT');
+  await press('开始批量搜索');
+  const text = document.body.textContent!;
+  for (const reason of ['已有任务', '媒体库已有', '站点未返回资源']) expect(text).toContain(reason);
+  expect(text.match(/无可下载的精确匹配/g)).toHaveLength(1);
+  expect(writes).toHaveLength(4);
+});
+
+it('已移除的未完成任务保留历史，不列入暂停和需处理', async () => {
+  const { host } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [
+      { ...task, download_state: 'paused', removed: true, allowed_actions: [], stale: true },
+    ] } },
+  });
+  const queue = host.querySelector('[aria-label="下载队列"]')!;
+  expect(queue.textContent).toContain('已移除');
+  for (const tab of ['已暂停', '需处理']) {
+    await click(queue.querySelector('[aria-label="' + tab + '"]'));
+    expect(queue.textContent).not.toContain(task.title);
+  }
+});

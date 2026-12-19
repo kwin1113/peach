@@ -1785,6 +1785,8 @@
     "batchHint": "{{count}} unique codes, searched one at a time. Each code uses a first-page search per site. Default order is free traffic, Chinese subtitles, resolution and seeders.",
     "batchStart": "Start batch search",
     "batchStop": "Stop searching",
+    "batchNoResults": "No results from the site",
+    "taskRemoved": "Removed",
     "batchEmpty": "No downloadable exact match",
     "batchSource": "Release",
     "batchSkip": "Skip this title",

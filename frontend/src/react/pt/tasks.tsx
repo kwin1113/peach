@@ -17,6 +17,7 @@ import { API, block, card, date, enc, label, note, type Page, Problem, pt, refre
 
 interface FileRow { file_index: number; remote_index?: number | null; kind?: 'video' | 'subtitle' | null; source_rel_path: string; asset_id?: number; is_padding: boolean; is_main: boolean }
 export interface Task extends Snapshot {
+  removed?: boolean;
   mapping_id?: string | null; mapping_mode?: string | null;
   id: string; revision: number; title: string; ownership: Ownership; downloader_label: string;
   asset_ids: number[]; progress: number | null; allowed_actions: string[]; files?: FileRow[];
@@ -114,6 +115,8 @@ function matches(entry: Entry, filter: Filter): boolean {
     return waiting ? filter === 'queueWaiting' : filter === 'queueIssues';
   }
   const task = entry.task;
+  // 已确认移除的任务只留在全部历史中，不参与活跃计数或异常提醒。
+  if (task.removed) return false;
   switch (filter) {
     case 'queueActive': return ['downloading', 'checking'].includes(task.download_state);
     case 'queueWaiting': return task.download_state === 'pending';
@@ -127,6 +130,7 @@ function matches(entry: Entry, filter: Filter): boolean {
 
 /** 排序不随进度跳动，先列待处理和活跃项，再列排队、暂停与完成项。 */
 function priority(entry: Entry) {
+  if (entry.task?.removed) return filters.length;
   return (['queueIssues', 'queueActive', 'queueWaiting', 'queuePaused', 'queueDone'] as const)
     .findIndex(filter => matches(entry, filter));
 }
@@ -154,11 +158,11 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
           {href ? <a href={href} className="hover:underline">{name}</a> : name}
         </strong>
         <span className="truncate text-caption-1-regular text-text-secondary">{task.downloader_label}
-          {task.hidden && ' · ' + pt('hidden')}{task.stale && ' · ' + pt('stale')}</span>
+          {task.hidden && ' · ' + pt('hidden')}{!task.removed && task.stale && ' · ' + pt('stale')}</span>
       </div>
       <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto">
-        <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>{label(task.download_state)}</Chip>
-        {done ? <span className="text-caption-1-regular text-text-secondary md:min-w-48">
+        <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>{task.removed ? pt('taskRemoved') : label(task.download_state)}</Chip>
+        {task.removed ? null : done ? <span className="text-caption-1-regular text-text-secondary md:min-w-48">
           {label(task.seeding_state)} · {label(task.organization_state)}
         </span> : <div className="flex min-w-28 flex-1 items-center gap-2 md:w-48">
           <div role="progressbar" aria-label={name} aria-valuenow={percent ?? undefined}
@@ -177,8 +181,8 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
     {open !== undefined && <div hidden={!open}>
       <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">
         <span className={note}>{name} · {label(task.ownership)}</span>
-        <States data={task} progress={task.progress} />
-        {writable && task.ownership !== 'adopted_observe' && <Controls task={task} />}
+        {!task.removed && <States data={task} progress={task.progress} />}
+        {!task.removed && writable && task.ownership !== 'adopted_observe' && <Controls task={task} />}
         {open && <>
           <Problem error={detail.error} retry={detail.refetch} />
           {!!detail.data?.files?.length && <strong>{pt('files')}</strong>}

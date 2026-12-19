@@ -13,7 +13,7 @@ from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, Tra
 
 # 所有视图共用同一份血缘。观察任务可能没有意图，清理发布观测也不能丢失资产。
 _TASKS = f"""
-SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
+SELECT t.*, i.reason intent_reason, d.label,d.enabled,d.generation,d.capabilities_json,
        COALESCE(g.library_id,json_extract(b.binding_json,'$.library_id')) library_id,
        COALESCE(g.code_key,json_extract(b.binding_json,'$.code_key')) code_key,
        g.target_state,b.binding_json,{pt_import_bindings.SHARED},m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
@@ -22,7 +22,8 @@ SELECT t.*, d.label,d.enabled,d.generation,d.capabilities_json,
          WHERE client_task_id=t.id ORDER BY id DESC LIMIT 1) plan_state
   FROM pt_client_task t JOIN pt_downloader d ON t.downloader_id=d.id
   LEFT JOIN (SELECT client_task_id,MIN(id) intent_id FROM pt_download_intent
-             WHERE submission_state='submitted' GROUP BY client_task_id) x ON x.client_task_id=t.id
+             WHERE submission_state='submitted' OR (submission_state='cancelled' AND reason='TASK_REMOVED')
+             GROUP BY client_task_id) x ON x.client_task_id=t.id
   LEFT JOIN pt_download_intent i ON i.id=x.intent_id
   LEFT JOIN pt_import_binding b ON b.client_task_id=t.id
   LEFT JOIN pt_target g ON g.id=i.target_id LEFT JOIN pt_path_mapping m ON m.id=COALESCE(i.mapping_id,b.mapping_id)
@@ -123,7 +124,9 @@ def _view(state, row, files, metadata, busy):
     ids = sorted({file['asset_id'] for file in bound})
     media, playable, hidden = _media(state, row, bound)
     title = row['code_key'] or (_relative(files[0]['source_rel_path']) if files else '')
-    return dict(id=str(row['id']), revision=row['revision'], title=title, library_id=row['library_id'],
+    # 保留原番号与文件列表。已移除任务的旧快照不能再展示成暂停中的活跃下载。
+    removed = not row['active_flag'] and row['intent_reason'] == 'TASK_REMOVED'
+    return dict(id=str(row['id']), revision=row['revision'], title=title, removed=removed, library_id=row['library_id'],
                 downloader_id=str(row['downloader_id']), downloader_label=row['label'],
                 mapping_id=str(row['mapping_id']) if row['mapping_id'] else None, mapping_mode=row['mapping_mode'],
                 ownership=row['ownership'], observed_at=row['observed_at'], stale=stale,

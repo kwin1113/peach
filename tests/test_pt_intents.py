@@ -366,6 +366,33 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(self.engine.get(1)["submission_state"], "rejected")
         self.assertEqual(self.engine.capacity.snapshot(), [])
 
+    def test_repair_removed_and_submit_same_release_again(self):
+        """模拟旧版已确认移除的残留记录。修复后同一个发布能重新受理，幂等键不重放。"""
+        from peach import pt_receipts, pt_task_actions
+        from peach.pt_types import OperationState
+        self.submit()
+        self.engine.tick()
+        task = self.rows('pt_client_task')[0]
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_client_task SET active_flag=0")
+            ref = dict(action='remove_keep_files', task_id=task['id'], info_hash=task['info_hash'],
+                       generation=task['downloader_generation'], task_generation=task['task_generation'],
+                       downloader_id=task['downloader_id'])
+            receipt = pt_receipts.accept(con, actor='owner', operation=pt_task_actions.OPERATION,
+                                         idempotency_key='verified-removal-001', digest='test',
+                                         response={}, business_ref=ref, now=utc_now_text())
+            pt_receipts.finalize(con, receipt['id'], state=OperationState.SUCCEEDED)
+            self.assertTrue(pt_task_actions.release_removed_target(con, task['id']))
+            self.assertFalse(pt_task_actions.release_removed_target(con, task['id']))
+        self.assertEqual(self.submit(key='new-intent-after-removal')['submission_state'], 'queued')
+        self.assertEqual(len(self.resolves), 1)
+        self.assertEqual(len(self.adds), 1)
+        self.mock.clear()
+        self.engine.tick()
+        self.assertEqual(self.engine.get(2)['submission_state'], 'submitted')
+        self.assertEqual([r['active_flag'] for r in self.rows('pt_client_task')], [0, 1])
+        self.assertEqual([r['task_generation'] for r in self.rows('pt_client_task')], [1, 2])
+
     def test_same_release_across_searches_and_restart(self):
         """不同候选、目标、下载器和请求键均不得再次消费同一发布的额度。"""
         self.submit()

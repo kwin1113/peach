@@ -1663,6 +1663,8 @@
     "batchHint": "去重后 {{count}} 个番号，逐个搜索。每个番号查一次各站首页，消耗搜索额度。默认优先免费、中字、高清、做种多的资源。",
     "batchStart": "开始批量搜索",
     "batchStop": "停止搜索",
+    "batchNoResults": "站点未返回资源",
+    "taskRemoved": "已移除",
     "batchEmpty": "无可下载的精确匹配",
     "batchSource": "资源版本",
     "batchSkip": "跳过这部",

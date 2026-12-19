@@ -153,6 +153,62 @@ class TaskRoutesTests(unittest.TestCase):
         self.assertEqual(self.get('tasks/5')['asset_ids'], [self.aid])
         self.assertEqual((self.data.root / 'Pack/ABC-123.mp4').read_bytes(), b'file')
 
+        # 已入库资产仍受保护，移除做种任务不能重新开放下载。
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute('SELECT target_state FROM pt_target WHERE id=1').fetchone()[0], 'satisfied')
+
+    def _incomplete(self):
+        """模拟尚未入库的暂停任务，文件与远端身份和原有测试一致。"""
+        with self.db.write_transaction() as c:
+            c.execute("UPDATE pt_task_file SET asset_id=NULL WHERE client_task_id=5")
+            c.execute("UPDATE pt_client_task SET download_state='paused',seeding_state='not_ready' WHERE id=5")
+            c.execute("UPDATE pt_target SET target_state='reserved' WHERE id=1")
+        self.remote.snapshot = replace(self.remote.snapshot, download_state=DownloadState.PAUSED,
+                                       seeding_state=SeedingState.NOT_READY)
+
+    def test_removed_reopens_unfinished_target(self):
+        """确认远端已移除后，默认搜索和新的下载意图都不再被历史任务拦截。"""
+        self._incomplete()
+        action = 'remove_keep_files'
+        url = self.send(action, confirmation_id=self.preview(action))
+        self.assertEqual(self.get(url)['state'], 'succeeded')
+        with self.db.write_transaction() as c:
+            self.assertEqual(c.execute('SELECT target_state FROM pt_target WHERE id=1').fetchone()[0], 'waiting_match')
+            self.assertEqual(tuple(c.execute('SELECT submission_state,client_task_id FROM pt_download_intent').fetchone()),
+                             ('cancelled', 5))
+            self.assertFalse(pt_task_actions.release_removed_target(c, 5))
+            # 插入新意图验证目标唯一索引也已释放。
+            c.execute("INSERT INTO pt_download_intent(target_id,downloader_id,downloader_generation,"
+                      "submission_state,strategy,created_at,updated_at) VALUES(1,1,1,'queued','hardlink','now','now')")
+        task = self.get('tasks/5')
+        self.assertTrue(task['removed'])
+        self.assertEqual(task['title'], 'ABC-123')
+        self.assertEqual(task['allowed_actions'], [])
+        self.assertEqual(self.calls, [action])
+        self.assertTrue((self.data.root / 'Pack/ABC-123.mp4').exists())
+
+    def test_finished_since_preview_keeps_task(self):
+        """本地仍显示暂停时若远端已完成，需先刷新状态，不能按旧快照删种再解锁。"""
+        self._incomplete()
+        action = 'remove_keep_files'
+        token = self.preview(action)
+        self.remote.snapshot = self.data.snapshot
+        url = self.send(action, confirmation_id=token)
+        self.assertEqual(self.get(url)['state'], 'failed')
+        self.assertFalse(self.calls)
+
+    def test_missing_or_uncertain_does_not_release(self):
+        """失联、移除响应未确认或无成功回执都不能松开防重。"""
+        self._incomplete()
+        action = 'remove_keep_files'
+        self.remote.control = lambda a, h: ControlResult(a, True, h)
+        url = self.send(action, confirmation_id=self.preview(action))
+        self.assertEqual(self.get(url)['state'], 'unknown')
+        with self.db.write_transaction() as c:
+            c.execute("UPDATE pt_client_task SET active_flag=0 WHERE id=5")
+            self.assertFalse(pt_task_actions.release_removed_target(c, 5))
+            self.assertEqual(c.execute('SELECT target_state FROM pt_target WHERE id=1').fetchone()[0], 'reserved')
+
     def test_release_and_revision(self):
         """释放控制只写授权状态，旧版票据不能再调用下载器。"""
         self.assertEqual(self.send('stop', 409, expected_revision=self.revision+1), 'REVISION_CONFLICT')

@@ -19,6 +19,7 @@ interface Work {
   manual?: string;
   error?: unknown;
   warning?: string;
+  unavailable?: string;
   expires: number;
 }
 interface Review { items: Candidate[]; library: string; expires?: number }
@@ -37,13 +38,19 @@ async function searchWork(code: string, library: string, status: Status, signal:
   }
   const warning = page.sources.filter(source => source.status !== 'ok').map(source =>
     label(source.reason || source.status) + (source.retry_after_s ? pt('retryLater', { seconds: source.retry_after_s }) : '')).join(' · ');
+  const sources = page.sources;
   const items = [...page.items];
   while (page.next_cursor) {
     page = await v1Get<Results>(path + '?cursor=' + enc(page.next_cursor), signal);
     items.push(...page.items);
   }
   const choices = recommend(items, status);
-  return { code, choices, warning, expires };
+  // 站点空页与本地防重分开提示。只解释精确命中的阻断原因，不用相似番号推断馆藏。
+  const reasons = new Set(items.filter(item => item.match === 'exact').flatMap(item => item.reasons));
+  const blocked = ['ALREADY_OWNED', 'IN_PROGRESS', 'IGNORED'].find(reason => reasons.has(reason));
+  const empty = !items.length && sources.length > 0 && sources.every(s => s.status === 'ok' && s.received === 0);
+  const unavailable = blocked || (empty ? 'batchNoResults' : undefined);
+  return { code, choices, warning, expires, unavailable };
 }
 
 /** 优惠证据不足时明确提示可能计流量；不按标题里的 FREE 字样判断。 */
@@ -126,7 +133,7 @@ function CodePicker({ codes, status, library, review, hidden }: {
       <div className={row}>
         <strong>{work.code}</strong>
         {work.warning && <span>{work.warning}</span>}
-        {!work.choices.length && !work.error && !work.warning && <span>{pt('batchEmpty')}</span>}
+        {!work.choices.length && !work.error && (work.unavailable || !work.warning) && <span>{pt(work.unavailable || 'batchEmpty')}</span>}
         <Problem error={work.error} />
         {(!work.choices.length || work.warning || work.expires <= Date.now()) &&
           <Button size="small" variant="secondary" disabled={action.busy} onClick={() => start([work.code], true)}>{pt('retry')}</Button>}

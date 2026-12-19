@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "8f813270-b885-4da8-8591-049bfc91db43", e._sentryDebugIdIdentifier = "sentry-dbid-8f813270-b885-4da8-8591-049bfc91db43");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "1b819277-1cfa-4e9d-ad70-a2572ad2897d", e._sentryDebugIdIdentifier = "sentry-dbid-1b819277-1cfa-4e9d-ad70-a2572ad2897d");
 	} catch {}
 })();
 import { Page as e } from "./peach-app.page-QAncjzM1.js";
@@ -788,13 +788,13 @@ function pe({ tasks: e, writable: t }) {
 	});
 }
 // src/react/pt/tasks.tsx
-var X = ["remove_keep_files", "release_control"], Z = [
+var X = ["remove_keep_files", "release_control"], me = [
 	"start",
 	"stop",
 	"verify",
 	...X
 ];
-function me({ task: e }) {
+function he({ task: e }) {
 	let [r, i] = (0, W.useState)(), [a, o] = (0, W.useState)(""), [s, c] = (0, W.useState)(!1), l = L(), d = "tasks/" + x(e.id), f = z({
 		queryKey: ["pt-operation", a],
 		enabled: !!a,
@@ -885,7 +885,7 @@ function me({ task: e }) {
 			]
 		}) : /* @__PURE__ */ (0, G.jsx)("div", {
 			className: N,
-			children: Z.filter((t) => e.allowed_actions.includes(t) && (e.ownership !== "adopted_index" || t === "release_control")).map((e) => /* @__PURE__ */ (0, G.jsx)(n, {
+			children: me.filter((t) => e.allowed_actions.includes(t) && (e.ownership !== "adopted_index" || t === "release_control")).map((e) => /* @__PURE__ */ (0, G.jsx)(n, {
 				size: "small",
 				variant: "secondary",
 				disabled: m,
@@ -917,7 +917,7 @@ function me({ task: e }) {
 		/* @__PURE__ */ (0, G.jsx)(u, { error: l.error || f.error })
 	] });
 }
-var he = [
+var Z = [
 	"queueAll",
 	"queueActive",
 	"queueWaiting",
@@ -934,6 +934,7 @@ function Q(e, t) {
 		"submitting"
 	].includes(e.intent.submission_state) ? t === "queueWaiting" : t === "queueIssues";
 	let n = e.task;
+	if (n.removed) return !1;
 	switch (t) {
 		case "queueActive": return ["downloading", "checking"].includes(n.download_state);
 		case "queueWaiting": return n.download_state === "pending";
@@ -943,7 +944,7 @@ function Q(e, t) {
 	}
 }
 function $(e) {
-	return [
+	return e.task?.removed ? Z.length : [
 		"queueIssues",
 		"queueActive",
 		"queueWaiting",
@@ -981,7 +982,7 @@ function ge({ task: e, writable: t }) {
 						children: [
 							e.downloader_label,
 							e.hidden && " · " + E("hidden"),
-							e.stale && " · " + E("stale")
+							!e.removed && e.stale && " · " + E("stale")
 						]
 					})]
 				}),
@@ -989,8 +990,8 @@ function ge({ task: e, writable: t }) {
 					className: "order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto",
 					children: [/* @__PURE__ */ (0, G.jsx)(a, {
 						color: f ? "rose" : s ? "lime" : c ? "blue" : "neutral",
-						children: w(e.download_state)
-					}), s ? /* @__PURE__ */ (0, G.jsxs)("span", {
+						children: e.removed ? E("taskRemoved") : w(e.download_state)
+					}), e.removed ? null : s ? /* @__PURE__ */ (0, G.jsxs)("span", {
 						className: "text-caption-1-regular text-text-secondary md:min-w-48",
 						children: [
 							w(e.seeding_state),
@@ -1036,11 +1037,11 @@ function ge({ task: e, writable: t }) {
 							w(e.ownership)
 						]
 					}),
-					/* @__PURE__ */ (0, G.jsx)(m, {
+					!e.removed && /* @__PURE__ */ (0, G.jsx)(m, {
 						data: e,
 						progress: e.progress
 					}),
-					t && e.ownership !== "adopted_observe" && /* @__PURE__ */ (0, G.jsx)(me, { task: e }),
+					!e.removed && t && e.ownership !== "adopted_observe" && /* @__PURE__ */ (0, G.jsx)(he, { task: e }),
 					r && /* @__PURE__ */ (0, G.jsxs)(G.Fragment, { children: [
 						/* @__PURE__ */ (0, G.jsx)(u, {
 							error: o.error,
@@ -1151,7 +1152,7 @@ function _e() {
 						className: "flex min-w-0 flex-wrap items-center justify-between gap-3",
 						children: [/* @__PURE__ */ (0, G.jsx)("div", {
 							className: "inline-grid w-full min-w-0 grid-cols-3 items-center gap-1 sm:flex sm:w-auto sm:flex-wrap",
-							children: he.map((t) => /* @__PURE__ */ (0, G.jsxs)(n, {
+							children: Z.map((t) => /* @__PURE__ */ (0, G.jsxs)(n, {
 								size: "small",
 								variant: e === t ? "primary" : "ghost",
 								className: e === t ? "" : "bg-transparent text-text-secondary hover:bg-background-tertiary-default",
@@ -1247,4 +1248,4 @@ function ve() {
 }
 export { ve as DownloadsPage };
 
-//# debugId=8f813270-b885-4da8-8591-049bfc91db43
+//# debugId=1b819277-1cfa-4e9d-ad70-a2572ad2897d
