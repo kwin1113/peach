@@ -1,4 +1,4 @@
-"""NAS 独立同步进程。只读 Peach 账本，生成 Emby 本地电影资料并通知专用实例。"""
+"""Peach 内置的 NAS 同步任务。只读 Peach 账本，生成 Emby 本地电影资料并通知专用实例。"""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -6,12 +6,14 @@ from contextlib import closing
 import hashlib
 import io
 import json
+import logging
 import os
 from pathlib import Path, PureWindowsPath
 import re
 import sqlite3
 import stat
 import tempfile
+import threading
 import time
 from xml.etree import ElementTree as ET
 
@@ -217,8 +219,9 @@ def sync(database, library, covers, metadata, state, notify):
     wrote = errors = 0
     rows, people, genres, resources = _records(database)
     snapshots = _snapshots(metadata, {normalise_code_key(row["code"]) for row in rows})
-    images = saved.get("images", {}).copy()
     root = library.resolve(strict=True)
+    # 独立容器的 /library 缓存键已失效，切换后重新核验图片，保留相对路径记录的文件归属。
+    images = {k: v for k, v in saved.get("images", {}).items() if Path(k).is_relative_to(root)}
     for row in rows:
         key = normalise_code_key(row["code"])
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", key) or not row["catalog_title"].strip():
@@ -265,20 +268,69 @@ def _refresh():
         response.raise_for_status()
 
 
-def main():
-    """每分钟对账，单次失败不影响 Peach 入库。日志仅记录统计值和错误类型。"""
-    while True:
+class EmbySync:
+    """由 Peach 账本生命周期管理，默认关闭。复用原同步器的归属清单和待刷新记录。"""
+
+    def __init__(self, database, covers, metadata, writable, *, library=Path("/storage/library"),
+                 state=Path("/emby-state/emby.json")):
+        """库和状态沿用 NAS 的绑定目录，密钥仍由刷新时读取，不进入账本。"""
+        self.enabled = os.environ.get("PEACH_EMBY_SYNC") == "1"
+        self.database = database
+        self.covers = covers
+        self.metadata = metadata
+        self.library = library
+        self.state = state
+        self.writable = writable
+        self.status = {"state": "waiting" if self.enabled else "disabled"}
+        self._stop = threading.Event()
+        self._guard = threading.Lock()
+        self._thread = None
+
+    def start(self):
+        """仅在启用且账本激活后启动一条线程，重入时不重复调度。"""
+        with self._guard:
+            if not self.enabled or self._thread is not None or self._stop.is_set():
+                return
+            self._thread = threading.Thread(target=self._run, name="peach-emby-sync", daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        """立即唤醒空闲任务，等正在写入的轮次完成，再释放主服务资源。"""
+        with self._guard:
+            self._stop.set()
+            thread = self._thread
+        if thread is not None:
+            thread.join()
+            self.status = {"state": "stopped"}
+
+    def _run(self):
+        """首轮立即接管，之后每轮结束等待一分钟。慢盘不会堆积并行任务。"""
+        while not self._stop.is_set():
+            self.tick()
+            if self._stop.wait(60):
+                break
+
+    def tick(self):
+        """单轮失败不阻断 Peach。只暴露统计、时间和异常类型，不输出路径和响应。"""
+        if not self.enabled or self._stop.is_set():
+            return
         try:
-            report = sync(Path("/ledger/ledger.db"), Path("/library"), Path("/covers"),
-                          Path("/metadata"), Path("/state/emby.json"), _refresh)
-            # 独立进程没有 Web 端口，只有对账和刷新均成功才更新时间戳。
-            if report["errors"] == 0:
-                Path("/tmp/emby-sync-ok").touch()
-            print(json.dumps(report), flush=True)
-        except (OSError, ValueError, sqlite3.Error, httpx.HTTPError) as exc:
-            print("sync failed", type(exc).__name__, flush=True)
-        time.sleep(60)
-
-
-if __name__ == "__main__":
-    main()
+            if not self.writable():
+                self.status = {"state": "paused"}
+                return
+            # NAS 使用 Linux 文件锁，多个 Web 进程共享同一绑定目录也不会同时写 NFO。
+            import fcntl
+            with self.state.with_suffix(".lock").open("a") as lock:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    self.status = {"state": "busy"}
+                    return
+                # 挂载缺失时不能把现有作品、封面或简介当成已删除。
+                if not all(p.is_dir() for p in (self.library, self.covers, self.metadata)):
+                    raise FileNotFoundError
+                result = sync(self.database, self.library, self.covers, self.metadata, self.state, _refresh)
+            self.status = {"state": "error" if result["errors"] else "ok", "checked_at": int(time.time()), **result}
+        except Exception as exc:
+            self.status = {"state": "error", "checked_at": int(time.time()), "error": type(exc).__name__}
+            logging.getLogger(__name__).warning("Emby sync failed: %s", type(exc).__name__)

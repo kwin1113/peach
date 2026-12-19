@@ -4040,6 +4040,22 @@ class UnconfiguredMachineTests(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn(str(database), captured.output[0])
                 self.assertEqual(database.read_bytes() if database.exists() else None, original)
 
+    async def test_emby_sync_lifespan(self):
+        """NAS 显式开启时随账本启动和退出，不依赖额外容器。"""
+        parent = self.settings.db_path.parent
+        parent.mkdir(parents=True)
+        database = fresh_ledger(parent)
+        started = threading.Event()
+        with patch.dict(os.environ, PEACH_EMBY_SYNC='1'), patch('peach.emby_export.EmbySync.tick',
+                                                               side_effect=started.set) as tick:
+            async with self.ledger_client(database) as (app, client):
+                self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                self.assertEqual(tick.call_count, 1)
+                health = await client.get('http://127.0.0.1/healthz')
+                self.assertEqual(health.json()['emby_sync'], app.state.emby_sync.status)
+                self.assertEqual((await client.get('http://127.0.0.1/healthz?ready=1')).status_code, 200)
+            self.assertEqual(app.state.emby_sync.status['state'], 'stopped')
+
     async def test_current_ledger_starts_background_workers_and_stops_them_with_the_service(self):
         parent = self.settings.db_path.parent
         parent.mkdir(parents=True)
@@ -4050,6 +4066,7 @@ class UnconfiguredMachineTests(unittest.IsolatedAsyncioTestCase):
             for service in ("follow_scheduler", "follow_backfill", "follow_evidence", "follow_media_resolver"):
                 self.assertFalse(hasattr(app.state, service), service)
             self.assertTrue(app.state.web_contract.feed_scheduler._started)
+            self.assertEqual(app.state.emby_sync.status['state'], 'disabled')
             ready = await client.get('http://127.0.0.1/healthz?ready=1')
             self.assertEqual(ready.status_code, 200)
             self.assertTrue(ready.json()['ready'])

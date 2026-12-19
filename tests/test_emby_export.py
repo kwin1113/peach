@@ -168,3 +168,86 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(self.sync()['written'], 0)
         self.sync()
         self.assertEqual(self.notify.call_count, 2)
+
+    def test_integrated_worker_takes_over_and_retries(self):
+        """接管上版状态后不重写媒体。字幕单独变动只触发刷新，失败后重启可补发。"""
+        from unittest.mock import patch
+        from peach.emby_export import EmbySync
+
+        self.sync()
+        # 上版的缓存键使用独立容器的绝对路径，文件归属按相对路径保留。
+        state = self.root / 'state.json'
+        old = json.loads(state.read_text())
+        old['images'] = {str(Path('/library') / Path(k).relative_to(self.root / 'library')): v
+                         for k, v in old['images'].items()}
+        state.write_text(json.dumps(old))
+        self.notify.reset_mock()
+        writable = False
+
+        def service():
+            """在临时目录模拟主服务持有的目录与账本。"""
+            return EmbySync(self.root / 'ledger.db', self.root / 'covers', self.root / 'metadata',
+                            lambda: writable, library=self.root / 'library', state=self.root / 'state.json')
+
+        with patch.dict(os.environ, PEACH_EMBY_SYNC='1'), patch('peach.emby_export._refresh', self.notify):
+            worker = service()
+            worker.tick()
+            self.assertEqual(worker.status['state'], 'paused')
+            writable = True
+            worker.tick()
+            self.assertEqual(worker.status['written'], 0)
+            self.notify.assert_not_called()
+            migrated = json.loads(state.read_text())
+            self.assertEqual(migrated['files'], old['files'])
+            self.assertEqual(len(migrated['images']), 2)
+            # 元数据挂载暂时掉线时，不能清空简介或推进检查点。
+            (self.root / 'metadata').rename(self.root / 'offline')
+            with self.assertLogs('peach.emby_export', level='WARNING'):
+                worker.tick()
+            self.assertEqual(worker.status['state'], 'error')
+            self.assertEqual(json.loads(state.read_text()), migrated)
+            (self.root / 'offline').rename(self.root / 'metadata')
+            self.video.with_suffix('.zh.srt').write_text('demo')
+            self.notify.side_effect = OSError('secret not for logs')
+            with self.assertLogs('peach.emby_export', level='WARNING') as logs:
+                worker.tick()
+            self.assertNotIn('secret', str(logs.output))
+            self.assertEqual(worker.status['state'], 'error')
+            self.assertTrue(json.loads((self.root / 'state.json').read_text())['pending'])
+            self.notify.side_effect = None
+            worker = service()
+            worker.tick()
+            worker.tick()
+            self.assertEqual(self.notify.call_count, 2)
+            self.assertEqual(worker.status['state'], 'ok')
+            self.assertEqual(worker.status['videos'], 1)
+            self.assertTrue(self.video.samefile(self.root / 'seed.mp4'))
+
+    def test_worker_exclusive_and_shutdown(self):
+        """重复激活和第二个实例不能并发导出。停止时唤醒等待中的线程。"""
+        import threading
+        from unittest.mock import patch
+        from peach.emby_export import EmbySync
+
+        entered, release = threading.Event(), threading.Event()
+
+        def held(*args):
+            """第一轮停在文件处理中，让另一实例尝试同一状态文件。"""
+            entered.set()
+            release.wait(4)
+            return dict(videos=1, written=0, errors=0)
+
+        with patch.dict(os.environ, PEACH_EMBY_SYNC='1'), patch('peach.emby_export.sync', side_effect=held) as run:
+            args = (self.root / 'ledger.db', self.root / 'covers', self.root / 'metadata', lambda: True)
+            workers = [EmbySync(*args, library=self.root / 'library', state=self.root / 'state.json') for _ in range(2)]
+            try:
+                workers[0].start()
+                workers[0].start()
+                self.assertTrue(entered.wait(2))
+                workers[1].tick()
+                self.assertEqual(workers[1].status['state'], 'busy')
+                self.assertEqual(run.call_count, 1)
+            finally:
+                release.set()
+                workers[0].stop()
+            self.assertEqual(workers[0].status['state'], 'stopped')

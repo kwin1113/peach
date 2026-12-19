@@ -1033,8 +1033,14 @@ def create_app(
         # 握手要等 cloudflared 连上边缘，断网时会等满 `wait_timeout`；放在后台，本机访问
         # 不等公网入口。连接进度由 `tunnel_manager.snapshot()` 报告。
         tunnel_startup = asyncio.create_task(asyncio.to_thread(_start_tunnel, settings, tunnel_manager))
+        # Emby 与其他账本服务一起等待迁移完成，维护、更新和只读期间不写入库目录。
+        from .emby_export import EmbySync
+        emby_sync = _app.state.emby_sync = EmbySync(
+            settings.db_path, settings.cover_root, settings_file.active().directory('sources') / 'library-metadata',
+            lambda: _writer(sync) and not contract.database.corrupted and not _installation_in_progress(settings.db_path),
+        )
         services = (seed_sharing, feed_scheduler, push_discovery, downloads, recovery_service, jav_browser, upgrade_repairs,
-                    _app.state.cover_repair)
+                    _app.state.cover_repair, emby_sync)
         activation = _LedgerActivation(_app, settings, contract, services, automatic_updates, sharing)
         _app.state.ledger_activation = activation
         # 先保护原件，恢复线程由账本激活回调在迁移成功后启动。
@@ -1042,6 +1048,7 @@ def create_app(
         try:
             ledger_ready = await _activate_startup_ledger(activation, settings.configured)
         except BaseException:
+            await asyncio.to_thread(emby_sync.stop)
             await asyncio.to_thread(pt_runtime.stop)
             raise
         mount_report = None
@@ -1079,6 +1086,7 @@ def create_app(
             # 外部播放器的最后一段观看要赶在账本收尾前落下。
             await asyncio.to_thread(_app.state.playback_trackers.stop)
             await activation.stop()
+            await asyncio.to_thread(emby_sync.stop)
             _app.state.ledger_background_ready = False
             aggregate_stop.set()
             warmup.cancel()
@@ -1267,7 +1275,12 @@ def create_app(
         details = loopback_client(request) or routes_auth.authenticated_client(request)
         if ready:
             return _readiness_response(request.app, settings, details=details)
-        return _health_payload(request, settings, resolver, browser_transport, details=details)
+        payload = _health_payload(request, settings, resolver, browser_transport, details=details)
+        # 只有本机或已认证请求可检查同步状态。Emby 离线不影响 Peach 就绪探针。
+        worker = getattr(request.app.state, "emby_sync", None)
+        if details and worker is not None and worker.enabled:
+            payload["emby_sync"] = worker.status
+        return payload
 
     # 顺序即契约：catch-all 最后。`routes_media` 里有 `/api/stream-plan` 与
     # `/api/stream-cancel` 两条具名 API，所以它也要排在 `routes_api` 之前。
