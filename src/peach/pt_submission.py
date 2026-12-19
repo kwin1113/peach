@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from . import pt_receipts
 from .pt_clients.base import AddOutcome
 from .pt_site_requests import connection, record_stage
-from .pt_sites.base import SiteRelease, parse_utc_text, utc_now_text
+from .pt_sites.base import SiteRelease, parse_utc_text, site_labels, utc_now_text
 from .pt_sites.bencode_strict import TorrentRejected, validate_torrent
 from .pt_types import OperationState, V1Error, opaque_id
 
@@ -193,6 +193,7 @@ def observed(con, candidate):
     if summary.get("magnet_only") or not row["size_bytes"] or row["size_bytes"] < 0:
         conflict("MISSING_EVIDENCE")
     return SiteRelease(remote_id=row["remote_release_id"], observed_at=row["observed_at"],
+                       site_labels=site_labels(summary.get("site_labels")),
                        title=summary.get("title", ""), subtitle=summary.get("subtitle", ""),
                        size_bytes=row["size_bytes"], seeders=row["seeders"], promo_end_kind=row["promo_end_kind"],
                        promo_until=row["promo_until"], download_factor=row["download_factor"],

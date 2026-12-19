@@ -98,6 +98,15 @@ describe('补全中', () => {
 });
 
 describe('标签身份', () => {
+  it('PT 版本标签只读显示，与可编辑的作品标签分组，缺失时不留空标题', async () => {
+    serve();
+    const { host } = await show(item(1, { tags: [{ k: '剧情' }], resource_labels: ['中字', '4K'] }));
+    expect(host.querySelector('[aria-label="PT 资源标签"]')?.textContent).toContain('中字');
+    expect(host.querySelector('[aria-label="PT 资源标签"]')?.textContent).toContain('4K');
+    expect(host.querySelector('#detailTags')?.textContent).not.toContain('中字');
+    expect(host.querySelector('#detailTags')?.textContent).toContain('剧情');
+  });
+
   it('详情显示完整制服名与角色名', async () => {
     serve();
     const { host } = await show(item(1, { tags: [{ k: 'OL制服' }, { k: '秘书OL' }] }),
@@ -109,6 +118,7 @@ describe('标签身份', () => {
   it('侧栏的标签只读：点开看同标签，没有添加、移除与改名键', async () => {
     serve();
     const { host, actions: given } = await show(item(1));
+    expect(host.querySelector('[aria-label="PT 资源标签"]')).toBeNull();
     expect(host.querySelector('#detailTags #tagPlus')).toBeNull();
     expect(host.querySelector('#detailTags [data-remove-tag]')).toBeNull();
     expect(host.querySelector('#detailTags [data-edit-tag]')).toBeNull();

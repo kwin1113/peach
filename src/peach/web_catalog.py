@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .web_state import catalog_connection
-from . import entities, interface_text, media_libraries, pt_legacy, sample_images, settings_file
+from . import entities, interface_text, media_libraries, pt_legacy, pt_resource_labels, sample_images, settings_file
 
 from .catalog_vocabulary import (CENSORED, EDITION_ORDER, FC2_BONUS_PREFIX, FC2_MAIN_PART, PERFORMER_TAG_PREFIX,
                                  PORTRAIT, current_length_band, current_orientation, current_tag, is_performer_marker)
@@ -1377,6 +1377,8 @@ def q_item(contract: WebContract, aid):
             return {"error": "not found"}
         d = dict(r)
         d["pt_managed"] = _pt_managed(c, aid)
+        # PT 版本标签不进入作品词典，也不随刮削、改名或同番号聚合发生变化。
+        d["resource_labels"] = pt_resource_labels.labels_by_asset(c, aid).get(int(aid), []) if d["pt_managed"] else []
         d["sample_images"] = sample_images.detail_refs(c, d.get("code"))
         # 真相字段的字段级归属随详情一起下发：页面要显示某个值是谁写的、还能不能
         # 被自动写入者改，`mutation_revision` 则是编辑时回传的乐观并发凭据。

@@ -19,6 +19,7 @@ import {
 } from '@peach/card-art';
 import { confirmModal } from '@peach/legacy/ui';
 
+import { Chip } from '@/components/base/badges/chip';
 import { apiGet, apiSend } from '../../api';
 import { codedText } from '../../core/server-text';
 import { EDITION_TONE, javTitleParts } from '../../core/jav-title';
@@ -688,7 +689,13 @@ function Identity({ item, actions }: { item: DetailItem; helpers: ItemDetailHelp
 
 /* 侧栏只读：点开标签看同标签的片；增删在标题旁的「编辑资料」里做。 */
 function Tags({ item, helpers, actions }: { item: DetailItem; helpers: ItemDetailHelpers; actions: ItemDetailActions }) {
+  // 版本标签没有作品词典 ID，不复用作品标签的编辑、跳转与别名处理。
+  const labels = item.resource_labels ?? [];
   return <div data-item-tags="">
+    {!!labels.length && <section aria-label={t('catalog:resourceLabels')} className="mb-3 flex flex-wrap items-center gap-2">
+      <span className="text-caption-1-medium text-text-secondary">{t('catalog:resourceLabels')}</span>
+      {labels.map(name => <Chip key={name} color="blue">{name}</Chip>)}
+    </section>}
     <DetailTags key={item.id} id="detailTags" tags={detailTags(item, helpers)} candidates={helpers.tagCandidates()} label={helpers.tagLabel}
       onOpen={actions.openTag} />
   </div>;

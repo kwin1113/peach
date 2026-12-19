@@ -397,6 +397,7 @@
     "openRegion": "打开同产地的作品",
     "regionInferred": "{{region}}（推断）"
   },
+  "resourceLabels": "PT 资源标签",
   "detailTrace": {
     "actuallyWatched": "真实观看",
     "leftOffAt": "离开位置"

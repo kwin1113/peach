@@ -19,7 +19,9 @@ import httpx
 from PIL import Image
 
 from peach.catalog_rules import normalise_code_key
+from peach.catalog_vocabulary import is_performer_marker
 from peach.entities import normalize_entity_name
+from peach.pt_resource_labels import labels_by_asset
 from peach.web_catalog import tag_not_hidden
 
 
@@ -45,8 +47,11 @@ def _records(database: Path):
         for asset, tag in db.execute(
             "SELECT t.asset_id,t.tag FROM asset_tag t WHERE " + visible + " ORDER BY t.asset_id,t.tag"
         ):
-            tags[asset].append(tag)
-    return movies, people, tags
+            # 演员已有专门的 actor 节点，不能把旧版演员标记当成题材。
+            if not is_performer_marker(tag):
+                tags[asset].append(tag)
+        resources = labels_by_asset(db)
+    return movies, people, tags, resources
 
 
 def _snapshots(metadata: Path, keys: set[str]):
@@ -79,7 +84,7 @@ def _plot(snapshots) -> str:
     return ""
 
 
-def _movie(row, people, tags, plot):
+def _movie(row, people, genres, labels, plot):
     """保留番号和片名。个人百分制评分只映射至十分制用户评分。"""
     node = ET.Element("movie")
 
@@ -104,9 +109,11 @@ def _movie(row, people, tags, plot):
         add(node, "userrating", f'{row["rating"] / 10:g}')
     for name in dict.fromkeys(people):
         add(ET.SubElement(node, "actor"), "name", name)
-    for tag in dict.fromkeys(tags):
-        add(node, "genre", tag)
-        add(node, "tag", tag)
+    # Emby 按风格浏览内容题材，按标签筛选实际下载的版本。
+    for genre in dict.fromkeys(genres):
+        add(node, "genre", genre)
+    for label in labels:
+        add(node, "tag", label)
     ET.indent(node)
     return ET.tostring(node, encoding="utf-8", xml_declaration=True)
 
@@ -159,12 +166,12 @@ def _save(path: Path, data: bytes, previous: str | None):
     return digest
 
 
-def _outputs(video, row, key, people, tags, covers, snapshots, images):
+def _outputs(video, row, key, people, genres, labels, covers, snapshots, images):
     """视频同名 NFO 支持多分卷。优先使用已裁剪的竖版，宽图独立作为背景。"""
     folder = video.parent
     nfo = video.with_suffix(".nfo")
     if nfo.name.lower() == "movie.nfo" or not os.path.lexists(folder / "movie.nfo"):
-        yield nfo, _movie(row, people, tags, _plot(snapshots))
+        yield nfo, _movie(row, people, genres, labels, _plot(snapshots))
     for target, source in (("poster", covers / "front"), ("fanart", covers)):
         # 避免旁路创建同用途封面，改变用户图片的显示优先级。
         alternatives = {video.stem.lower() + "-" + target, target}
@@ -208,7 +215,7 @@ def sync(database, library, covers, metadata, state, notify):
     videos = {}
     tracks = {}
     wrote = errors = 0
-    rows, people, tags = _records(database)
+    rows, people, genres, resources = _records(database)
     snapshots = _snapshots(metadata, {normalise_code_key(row["code"]) for row in rows})
     images = saved.get("images", {}).copy()
     root = library.resolve(strict=True)
@@ -229,7 +236,8 @@ def sync(database, library, covers, metadata, state, notify):
                         and not track.is_symlink() and track.is_file()):
                     stat_info = track.stat()
                     tracks[str(track.relative_to(root))] = [stat_info.st_size, stat_info.st_mtime_ns]
-            for path, data in _outputs(video, row, key, people[aid], tags[aid], covers, snapshots[key], images):
+            for path, data in _outputs(video, row, key, people[aid], genres[aid], resources.get(aid, []),
+                                      covers, snapshots[key], images):
                 name = str(path.relative_to(root))
                 digest = _save(path, data, files.get(name))
                 if digest:

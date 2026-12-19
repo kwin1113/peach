@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "55993e0d-47a9-4be7-ac62-47d699713f54", e._sentryDebugIdIdentifier = "sentry-dbid-55993e0d-47a9-4be7-ac62-47d699713f54");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "4af99f95-221c-46d1-a3cc-52973b5dd522", e._sentryDebugIdIdentifier = "sentry-dbid-4af99f95-221c-46d1-a3cc-52973b5dd522");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1926,6 +1926,7 @@ var We = "peach.settings.v1", Ge = {
 		openRegion: "Show videos from this region",
 		regionInferred: "{{region}} (inferred)"
 	},
+	resourceLabels: "PT release tags",
 	detailTrace: {
 		actuallyWatched: "Actually watched",
 		leftOffAt: "Left off at"
@@ -10295,6 +10296,7 @@ var We = "peach.settings.v1", Ge = {
 		openRegion: "打开同产地的作品",
 		regionInferred: "{{region}}（推断）"
 	},
+	resourceLabels: "PT 资源标签",
 	detailTrace: {
 		actuallyWatched: "真实观看",
 		leftOffAt: "离开位置"
@@ -61923,4 +61925,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=55993e0d-47a9-4be7-ac62-47d699713f54
+//# debugId=4af99f95-221c-46d1-a3cc-52973b5dd522

@@ -160,6 +160,46 @@ class IntentTests(unittest.TestCase):
         """只读取持久观测，模拟重新打开站点管理页。"""
         return json.loads(self.rows("pt_site_connection")[0]["capabilities_json"] or "{}")["activity"]
 
+    def test_download_labels_survive_detail_and_restart(self):
+        """发布详情没有标签时，保留搜索选中版本。后续重搜不能改掉旧任务。"""
+        with self.db.write_transaction() as con:
+            save_observation(con, 1, replace(self.release, site_labels=("中字", "4K")))
+        self.submit()
+        self.engine.tick()
+        with self.db.write_transaction() as con:
+            save_observation(con, 1, replace(self.release, site_labels=("其他",)))
+        self.build().recover()
+        row = self.rows("pt_download_intent")[0]
+        self.assertEqual(row["submission_state"], "submitted")
+        self.assertEqual(json.loads(row["budget_json"])["resource_labels"], ["中字", "4K"])
+
+    def test_detail_can_supply_missing_labels(self):
+        """首次搜索无标签时，使用已通过远端发布身份核对的详情，不增加请求。"""
+        self.submit()
+        self.release = replace(self.release, site_labels=("AI破解",))
+        self.engine.tick()
+        self.assertEqual(json.loads(self.rows("pt_download_intent")[0]["budget_json"])["resource_labels"],
+                         ["AI破解"])
+
+    def test_backfill_only_exact_release(self):
+        """旧任务只接受同一连接、同一发布的标签，补录后即使观测被删除也能保留。"""
+        self.submit()
+        self.engine.tick()
+        with self.db.write_transaction() as con:
+            other = save_observation(con, 1, replace(self.release, remote_id="43", site_labels=("错误版本",)))
+            save_observation(con, 1, replace(self.release, site_labels=("中字",)))
+            con.execute("UPDATE pt_download_intent SET budget_json=json_remove(budget_json,'$.resource_labels'),"
+                        "observation_id=?", (other,))
+        self.build().recover()
+        self.assertFalse(json.loads(self.rows("pt_download_intent")[0]["budget_json"]).get("resource_labels"))
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_download_intent SET observation_id=1")
+        self.build().recover()
+        with self.db.write_transaction() as con:
+            con.execute("DELETE FROM pt_release_observation")
+        self.build().recover()
+        self.assertEqual(json.loads(self.rows("pt_download_intent")[0]["budget_json"])["resource_labels"], ["中字"])
+
     def test_rate_limit_waits_across_restart(self):
         """额度不足时不浪费详情请求，重启保留时间，到期只取一次。"""
         self.submit()

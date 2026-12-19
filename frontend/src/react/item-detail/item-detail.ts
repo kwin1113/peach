@@ -47,6 +47,8 @@ export interface DetailItem extends Omit<CardFields, 'tags'> {
   error?: string;
   /** 刚入库还在补资料：扫描与采集或下载后处理还没走完。 */
   pending_work?: PendingWorkItem[];
+  /** 当前主文件对应的 PT 发布标签，独立于可编辑的作品标签。 */
+  resource_labels?: string[];
   network_playback_only?: boolean;
   title?: string;
   width?: number | null;

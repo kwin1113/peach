@@ -410,6 +410,7 @@
     "openRegion": "Show videos from this region",
     "regionInferred": "{{region}} (inferred)"
   },
+  "resourceLabels": "PT release tags",
   "detailTrace": {
     "actuallyWatched": "Actually watched",
     "leftOffAt": "Left off at"

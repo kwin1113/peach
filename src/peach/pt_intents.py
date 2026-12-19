@@ -14,7 +14,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import pt_legacy, pt_magnets, pt_receipts, pt_subscription_budget, pt_submission as tx
+from . import pt_legacy, pt_magnets, pt_receipts, pt_resource_labels, pt_subscription_budget, pt_submission as tx
 from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
@@ -159,7 +159,9 @@ class IntentEngine:
             tx.conflict("CONFIG_SOURCE_UNVERIFIED")
         data = {k: candidate[k] for k in ("connection_id", "connection_revision", "remote_id",
                 "library_id", "rule", "rule_id", "rule_revision", "code", "candidate_hash", "decision_id") if k in candidate}
-        data.update(release=asdict(release), size_bytes=release.size_bytes, tracker_hosts=hosts,
+        # 搜索时确认的版本标签单独固化，后续价格与库存复核会替换 release。
+        data.update(release=asdict(release), resource_labels=release.site_labels,
+                    size_bytes=release.size_bytes, tracker_hosts=hosts,
                     mapping_version=mapping["version"], mapping_revision=mapping["revision"],
                     source_root_id=mapping["source_root_id"], remote_root=mapping["remote_root"],
                     downloader_revision=downloader["revision"], target_code=target["code_key"])
@@ -295,6 +297,7 @@ class IntentEngine:
         """启动时先把崩溃窗口转为安全状态，按持久事实恢复在途预算。"""
         with self._worker, self._capacity_lock:
             with self._write() as con:
+                pt_resource_labels.backfill(con)
                 rows = con.execute("SELECT i.*,t.active_flag,t.download_state FROM pt_download_intent i "
                                    "LEFT JOIN pt_client_task t ON t.id=i.client_task_id "
                                    "WHERE submission_state NOT IN ('pending_confirm','cancelled','rejected')").fetchall()
@@ -372,6 +375,9 @@ class IntentEngine:
         with site_slot(self.db, site):
             release = self._detail(site, adapter, data)
             self._check_release(release, data)
+            # 未标注的搜索结果允许由同一发布的已校验详情补齐。
+            if not data.get("resource_labels") and release.site_labels:
+                data["resource_labels"] = release.site_labels
             data["release"] = asdict(release)
             attempt, acquiring = self._acquire(intent, data)
             # 只有刚完成 T1a 的栈帧持有入场券，重启永不重放 resolve。

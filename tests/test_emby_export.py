@@ -45,6 +45,39 @@ class ExportTests(unittest.TestCase):
         return sync(self.root / "ledger.db", self.root / "library", self.root / "covers",
                     self.root / "metadata", self.root / "state.json", self.notify)
 
+    def test_genres_and_release_tags(self):
+        """两份同番号资产只有一份对应下载，演员标记、题材、版本标签不能串用。"""
+        from peach.web_catalog import q_item
+        from peach.web_state import WebContract
+        self.db.execute("INSERT INTO asset_tag(asset_id,tag) VALUES(1,'performer:演员')")
+        self.db.execute("INSERT INTO asset(id,location,path,medium,code,catalog_title) "
+                        "VALUES(2,'local',?,'video','ABC-123','A & B')", (r'L:\Library\ABC-123\alt.mp4',))
+        alternate = self.folder / "alt.mp4"
+        alternate.write_bytes(b"other")
+        self.db.execute("INSERT INTO pt_downloader(id,name,label,driver,endpoint,created_at,updated_at) "
+                        "VALUES(1,'test','test','qbittorrent','https://client.invalid','t','t')")
+        self.db.execute("INSERT INTO pt_target(id,library_id,code_key,edition_goal,target_state,created_at,updated_at) "
+                        "VALUES(1,'lib','ABC-123','main','satisfied','t','t')")
+        self.db.execute("INSERT INTO pt_client_task(id,downloader_id,downloader_generation,info_hash,ownership,"
+                        "download_state,seeding_state,observed_at,created_at,updated_at) "
+                        "VALUES(1,1,1,'hash','peach_managed','completed','seeding','t','t','t')")
+        self.db.execute("INSERT INTO pt_download_intent(target_id,downloader_id,downloader_generation,client_task_id,"
+                        "submission_state,strategy,budget_json,created_at,updated_at) "
+                        "VALUES(1,1,1,1,'submitted','hardlink',?,'t','t')",
+                        (json.dumps({"resource_labels": ["中字", "4K", "4k", "https://test.invalid/"]}),))
+        self.db.execute("INSERT INTO pt_task_file(client_task_id,file_index,source_rel_path,source_abs_path,asset_id,"
+                        "is_main,created_at,updated_at) VALUES(1,0,'a','/a',1,1,'t','t'),(1,1,'b','/b',2,0,'t','t')")
+        self.db.commit()
+        self.sync()
+        movie = ET.parse(self.video.with_suffix(".nfo"))
+        self.assertEqual([n.text for n in movie.findall("genre")], ["剧情"])
+        self.assertEqual([n.text for n in movie.findall("tag")], ["中字", "4K"])
+        self.assertEqual(ET.parse(alternate.with_suffix(".nfo")).findall("tag"), [])
+        contract = WebContract(self.root / "ledger.db")
+        self.assertEqual(q_item(contract, 1)["resource_labels"], ["中字", "4K"])
+        self.assertEqual(q_item(contract, 2)["resource_labels"], [])
+        self.assertEqual(self.sync()["written"], 0)
+
     def test_history_and_updates(self):
         """历史补写、幂等、更新和保种。"""
         self.sync()
