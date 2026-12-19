@@ -765,7 +765,6 @@
     "invertKind": "Invert type",
     "cooldown": "Site cooling down. Retry after {{time}}.",
     "tracked": "Other active tasks",
-    "limit": "Choose up to {{count}} titles per batch.",
     "title": "Filmography",
     "more": "Find other profiles",
     "temporary": "Select a matching profile to include it for this session.",

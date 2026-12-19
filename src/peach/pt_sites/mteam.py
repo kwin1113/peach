@@ -526,6 +526,10 @@ class MTeamAdapter(SiteAdapter):
             raise SiteProtocolDrift("search response missing numeric pageNumber")
         total_pages = strict_page_number(data.get("totalPages"))
         total_results = strict_page_number(data.get("total"))
+        # 站点的空结果可标为第 1 页、总页数 0。仅将明确的空首页折算为单页，
+        # 让两层分页检查一致；非空页、错页和后续越界页仍按原规则拒绝。
+        if requested_page == returned_page == 1 and total_pages == total_results == 0 and not rows:
+            total_pages = 1
         releases = [self._row_to_release(row) for row in rows]
         usable = [item for item in releases if item.remote_id]
         dropped = len(releases) - len(usable)

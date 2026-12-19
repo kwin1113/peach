@@ -612,7 +612,7 @@ it('独立下载队列按状态和番号筛选，进度来自下载器，筛选�
   expect(writes).toEqual([]);
 });
 
-it('站点标签按选择顺序优先于免费，缺失跳过，调整顺序仅重排本地结果', async () => {
+it('站点标签按选择顺序优先于免费，未命中回退默认排序，调整顺序仅重排本地结果', async () => {
   const { press, writes } = await render(<PtSearch />, {
     search: (body: { query: string }) => ({ ...session, search_id: body.query }),
     'search/ABC-123': { ...complete, items: [
@@ -622,7 +622,11 @@ it('站点标签按选择顺序优先于免费，缺失跳过，调整顺序仅�
       { ...release('blocked', 'ABC-123'), site_labels: ['AI破解'], allowed_actions: [] },
     ] },
     'search/ABC-124': { ...complete, items: [{ ...release('fallback', 'ABC-124'), site_labels: ['中字'] }] },
-    'search/ABC-125': { ...complete, items: [release('none', 'ABC-125')] },
+    'search/ABC-125': { ...complete, items: [
+      { ...release('other', 'ABC-125'), height: 2160, site_labels: ['HDR'] },
+      { ...release('none', 'ABC-125'), verified_free: true, promo_end_kind: 'indefinite' },
+      { ...release('review', 'ABC-125'), match: 'review', site_labels: ['中字'] },
+    ] },
     intents: () => ({ intent_id: 'I', submission_state: 'queued' }),
   });
   await press('批量搜 PT');
@@ -630,17 +634,17 @@ it('站点标签按选择顺序优先于免费，缺失跳过，调整顺序仅�
   await press('开始批量搜索');
   await press('中字');
   await press('AI破解');
-  expect(document.body.textContent).toContain('未命中所选标签，已跳过');
+  expect(document.body.textContent).toContain('已选 3 项');
   expect(document.body.textContent).toContain('ABC-123 first');
   await click(document.querySelector('button[aria-label="上移 AI破解"]'));
   expect(document.body.textContent).toContain('ABC-123 second');
   await press('批量下载');
   expect(writes.map(x => x.path)).toEqual(['search', 'search', 'search']);
   await press('确认批量下载');
-  expect(writes.slice(3).map(x => x.body.candidate_id)).toEqual(['second', 'fallback']);
+  expect(writes.slice(3).map(x => x.body.candidate_id)).toEqual(['second', 'fallback', 'none']);
 });
 
-it('站点标签也能过滤手动搜索的多选列表，同一作品全选时优先高排名版本', async () => {
+it('手动搜索保留无标签作品，同一作品全选时优先高排名版本', async () => {
   const { host, press, writes } = await render(<PtSearch initial="test" />, {
     search: session, 'search/A': { ...complete, items: [
       release('none', 'ABC-123'), { ...release('one', 'ABC-123'), site_labels: ['AI破解'] },
@@ -651,9 +655,47 @@ it('站点标签也能过滤手动搜索的多选列表，同一作品全选时�
   await press('搜索资源');
   await press('中字');
   await press('AI破解');
-  expect(host.textContent).not.toContain('ABC-124 excluded');
+  expect(host.textContent).toContain('ABC-124 excluded');
   await press('全选可下载');
   await press('批量下载');
   await press('确认批量下载');
-  expect(writes.slice(1).map(x => x.body.candidate_id)).toEqual(['two']);
+  expect(writes.slice(1).map(x => x.body.candidate_id)).toEqual(['two', 'excluded']);
+});
+
+it('手动跳过优先于标签调整和单行重试', async () => {
+  const { press, writes } = await render(<PtSearch />, {
+    search: session, 'search/A': { ...complete, sources: [{ status: 'timeout' }],
+      items: [{ ...release('one', 'ABC-123'), site_labels: ['中字'] }] },
+  });
+  await press('批量搜 PT');
+  await type(document.querySelector('textarea'), 'ABC-123');
+  await press('开始批量搜索');
+  await choose([...document.querySelectorAll('[data-modal-body] button')].find(b => b.textContent?.includes('资源版本')), '跳过这部');
+  expect(document.body.textContent).toContain('已选 0 项');
+  await press('中字');
+  await press('重试');
+  expect(writes).toHaveLength(2);
+  expect(document.body.textContent).toContain('已选 0 项');
+});
+
+it('超过 30 个番号仍依次搜索，保留去重与下载确认', async () => {
+  const codes = Array.from({ length: 31 }, (_, i) => 'DEMO-' + (101 + i));
+  const { press, writes } = await render(<BatchButton codes={[...codes, codes[0]]} />, {
+    search: session, 'search/A': { ...complete, items: [] },
+  });
+  await press('批量搜 PT');
+  await press('开始批量搜索');
+  expect(writes.map(w => w.body.query)).toEqual(codes);
+  expect(writes.every(w => w.path === 'search')).toBe(true);
+});
+
+it('站点失败时只提示失败，不误报无精确匹配', async () => {
+  const { press } = await render(<BatchButton codes={['ABC-123']} />, {
+    search: session, 'search/A': { ...complete, state: 'failed', items: [],
+      sources: [{ status: 'error', reason: 'SOURCE_FAILED' }] },
+  });
+  await press('批量搜 PT');
+  await press('开始批量搜索');
+  expect(document.body.textContent).toContain('站点请求失败');
+  expect(document.body.textContent).not.toContain('无可下载的精确匹配');
 });

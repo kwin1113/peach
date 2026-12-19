@@ -15,7 +15,7 @@ import { Input } from '@/components/base/input/input';
 import { apiGet } from '../../api';
 import { t } from '../../i18n';
 import { Pagination } from '../components/table-pagination';
-import { BatchButton, batchCodeLimit } from '../pt/batch';
+import { BatchButton } from '../pt/batch';
 import { Select, SelectItem } from '../components/select';
 import { card, note, row, stack } from '../pt/shared';
 
@@ -262,13 +262,12 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
   const hidden = picked.length - codes.length;
   const available = shown.filter(canPick);
   const all = available.length > 0 && available.every(item => selected.has(item.code));
-  const overLimit = !all && new Set([...picked, ...available.map(item => item.code)]).size > batchCodeLimit;
-  /** 仅保留目前仍能提交的番号，跨页总数遵循 PT 面板上限。 */
+  /** 跨页累积当前仍可下载的番号，取消本页选择时保留其他页。 */
   const pick = (works: Work[], checked: boolean) => {
     const next = new Set(picked);
     for (const item of works) {
       if (!checked) next.delete(item.code);
-      else if (next.size < batchCodeLimit) next.add(item.code);
+      else next.add(item.code);
     }
     setSelected(next);
   };
@@ -312,18 +311,17 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
     </div>
     <div ref={list} className={row + ' scroll-mt-24'}>
       <strong>{tr('results', { count: visible.length })}</strong>
-      <Button size="small" variant="secondary" disabled={!available.length || overLimit}
+      <Button size="small" variant="secondary" disabled={!available.length}
         onClick={() => pick(available, !all)}>{tr(all ? 'unselect' : 'select')}</Button>
       <span>{tr('selected', { count: codes.length })}</span>
       {hidden > 0 && <span className={note}>{tr('hiddenSelected', { count: hidden })}</span>}
       {!!picked.length && <Button size="small" variant="ghost" onClick={() => setSelected(new Set())}>{tr('clear')}</Button>}
       <BatchButton codes={codes} disabled={pending} done={() => setSelected(new Set())} />
       {pending && <span className={note}>{tr('loading')}</span>}
-      {(overLimit || picked.length >= batchCodeLimit) && <span className={note}>{tr('limit', { count: batchCodeLimit })}</span>}
     </div>
   </div>;
   const tiles = shown.map(work => <FilmTile key={work.key} work={work} size={size}
-    disabled={!canPick(work) || (picked.length >= batchCodeLimit && !selected.has(work.code))}
+    disabled={!canPick(work)}
     checked={canPick(work) && selected.has(work.code)} toggle={next => pick([work], next)} />);
   return <div className={stack}>
     {toolbar ? createPortal(tools, toolbar) : tools}

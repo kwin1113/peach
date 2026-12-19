@@ -22,7 +22,6 @@ interface Work {
   expires: number;
 }
 interface Review { items: Candidate[]; library: string; expires?: number }
-export const batchCodeLimit = 30;
 
 /** 轮询当前搜索直到结束。关闭弹窗或点击停止后不再发出下一个站点请求。 */
 async function searchWork(code: string, library: string, status: Status, signal: AbortSignal): Promise<Work> {
@@ -72,6 +71,8 @@ function CodePicker({ codes, status, library, review, hidden }: {
   const tooLong = queries.some(code => code.length > 256);
   const start = (batch: string[], retry = false) => action.run(async () => {
     const control = controller.current = new AbortController();
+    // 重搜产生新的候选 ID，仅手动跳过可跨搜索保留，不能把过期版本带入复核。
+    const skipped = new Set(works.filter(work => work.manual === 'skip').map(work => work.code));
     if (!retry) setWorks([]);
     for (const [index, code] of batch.entries()) {
       if (control.signal.aborted) break;
@@ -80,15 +81,16 @@ function CodePicker({ codes, status, library, review, hidden }: {
       try { work = await searchWork(code, target, status, control.signal) }
       catch (error) { work = { code, choices: [], expires: 0, error } }
       if (control.signal.aborted) break;
+      if (skipped.has(code)) work.manual = 'skip';
       setWorks(rows => retry ? rows.map(item => item.code === code ? work : item) : [...rows, work]);
     }
     setProgress('');
   });
-  // 原始候选保留在 works，切换优先级直接重算，清除后可找回先前被过滤的发布。
+  // 所有合格版本始终可见。只有手动跳过的行不自动选择，切换标签不消耗搜索额度。
   const ranked = works.map(work => {
     const choices = recommend(work.choices, status, order);
     const selected = work.manual ? choices.find(item => item.candidate_id === work.manual) : choices[0];
-    return { ...work, choices, selected, missed: !!order.length && !!work.choices.length && !choices.length };
+    return { ...work, choices, selected };
   });
   const changeOrder = (next: string[]) => {
     setOrder(next);
@@ -109,12 +111,12 @@ function CodePicker({ codes, status, library, review, hidden }: {
     <Choice name="library" value={target} options={status.libraries} disabled={action.busy}
       select={value => { setTarget(value); setWorks([]); setOrder([]) }} />
     {tooLong && <span role="alert">{pt('batchLong')}</span>}
-    <p className={note}>{pt('batchHint', { count: queries.length, limit: batchCodeLimit })}</p>
+    <p className={note}>{pt('batchHint', { count: queries.length })}</p>
     <div className={row}>
       {action.busy ? <>
         <span role="status">{progress}</span>
         <Button size="small" variant="secondary" onClick={() => controller.current?.abort()}>{pt('batchStop')}</Button>
-      </> : <Button size="small" disabled={tooLong || !target || !queries.length || queries.length > batchCodeLimit}
+      </> : <Button size="small" disabled={tooLong || !target || !queries.length}
         onClick={() => start(queries)}>{pt('batchStart')}</Button>}
       {!target && <span>{pt('noLibrary')}</span>}
     </div>
@@ -124,9 +126,9 @@ function CodePicker({ codes, status, library, review, hidden }: {
       <div className={row}>
         <strong>{work.code}</strong>
         {work.warning && <span>{work.warning}</span>}
-        {!work.choices.length && !work.error && <span>{pt(work.missed ? 'labelMiss' : 'batchEmpty')}</span>}
+        {!work.choices.length && !work.error && !work.warning && <span>{pt('batchEmpty')}</span>}
         <Problem error={work.error} />
-        {((!work.choices.length && !work.missed) || work.warning || work.expires <= Date.now()) &&
+        {(!work.choices.length || work.warning || work.expires <= Date.now()) &&
           <Button size="small" variant="secondary" disabled={action.busy} onClick={() => start([work.code], true)}>{pt('retry')}</Button>}
       </div>
       {!!work.choices.length && <>

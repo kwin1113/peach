@@ -174,3 +174,18 @@ it('入库作品使用本地封面与详情，在线作品没有本地操作', a
   expect(document.querySelector('[data-film-work] img[src^="/cover?code=A-001"]')).not.toBeNull();
   expect(document.querySelector('[data-film-work] img[src="/cover-image?catalog=signed"]')).not.toBeNull();
 });
+
+it('跨页全选超过 30 部仍可传给 PT，已入库和下载中仍不可勾选', async () => {
+  const rows = Array.from({ length: 32 }, (_, i) => work('TEST-' + (101 + i)));
+  vi.stubGlobal('fetch', async (path: string) => path === '/api/v1/status'
+    ? Response.json({ writable: true, libraries: [{ id: 'a', label: '库' }] })
+    : Response.json({ items: [...rows, work('BB-001', 'owned'), work('CC-001', 'downloading')], sources: [] }));
+  await mount(<QueryClientProvider client={queryClient}><Filmography id={9} name="Test" /></QueryClientProvider>);
+  await settle();
+  await click(buttonNamed('全选本页'));
+  await click(buttonNamed('2'));
+  await click(buttonNamed('全选本页'));
+  await click(buttonNamed('批量搜 PT'));
+  await settle();
+  expect(document.querySelector('textarea')?.value.split('\n').sort()).toEqual(rows.map(r => r.code));
+});

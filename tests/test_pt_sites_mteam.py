@@ -184,6 +184,16 @@ class SearchContractTests(MTeamTestCase):
         self.assertEqual((page.returned_page, page.total_pages, page.total_results), (2, 3, 70))
         self.assertEqual(page.releases[0].size_bytes, 1024)
 
+    def test_first_page_with_zero_total(self):
+        """M-Team 无结果可能返回第 1 页、共 0 页，站点和聚合两层都要能正常结束。"""
+        empty = {"code": "0", "data": {"pageNumber": "1", "totalPages": "0", "total": "0", "data": []}}
+        adapter, _ = self.make_adapter(routes={"search": [json_response(empty)]})
+        page = adapter.search("kw", monitor=PagingMonitor())
+        self.assertTrue(page.complete)
+        self.assertEqual((page.releases, page.total_results), ((), 0))
+        PagingMonitor().observe(requested_page=1, returned_page=page.returned_page,
+                                item_ids=[], total_pages=page.total_pages)
+
     def test_search_zero_results_page_is_complete(self):
         empty = {"code": "0", "data": {"pageNumber": "5", "totalPages": "4", "total": "0",
                                        "data": []}}

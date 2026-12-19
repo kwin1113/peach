@@ -60,14 +60,14 @@ export function free(item: Candidate, now = Date.now()) {
 /** 展示名称保留站点原文，仅在同一标签比较时忽略大小写和全半角差异。 */
 export const labelKey = (text: string) => text.normalize('NFKC').trim().toLowerCase();
 
-/** 命中任意选中标签即可。多个命中以排名最高者为准，不按标签数量累计。 */
+/** 按最高优先级命中项分组。末组保留无标签和未命中项，各组内保持传入的默认排序。 */
 export function rankLabels(items: Candidate[], order: string[]): Candidate[] {
   if (!order.length) return items;
   const ranks = new Map(order.map((name, index) => [labelKey(name), index]));
-  const groups: Candidate[][] = order.map(() => []);
+  const groups: Candidate[][] = Array.from({ length: order.length + 1 }, () => []);
   for (const item of items) {
     const rank = Math.min(...(item.site_labels ?? []).map(name => ranks.get(labelKey(name)) ?? Infinity));
-    if (Number.isFinite(rank)) groups[rank].push(item);
+    groups[Number.isFinite(rank) ? rank : order.length].push(item);
   }
   return groups.flat();
 }
