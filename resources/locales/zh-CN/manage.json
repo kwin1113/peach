@@ -1546,6 +1546,7 @@
     "play": "播放",
     "playable": "可播放",
     "unavailable": "暂不可用",
+    "syncing": "同步中",
     "stale": "状态可能已过期",
     "observed": "最近更新",
     "origin": "来源站点",

@@ -314,6 +314,27 @@ class TaskRoutesTests(unittest.TestCase):
         self.assertEqual(self.send('stop', 403), 'ACTION_DENIED')
         self.assertFalse(self.calls)
 
+    def test_transient_sync_disables_controls_until_recovery(self):
+        """短暂失败只提示同步中，连续三次失败升级为过期，成功后清空计数。"""
+        self.remote.error = DownloaderError(UNREACHABLE)
+        for expected in [True, True, False]:
+            self.worker.tick(force=True)
+            item = self.get('tasks/5')
+            self.assertTrue(item['stale'])
+            self.assertEqual(item['syncing'], expected)
+            self.assertFalse(item['allowed_actions'])
+            self.assertEqual(self.send('stop', 403), 'ACTION_DENIED')
+            self.data.clock += 60
+        self.remote.error = None
+        self.worker.tick(force=True)
+        self.assertFalse(self.get('tasks/5')['stale'])
+        self.remote.error = DownloaderError(UNREACHABLE)
+        self.worker.tick(force=True)
+        self.assertTrue(self.get('tasks/5')['syncing'])
+        with self.db.write_transaction() as c:
+            c.execute("UPDATE pt_downloader SET enabled=0")
+        self.assertFalse(self.get('tasks/5')['syncing'])
+
     def test_poll_failure_and_recovery(self):
         """轮询失败立刻撤回控制，不必等做种快照到期；恢复后重新计算动作。"""
         self.remote.error = DownloaderError(UNREACHABLE)

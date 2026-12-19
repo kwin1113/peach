@@ -122,7 +122,8 @@ function matches(entry: Entry, filter: Filter): boolean {
     case 'queueWaiting': return task.download_state === 'pending';
     case 'queuePaused': return task.download_state === 'paused';
     case 'queueDone': return task.download_state === 'completed';
-    case 'queueIssues': return task.stale || ['error', 'unknown'].includes(task.download_state)
+    // 短暂的同步等待不计入异常，但真实错误仍独立显示；控制权限继续由 stale 限制。
+    case 'queueIssues': return (task.stale && !task.syncing) || ['error', 'unknown'].includes(task.download_state)
       || ['conflict', 'failed'].includes(task.organization_state) || task.seeding_state === 'tracker_error'
       || task.metadata_state === 'failed';
   }
@@ -158,7 +159,7 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
           {href ? <a href={href} className="hover:underline">{name}</a> : name}
         </strong>
         <span className="truncate text-caption-1-regular text-text-secondary">{task.downloader_label}
-          {task.hidden && ' · ' + pt('hidden')}{!task.removed && task.stale && ' · ' + pt('stale')}</span>
+          {task.hidden && ' · ' + pt('hidden')}{!task.removed && task.stale && ' · ' + pt(task.syncing ? 'syncing' : 'stale')}</span>
       </div>
       <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto">
         <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>{task.removed ? pt('taskRemoved') : label(task.download_state)}</Chip>

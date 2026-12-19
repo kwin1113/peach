@@ -737,6 +737,23 @@ it('批量搜索分开展示已有任务、已入库、站点无资源和精确�
   expect(writes).toHaveLength(4);
 });
 
+it('短暂延迟显示同步中，需处理保留持续失联和真实异常', async () => {
+  const delayed = { ...task, title: 'SYNC', stale: true, syncing: true, allowed_actions: [] };
+  const { host } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [
+      delayed,
+      { ...delayed, id: 'T2', title: 'LOST', syncing: false },
+      { ...delayed, id: 'T3', title: 'FAILED', download_state: 'error' },
+    ] } },
+  });
+  const queue = host.querySelector('[aria-label="下载队列"]')!;
+  expect(queue.textContent).toContain('同步中');
+  await click(queue.querySelector('[aria-label="需处理"]'));
+  expect(queue.textContent).not.toContain('SYNC');
+  expect(queue.textContent).toContain('LOST');
+  expect(queue.textContent).toContain('FAILED');
+});
+
 it('已移除的未完成任务保留历史，不列入暂停和需处理', async () => {
   const { host } = await render(<PtActivity />, {
     'activity-downloads': { client_tasks: { items: [

@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "1b819277-1cfa-4e9d-ad70-a2572ad2897d", e._sentryDebugIdIdentifier = "sentry-dbid-1b819277-1cfa-4e9d-ad70-a2572ad2897d");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "387cda06-2d28-4eb5-af38-d847583b4792", e._sentryDebugIdIdentifier = "sentry-dbid-387cda06-2d28-4eb5-af38-d847583b4792");
 	} catch {}
 })();
 import { Page as e } from "./peach-app.page-QAncjzM1.js";
@@ -940,7 +940,7 @@ function Q(e, t) {
 		case "queueWaiting": return n.download_state === "pending";
 		case "queuePaused": return n.download_state === "paused";
 		case "queueDone": return n.download_state === "completed";
-		case "queueIssues": return n.stale || ["error", "unknown"].includes(n.download_state) || ["conflict", "failed"].includes(n.organization_state) || n.seeding_state === "tracker_error" || n.metadata_state === "failed";
+		case "queueIssues": return n.stale && !n.syncing || ["error", "unknown"].includes(n.download_state) || ["conflict", "failed"].includes(n.organization_state) || n.seeding_state === "tracker_error" || n.metadata_state === "failed";
 	}
 }
 function $(e) {
@@ -982,7 +982,7 @@ function ge({ task: e, writable: t }) {
 						children: [
 							e.downloader_label,
 							e.hidden && " · " + E("hidden"),
-							!e.removed && e.stale && " · " + E("stale")
+							!e.removed && e.stale && " · " + E(e.syncing ? "syncing" : "stale")
 						]
 					})]
 				}),
@@ -1248,4 +1248,4 @@ function ve() {
 }
 export { ve as DownloadsPage };
 
-//# debugId=1b819277-1cfa-4e9d-ad70-a2572ad2897d
+//# debugId=387cda06-2d28-4eb5-af38-d847583b4792

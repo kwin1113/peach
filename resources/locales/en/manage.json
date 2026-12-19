@@ -1668,6 +1668,7 @@
     "play": "Playback",
     "playable": "Playable",
     "unavailable": "Unavailable",
+    "syncing": "Syncing",
     "stale": "May be out of date",
     "observed": "Last update",
     "origin": "Source",

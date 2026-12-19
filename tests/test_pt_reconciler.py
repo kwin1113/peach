@@ -212,6 +212,91 @@ class StagingTests(unittest.TestCase):
                                    'remote_indices': {str(i): i for i in range(len(names))}}), STAMP, STAMP))
         return Reconciler(self.db, lambda _: self.remote, on_ingested=self.callbacks.append, clock=lambda: self.clock)
 
+    def test_slow_bulk_poll_publishes_fresh_tasks_with_one_commit(self):
+        """模拟 55 个活跃任务和耗时超过旧有效期的首轮；下轮只需一份轻量列表。"""
+        from dataclasses import replace
+        from unittest.mock import patch
+        from peach.pt_types import DownloadState, SeedingState
+        worker = self.make_worker()
+        with self.db.write_transaction() as c:
+            c.executemany("INSERT INTO pt_client_task(id,downloader_id,downloader_generation,info_hash,ownership,"
+                          "download_state,seeding_state,observed_at,created_at,updated_at)"
+                          " VALUES(?,1,1,?,'adopted_observe','pending','not_ready',?,?,?)",
+                          [(i, f'{i:040x}', STAMP, STAMP, STAMP) for i in range(6, 60)])
+        hashes = [self.snapshot.info_hash] + [f'{i:040x}' for i in range(6, 60)]
+        items = {h: replace(self.snapshot, info_hash=h, download_state=DownloadState.PENDING,
+                            seeding_state=SeedingState.NOT_READY) for h in hashes}
+
+        def slow_detail(info_hash):
+            """每项延迟一秒，通过虚拟时钟推进，不占用真实时间。"""
+            self.assertFalse(self.db.write_lock.locked())
+            self.clock += 1
+            return items[info_hash]
+
+        self.remote.inspect = slow_detail
+        self.remote.list_torrents = lambda subset: [replace(v, files=(), trackers=()) for v in items.values()]
+        with patch.object(self.db, 'write_transaction', wraps=self.db.write_transaction) as writes:
+            worker.tick()
+            self.assertTrue(all(not worker.status(i)['stale'] for i in range(5, 60)))
+            self.assertEqual(writes.call_count, 1)
+            self.clock += 15
+            # 心跳不查文件清单，批次内不能重复建连逐条提交。
+            with patch.object(self.db, 'read_connection', wraps=self.db.read_connection) as reads:
+                worker.tick()
+                self.assertLessEqual(reads.call_count, 2)
+            self.assertEqual(writes.call_count, 2)
+        self.assertEqual(self.clock, 70)
+        self.clock += 31
+        self.assertTrue(worker.status(5)['stale'])
+        self.assertTrue(worker.status(5)['syncing'])
+        self.clock += 180
+        self.assertFalse(worker.status(5)['syncing'])
+
+    def test_revision_change_during_poll_invalidates_old_controls(self):
+        """模拟用户在详情回读期间暂停下载，旧快照不得覆盖新状态或继续授权。"""
+        worker = self.make_worker()
+        worker.tick()
+        self.assertFalse(worker.status(5)['stale'])
+
+        def changed(info_hash):
+            """模拟先完成的控制请求写回暂停结果。"""
+            with self.db.write_transaction() as c:
+                c.execute("UPDATE pt_client_task SET download_state='paused',revision=revision+1 WHERE id=5")
+            return self.snapshot
+
+        self.remote.inspect = changed
+        worker.tick(force=True)
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute("SELECT download_state FROM pt_client_task WHERE id=5").fetchone()[0], 'paused')
+        self.assertTrue(worker.status(5)['stale'])
+        self.assertTrue(worker.status(5)['syncing'])
+        self.assertEqual(self.callbacks, [])
+
+    def test_rolled_back_heartbeat_never_publishes_or_ingests(self):
+        """提交前失败必须回滚，下一轮成功才开始文件稳定性计时。"""
+        from contextlib import contextmanager
+        from unittest.mock import patch
+        worker = self.make_worker()
+        write = self.db.write_transaction
+
+        @contextmanager
+        def rollback(**options):
+            """模拟底层写入在提交前失败。"""
+            with write(**options) as con:
+                yield con
+                raise OSError('failed to commit')
+
+        with patch.object(self.db, 'write_transaction', rollback):
+            worker.tick()
+        self.assertTrue(worker.status(5)['stale'])
+        self.assertNotIn('progress', worker.status(5))
+        with self.db.read_connection() as c:
+            self.assertEqual(c.execute("SELECT observed_at FROM pt_client_task WHERE id=5").fetchone()[0], STAMP)
+        self.clock = 61
+        worker.tick()
+        self.assertFalse(worker.status(5)['stale'])
+        self.assertFalse(self.callbacks)
+
     def test_stable_multipart_ingest_and_trackers(self):
         """至少两轮核验，每卷一条，字幕和样片不生成资产，重复轮询无媒体通知。"""
         worker = self.make_worker()

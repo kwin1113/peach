@@ -110,8 +110,11 @@ def _media(state, row, bound):
 def observed_status(state, row):
     """旧快照供展示，配置变化、失联和只读端均不提供控制入口。"""
     runtime = getattr(state, 'pt', None)
-    sample = runtime.reconciler.status(row['id']) if runtime else {}
-    stale = bool(sample.get('stale', True) or not actions.online(row))
+    # 停用、鉴权失效、代次变化和已确认缺失必须立即告警。保留已有进度。
+    sample = runtime.reconciler.status(row['id']) if runtime and row['active_flag'] else {}
+    if not actions.online(row):
+        sample = dict(sample, stale=True, syncing=False)
+    stale = bool(sample.get('stale', True))
     writable = (not stale and not getattr(getattr(state, 'sync', None), 'read_only', False)
                 and not runtime.paused())
     return sample, stale, writable
@@ -130,6 +133,7 @@ def _view(state, row, files, metadata, busy):
                 downloader_id=str(row['downloader_id']), downloader_label=row['label'],
                 mapping_id=str(row['mapping_id']) if row['mapping_id'] else None, mapping_mode=row['mapping_mode'],
                 ownership=row['ownership'], observed_at=row['observed_at'], stale=stale,
+                syncing=bool(stale and sample.get('syncing')),
                 download_state=row['download_state'], seeding_state=row['seeding_state'],
                 trackers=_trackers(row), progress=sample.get('progress'), hidden=hidden,
                 organization_state=row['plan_state'] or ('registered' if ids else 'waiting'),
@@ -243,7 +247,7 @@ def lineage(request, asset_id):
         view = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
     source = dict(site_id=row['site_id'], label=row['source_label']) if row['site_id'] else None
     result = {k: view[k] for k in ('downloader_id', 'download_state', 'seeding_state', 'trackers',
-                                   'organization_state', 'playable', 'metadata_state', 'hidden', 'observed_at', 'stale')}
+                                   'organization_state', 'playable', 'metadata_state', 'hidden', 'observed_at', 'stale', 'syncing')}
     return dict(result, asset_id=asset_id, source=source, client_task_id=view['id'], revision=view['revision'],
                 paths=[_path(row, f, absolute) for f in files])
 

@@ -11,7 +11,7 @@ import { type Status, block, date, fields, label, note, Problem, pt, row, useAct
 export interface Snapshot {
   download_state: DownloadState; seeding_state: SeedingState; organization_state: OrganizationState;
   trackers: { site_id?: string; state: string; observed_at?: string }[];
-  metadata_state: MetadataState; observed_at?: string; stale: boolean; playable: boolean; hidden: boolean;
+  metadata_state: MetadataState; observed_at?: string; stale: boolean; syncing?: boolean; playable: boolean; hidden: boolean;
 }
 interface Lineage extends Snapshot {
   source: { label: string } | null; client_task_id: string; downloader_id: string;
@@ -35,7 +35,7 @@ export function States({ data, progress }: { data: Snapshot; progress?: number |
         <dt className={note}>{pt(name)}</dt><dd>{value}</dd>
       </div>)}
     </dl>
-    <span className={note}>{data.stale && <strong>{pt('stale')} · </strong>}{pt('observed')} {date(data.observed_at)}</span>
+    <span className={note}>{data.stale && <strong>{pt(data.syncing ? 'syncing' : 'stale')} · </strong>}{pt('observed')} {date(data.observed_at)}</span>
   </>;
 }
 

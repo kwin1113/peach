@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
@@ -18,6 +19,19 @@ from .pt_types import V1Error
 
 _LOG = logging.getLogger(__name__)
 FULL_INTERVAL = 6 * 3600
+RETRY_INTERVAL = 60
+FAILURE_LIMIT = 3
+# 两轮重试加半分钟余量。即便调度器停转，也不能永远只显示同步中。
+SYNC_GRACE = (FAILURE_LIMIT - 1) * RETRY_INTERVAL + 30
+
+
+@dataclass(frozen=True)
+class _Observation:
+    """一次提交后发布的只读快照。控制权限过期与页面告警分别判断。"""
+
+    deadline: float
+    values: dict
+    failures: int = 0
 
 
 def _now():
@@ -68,11 +82,14 @@ class Reconciler:
 
     def status(self, task_id):
         """提供当前进程的观测有效期，重启后旧快照只供展示。"""
-        row = self._last.get(task_id)
-        if row is None:
-            return {'stale': True}
-        deadline, state = row
-        return dict(state, stale=self.clock() >= deadline)
+        now = self.clock()
+        sample = self._last.get(task_id)
+        if sample is None:
+            # 首次展示时可能还在扫描。记录起点，反复刷新页面不能延长等待。
+            sample = self._last.setdefault(task_id, _Observation(now, {}))
+        stale = not sample.values or now >= sample.deadline
+        syncing = stale and sample.failures < FAILURE_LIMIT and now < sample.deadline + SYNC_GRACE
+        return dict(sample.values, stale=stale, syncing=syncing)
 
     def tick(self, *, force=False):
         """手动导入后可强制完整核对，不绕过认证熔断与两次缺失间隔。"""
@@ -108,19 +125,19 @@ class Reconciler:
             try:
                 self._poll(key, due, full, now)
             except (V1Error, OSError, ValueError, KeyError) as error:
-                self._defer(key, due, error, now)
+                self._defer(key, due, error, self.clock())
 
     def _defer(self, key, tasks, error, now):
         """网络错误不清空已有观测，也不计入成功查无次数。"""
         for task in tasks:
-            self._next[task['id']] = now + 60
-            self.ingest.forget(task['id'])
-            # 离线后保留上次成功进度，但立即撤回控制能力，不等旧 TTL 跑完。
-            previous = self._last.get(task['id'])
-            if previous is not None:
-                self._last[task['id']] = (now, previous[1])
+            tid = task['id']
+            self._next[tid] = now + RETRY_INTERVAL
+            self.ingest.forget(tid)
+            # 首次失败立即撤回操作权限，保留上次进度和最早失效时间。
+            previous = self._last.get(tid, _Observation(now, {}))
+            self._last[tid] = _Observation(min(now, previous.deadline), previous.values, previous.failures + 1)
         if self._full.get(key, 0) <= now:
-            self._full[key] = now + 60
+            self._full[key] = now + RETRY_INTERVAL
         if isinstance(error, DownloaderError) and error.kind in (AUTH_FAILED, CIRCUIT_OPEN):
             with self.database.write_transaction(notify=False) as c:
                 c.execute("UPDATE pt_downloader SET capabilities_json=json_set(COALESCE(capabilities_json,'{}'),"
@@ -152,14 +169,19 @@ class Reconciler:
             if snap is not None and snap.info_hash != info_hash:
                 raise ValueError('unexpected downloader hash')
             results.append((task, snap))
-        if full:
-            self._full[key] = now + FULL_INTERVAL
-            self._scans[key] += 1
-        for task, snapshot in results:
-            if snapshot is None:
-                self._absent(task, now)
+        # 远端枚举完成后再写入；查无与身份冲突仍走各自的保护流程。
+        present = []
+        for task, snap in results:
+            if snap is None:
+                self._absent(task, self.clock())
+            elif task['hash_version'] != snap.hash_version:
+                self._demote(task)
             else:
-                self._present(task, snapshot, now, self._scans[key])
+                present.append((task, snap))
+        self._publish_batch(present, self._scans[key] + int(full))
+        if full:
+            self._full[key] = self.clock() + FULL_INTERVAL
+            self._scans[key] += 1
 
     def _need_details(self, task, snapshot, now, full):
         """避免在每一轮进度心跳读取完整文件和 Tracker。"""
@@ -193,57 +215,85 @@ class Reconciler:
             if changed:
                 pt_import_bindings.revoke(c, task['id'], _now())
 
-    def _store(self, task, snap, stamp):
+    @staticmethod
+    def _store(c, task, snap, stamp):
         """仅写任务镜像；在途的用户控制动作和配置代次优先于旧轮询结果。"""
         trackers = _trackers(snap, task, stamp) if snap.files or snap.trackers else task['trackers_json']
         # 观测时间、进度和 Tracker 心跳单独更新，不作废用户刚签发的控制票据。
         increment = int(bool(task['missing_flag']) or task['download_state'] != snap.download_state
                         or task['seeding_state'] != snap.seeding_state)
-        with self.database.write_transaction(notify=False) as c:
-            changed = c.execute(
-                "UPDATE pt_client_task SET missing_flag=0,download_state=?,seeding_state=?,trackers_json=?,"
-                "revision=revision+?,observed_at=?,updated_at=? WHERE id=? AND revision=? AND active_flag=1 "
-                "AND EXISTS(SELECT 1 FROM pt_downloader WHERE id=? AND generation=? AND enabled=1 AND revision=?)",
-                (str(snap.download_state), str(snap.seeding_state), trackers, increment, stamp, stamp,
-                 task['id'], task['revision'], task['downloader_id'], task['generation'],
-                 task['config_revision'])).rowcount
+        changed = c.execute(
+            "UPDATE pt_client_task SET missing_flag=0,download_state=?,seeding_state=?,trackers_json=?,"
+            "revision=revision+?,observed_at=?,updated_at=? WHERE id=? AND revision=? AND active_flag=1 "
+            "AND EXISTS(SELECT 1 FROM pt_downloader WHERE id=? AND generation=? AND enabled=1 AND revision=?)",
+            (str(snap.download_state), str(snap.seeding_state), trackers, increment, stamp, stamp,
+             task['id'], task['revision'], task['downloader_id'], task['generation'],
+             task['config_revision'])).rowcount
         if changed:
             task['revision'] += increment
         return bool(changed)
 
-    def _present(self, task, snap, now, scan_id):
-        """核实后更新下载、做种和 Tracker；文件系统异常独立退避，不阻断其他任务。"""
-        tid = task['id']
-        period = _interval(snap)
-        self._next[tid] = now + period
-        if task['hash_version'] != snap.hash_version:
-            self._demote(task)
+    def _publish_batch(self, present, scan_id):
+        """同一下载器一轮只提交一次心跳。文件、Tracker 详情已在写锁外读完。"""
+        if not present:
             return
-        spec, files = pt_ingest.binding(self.database, tid)
-        if spec and snap.files and not pt_ingest.consistent(spec, files, snap):
-            self._demote(task)
+        # 常规进度更新不需要文件血缘，只有详情回读才共用一个连接核对清单。
+        bindings = {}
+        details = [task['id'] for task, snap in present if snap.files]
+        if details:
+            with self.database.read_connection() as c:
+                bindings = {tid: pt_ingest.read_binding(c, tid) for tid in details}
+        verified = []
+        for task, snap in present:
+            spec, files = bindings.get(task['id'], (None, ()))
+            if ((spec and not pt_ingest.consistent(spec, files, snap))
+                    or (task['missing_flag'] and not spec)):
+                self._demote(task)
+                continue
+            verified.append((task, snap, spec, files))
+        if not verified:
             return
-        if task['missing_flag'] and (not spec or not snap.files):
-            self._demote(task)
-            return
-        stamp = _now()
-        if not self._store(task, snap, stamp):
-            return
-        self._missing.pop(tid, None)
-        self._last[tid] = (now + 2 * period, dict(scan_id=scan_id, raw_state=snap.raw_state,
-                                                 observed_at=stamp, progress=snap.progress, uploaded=snap.uploaded,
-                                                 seeding_seconds=snap.seeding_seconds))
-        if not snap.files:
-            return
-        self._details[tid] = now + 300
-        if spec and task['ownership'] != 'adopted_observe':
+
+        saved = []
+        with self.database.write_transaction(notify=False) as c:
+            stamp = _now()
+            for item in verified:
+                task, snap, _, _ = item
+                if self._store(c, task, snap, stamp):
+                    saved.append(item)
+                else:
+                    # 操作或配置抢先改变修订。旧状态不得继续授权，下轮重读身份和文件。
+                    tid = task['id']
+                    self._last.pop(tid, None)
+                    self._next.pop(tid, None)
+                    self._details.pop(tid, None)
+                    self.ingest.forget(tid)
+
+        # 仅发布已提交且通过修订校验的行。慢查询和写锁等待不计入新快照有效期。
+        now = self.clock()
+        for task, snap, _, _ in saved:
+            tid = task['id']
+            period = _interval(snap)
+            self._next[tid] = now + period
+            self._missing.pop(tid, None)
+            values = dict(scan_id=scan_id, raw_state=snap.raw_state, observed_at=stamp, progress=snap.progress,
+                          uploaded=snap.uploaded, seeding_seconds=snap.seeding_seconds)
+            self._last[tid] = _Observation(now + 2 * period, values)
+            if snap.files:
+                self._details[tid] = now + 300
+
+        # 先发布整批状态，再单独处理磁盘检查、容量和入库，避免慢文件拖住其他任务的显示。
+        for task, snap, spec, files in saved:
+            if not spec or task['ownership'] == 'adopted_observe':
+                continue
+            tid = task['id']
             try:
                 self._capacity(tid, snap, spec)
-                if self.ingest.observe(task, spec, files, snap, now):
-                    self._next[tid] = now + 5
+                if self.ingest.observe(task, spec, files, snap, self.clock()):
+                    self._next[tid] = self.clock() + 5
             except (V1Error, OSError, ValueError, KeyError) as error:
                 self.ingest.forget(tid)
-                self._next[tid] = now + 60
+                self._next[tid] = self.clock() + RETRY_INTERVAL
                 _LOG.warning('PT ingest deferred for task %d (%s)', tid, type(error).__name__)
 
     def _capacity(self, task_id, snapshot, spec):
