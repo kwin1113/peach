@@ -13,8 +13,8 @@
 复用与 ``genDlToken`` 相同的代理配置与 User-Agent，禁止自动跳转，至多手动验证
 两次允许的跳转，每跳重验。
 
-预算（MT4）：搜索 240 次/滚动 24 小时、详情 30 次/滚动小时、取种 10 次/滚动小时
-且 40 次/滚动 24 小时；申请前占用，失败与结果未知也保留占用；同账号同站点至多
+预算（MT4）：默认搜索 800 次/滚动 24 小时、详情 80 次/滚动小时、取种 80 次/滚动小时
+且 800 次/滚动 24 小时；申请前占用，失败与结果未知也保留占用；同账号同站点至多
 一个活动请求且间隔至少 5 秒；401/403 与业务授权错误按 :class:`SiteAuthError`
 抛出，429 按服务端等待时间与本地预算较晚者恢复。
 
@@ -94,13 +94,31 @@ DISCOUNT_FACTORS: dict[str, tuple[str, str]] = {
 #: 明确返回 JSON null 截止时、可能表示「无固定截止」的候选枚举。
 INDEFINITE_CANDIDATES = frozenset({"FREE", "_2X_FREE"})
 
-#: 保守预算初值（第 13 章 MT4 表；可调低，不可调高后不记账）。
-BUDGET_WINDOWS: tuple[BudgetWindow, ...] = (
-    BudgetWindow("search", 24 * 3600 * 1000, 240),
-    BudgetWindow("detail", 3600 * 1000, 30),
-    BudgetWindow("acquire", 3600 * 1000, 10),
-    BudgetWindow("acquire", 24 * 3600 * 1000, 40),
-)
+# M-Team Wiki 的 API 建议速率。按建议值的 80% 初始化，无需改写已有连接。
+MAX_LIMITS = {"search_day": 1000, "detail_hour": 100, "acquire_hour": 100, "acquire_day": 1000}
+DEFAULT_LIMITS = {name: cap * 4 // 5 for name, cap in MAX_LIMITS.items()}
+
+
+def valid_limits(limits: object) -> bool:
+    """只接受完整的正整数配置，拒绝布尔值、未知键及超过站方建议的额度。"""
+    return (isinstance(limits, dict) and limits.keys() == MAX_LIMITS.keys()
+            and all(type(limits[k]) is int and 1 <= limits[k] <= cap for k, cap in MAX_LIMITS.items())
+            and limits["acquire_hour"] <= limits["acquire_day"])
+
+
+def budget_windows(state: Mapping[str, Any]) -> tuple[BudgetWindow, ...]:
+    """适配器与持久账本统一按同一份同账号额度创建滚动窗口。"""
+    limits = state.get("limits")
+    if not valid_limits(limits):
+        limits = DEFAULT_LIMITS
+    hour = 3600 * 1000
+    return (BudgetWindow("search", 24 * hour, limits["search_day"]),
+            BudgetWindow("detail", hour, limits["detail_hour"]),
+            BudgetWindow("acquire", hour, limits["acquire_hour"]),
+            BudgetWindow("acquire", 24 * hour, limits["acquire_day"]))
+
+
+BUDGET_WINDOWS = budget_windows({})
 
 #: 同账号同站点的节奏登记：key 为账号槽位，value 为上次请求的单调时钟。
 _ACCOUNT_PACES: dict[str, float] = {}
@@ -310,7 +328,7 @@ class MTeamAdapter(SiteAdapter):
         self._sleeper = sleeper
         self._mode = str(mode)
         self._api_root = str(config.profile.get("api_root") or DEFAULT_API_ROOT).rstrip("/")
-        self._budget = BudgetLedger(BUDGET_WINDOWS, _copy_state(config.budget))
+        self._budget = BudgetLedger(budget_windows(config.budget), _copy_state(config.budget))
         self._lock = _account_lock(self._account_key)
 
     # -- 构造辅助 ---------------------------------------------------------
@@ -456,7 +474,7 @@ class MTeamAdapter(SiteAdapter):
         self._enforce_cooldown()
         wait = self._budget.check(kind, self._epoch_ms())
         if wait is not None:
-            raise SiteRateLimited(f"local {kind} budget exhausted", retry_after_ms=wait)
+            raise SiteRateLimited(f"local {kind} budget exhausted", retry_after_ms=wait, local=True)
         self._budget.consume(kind, self._epoch_ms())
         url = self._api_root + path
         form = {"id": str(id_value)} if id_value is not None else None

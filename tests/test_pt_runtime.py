@@ -1,4 +1,5 @@
 """用独立临时账本检查 PT 运行时的真实配置、恢复顺序与退出边界。"""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import threading
@@ -33,6 +34,21 @@ class RuntimeTests(unittest.TestCase):
                 VALUES ('qb','QB','qbittorrent','http://localhost:12555','a','a')""")
         self.credentials = CredentialStore(root)
         self.credentials.save('pt-index', {'api_key': 'test-value'})
+
+    def test_live_mteam_limits_refresh_even_with_same_connection_revision(self):
+        """额度版本改变时淘汰旧适配器，既有任务仍然可以取到绑定的连接。"""
+        pool = pt_runtime.Adapters(self.state)
+        self.addCleanup(pool.close)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET kind='mteam',profile_json=?", (json.dumps({"mode": "normal"}),))
+        first = pool.site(1, revision=1)
+        limits = dict(search_day=100, detail_hour=25, acquire_hour=12, acquire_day=60)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET budget_json=?", (json.dumps({"limits": limits,
+                        "limits_revision": 1}),))
+        second = pool.site(1, revision=1)
+        self.assertIsNot(first, second)
+        self.assertEqual([w.limit for w in second.budget.windows], [100, 25, 12, 60])
 
     def test_revision_and_generation_invalidate_adapters(self):
         """同一修订跨搜索和取种复用地址缓存，配置变更和停用立即阻断旧调用。"""

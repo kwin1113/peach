@@ -10,6 +10,7 @@ import threading
 import time
 from contextlib import contextmanager
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -19,7 +20,9 @@ from .pt_clients import (
     TransmissionAdapter,
 )
 from .pt_sites import MTeamAdapter, RssFeedAdapter, SiteConnectionConfig, SiteError, TorznabAdapter
-from .pt_sites.base import utc_now_text
+from .pt_site_requests import charge
+from .pt_sites.base import SiteRateLimited, utc_now_text
+from .pt_sites.mteam import DEFAULT_LIMITS, valid_limits
 from .pt_sites.presets import PRESETS, tracker_hosts, valid_host
 from .pt_types import V1Error, opaque_id
 
@@ -29,7 +32,7 @@ _MAPPING_LOCK = threading.RLock()
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,96}")
 _ACTIONS = {"keep", "replace", "clear"}
 _PROFILES = {"mode", "tracker_hosts", "download_hosts", "allowed_hosts", "timezone", "api_root", "endpoint"}
-_SITE_FIELDS = {"site_id", "kind", "label", "endpoint_profile", "profile", "categories", "uses", "secret"}
+_SITE_FIELDS = {"limits", "site_id", "kind", "label", "endpoint_profile", "profile", "categories", "uses", "secret"}
 _CLIENT_FIELDS = {"driver", "label", "endpoint", "auth", "mapping_ids"}
 
 
@@ -153,9 +156,15 @@ def values(table, payload, old=None):
     if old:
         allowed = (allowed - {"kind", "site_id", "driver", "mapping_ids"}) | {
             "expected_revision", "enabled", "secret_action"}
+    if table == SITE and old and "limits" in payload:
+        allowed = allowed | {"expected_limits_revision"}
     if payload.keys() - allowed:
         invalid()
     fields, secret = (_site_values if table == SITE else _client_values)(payload, old)
+    if "limits" in payload:
+        if fields.get("kind") != "mteam" or not valid_limits(payload["limits"]):
+            invalid()
+        fields["limits"] = payload["limits"]
     default_label = "M-Team" if fields.get("kind") == "mteam" else None
     fields["label"] = text_value(payload.get("label", (old or {}).get("label", default_label)), 120)
     if not old and fields.get("kind") in {"mteam", "rss"} and not secret:
@@ -296,8 +305,31 @@ def _new_row(table, fields):
     fields = dict(fields, name=opaque_id("pt_"), created_at=now, updated_at=now, revision=1,
                   enabled=0, credential_ref=None, capabilities_json="{}")
     if table == SITE:
-        fields.update(account_key=fields["site_id"], cooldown_until=None, budget_json="{}")
+        budget = {"limits": fields.pop("limits")} if "limits" in fields else {}
+        fields.update(account_key=fields["site_id"], cooldown_until=None, budget_json=json.dumps(budget))
     return fields
+
+
+def _inherit_limits(con, row):
+    """新增同账号分区只继承已有额度，不允许创建分区时静默修改其他分区。"""
+    other = con.execute("SELECT budget_json FROM pt_site_connection WHERE kind='mteam' "
+                        "AND site_id=? AND account_key IS ? LIMIT 1", (row["site_id"], row["account_key"])).fetchone()
+    if other:
+        state = json.loads(other[0])
+        limits = state.get("limits", DEFAULT_LIMITS)
+        if json.loads(row["budget_json"]).get("limits", limits) != limits:
+            conflict("REVISION_CONFLICT")
+        row["budget_json"] = json.dumps(dict(limits=limits, limits_revision=state.get("limits_revision", 0)))
+
+
+def _save_limits(con, row, limits, expected):
+    """在同一写事务中更新所有分区，包括停用项。仅替换上限和版本，保留逐笔记录、冷却与认证。"""
+    revision = json.loads(row["budget_json"]).get("limits_revision", 0)
+    if type(expected) is not int or expected != revision:
+        conflict("REVISION_CONFLICT")
+    con.execute("UPDATE pt_site_connection SET budget_json=json_set(budget_json, "
+                "'$.limits',json(?),'$.limits_revision',?) WHERE kind='mteam' AND site_id=? AND account_key IS ?",
+                (json.dumps(limits), revision+1, row["site_id"], row["account_key"]))
 
 
 class Settings:
@@ -328,6 +360,9 @@ class Settings:
             # 升级前的探测记录没有配置状态，按当前生效的配置即时计算。
             result["download_config"] = _download_config(row["kind"], profile)
             result["stages"] = _stages(row["kind"], caps, row["revision"])
+            if row["kind"] == "mteam":
+                budget = json.loads(row["budget_json"])
+                result.update(limits=budget.get("limits", DEFAULT_LIMITS), limits_revision=budget.get("limits_revision", 0))
             if row["kind"] == "mteam" and profile.get("mode") in ("normal", "adult"):
                 result["mode"] = profile["mode"]
             result.update(kind=row["kind"], site_id=row["site_id"], cooldown_until=row["cooldown_until"],
@@ -368,6 +403,30 @@ class Settings:
                 self.store.clear(ref)
             raise
 
+    def _checked_probe(self, table, row, secret, keyword):
+        """已存账号先扣搜索额度，再用扣费前的快照探测，避免最后一个名额被重复扣减。"""
+        charged = False
+        if table == SITE and row["kind"] == "mteam":
+            try:
+                with self.write() as con:
+                    if "id" in row:
+                        current = get_row(con, table, str(row["id"]))
+                        verify_revision(current, row["revision"])
+                        row = current
+                    else:
+                        # 新分区也要遵守已有账号的共享计数和站点冷却。
+                        current = con.execute("SELECT * FROM pt_site_connection WHERE kind='mteam' "
+                                              "AND site_id=? AND account_key IS ? LIMIT 1",
+                                              (row["site_id"], row["account_key"])).fetchone()
+                    if current:
+                        charge(con, current, "search", datetime.now(UTC))
+                        charged = True
+            except SiteRateLimited:
+                result = _status(False, "RATE_LIMITED")
+                result["stages"] = _stages("mteam", {"probe": result}, None)
+                return result, False
+        return _probe(table, row, secret, self.root, keyword), charged
+
     def _draft(self, table, fields, secret, keyword=None, *, consume=False):
         """通过短期摘要绑定成功草稿与创建，避免再次登录或重复消耗站点额度。"""
         digest = hmac.digest(self._key, json.dumps([table, fields, secret], sort_keys=True).encode(), hashlib.sha256)
@@ -376,16 +435,16 @@ class Settings:
             self._drafts = {k: v for k, v in self._drafts.items() if v[0] > now}
             if consume and digest in self._drafts:
                 return self._drafts.pop(digest)[1]
-        result = _probe(table, _new_row(table, fields), secret, self.root, keyword)
+        result, charged = self._checked_probe(table, _new_row(table, fields), secret, keyword)
         if not consume and result["ok"]:
             with self._lock:
-                self._drafts[digest] = (time.monotonic() + 300, result)
-        return result
+                self._drafts[digest] = (time.monotonic() + 300, (result, charged))
+        return result, charged
 
     def create(self, table, payload):
         """新建先通过只读校验，下载器等待首个固化映射，不因缺少映射禁止探测。"""
         fields, secret = values(table, payload)
-        result = self._draft(table, fields, secret, consume=True)
+        result, charged = self._draft(table, fields, secret, consume=True)
         if not result["ok"]:
             conflict()
         row = _new_row(table, fields)
@@ -396,6 +455,14 @@ class Settings:
             row.update(app_version=result["app_version"], protocol=result["protocol"])
         with self.credential(secret) as ref, self.write() as con:
             row["credential_ref"] = ref
+            if table == SITE and row["kind"] == "mteam":
+                _inherit_limits(con, row)
+                if not charged:
+                    # 首次成功探测发生在建档前，复用草稿创建时只补登记这一次。
+                    budget = json.loads(row["budget_json"])
+                    stamp = int(datetime.fromisoformat(result["checked_at"]).timestamp() * 1000)
+                    budget.update(events={"search": [stamp]}, last_request_ms=stamp)
+                    row["budget_json"] = json.dumps(budget)
             columns = ",".join(row)
             marks = ",".join("?" for _ in row)
             row["id"] = con.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})",
@@ -412,7 +479,7 @@ class Settings:
         name = "connection_id" if table == SITE else "downloader_id"
         if name not in payload:
             fields, secret = values(table, payload)
-            return self._draft(table, fields, secret, keyword)
+            return self._draft(table, fields, secret, keyword)[0]
         if payload.keys() != {name}:
             invalid()
         with self.db.read_connection() as con:
@@ -420,7 +487,10 @@ class Settings:
         credential = self.store.load(row["credential_ref"]) if row["credential_ref"] else None
         if row["credential_ref"] and not credential:
             conflict()
-        result = _probe(table, row, credential.values if credential else {}, self.root, keyword)
+        result, charged = self._checked_probe(table, row, credential.values if credential else {}, keyword)
+        if not charged and result["reason"] == "RATE_LIMITED" and row.get("kind") == "mteam":
+            # 本地拦截并未访问站点，保留上次认证结果及修订。
+            return dict(result, revision=row["revision"])
         with self.write() as con:
             current = get_row(con, table, payload[name])
             verify_revision(current, row["revision"])
@@ -463,6 +533,11 @@ class Settings:
         with self.credential(secret) as ref, self.write() as con:
             current = get_row(con, table, key)
             verify_revision(current, old["revision"])
+            if table == SITE and "limits" in fields:
+                _save_limits(con, current, fields.pop("limits"), payload.get("expected_limits_revision"))
+                # 纯额度修改不撤销探测或增加连接修订，避免原有队列的修订校验失败。
+                if payload.keys() <= {"expected_revision", "expected_limits_revision", "limits"}:
+                    return self.view(table, get_row(con, table, key))
             if action != "keep":
                 fields["credential_ref"] = ref
             self._verify_update(con, table, current, fields, changed, payload)

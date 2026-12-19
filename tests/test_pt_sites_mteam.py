@@ -550,7 +550,7 @@ class ResolveTests(MTeamTestCase):
         self.assertFalse(caught.exception.definite)
 
     def test_acquire_budget_blocks_resolve_before_any_request(self):
-        events = {"events": {"acquire": [int(FIXED_EPOCH * 1000)] * 10}}
+        events = {"events": {"acquire": [int(FIXED_EPOCH * 1000)] * 80}}
         adapter, recorder = self.make_adapter(budget=events)
         with self.assertRaises(SiteRateLimited):
             adapter.resolve(self.attempt(adapter))
@@ -558,8 +558,26 @@ class ResolveTests(MTeamTestCase):
 
 
 class BudgetAndPaceTests(MTeamTestCase):
+    def test_mteam_budget_defaults_and_custom_windows(self):
+        """旧连接有历史计数时也应用新额度，调低额度须等到真正腾出名额。"""
+        now = int(FIXED_EPOCH * 1000)
+        adapter, recorder = self.make_adapter(
+            routes={"search": [json_response(spec_sample_page())]},
+            budget={"events": {"search": [now] * 799}})
+        adapter.search("kw")
+        with self.assertRaises(SiteRateLimited):
+            adapter.search("kw")
+        self.assertEqual(len(recorder.requests), 1)
+        self.assertEqual([w.limit for w in adapter.budget.windows], [800, 80, 80, 800])
+        limits = dict(search_day=8, detail_hour=3, acquire_hour=2, acquire_day=4)
+        adapter, _ = self.make_adapter(budget={"limits": limits, "events": {
+            "acquire": [now-7200000, now-3000, now-2000, now-1000]}})
+        self.assertEqual(adapter.budget.check("acquire", now), 86400000-7200000)
+        adapter.budget.state["events"]["acquire"].pop(0)
+        self.assertEqual(adapter.budget.check("acquire", now), 3600000-2000)
+
     def test_search_budget_exhaustion_blocks_without_request(self):
-        events = {"events": {"search": [int(FIXED_EPOCH * 1000)] * 240}}
+        events = {"events": {"search": [int(FIXED_EPOCH * 1000)] * 800}}
         adapter, recorder = self.make_adapter(
             routes={"search": [json_response(spec_sample_page())]}, budget=events)
         with self.assertRaises(SiteRateLimited):

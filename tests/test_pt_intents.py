@@ -206,7 +206,7 @@ class IntentTests(unittest.TestCase):
         now = int(time.time() * 1000)
         with self.db.write_transaction() as con:
             con.execute("UPDATE pt_site_connection SET budget_json=?",
-                        (json.dumps({"events": {"acquire": [now] * 10}}),))
+                        (json.dumps({"events": {"acquire": [now] * 80}}),))
         with patch.object(self, "detail", wraps=self.detail) as detail:
             self.engine.tick()
             waiting = self.engine.get(1)

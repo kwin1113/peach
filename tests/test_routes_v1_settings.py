@@ -113,6 +113,43 @@ class SettingsTests(unittest.TestCase):
         self.app.state.sync = SimpleNamespace(read_only=True)
         self.request("dispatch/switch", draft, status=409)
 
+    def test_mteam_budget_edit_preserves_auth_and_history(self):
+        """同账号额度共享，调整额度不改变连接修订，不清除冷却或历史。"""
+        saved = self.request("connections", self.site, status=201)
+        default = dict(search_day=800, detail_hour=80, acquire_hour=80, acquire_day=800)
+        self.assertEqual(saved["limits"], default)
+        second = self.request("connections", dict(self.site, label="Other"), status=201)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET budget_json=?,cooldown_until=? WHERE id=1",
+                        (json.dumps({"events": {"search": [123]}}), "2030-01-01T00:00:00Z"))
+        limits = dict(default, acquire_hour=20, search_day=900)
+        edit = dict(expected_revision=saved["revision"], expected_limits_revision=0, limits=limits)
+        for bad in (None, {}, dict(limits, search_day=1001), dict(limits, detail_hour=True),
+                    dict(limits, acquire_hour=0), dict(limits, acquire_day=12), dict(limits, other=1)):
+            self.request("connections/1", dict(edit, limits=bad), method="patch", status=422)
+        updated = self.request("connections/1", edit, method="patch")
+        self.assertTrue(updated["enabled"] and updated["secret_present"])
+        self.assertEqual(updated["revision"], saved["revision"])
+        self.assertEqual(updated["limits"], limits)
+        self.assertEqual(updated["cooldown_until"], "2030-01-01T00:00:00Z")
+        self.request("connections/1", edit, method="patch", status=409)
+        with self.db.read_connection() as con:
+            state = json.loads(con.execute("SELECT budget_json FROM pt_site_connection WHERE id=1").fetchone()[0])
+            self.assertEqual(state["events"]["search"], [123])
+        rows = self.request("connections", method="get")["items"]
+        self.assertEqual({r["id"] for r in rows}, {saved["id"], second["id"]})
+        self.assertTrue(all(r["limits"] == limits and r["limits_revision"] == 1 for r in rows))
+
+    def test_mteam_probe_counts_once_and_shares_the_search_limit(self):
+        """已确认的草稿只计一次，后续连接测试共用搜索额度，拦截不会发出请求。"""
+        draft = dict(self.site, limits=dict(search_day=2, detail_hour=80, acquire_hour=80, acquire_day=800))
+        self.request("connections/probe", draft)
+        self.request("connections", draft, status=201)
+        self.assertTrue(self.request("connections/probe", {"connection_id": "1"})["ok"])
+        blocked = self.request("connections/probe", {"connection_id": "1"})
+        self.assertEqual(blocked["reason"], "RATE_LIMITED")
+        self.assertEqual(self.mt.probe.call_count, 2)
+
     def test_mteam_preset_draft_and_saved_config_are_not_acquisition_proof(self):
         """新站点只需要分区与密钥，配置完整不意味着实际取过种。"""
         draft = dict(kind="mteam", profile={"mode": "adult"}, secret=self.site["secret"])

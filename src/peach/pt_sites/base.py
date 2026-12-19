@@ -92,8 +92,10 @@ class SiteRateLimited(SiteError):
     v1_reason = "DEPENDENCY_OFFLINE"
     v1_status = 429
 
-    def __init__(self, message: str, *, retry_after_ms: int | None = None) -> None:
+    def __init__(self, message: str, *, retry_after_ms: int | None = None, local: bool = False) -> None:
+        """本地额度只阻止对应请求类别，站点 429 才触发整站冷却。"""
         super().__init__(message)
+        self.local = local
         self.retry_after_ms = retry_after_ms
 
     def to_v1_error(self) -> V1Error:
@@ -368,8 +370,9 @@ class BudgetLedger:
         for window in (item for item in self.windows if item.kind == kind):
             events = [stamp for stamp in self._events(kind) if now_ms - stamp < window.window_ms]
             if len(events) >= window.limit:
-                oldest = min(events)
-                wait_ms = max(wait_ms, window.window_ms - (now_ms - oldest))
+                # 调低上限后可能超额多次，须等到窗口内剩余次数严格小于上限。
+                release = sorted(events)[-window.limit]
+                wait_ms = max(wait_ms, window.window_ms - (now_ms - release))
         return wait_ms or None
 
     def consume(self, kind: str, now_ms: int) -> None:

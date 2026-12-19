@@ -59,7 +59,9 @@ class Adapters:
             row = self._row('SELECT * FROM pt_site_connection WHERE id=?', connection_id,
                             'revision', revision)
             cached = self._sites.get(row['id'])
-            if cached and cached[0] == row['revision']:
+            # 额度单独修订，变更时重建适配器，保留进行中下载绑定的连接修订。
+            key = (row['revision'], json.loads(row['budget_json']).get('limits_revision', 0))
+            if cached and cached[0] == key:
                 return cached[1]
             config = SiteConnectionConfig.from_row(row)
             secret = self._secret(row)
@@ -72,7 +74,7 @@ class Adapters:
                 # 含授权参数的订阅地址只在本机内存组装。
                 config = replace(config, endpoint_profile=secret.get("feed_url") or config.endpoint_profile)
                 adapter = RssFeedAdapter(config, proxy_root=self.root)
-            self._sites[row['id']] = (row['revision'], adapter)
+            self._sites[row['id']] = (key, adapter)
             return adapter
 
     def client(self, downloader_id, *, generation=None, probing=False):

@@ -19,7 +19,17 @@ interface Report {
   capabilities?: Record<string, { state: string; reason?: string; checked_at?: string }>;
   risks?: string[]; protocol?: string; app_version?: string; default_save_path?: string;
 }
+// 与站方公开建议和后端默认值一致。旧配置在首次打开时无需保存即可使用。
+const caps = { search_day: 1000, detail_hour: 100, acquire_hour: 100, acquire_day: 1000 };
+type LimitKey = keyof typeof caps;
+const limitKeys = Object.keys(caps) as LimitKey[];
+/** 编辑时保留原始输入，让清空、越界和小数能显示错误而不自动改变数值。 */
+function limitDraft(saved?: typeof caps) {
+  return Object.fromEntries(limitKeys.map(k => [k, String(saved?.[k] ?? caps[k] * 0.8)]));
+}
+
 export interface Endpoint extends Option, Report {
+  limits?: typeof caps; limits_revision?: number;
   enabled: boolean; site_id?: string; kind?: string; driver?: string; categories?: string[]; uses?: string[]; secret_present: boolean;
 }
 type Kind = 'connections' | 'downloaders';
@@ -80,6 +90,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   const [driver, setDriver] = useState(saved?.kind || saved?.driver || (site ? 'mteam' : 'qbittorrent'));
   const [uses, setUses] = useState(saved?.uses || [driver === 'rss' ? 'latest' : 'search']);
   const [restore, setRestore] = useState(false);
+  const [limits, setLimits] = useState(() => limitDraft(saved?.limits));
   const [advanced, setAdvanced] = useState(false);
   const [name, setName] = useState(saved?.label || '');
   const [id, setId] = useState(saved?.site_id || 'mteam');
@@ -99,7 +110,11 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   // 站点预设在后端生效，前端留空表示使用默认值，编辑旧配置时不覆盖已有授权。
   const showOptions = !mteam || advanced;
   const labelValue = name.trim() || (mteam && !saved ? pt('mteam') : '');
-  const valid = labelValue && (!site || (id.trim() && uses.some(use => use !== 'auto'))) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
+  const originalLimits = limitDraft(saved?.limits);
+  const changedLimits = mteam && limitKeys.some(k => limits[k] !== originalLimits[k]);
+  const validLimits = limitKeys.every(k => /^[1-9][0-9]*$/.test(limits[k]) && Number(limits[k]) <= caps[k])
+    && Number(limits.acquire_hour) <= Number(limits.acquire_day);
+  const valid = (!mteam || validLimits) && labelValue && (!site || (id.trim() && uses.some(use => use !== 'auto'))) && (address.trim() || (saved && !rss) || mteam || (saved && !replace))
     && (!saved || !address.trim() || change !== 'keep') && (!replace || rss || (site ? secret || (!saved && !mteam) : !saved || user || secret));
 
   // 只发明确填写的覆盖项，空 profile 会让服务端撤销原本有效的探测。
@@ -111,7 +126,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
   };
   /** 切换协议后清掉上一个站点的凭据和授权，不带到另一个站点。 */
   const selectDriver = (value: string) => {
-    setDriver(value); setId(value); setAdvanced(false); setTrackers(''); setHosts(''); setCategories('');
+    setLimits(limitDraft()); setDriver(value); setId(value); setAdvanced(false); setTrackers(''); setHosts(''); setCategories('');
     setUses([value === 'rss' ? 'latest' : 'search']); setReport(undefined); setAddress(''); setSecret(''); setUser('');
   };
   // 探测与新建从同一份表单取值，旧站点的授权范围和未编辑的主机白名单不变。
@@ -119,6 +134,8 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
     label: labelValue,
     ...(saved ? { expected_revision: saved.revision, secret_action: change } : {}),
     ...(site ? {
+      ...(changedLimits ? { limits: Object.fromEntries(limitKeys.map(k => [k, Number(limits[k])])),
+        ...(saved ? { expected_limits_revision: saved.limits_revision ?? 0 } : {}) } : {}),
       ...(!saved ? { site_id: id.trim(), kind: driver } : {}), uses,
       ...(address.trim() ? { endpoint_profile: address.trim() } : {}),
       ...(Object.keys(profile).length ? { profile } : {}),
@@ -131,7 +148,14 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
     }),
   });
   const save = () => action.run(async () => {
-    if (saved) await write(kind + '/' + enc(saved.id), body(), 'PATCH');
+    // 只改额度时沿用连接修订，避免影响之前提交的下载请求。
+    const onlyLimits = saved && changedLimits && !Object.keys(profile).length && !address.trim()
+      && labelValue === saved.label && change === 'keep' && categories === (saved.categories?.join(', ') || '')
+      && uses.join() === (saved.uses || ['search']).join();
+    const draft = body();
+    if (saved) await write(kind + '/' + enc(saved.id), onlyLimits
+      ? { limits: 'limits' in draft ? draft.limits : undefined, expected_revision: saved.revision,
+          expected_limits_revision: saved.limits_revision ?? 0 } : draft, 'PATCH');
     else await write(kind, body());
     close();
   });
@@ -174,6 +198,23 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
         <Input label={pt('categories')} value={categories} onChange={setCategories} isDisabled={action.busy} />
       </>}
     </div>}
+    {mteam && advanced && <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend>{pt('rateLimits')}</legend>
+      <div className={fields}>
+        {limitKeys.map(k => <label key={k} className="flex min-w-0 flex-col gap-1 text-body-2-medium">
+          {pt(k)}
+          <input className="rounded-xl bg-background-secondary-default px-3 py-2" type="number"
+            min={1} max={caps[k]} step={1} value={limits[k]} disabled={action.busy}
+            onChange={e => setLimits({ ...limits, [k]: e.target.value })} />
+        </label>)}
+      </div>
+      <div className={row}>
+        <Button size="small" variant="secondary" disabled={action.busy}
+          onClick={() => { setReport(undefined); setLimits(limitDraft()) }}>{pt('resetLimits')}</Button>
+        <span className={note}>{pt('rateHelp')}</span>
+      </div>
+    </fieldset>}
+    {mteam && !validLimits && <p role="alert">{pt('rateError')}</p>}
     {site && showOptions && <fieldset className="flex min-w-0 flex-col gap-2">
       <legend>{pt('uses')}</legend>
       <div className={row}>

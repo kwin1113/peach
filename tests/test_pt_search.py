@@ -253,11 +253,23 @@ class SearchTests(unittest.TestCase):
         self.wait(self.service.start(**self.params)["search_id"])
         self.assertEqual(len(self.sources[1].calls), 1)
 
+    def test_custom_search_limit_blocks_before_outbound_without_site_cooldown(self):
+        """自定义搜索额度只限制搜索。不能把本地等待当作服务器的 429。"""
+        limits = dict(search_day=1, detail_hour=80, acquire_hour=80, acquire_day=800)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_site_connection SET budget_json=? WHERE id=1",
+                        (json.dumps({"limits": limits, "events": {"search": [int(time.time()*1000)]}}),))
+        result = self.wait(self.service.start(**self.params)["search_id"])
+        self.assertEqual(result["sources"][0]["status"], "rate_limited")
+        self.assertFalse(self.sources[1].calls)
+        with self.db.read_connection() as con:
+            self.assertIsNone(con.execute("SELECT cooldown_until FROM pt_site_connection WHERE id=1").fetchone()[0])
+
     def test_account_budget_counts_disabled_connections(self):
         """同一账号下，停用分区过去一天的请求也占用总额度。"""
         with self.db.write_transaction() as con:
             con.execute("UPDATE pt_site_connection SET enabled=0,account_key='1',budget_json=? WHERE id=2",
-                        (json.dumps({"events": {"search": [int(time.time()*1000)] * 240}}),))
+                        (json.dumps({"events": {"search": [int(time.time()*1000)] * 800}}),))
         result = self.wait(self.service.start(**self.params)["search_id"])
         self.assertEqual(result["sources"][0]["status"], "rate_limited")
         self.assertFalse(self.sources[1].calls)

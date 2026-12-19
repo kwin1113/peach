@@ -242,6 +242,27 @@ it('站点按阶段显示实际时间，待核对可打开原任务，RSS 不展
   expect(writes).toEqual([]);
 });
 
+it('M-Team 高级设置校验、恢复并独立保存同账号额度', async () => {
+  const limits = { search_day: 500, detail_hour: 80, acquire_hour: 50, acquire_day: 300 };
+  const { host, press, writes } = await render(<PtConnections />, {
+    connections: { items: [{ id: '1', label: 'MT', site_id: 'mt', kind: 'mteam', revision: 5, enabled: true,
+      uses: ['search'], limits, limits_revision: 2, secret_present: true }] }, 'connections/1': {},
+  });
+  await press('编辑');
+  await press('高级设置');
+  const inputs = [...host.querySelectorAll<HTMLInputElement>('input[type=number]')];
+  expect(inputs.map(input => input.value)).toEqual(['500', '80', '50', '300']);
+  await type(inputs[2], '101');
+  expect([...host.querySelectorAll('button')].find(b => b.textContent === '保存配置')?.disabled).toBe(true);
+  await press('恢复默认额度');
+  expect(inputs.map(input => input.value)).toEqual(['800', '80', '80', '800']);
+  await type(inputs[2], '35');
+  await press('保存配置');
+  expect(writes[0].body).toMatchObject({ expected_revision: 5, expected_limits_revision: 2,
+    limits: { search_day: 800, detail_hour: 80, acquire_hour: 35, acquire_day: 800 } });
+  expect(writes[0].body).not.toHaveProperty('profile');
+});
+
 it('自定义站点仅在显式选择时恢复默认下载主机与 Tracker，凭据保持原样', async () => {
   const { press, writes } = await render(<PtConnections />, {
     connections: { items: [{ id: '1', label: 'MT', site_id: 'mt', kind: 'mteam', revision: 5, enabled: true,

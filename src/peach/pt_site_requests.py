@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from .pt_sites.base import (
     BudgetLedger, SiteAuthError, SiteGatewayError, SiteRateLimited, parse_utc_text, utc_now_text,
 )
-from .pt_sites.mteam import BUDGET_WINDOWS
+from .pt_sites.mteam import budget_windows
 from .pt_types import V1Error
 
 # 同账号跨分区只允许一条活动请求。协议层仍负责站点最小间隔。
@@ -29,7 +29,7 @@ def connection(con, connection_id: int, revision: int | None = None):
 def wait_ms(con, row, kind: str, now: datetime) -> int:
     """只读合计同站同账号全部窗口，包括已停用分区的消耗和站点冷却。"""
     ms = int(now.timestamp() * 1000)
-    combined = BudgetLedger(BUDGET_WINDOWS)
+    combined = BudgetLedger(budget_windows(json.loads(row["budget_json"])))
     histories = con.execute("SELECT budget_json,cooldown_until FROM pt_site_connection "
                             "WHERE site_id=? AND account_key IS ?", (row["site_id"], row["account_key"]))
     waits = [0]
@@ -51,8 +51,9 @@ def charge(con, row, kind: str, now: datetime) -> None:
     ms = int(now.timestamp() * 1000)
     delay = wait_ms(con, row, kind, now)
     if delay > 0:
-        raise SiteRateLimited("shared budget exhausted", retry_after_ms=delay)
-    ledger = BudgetLedger(BUDGET_WINDOWS, json.loads(row["budget_json"]))
+        raise SiteRateLimited("shared budget exhausted", retry_after_ms=delay, local=True)
+    state = json.loads(row["budget_json"])
+    ledger = BudgetLedger(budget_windows(state), state)
     ledger.prune(ms)
     ledger.consume(kind, ms)
     con.execute("UPDATE pt_site_connection SET budget_json=? WHERE id=?",
@@ -117,6 +118,9 @@ def site_slot(database, row):
                             "WHERE id=? AND revision=?", (row["id"], row["revision"]))
             raise
         except SiteRateLimited as error:
+            # 本地拦截没有访问站点，也不能将搜索额度写成整站冷却而阻断取种。
+            if error.local:
+                raise
             until = utc_now_text(datetime.now(UTC) + timedelta(milliseconds=error.retry_after_ms or 60000))
             with database.write_transaction(notify=False) as con:
                 con.execute("UPDATE pt_site_connection SET cooldown_until=max(coalesce(cooldown_until,''),?) "
