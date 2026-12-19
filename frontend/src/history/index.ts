@@ -38,6 +38,14 @@ export interface PeachHistory extends Navigator {
   listen(listener: NavigationListener): () => void;
 }
 
+// 浏览器首次打开书签不会触发 popstate。在路由读取初始快照之前迁移旧下载地址，
+// 保留原条目的状态和查询参数，不影响后台任务运行记录的锚点。
+if (window.location.pathname === '/tasks') {
+  const path = window.location.pathname + window.location.search + window.location.hash;
+  const target = canonicalPath(path);
+  if (target !== path) window.history.replaceState(window.history.state, '', target);
+}
+
 const browser = UNSAFE_createBrowserHistory({ v5Compat: true });
 let seq = 0;
 let openEpoch = 0;
