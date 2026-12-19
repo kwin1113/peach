@@ -175,9 +175,6 @@ export async function prefetchTasks(signal: AbortSignal): Promise<void> {
 export async function prefetchActivity(signal: AbortSignal): Promise<void> {
   const tasks = prefetchTasks(signal);
   const issues = queryClient.prefetchQuery({ queryKey: BACKGROUND_ISSUES_KEY, queryFn: () => fetchBackgroundIssues(signal) });
-  const downloads = downloadsPageQuery(1, 20, '', new URLSearchParams(location.search).get('downloads') === 'reconciliation');
-  void queryClient.prefetchQuery({ ...downloads, queryFn: () => downloads.queryFn({ signal }) });
-  // 页首告警会改变首屏布局，末尾的下载可以独立就绪。
   await Promise.allSettled([tasks, issues]);
 }
 

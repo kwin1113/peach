@@ -222,7 +222,7 @@ it('任务列表尚未返回时已并行读取可选区块，主列表失败后�
   vi.stubGlobal('fetch', fetcher);
   const initial = prefetchActivity(new AbortController().signal).catch(() => {});
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining([
-    TASKS_URL, BACKGROUND_ISSUES_URL, `${DOWNLOADS_URL}?limit=20&page=1`,
+    TASKS_URL, BACKGROUND_ISSUES_URL,
   ]));
   await main.release(null);
   await initial;
@@ -230,6 +230,7 @@ it('任务列表尚未返回时已并行读取可选区块，主列表失败后�
   expect(sections(host)).toEqual(['需要处理']);
   expect(host.textContent).toContain('读取任务中心失败');
   expect(host.querySelector('#downloads')).toBeNull();
+  expect(fetcher.mock.calls.some(([url]) => url.includes('downloads'))).toBe(false);
 });
 
 it('后台问题排在最前，每项只写是什么、从什么时候起和写明去处的链接，能原地修的另给立即重试', async () => {

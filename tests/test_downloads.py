@@ -359,7 +359,7 @@ class PollingTests(_Deployment):
         task = self.service.store.get(task_id)
         self.assertEqual((task.state, task.failure), (dl.SUBMITTED, None))
         self.assertIn(UNREACHABLE, task.failure_detail)
-        self.assertEqual(recovery_state(), (["/tasks?downloads=reconciliation#downloads"], [task_id]))
+        self.assertEqual(recovery_state(), (["/downloads?downloads=reconciliation#downloads"], [task_id]))
         # 远端列表里暂时没有、还在宽限期里：这一次查通了，上一次的连不上不再是现状。
         self.tick(30)
         task = self.service.store.get(task_id)

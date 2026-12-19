@@ -52,7 +52,7 @@ function SiteStages({ data }: { data: Report }) {
     }[data.download_config])}</p>}
     {needsReview && <div className={row}>
       <span className={note}>{pt('reviewOriginal')}</span>
-      <ButtonLink href="/tasks" size="small">{pt('viewTasks')}</ButtonLink>
+      <ButtonLink href="/downloads" size="small">{pt('viewTasks')}</ButtonLink>
     </div>}
   </div>;
 }

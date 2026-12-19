@@ -168,7 +168,7 @@ function Matches({ search, status, submit }: { search: Search; status: Status; s
   </div>;
 }
 
-/** 作品浮窗和空库时的任务中心共享搜索入口。离开页面即销毁轮询。 */
+/** 作品浮窗和独立下载页共享搜索入口。离开页面即销毁轮询。 */
 export function PtSearch({ initial = '', libraryId, codeDialog = false }: {
   initial?: string; libraryId?: string; codeDialog?: boolean;
 }) {

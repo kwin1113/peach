@@ -1,4 +1,4 @@
-/** 任务中心的入库整理独立于旧版库内重命名。只有已原地登记的文件可以发起预览。 */
+/** 下载页的入库整理独立于旧版库内重命名。只有已原地登记的文件可以发起预览。 */
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { v1Get } from '../../../api/v1';

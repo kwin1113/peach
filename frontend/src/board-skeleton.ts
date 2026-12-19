@@ -95,7 +95,7 @@ export function boardPageSkeleton(
     body = followList(options);
   } else if (isSettingsSectionPath(path) && path.split('/')[2]! in CONFIGURATION_SECTIONS) {
     body = configurationSkeleton(CONFIGURATION_SECTIONS[path.split('/')[2] as keyof typeof CONFIGURATION_SECTIONS]);
-  } else if (path === '/tasks') {
+  } else if (path === '/tasks' || path === '/downloads') {
     body = `<div class="peach-react"><div class="mx-auto flex w-full max-w-board flex-col gap-8">${taskRunSectionsSkeleton()}</div></div>`;
   } else if (path === '/settings/maintenance/repairs') {
     body = repairCenterSkeleton();

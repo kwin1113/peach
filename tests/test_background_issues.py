@@ -124,7 +124,7 @@ class BackgroundIssueTests(unittest.TestCase):
         self.contract.downloads = SimpleNamespace(available=True, store=DownloadStore(SimpleNamespace(read_connection=read_connection)))
         [row] = self.collect()
         self.assertEqual((row["key"], row["title"], row["href"]),
-                         ("downloads", "暂时无法更新 2 个下载任务的状态", "/tasks?downloads=reconciliation#downloads"))
+                         ("downloads", "暂时无法更新 2 个下载任务的状态", "/downloads?downloads=reconciliation#downloads"))
         self.assertEqual(row["severity"], "warning")
         # 界面按 code 取当前语言：英文界面拿到的是英文。
         from peach import interface_text

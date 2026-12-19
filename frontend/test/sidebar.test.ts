@@ -1,3 +1,5 @@
+import { canonicalPath } from '../src/history/canonical-path';
+import { routeMetaOf } from '../src/history/route-meta';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder, sidebarTagCounts, sidebarHasCatalogContent } from '../src/sidebar';
 
@@ -29,4 +31,12 @@ describe('侧栏内容范围', () => {
       .toEqual([['b', 2], ['a', 1]]);
     expect(sidebarTagCounts([])).toEqual([]);
   });
+});
+
+it('下载独立导航，旧书签保留核对参数和后台运行锚点', () => {
+  expect(DEFAULT_SIDEBAR_ORDER).toContain('downloads');
+  expect(routeMetaOf('/downloads')?.nav).toBe('downloads');
+  expect(canonicalPath('/tasks#downloads')).toBe('/downloads');
+  expect(canonicalPath('/tasks?downloads=reconciliation&edit#downloads')).toBe('/downloads?downloads=reconciliation&edit#downloads');
+  expect(canonicalPath('/tasks#run-3')).toBe('/tasks#run-3');
 });

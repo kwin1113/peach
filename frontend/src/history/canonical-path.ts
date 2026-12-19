@@ -17,6 +17,11 @@ export function canonicalPath(path: string): string {
   const pages: Record<string, string> = { '/activity': '/tasks', '/scraping': '/sources',
     '/follow-manage': '/subscriptions', '/configuration': '/settings/library', '/diagnostics': '/settings/diagnostics' };
   url.pathname = pages[url.pathname] || url.pathname;
+  // 老通知和书签可能携带核对筛选与编辑参数。纯下载锚点打开主队列。
+  if (url.pathname === '/tasks' && (url.hash === '#downloads' || url.searchParams.has('downloads'))) {
+    url.pathname = '/downloads';
+    if (!url.searchParams.has('downloads')) url.hash = '';
+  }
   // 动态和在线词表已下线，旧书签不能继续请求旧接口或带入旧筛选。
   if (/^\/(follow|posts)(?:\/|$)/.test(url.pathname)
       || (url.pathname === '/subscriptions' && url.searchParams.get('tab') === 'tags')) return '/subscriptions';

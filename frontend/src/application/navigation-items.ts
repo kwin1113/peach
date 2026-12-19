@@ -2,7 +2,7 @@
 import { t } from '../i18n';
 
 export type SidebarKey = '' | 'performers' | 'studios' | 'series' | 'agencies' | 'tags' | 'jav' | 'flagged' | 'playlists'
-  | 'immerse' | 'manage' | 'stats' | 'taste' | 'review' | 'data-cleanup' | 'trash'
+  | 'immerse' | 'downloads' | 'manage' | 'stats' | 'taste' | 'review' | 'data-cleanup' | 'trash'
   | 'follow-manage' | 'quality' | 'activity';
 export type ManagementKey = 'stats' | 'taste' | 'review' | 'cleanup' | 'trash' | 'follow'
   | 'quality' | 'activity' | 'configuration';
@@ -19,6 +19,7 @@ export const SIDEBAR_ITEMS = [
   ['flagged', t('navigation:sidebar.flagged'), 'bookmark'],
   ['playlists', t('navigation:sidebar.playlists'), 'playlist'],
   ['immerse', t('navigation:sidebar.immerse'), 'gallery-vertical-end'],
+  ['downloads', t('navigation:sidebar.downloads'), 'download'],
   ['manage', t('navigation:sidebar.manage'), 'wrench'],
 ] as const satisfies readonly NavigationItem<SidebarKey>[];
 

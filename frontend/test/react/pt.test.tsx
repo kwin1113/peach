@@ -55,6 +55,7 @@ it('预览不写下载器，确认携带原版本及一次性票据，观察任�
       expires_at: new Date(Date.now() + 60000).toISOString(), confirmation_id: 'K1' },
     'tasks/T1/actions': { operation_id: 'O1' }, 'operations/O1': { state: 'unknown' },
   });
+  await press('详情');
   expect(host.textContent).toContain('做种停滞');
   expect([...host.querySelectorAll('button')].filter(el => el.textContent === '暂停')).toHaveLength(1);
   await press('移除任务并保留文件');
@@ -100,7 +101,7 @@ it('部分失败仍能提交另一站，丢失响应先按原键查回且不重�
   await press('确认下载');
   expect(writes.map(write => write.path)).toEqual(['search', 'intents', 'intents/lookup']);
   expect(writes[1].body).toMatchObject({ mapping_id: 'M1', downloader_id: 'D1', strategy: 'hardlink', idempotency_key: writes[2].body.idempotency_key });
-  expect(host.textContent).toContain('查看任务');
+  expect(host.textContent).toContain('查看下载');
 });
 
 it('只读探测目录，通过后才能保存，修改路径即丢弃旧凭证', async () => {
@@ -125,14 +126,15 @@ it('只读探测目录，通过后才能保存，修改路径即丢弃旧凭证'
 });
 
 it('只读模式仍可看任务和 Tracker，不出现搜索、下载控制和凭据表单', async () => {
-  const { host, writes } = await render(<><PtActivity /><PtConnections /></>, {
+  const { host, writes, press } = await render(<><PtActivity /><PtConnections /></>, {
     status: { ...status, writable: false, configurable: false, mounts: [{ id: 'S1', state: 'frozen' }] },
     'activity-downloads': { client_tasks: { items: [{ ...task, trackers: [{ state: 'working' }] }] },
       pending_intents: [], legacy_tasks: [] },
   });
+  await press('详情');
   expect(host.textContent).toContain('通信正常');
   expect(host.textContent).toContain('挂载异常');
-  expect(host.textContent).not.toContain('暂停');
+  expect([...host.querySelectorAll('button')].some(el => el.textContent === '暂停')).toBe(false);
   expect(host.textContent).not.toContain('搜索资源');
   expect(host.querySelector('input[type=password]')).toBeNull();
   expect(writes).toEqual([]);
@@ -180,6 +182,7 @@ it('普通任务控制直接发动作，未知提交只展示核对按钮', asyn
   expect(host.textContent).not.toContain('再次取种');
   expect(host.textContent).not.toContain('取消提交');
   await press('核对结果');
+  await press('详情');
   await press('暂停');
   expect(writes).toEqual([
     { path: 'intents/I2/actions', body: { action: 'reconcile', expected_revision: 4, idempotency_key: expect.any(String) } },
@@ -232,7 +235,7 @@ it('站点按阶段显示实际时间，待核对可打开原任务，RSS 不展
   expect(mt.textContent).toContain('下载器离线');
   expect(mt.querySelectorAll('time')).toHaveLength(4);
   expect(mt.querySelector('time')?.dateTime).toBe(checked_at);
-  expect(mt.querySelector('a')?.getAttribute('href')).toBe('/tasks');
+  expect(mt.querySelector('a')?.getAttribute('href')).toBe('/downloads');
   expect(rss.textContent).toContain('最新发布');
   expect(rss.textContent).not.toContain('搜索');
   expect(rss.textContent).toContain('未验证');
@@ -588,4 +591,23 @@ it('批量回执未知时仅允许查询，查回受理状态不重发或保留�
   await press('查回提交记录');
   expect(writes.map(w => w.path)).toEqual(['search', 'intents', 'intents/lookup', 'intents/lookup']);
   expect(Object.keys(sessionStorage).filter(key => key.startsWith('peach.pt.batch.'))).toEqual([]);
+});
+
+it('独立下载队列按状态和番号筛选，进度来自下载器，筛选不写入', async () => {
+  const { host, writes } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [task,
+      { ...task, id: 'T2', title: 'DEF-456', download_state: 'downloading', progress: .426 },
+      { ...task, id: 'T3', title: 'GHJ-891', download_state: 'pending', progress: null }] } },
+  });
+  const queue = host.querySelector('[aria-label="下载队列"]')!;
+  expect(queue).toBeTruthy();
+  expect(queue.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('42.6');
+  await click(queue.querySelector('[aria-label="排队中"]'));
+  expect(queue.textContent).toContain('GHJ-891');
+  expect(queue.textContent).not.toContain('DEF-456');
+  await click(queue.querySelector('[aria-label="全部"]'));
+  await type(queue.querySelector('input')!, 'def');
+  expect(queue.textContent).toContain('DEF-456');
+  expect(queue.textContent).not.toContain('ABC-123');
+  expect(writes).toEqual([]);
 });

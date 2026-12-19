@@ -106,6 +106,7 @@ const configurationPage = routeChunk(async () => {
     import('../settings/configuration-page'), import('../diagnostics/diagnostics-page')]);
   return { ConfigurationPage, DiagnosticsPage };
 });
+const downloadsPage = routeChunk(() => import('../activity/downloads-page'));
 const activityPage = routeChunk(() => import('../activity/activity-page'));
 const followManagePage = routeChunk(() => import('../follow-manage/follow-manage-page'));
 const playlistsPage = routeChunk(() => import('../playlists/playlists-page'));
@@ -241,6 +242,14 @@ export const MANAGED_ROUTES: ManagedRouteTable = {
     page: () => {
       const { RepairCenterPage } = repairCenterPage.get();
       return <RepairCenterPage />;
+    },
+  },
+  '/downloads': {
+    element: <ManagedMatch path="/downloads" />,
+    prefetch: async () => { await downloadsPage.preload() },
+    page: () => {
+      const { DownloadsPage } = downloadsPage.get();
+      return <DownloadsPage />;
     },
   },
   '/tasks': {

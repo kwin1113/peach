@@ -350,6 +350,13 @@ class SettingsRoundTripTests(unittest.TestCase):
                 w_settings(self.contract, {key: 7})
         self.assertEqual(self._stored_json(), {})
 
+    def test_downloads_navigation_upgrade(self):
+        """旧侧栏保序补入口，用户之后仍能主动隐藏。"""
+        old = ["jav", "", "manage"]
+        web_settings._write_settings(self.contract, {"sidebarOrder": old})
+        self.assertEqual(q_settings(self.contract)["sidebarOrder"], ["jav", "", "downloads", "manage"])
+        self.assertEqual(w_settings(self.contract, {"sidebarOrder": old})["sidebarOrder"], old)
+
     def test_a_written_order_survives_a_reread(self):
         order = ["", "tags", "trash"]
         self.assertEqual(w_settings(self.contract, {"sidebarOrder": order}),
@@ -481,7 +488,7 @@ class ContractRegistrationTests(unittest.TestCase):
         # 系列、事务所、播放列表和沉浸模式可按需添加。
         self.assertEqual(
             DEFAULT_SIDEBAR_ORDER,
-            ("", "jav", "performers", "tags", "studios", "flagged", "manage"))
+            ("", "jav", "performers", "tags", "studios", "flagged", "downloads", "manage"))
         self.assertNotIn("playlists", DEFAULT_SIDEBAR_ORDER)
         self.assertIn("series", web_settings.OPTIONAL_SIDEBAR_KEYS)
         self.assertIn("agencies", web_settings.OPTIONAL_SIDEBAR_KEYS)

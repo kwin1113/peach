@@ -83,6 +83,7 @@
     "all": "All"
   },
   "sidebar": {
+    "downloads": "Downloads",
     "flagged": "Flagged",
     "following": "Following",
     "home": "Home",

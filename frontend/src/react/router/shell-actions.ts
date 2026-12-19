@@ -160,6 +160,7 @@ export interface ManagedOpenProps extends Record<ConfigurationPath, { section?: 
   /** `section`：首帧选中的那一组页签名，取走壳里 `configurationRequestedSection` 记下的那一次（地址带 `#peachProxy` 时是「网络与访问」）。 */
   '/settings/library': { section?: string };
   '/settings/maintenance/repairs': Record<string, never>;
+  '/downloads': Record<string, never>;
   '/tasks': Record<string, never>;
   '/subscriptions': {
     tab: string; page: number; sort: string; dir: string; pageSize: number; layout: string;

@@ -43,6 +43,7 @@ const ROUTE_ENTRIES = {
   '/sources': { section: 'cleanup', title: t('shell:routeTitle.sources'), refresh: 'reopen' },
   '/subscriptions': { section: 'follow', title: t('shell:routeTitle.subscriptions'), refresh: 'skip' },
   '/settings/library': { section: 'configuration', title: t('shell:routeTitle.settings'), refresh: 'reopen' },
+  '/downloads': { nav: 'downloads', title: t('navigation:sidebar.downloads'), refresh: 'reopen' },
   '/tasks': { section: 'activity', title: t('shell:routeTitle.tasks'), refresh: 'reopen' },
   // 旧直达地址，改写到数据管理页的锚点，没有自己的管理身份。
   '/resource-sync': { title: t('shell:routeTitle.libraryTools') },

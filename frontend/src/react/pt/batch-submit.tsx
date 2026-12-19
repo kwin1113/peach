@@ -35,7 +35,7 @@ async function deliver(body: Submission, lookup = false): Promise<Delivery> {
   }
 }
 
-/** 串行受理，局部失败不重跑整批。任务中心根据服务端回执继续取种与核对 qB。 */
+/** 串行受理，局部失败不重跑整批。下载页根据服务端回执继续取种与核对 qB。 */
 export function useBatchSubmit() {
   const action = useAction();
   const [rows, setRows] = useState<Delivery[]>([]);
@@ -59,7 +59,7 @@ export function DeliveryList({ delivery, items }: { delivery: ReturnType<typeof 
   return <>
     <div className={row} role="status">
       <strong>{pt('batchAccepted', { count: rows.filter(item => item.accepted).length, total: rows.length })}</strong>
-      {!action.busy && <ButtonLink href="/tasks" size="small">{pt('viewTasks')}</ButtonLink>}
+      {!action.busy && <ButtonLink href="/downloads" size="small">{pt('viewTasks')}</ButtonLink>}
     </div>
     <Problem error={action.error} />
     {rows.map(({ body, state, error, accepted }, index) => <div className={block} key={body.idempotency_key}>
@@ -87,7 +87,7 @@ function unresolved(): Submission[] {
 /** 显式查回，查无记录才能移除本地标记。 */
 export function BatchRecovery() {
   const [pending, setPending] = useState(unresolved);
-  // 关闭批量弹窗后在任务中心继续提供未决记录的核对入口。
+  // 关闭批量弹窗后在下载页继续提供未决记录的核对入口。
   useEffect(() => {
     const sync = () => setPending(unresolved());
     window.addEventListener('peach:batch-closed', sync);

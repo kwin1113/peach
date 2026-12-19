@@ -1,6 +1,9 @@
-/** 任务中心的 PT 段。只轮询 Peach 账本，下载器的刷新由后端按自己的节奏执行。 */
+/** 独立下载队列。只轮询 Peach 账本，下载器的刷新由后端按自己的节奏执行。 */
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { RiArrowDownLine, RiCheckLine, RiErrorWarningLine, RiFolderOpenLine, RiPauseLine,
+  RiRefreshLine, RiSearchLine, RiTimeLine } from '@remixicon/react';
+import { Chip } from '@/components/base/badges/chip';
 import { Button } from '@/components/base/buttons/button';
 import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import type { OperationStatus, Ownership } from '../../api/v1-types';
@@ -20,7 +23,6 @@ export interface Task extends Snapshot {
 }
 interface Activity {
   pending_intents: Intent[]; client_tasks: Page<Task>; as_of: string;
-  legacy_tasks: { id: string; provider: string; state: string; code: string; progress?: number; updated_at: string }[];
 }
 interface Preview {
   confirmation_id: string; expires_at: string; action: string; revision: number;
@@ -99,29 +101,100 @@ function Controls({ task }: { task: Task }) {
   </>;
 }
 
-/** 任务详情按需加载文件，恢复入口按资产展示，不能以任务总体标记代替单个文件。 */
+/** 完成、入库和做种分开计算。下载完成后仍可能出现整理冲突或 Tracker 错误。 */
+const filters = ['queueAll', 'queueActive', 'queueWaiting', 'queuePaused', 'queueDone', 'queueIssues'] as const;
+type Filter = typeof filters[number];
+type Entry = { task: Task; intent?: never } | { intent: Intent; task?: never };
+
+/** 用下载阶段归类，另为快照失效或有异常的任务保留「需处理」入口。 */
+function matches(entry: Entry, filter: Filter): boolean {
+  if (filter === 'queueAll') return true;
+  if (entry.intent) {
+    const waiting = ['queued', 'rechecking', 'acquiring', 'submitting'].includes(entry.intent.submission_state);
+    return waiting ? filter === 'queueWaiting' : filter === 'queueIssues';
+  }
+  const task = entry.task;
+  switch (filter) {
+    case 'queueActive': return ['downloading', 'checking'].includes(task.download_state);
+    case 'queueWaiting': return task.download_state === 'pending';
+    case 'queuePaused': return task.download_state === 'paused';
+    case 'queueDone': return task.download_state === 'completed';
+    case 'queueIssues': return task.stale || ['error', 'unknown'].includes(task.download_state)
+      || ['conflict', 'failed'].includes(task.organization_state) || task.seeding_state === 'tracker_error'
+      || task.metadata_state === 'failed';
+  }
+}
+
+/** 排序不随进度跳动，先列待处理和活跃项，再列排队、暂停与完成项。 */
+function priority(entry: Entry) {
+  return (['queueIssues', 'queueActive', 'queueWaiting', 'queuePaused', 'queueDone'] as const)
+    .findIndex(filter => matches(entry, filter));
+}
+
+/** 取一位小数，下载中不能因四舍五入提前显示 100%。缺失快照不虚构进度。 */
 function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>();
   const detail = useRead<Task>(open ? 'tasks/' + enc(task.id) : '', 10000);
-  const observe = task.ownership === 'adopted_observe';
-  return <article className={block}>
-    <strong>{task.title || task.id}</strong>
-    <span className={note}>{task.downloader_label} · {label(task.ownership)} {task.hidden && pt('hidden')}</span>
-    <States data={task} progress={task.progress} />
-    {!observe && writable && <Controls task={task} />}
-    <div className={row}>
-      <Button size="small" variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>{pt(open ? 'collapse' : 'files')}</Button>
+  const done = task.download_state === 'completed';
+  const active = matches({ task }, 'queueActive');
+  const issue = matches({ task }, 'queueIssues');
+  const percent = task.progress == null ? null : Math.min(done ? 100 : 99.9, Math.max(0, Math.round(task.progress * 1000) / 10));
+  const Icon = issue ? RiErrorWarningLine : done ? RiCheckLine : active ? RiArrowDownLine
+    : task.download_state === 'paused' ? RiPauseLine : RiTimeLine;
+  const tone = issue ? 'bg-status-rose-background text-status-rose-text' : done ? 'bg-status-lime-background text-status-lime-text'
+    : active ? 'bg-status-blue-background text-status-blue-text' : 'bg-background-secondary-default text-text-secondary';
+  const name = task.title || task.id;
+  // 只有确定可播放的单一资产才可直达，分卷仍由详情逐项核对。
+  const href = task.playable && !task.hidden && task.asset_ids.length === 1 ? '/assets/' + task.asset_ids[0] : undefined;
+  return <article className="min-w-0 border-t border-separator-border py-4" aria-label={name}>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <span className={'inline-grid size-9 shrink-0 place-items-center rounded-xl ' + tone}><Icon size={19} aria-hidden /></span>
+      <div className="flex min-w-0 flex-1 basis-28 flex-col gap-1">
+        <strong className="truncate text-body-1-medium text-text-primary" title={name}>
+          {href ? <a href={href} className="hover:underline">{name}</a> : name}
+        </strong>
+        <span className="truncate text-caption-1-regular text-text-secondary">{task.downloader_label}
+          {task.hidden && ' · ' + pt('hidden')}{task.stale && ' · ' + pt('stale')}</span>
+      </div>
+      <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto">
+        <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>{label(task.download_state)}</Chip>
+        {done ? <span className="text-caption-1-regular text-text-secondary md:min-w-48">
+          {label(task.seeding_state)} · {label(task.organization_state)}
+        </span> : <div className="flex min-w-28 flex-1 items-center gap-2 md:w-48">
+          <div role="progressbar" aria-label={name} aria-valuenow={percent ?? undefined}
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-background-tertiary-default">
+            {percent != null && <div className={'h-full rounded-full ' + (issue ? 'bg-status-rose-text' : 'bg-status-blue-text')}
+              style={{ width: percent + '%' }} />}
+          </div>
+          <span className="min-w-12 text-right text-caption-1-semibold tabular-nums">{percent == null ? '—' : percent + '%'}</span>
+        </div>}
+      </div>
+      <Button size="small" variant="ghost" className="bg-transparent text-text-secondary" aria-expanded={!!open} onClick={() => setOpen(!open)}>
+        {pt(open ? 'collapse' : 'queueDetails')}
+      </Button>
     </div>
-    {open && <>
-      <Problem error={detail.error} retry={detail.refetch} />
-      {detail.data?.files?.map(file => <span className={note} key={file.file_index}>{file.source_rel_path}</span>)}
-      {(detail.data?.asset_ids || task.asset_ids).map(id => <PtLineage key={id} id={id} />)}
-    </>}
+    {/* 折叠保留已发出的操作及不确定状态，文件列表仅展开时才请求。 */}
+    {open !== undefined && <div hidden={!open}>
+      <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">
+        <span className={note}>{name} · {label(task.ownership)}</span>
+        <States data={task} progress={task.progress} />
+        {writable && task.ownership !== 'adopted_observe' && <Controls task={task} />}
+        {open && <>
+          <Problem error={detail.error} retry={detail.refetch} />
+          {!!detail.data?.files?.length && <strong>{pt('files')}</strong>}
+          {detail.data?.files?.map(file => <span className={note} key={file.file_index}>{file.source_rel_path}</span>)}
+          {(detail.data?.asset_ids || task.asset_ids).map(id => <PtLineage key={id} id={id} />)}
+        </>}
+      </div>
+    </div>}
   </article>;
 }
 
 /** 首屏待确认意图独立于任务分页。用同一聚合游标读取后续任务，避免跨接口混排。 */
 export function PtActivity() {
+  const [filter, choose] = useState<Filter>('queueAll');
+  const [term, search] = useState('');
+  const [tool, show] = useState('');
   const status = useRead<Status>('status', 15000);
   const feed = useInfiniteQuery({
     queryKey: ['pt', 'activity-downloads'], initialPageParam: '', gcTime: 0, retry: false,
@@ -132,24 +205,71 @@ export function PtActivity() {
   const first = feed.data?.pages[0];
   const writable = Boolean(status.data?.writable && !status.error && !feed.error);
   const tasks = feed.data?.pages.flatMap(page => page.client_tasks?.items || []) || [];
-  return <><aside className={card}>
-    <div className={row}><h2 className="text-title-2-medium text-text-primary">{pt('tasks')}</h2>
-      {first?.as_of && <span className={note}>{date(first.as_of)}</span>}</div>
+  const entries: Entry[] = [
+    ...(first?.pending_intents ?? []).map(intent => ({ intent })),
+    ...tasks.map(task => ({ task })),
+  ];
+  // 过滤仅在本机内存中进行。不会把输入发给 PT 站，也不会额外占用取种额度。
+  const needle = term.trim().toLowerCase();
+  const found = entries.filter(({ task, intent }) => !needle || (task
+    ? [task.title, task.id, task.downloader_label]
+    : [intent.code_key, intent.target_id, status.data?.downloaders.find(d => d.id === intent.downloader_id)?.label])
+    .some(value => value?.toLowerCase().includes(needle)));
+  const visible = found.filter(entry => matches(entry, filter)).sort((a, b) => priority(a) - priority(b));
+  const toggle = (name: string) => show(tool === name ? '' : name);
+  return <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-title-1-medium text-text-primary">{pt('queueTitle')}</h1>
+      <div className={row}>
+        <Button size="small" variant="secondary" iconOnly aria-label={pt('queueRefresh')} leadingIcon={RiRefreshLine}
+          disabled={feed.isFetching} onClick={refreshPt} />
+        {status.data?.organizable !== undefined && <Button size="small" variant="secondary" leadingIcon={RiFolderOpenLine}
+          aria-expanded={tool === 'organize'} onClick={() => toggle('organize')}>{pt('queueOrganize')}</Button>}
+        {writable && <Button size="small" leadingIcon={RiSearchLine} aria-expanded={tool === 'search'}
+          onClick={() => toggle('search')}>{pt('queueSearch')}</Button>}
+      </div>
+    </div>
     <Problem error={feed.error || status.error} retry={refreshPt} />
     {status.data?.mounts?.filter(value => value.state !== 'online').map(value =>
       <p key={value.id} role="status">{pt('mount')} · {value.id} · {label(value.state)}</p>)}
-    {first?.pending_intents?.map(value => <IntentRow key={value.intent_id} value={value} writable={writable}
-      destination={status.data?.downloaders.find(item => item.id === value.downloader_id)?.label} />)}
-    {writable && <PtSearch />}
+    {/* 搜索与整理保留会话，切换工具不会清空已选的资源或未决提交。 */}
+    {writable && <div hidden={tool !== 'search'}><div className={card}><PtSearch /></div></div>}
+    {status.data?.organizable !== undefined && <div hidden={tool !== 'organize'}>
+      <Organization tasks={tasks} writable={writable && status.data.organizable} />
+    </div>}
+    <section aria-label={pt('queueTitle')} className={card}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="inline-grid w-full min-w-0 grid-cols-3 items-center gap-1 sm:flex sm:w-auto sm:flex-wrap">
+          {filters.map(name => <Button key={name} size="small" variant={filter === name ? 'primary' : 'ghost'}
+            className={filter === name ? '' : 'bg-transparent text-text-secondary hover:bg-background-tertiary-default'}
+            aria-label={pt(name)} aria-pressed={filter === name} onClick={() => choose(name)}>
+            {pt(name)} <span className="ml-1 tabular-nums opacity-75">{found.filter(entry => matches(entry, name)).length}</span>
+          </Button>)}
+        </div>
+        <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-separator-border px-3 text-text-secondary focus-within:ring-2 focus-within:ring-border-focus-ring sm:w-64">
+          <RiSearchLine size={16} aria-hidden />
+          <input type="search" className="min-w-0 flex-1 bg-transparent text-body-2-regular outline-none" value={term}
+            aria-label={pt('queueFilter')} placeholder={pt('queueFilter')} onChange={event => search(event.target.value)} />
+        </label>
+      </div>
+      {feed.isPending && <p role="status" className={note}>{pt('queueLoading')}</p>}
+      {feed.hasNextPage && <p className={note}>{pt('queuePartial')}</p>}
+      <div className="min-w-0">
+        {visible.map(entry => entry.task
+          ? <TaskRow key={'task-' + entry.task.id} task={entry.task} writable={writable} />
+          : <IntentRow key={'intent-' + entry.intent.intent_id} value={entry.intent} writable={writable}
+              destination={status.data?.downloaders.find(item => item.id === entry.intent.downloader_id)?.label} />)}
+        {first && !visible.length && !feed.error && <div role="status" className="flex flex-col items-center gap-3 py-10 text-text-secondary">
+          <RiArrowDownLine aria-hidden size={28} />
+          {pt(entries.length || feed.hasNextPage ? 'queueEmpty' : 'noTasks')}
+          {(term || filter !== 'queueAll') && <Button size="small" variant="secondary" onClick={() => { search(''); choose('queueAll') }}>
+            {pt('queueClear')}</Button>}
+        </div>}
+      </div>
+      {feed.hasNextPage && <Button size="small" variant="secondary" disabled={feed.isFetching}
+        onClick={() => feed.fetchNextPage()}>{pt('more')}</Button>}
+      {first?.as_of && <span className={note}>{pt('observed')} {date(first.as_of)}</span>}
+    </section>
     {writable && status.data?.configurable && <Imports clients={status.data.downloaders} />}
-    {tasks.map(task => <TaskRow key={task.id} task={task} writable={writable} />)}
-    {first?.client_tasks && !first.client_tasks.items.length && <p className={note}>{pt('noTasks')}</p>}
-    {feed.hasNextPage && <Button size="small" variant="secondary" disabled={feed.isFetching} onClick={() => feed.fetchNextPage()}>{pt('more')}</Button>}
-    {first?.legacy_tasks?.length ? <details className={block}>
-      <summary>{pt('legacy')}</summary>
-      {first.legacy_tasks.map(item => <p key={item.id}>{item.code} · {item.provider} · {label(item.state)} · {date(item.updated_at)}</p>)}
-    </details> : null}
-  </aside>
-    {status.data?.organizable !== undefined && <Organization tasks={tasks} writable={writable && status.data.organizable} />}
-  </>;
+  </div>;
 }

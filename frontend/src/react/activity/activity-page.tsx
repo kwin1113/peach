@@ -2,8 +2,7 @@
  *
  * 这一屏要回答三个问题，顺序就是它们的紧迫程度：现在有什么在跑、有哪一轮被挡下了、
  * 刚跑完的那些怎么样。三段共用 `/api/tasks` 一次请求的结果。最前面的「需要处理」是后台服务
- * 此刻的问题，末尾的「下载任务」段展示下载器进度，两者各自取数与轮询（`background-issues.tsx`、
- * `downloads-panel.tsx`），和这三段互不牵连。
+ * 此刻的问题。下载队列与磁力记录由独立下载页读取。
  *
  * 轮询交给 Query 的 `refetchInterval`：间隔按上一次拿到的内容算，有东西在跑两秒一次，
  * 全是终态十秒一次。它是后台刷新，不写 `aria-busy`——页面上的内容一直是完整的，写了
@@ -35,9 +34,7 @@ import { AnimatedNumber } from '../components/animated-number';
 import { activityKind } from '../../activity-kinds';
 import { DataTableFooter } from '../components/table-controls';
 import { Disclosure } from '../settings/section';
-import { PtActivity } from '../pt/tasks';
 import { BackgroundIssues } from './background-issues';
-import { DownloadsPanel } from './downloads-panel';
 import { IndexSearch } from '../index/index-search';
 import { ErrorDetails, ErrorExcerpt } from './error-excerpt';
 import { TaskControlFeedback, TaskControls } from './task-controls';
@@ -404,9 +401,7 @@ export function ActivityPage() {
   return <Page>
     <TaskControlFeedback>
       <BackgroundIssues />
-      <PtActivity />
       <TaskRuns />
-      <DownloadsPanel />
     </TaskControlFeedback>
   </Page>;
 }

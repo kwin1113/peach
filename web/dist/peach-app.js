@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "f8c40b2a-8e74-4526-975e-cbc142e6a3bb", e._sentryDebugIdIdentifier = "sentry-dbid-f8c40b2a-8e74-4526-975e-cbc142e6a3bb");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "185262f8-9dfa-4684-891d-7a4140a3e4fb", e._sentryDebugIdIdentifier = "sentry-dbid-185262f8-9dfa-4684-891d-7a4140a3e4fb");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, n) => {
@@ -7483,7 +7483,7 @@ var kn = "peach.settings.v1", An = {
 		stopReadingBody: "Imported history and bookmarks are still used for taste analysis.",
 		stopReadingTitle: "Stop reading {{browser}}"
 	},
-	pt: /* @__PURE__ */ JSON.parse("{\"mergeSubscriptions\":\"This merge affects {{total}} PT subscription rules. Check the performer and preview the rules again after merging.\",\"uses\":\"Site access\",\"auto\":\"Automatic downloads\",\"authorizeAuto\":\"Allow automated submissions\",\"sitePermissionHelp\":\"Select search or latest releases. Automation also requires a successful manual download and a confirmed automatic subscription.\",\"subscriptions\":\"PT subscriptions\",\"newSubscription\":\"New subscription\",\"previewRule\":\"Preview rule\",\"saveNotify\":\"Save for notifications only\",\"notify\":\"Notify only\",\"subHelp\":\"Preview uses local samples without fetching torrents or downloading. New subscriptions default to notifications.\",\"subSearch\":\"Search\",\"subLatest\":\"Latest\",\"noSources\":\"Enable at least one search or latest release source.\",\"coverage\":\"Sample coverage\",\"noCoverage\":\"No samples available. Publication status is unknown.\",\"matched\":\"Matched\",\"skipped\":\"Excluded\",\"MATCHED\":\"Matched\",\"LOWER_RANK\":\"Lower priority\",\"subSaved\":\"Subscription saved\",\"history\":\"Scope\",\"new_only\":\"New releases only\",\"missing\":\"Include missing past releases\",\"sampleWindow\":\"Sample window\",\"7d\":\"Last 7 days\",\"30d\":\"Last 30 days\",\"90d\":\"Last 90 days\",\"destination\":\"Download destination\",\"exact_code\":\"Require an exact code\",\"exclude_compilation\":\"Exclude compilations\",\"free_only\":\"Freeleech only\",\"require_known_end_time\":\"Require known promotion end\",\"ruleFilters\":\"More conditions and ranking\",\"marginHelp\":\"Empty filters have no limit. A margin cannot guarantee free transfer through completion. A separate edition keeps the existing version.\",\"min_height\":\"Minimum height (px)\",\"min_seeders\":\"Minimum seeders\",\"min_bytes\":\"Minimum size (GiB)\",\"max_bytes\":\"Maximum size (GiB)\",\"promo_margin_s\":\"Promotion margin (seconds)\",\"editionGoal\":\"Separate edition\",\"default\":\"Default edition\",\"censored\":\"Censored\",\"chinese-subtitles\":\"Chinese subtitles\",\"uncensored\":\"Uncensored\",\"uncensored-leak\":\"Leaked\",\"uncensored-crack\":\"Cracked\",\"rankHelp\":\"Select edition preferences in order. Higher resolutions take precedence before the size comparison.\",\"resolution_desc\":\"Highest resolution first\",\"size_asc\":\"Smallest first\",\"size_desc\":\"Largest first\",\"pt_first\":\"Prefer PT\",\"allow_partial\":\"Allow automatic downloads with partial source coverage\",\"subBudget\":\"Download limits (daily required, hourly optional)\",\"daily_count\":\"Tasks per day\",\"daily_bytes\":\"Daily GiB\",\"hourly_count\":\"Tasks per hour\",\"hourly_bytes\":\"Hourly GiB\",\"timezone\":\"Budget time zone\",\"performer\":\"Performer\",\"autoHelp\":\"The download service must be online. Select a mapped client and torrent access. Each site must permit automation, pass its probe and have a verified manual submission with the current configuration.\",\"startAuto\":\"Enable automatic downloads\",\"confirmAuto\":\"Confirm automatic downloads\",\"autoWarning\":\"On confirmation, downloads will be submitted automatically within these limits and indexed in place on completion.\",\"unavailableSources\":\"Unreachable sources\",\"badRule\":\"Check the subscription target, sites, transport, and limits.\",\"pendingCount\":\"Pending dispatch\",\"pauseRule\":\"Pause subscription\",\"resumeRule\":\"Resume subscription\",\"pausedHelp\":\"Pausing stops future submissions. Existing tasks keep running.\",\"editRule\":\"Edit and preview\",\"resumeEdit\":\"This rule is paused. Saving resumes it with the revised settings.\",\"staleRule\":\"Configuration changed. Preview again before resuming.\",\"decisions\":\"Recent decisions\",\"noDecisions\":\"No decisions yet\",\"noSubscriptions\":\"No subscriptions yet\",\"ruleSnapshot\":\"Conditions at that time\",\"nextRun\":\"Next check\",\"lastPreview\":\"Last preview\",\"subPage\":\"Page\",\"targetId\":\"Target\",\"intentId\":\"Download intent\",\"satisfied\":\"In library\",\"in_progress\":\"In progress\",\"subMissing\":\"Missing\",\"subReview\":\"Needs review\",\"NO_MATCH\":\"No matching target\",\"BASELINE\":\"Before the new release baseline\",\"UNKNOWN_DATE\":\"Publication time unknown\",\"PENDING\":\"Pending dispatch\",\"accepted\":\"Accepted\",\"ACCEPTED\":\"Download request created\",\"BUDGET_EXHAUSTED\":\"Download limit exceeded\",\"SOURCE_INCOMPLETE\":\"Incomplete source response\",\"COVERAGE_UNKNOWN\":\"Coverage unknown\",\"WAITING_RELEASE\":\"Awaiting release\",\"NO_RELEASE\":\"No matching release\",\"filtered\":\"Filtered\",\"ignored\":\"Ignored\",\"NOT_FOUND\":\"Record not found\",\"INVALID_INPUT\":\"Invalid input\",\"SHARED\":\"Using an existing task\",\"RULE_CONFLICT\":\"Conflicting subscriptions\",\"shared\":\"Shared task\",\"wait\":\"Awaiting retry\",\"excluded\":\"Excluded\",\"unusableSource\":\"Source unavailable. Deselect to continue.\",\"unusableDestination\":\"The destination is out of date. Select another destination.\",\"subObject\":\"Subscription target\",\"work\":\"Single title\",\"findPerformer\":\"Find an existing performer\",\"sizeOrder\":\"Size order\",\"importExisting\":\"Adopt existing tasks\",\"importExplain\":\"Inspect only selected locations. Adoption does not start, stop, move or remove client tasks.\",\"importRead\":\"Read-only preview\",\"importCount\":\"{{total}} tasks · {{review}} to review · {{existing}} linked\",\"importSelected\":\"{{total}} selected\",\"importScope\":\"Granted access\",\"importCheck\":\"Review adoption\",\"importNone\":\"No tasks available for adoption\",\"importObserve\":\"Observe only\",\"importIndex\":\"Index in place\",\"importManage\":\"Grant individual controls\",\"importIndexHelp\":\"Index once files are stable. Organization requires separate confirmation.\",\"importManageHelp\":\"Select at least one control. Only checked controls are granted. Removing a task always keeps the original files.\",\"importAffected\":\"Affected tasks\",\"importShared\":\"Shared files\",\"importExistingId\":\"Linked task\",\"importHybrid\":\"Hybrid torrent\",\"pure_v2\":\"Pure v2 torrent\",\"hash_conflict\":\"Hash conflict\",\"shared_files\":\"Files shared by multiple tasks\",\"unknown_source\":\"Original site unverified\",\"invalid_path\":\"Path mismatch\",\"client_error\":\"Client task error\",\"missing_identity\":\"Incomplete task identity\",\"existing_managed\":\"Already managed by Peach\",\"ambiguous_code\":\"Ambiguous work code\",\"importConfirm\":\"Confirm adoption\",\"importReview\":\"Review permissions for the following tasks only.\",\"importAgain\":\"Start another preview\",\"importReceipt\":\"Adoption results\",\"importReplay\":\"The response was lost. Retry the same request to check its receipt. Do not start a new adoption.\",\"importMismatch\":\"The snapshot or requested access changed. Preview again.\",\"importScopeCount\":\"Observe {{observe}} · Index {{index}} · Manage {{manage}}\",\"importStabilizing\":\"Indexing waits for two consistent checks of the client and files.\",\"magnetStart\":\"Public magnets start after verification. Missing metadata requires a client check first.\",\"dispatchPanel\":\"Magnet dispatch ownership\",\"dispatchScope\":\"Magnet source\",\"dispatchHelp\":\"Each entry sends public magnets to one client. Freeze new submissions and review pending work before switching. Existing tasks stay with their original dispatcher.\",\"dispatchWeb\":\"Web\",\"dispatchBrowser\":\"Browser script\",\"dispatchLegacy\":\"Original dispatcher\",\"dispatchV1\":\"Unified dispatcher\",\"dispatchFrozen\":\"Frozen\",\"dispatchFreeze\":\"Freeze and review\",\"dispatchRefresh\":\"Refresh snapshot\",\"dispatchCutover\":\"Switch to unified dispatcher\",\"dispatchRestore\":\"Restore original dispatcher\",\"dispatchConfirmFreeze\":\"Confirm freeze\",\"dispatchConfirmCutover\":\"Confirm switch\",\"dispatchConfirmRestore\":\"Confirm rollback\",\"dispatchVerify\":\"Check the scope and dispatcher. Existing tasks will not be resubmitted, cancelled or transferred.\",\"dispatchFreezeHelp\":\"Freezing stops new submissions from this entry until you confirm a switch or rollback.\",\"dispatchBlocked\":\"Unresolved tasks remain. Check the client and refresh the frozen snapshot.\",\"dispatchChanged\":\"The client generation or mapping changed. Freeze and review again.\",\"dispatchConflict\":\"This entry is already bound to another client. Use its original client and library.\",\"dispatchLegacyIds\":\"Original task IDs\",\"dispatchIntentIds\":\"Download intent IDs\",\"dispatchUnresolved\":\"Unresolved tasks\",\"dispatchUnresolvedIntents\":\"Unresolved intents\",\"dispatchGeneration\":\"Client generation\",\"dispatchRevision\":\"Revision\",\"dispatchActive\":\"Current dispatcher\",\"dispatchAddedLegacy\":\"New original tasks\",\"dispatchAddedIntents\":\"New intents\",\"dispatchNoChannel\":\"Configure a local download channel for this library. Use the same client and destination as the original channel.\",\"tasks\":\"Downloads and seeding\",\"task\":\"Task\",\"noTasks\":\"No PT downloads yet\",\"legacy\":\"Older downloads (read only)\",\"more\":\"Load more\",\"files\":\"Files and library\",\"collapse\":\"Collapse\",\"findResources\":\"Find PT and magnet releases\",\"unknown\":\"Unknown\",\"failed\":\"Failed\",\"succeeded\":\"Succeeded\",\"ok\":\"OK\",\"error\":\"Error\",\"partial\":\"Partial\",\"expired\":\"Search expired. Search again.\",\"download\":\"Download\",\"seed\":\"Seeding\",\"tracker\":\"Tracker\",\"ingest\":\"Library\",\"metadata\":\"Metadata\",\"play\":\"Playback\",\"playable\":\"Playable\",\"unavailable\":\"Unavailable\",\"stale\":\"May be out of date\",\"observed\":\"Last update\",\"origin\":\"Source\",\"original\":\"Downloaded file\",\"libraryPath\":\"Library path\",\"inPlace\":\"Index in place\",\"hide\":\"Hide from library\",\"hidden\":\"Hidden\",\"show\":\"Show in library\",\"visibilityNote\":\"Only changes library visibility. Files and seeding stay intact.\",\"pending\":\"Pending\",\"running\":\"Running\",\"downloading\":\"Downloading\",\"checking\":\"Checking\",\"paused\":\"Paused\",\"completed\":\"Completed\",\"not_ready\":\"Not ready\",\"seeding\":\"Seeding\",\"uploading\":\"Uploading\",\"stalled\":\"Seeding stalled\",\"tracker_error\":\"Tracker error\",\"stopped\":\"Stopped\",\"waiting\":\"Waiting\",\"planned\":\"Planned\",\"writing\":\"Writing\",\"verified\":\"Verified\",\"registered\":\"Registered\",\"conflict\":\"Conflict\",\"reverted\":\"Reverted\",\"none\":\"None\",\"ready\":\"Ready\",\"pending_confirm\":\"Awaiting confirmation\",\"queued\":\"Queued\",\"rechecking\":\"Rechecking\",\"acquiring\":\"Fetching torrent\",\"acquisition_unknown\":\"Torrent acquisition unknown\",\"submitting\":\"Submitting\",\"submit_unknown\":\"Submission unknown. Check only.\",\"submitted\":\"Submitted\",\"blocked\":\"Blocked\",\"rejected\":\"Rejected\",\"cancelled\":\"Canceled\",\"peach_managed\":\"Managed by Peach\",\"adopted_observe\":\"Observe only\",\"adopted_index\":\"Index only\",\"adopted_manage\":\"Adopted\",\"start\":\"Start\",\"stop\":\"Pause\",\"verify\":\"Verify\",\"release_control\":\"Release control\",\"remove_keep_files\":\"Remove task and keep files\",\"remoteImpact\":\"Removes the task from the client and keeps {{files}} files. Linked assets: {{assets}}.\",\"localImpact\":\"Stops managing this task and keeps the client task and {{files}} files. Linked assets: {{assets}}.\",\"validUntil\":\"Valid until\",\"confirmAction\":\"Confirm action\",\"back\":\"Back\",\"result\":\"Result\",\"uncertain\":\"Outcome unknown. Check the download client first.\",\"quotaWarning\":\"Previous result unknown. Fetching again may use extra quota.\",\"acceptRisk\":\"Accept risk and fetch\",\"confirm\":\"Confirm\",\"reconcile\":\"Check result\",\"retry_acquire\":\"Fetch again\",\"cancel\":\"Cancel submission\",\"recheckingHint\":\"Checking the download client. Do not submit again.\",\"viewTasks\":\"View tasks\",\"unreachable\":\"Cannot reach the service. Check your network.\",\"retry\":\"Retry\",\"choose\":\"Choose\",\"notFound\":\"No receipt found yet. You can retry the original request.\",\"lookup\":\"Find submission\",\"retryOriginal\":\"Retry original request\",\"reselect\":\"Select again\",\"client\":\"Client\",\"mapping\":\"Save location\",\"startMode\":\"Start mode\",\"after_verify\":\"After verification\",\"hold\":\"Keep paused\",\"noClient\":\"Enable a client and map this library in download settings.\",\"space\":\"Estimated extra space\",\"submit\":\"Confirm download\",\"copied\":\"Copied\",\"copyMagnet\":\"Copy magnet link\",\"retryLater\":\" Retry in {{seconds}}s\",\"nextSource\":\"Next page from this site\",\"empty\":\"No matching releases\",\"seeders\":\"Seeders\",\"factor\":\"Download factor\",\"select\":\"Choose download\",\"batchDownload\":\"Batch download\",\"batchSearch\":\"Batch PT search\",\"batchVersions\":\"One release per title. Select a different version to replace it. Select all includes loaded results only.\",\"batchAll\":\"Select available\",\"batchInvert\":\"Invert selection\",\"batchTotal\":\"Selected {{count}} · {{size}}\",\"batchUnknown\":\" plus {{count}} of unknown size\",\"batchConfirm\":\"Confirm batch download\",\"batchAccepted\":\"Peach accepted {{count}} of {{total}}. Check Tasks for downloader progress.\",\"batchWait\":\"Waiting to submit\",\"batchMissing\":\"No record found. Select the release again.\",\"batchFree\":\"Free\",\"batchMetered\":\"May count towards ratio\",\"batchChinese\":\"Chinese subtitles\",\"batchNoCode\":\"Skipped {{count}} titles without codes.\",\"batchLong\":\"Each code must be at most 256 characters.\",\"batchCodes\":\"Enter codes separated by lines, commas or spaces\",\"batchHint\":\"{{count}} unique codes, up to {{limit}} per batch. Each code uses a first-page search per site. Ranked by free traffic, Chinese subtitles, resolution and seeders.\",\"batchStart\":\"Start batch search\",\"batchStop\":\"Stop searching\",\"batchEmpty\":\"No downloadable exact match\",\"batchSource\":\"Release\",\"batchSkip\":\"Skip this title\",\"batchBest\":\"Recommended\",\"batchDedup\":\"Duplicates will be submitted only once.\",\"batchCheck\":\"One release per title. Fetching torrents uses site quota. Promotions may change at download time.\",\"batchReadOnly\":\"This account cannot submit downloads.\",\"query\":\"Code or keyword\",\"library\":\"Library\",\"queryType\":\"Search by\",\"code\":\"Code\",\"text\":\"Keyword\",\"scope\":\"Scope\",\"all\":\"PT and magnets\",\"pt\":\"PT only\",\"magnet\":\"Magnet\",\"torrent\":\"Torrent\",\"search\":\"Search releases\",\"noLibrary\":\"Add a library first\",\"complete\":\"Search complete\",\"timeout\":\"Timed out\",\"denied\":\"Denied\",\"truncated\":\"Truncated\",\"rate_limited\":\"Rate limited\",\"indefinite\":\"No fixed end date\",\"exact\":\"Exact match\",\"review\":\"Check version\",\"IN_PROGRESS\":\"Already in progress\",\"ALREADY_OWNED\":\"Already in library\",\"IGNORED\":\"Ignored\",\"MISSING_EVIDENCE\":\"Missing required information\",\"SOURCE_TIMEOUT\":\"Site timed out\",\"resumeAfterLimit\":\"Automatic retry expected at {{time}}. No need to submit again.\",\"RATE_LIMITED\":\"Site rate limited\",\"edit\":\"Edit\",\"addSite\":\"Add site\",\"addClient\":\"Add client\",\"protocol\":\"Type\",\"mteam\":\"M-Team\",\"torznab\":\"Torznab\",\"rss\":\"RSS\",\"qbittorrent\":\"qBittorrent\",\"transmission\":\"Transmission\",\"label\":\"Name\",\"siteId\":\"Site ID\",\"mode\":\"Section\",\"keep\":\"Keep\",\"normal\":\"General\",\"adult\":\"Adult\",\"credentials\":\"Credentials\",\"replace\":\"Replace\",\"clear\":\"Clear\",\"feed\":\"RSS feed URL\",\"endpoint\":\"Service URL\",\"unchanged\":\"Leave blank to keep\",\"defaultMteam\":\"Use the default M-Team API\",\"user\":\"Username\",\"apiKey\":\"API key\",\"password\":\"Password\",\"trackerHosts\":\"Allowed tracker hosts\",\"downloadHosts\":\"Allowed download hosts\",\"categories\":\"Category IDs (optional)\",\"advancedSettings\":\"Advanced settings\",\"collapseAdvanced\":\"Hide advanced settings\",\"mteamDefaults\":\"Uses the M-Team API, download domains and tracker by default. Automatic submission requires separate permission.\",\"keepSiteSettings\":\"Leave hosts blank to keep saved settings.\",\"stageSearch\":\"Search\",\"receive\":\"Client receipt\",\"stageUnknown\":\"Not verified\",\"stageUncertain\":\"Check needed\",\"stageHint\":\"Each stage shows its last result. Testing reads the site only. Acquisition and receipt update on real requests.\",\"reviewOriginal\":\"Review the original task before requesting another torrent.\",\"resetHosts\":\"Restore default hosts\",\"undoHostReset\":\"Undo restore\",\"hostResetHint\":\"Restore download and tracker hosts. Keep the API endpoint and key.\",\"hostResetPending\":\"Saving restores the defaults and pauses this site. Test and enable it again.\",\"RELEASE_ALREADY_REQUESTED\":\"This release was already requested. Check the original task.\",\"downloadPreset\":\"Download configuration complete. Uses the preset tracker.\",\"downloadCustom\":\"Download configuration complete. Uses custom trackers.\",\"downloadMissing\":\"Download configuration incomplete. Add allowed tracker hosts.\",\"hostHelp\":\"Separate hosts and category IDs with commas. Use bare tracker hostnames. A custom list replaces the preset.\",\"clientHelp\":\"Use a URL reachable by Peach. Save and map paths to enable the client.\",\"changedSecret\":\"Changing credentials or the URL pauses use. Check and enable again.\",\"probe\":\"Test connection\",\"save\":\"Save settings\",\"enabled\":\"Enabled\",\"disabled\":\"Disabled\",\"savedSecret\":\"Credentials saved\",\"noSecret\":\"No credentials saved\",\"disable\":\"Disable\",\"enable\":\"Test and enable\",\"permission\":\"This session needs configuration access.\",\"connections\":\"PT sites\",\"downloaders\":\"PT download clients\",\"auth\":\"Authentication\",\"detail\":\"Details\",\"resolve\":\"Fetch torrent\",\"account\":\"Account\",\"latest\":\"Latest releases\",\"paths\":\"Path mapping\",\"remote\":\"Save path in the client\",\"sourceRoot\":\"Download root\",\"newVersion\":\"Saving creates a new version. Existing tasks keep the previous mapping.\",\"mappingHelp\":\"Read-only mount and path checks. Files stay in place for seeding.\",\"probePath\":\"Check paths\",\"savePath\":\"Save mapping\",\"mount\":\"Mount\",\"translation\":\"Path translation\",\"online\":\"Online\",\"offline\":\"Offline\",\"SITE_GATEWAY_ERROR\":\"The site is temporarily unavailable. Try again later.\",\"legacyMagnets\":\"Magnet search and manual entry\",\"backToPt\":\"Back to PT search\",\"SITE_INVALID_API_KEY\":\"M-Team rejected the API key. Check your API Access Token.\",\"SITE_PROBE_FAILED\":\"Site check failed\",\"MAPPING_STALE\":\"Mapping unavailable. Check mounts.\",\"working\":\"Working\",\"uncontacted\":\"Not contacted yet\",\"updating\":\"Updating\",\"unbound\":\"Not linked\",\"start_stop\":\"Start and stop\",\"pause_resume\":\"Pause and resume\",\"metainfo\":\"Torrent metadata\",\"session-cache\":\"Session cache\",\"v2_infohash\":\"v2 info hash\",\"share_limit_removes_torrent\":\"The client removes tasks at the sharing limit\",\"excluded_file_names\":\"File exclusions enabled\",\"temp_path\":\"Temporary directory enabled\",\"incomplete_dir\":\"Incomplete downloads use a separate directory\",\"seed_ratio_limit\":\"Share ratio limit enabled\",\"trash_original_torrent_files\":\"The client discards torrent files\",\"ACQUISITION_INTERRUPTED\":\"Acquisition interrupted\",\"ACTION_DENIED\":\"Action denied\",\"AMBIGUOUS_IDENTITY\":\"Task ownership uncertain\",\"CANCEL_REQUESTED\":\"Cancellation requested\",\"CANDIDATE_EXPIRED\":\"Release expired. Search again.\",\"CLIENT_OFFLINE\":\"Download client offline\",\"CLIENT_REJECTED\":\"Client rejected the task\",\"CODE_CONFLICT\":\"Code mismatch\",\"COMPILATION\":\"Compilation\",\"CONFIG_SOURCE_UNVERIFIED\":\"Unverified site\",\"VERIFY_UNCONFIRMED\":\"Verification unconfirmed. The downloader still reports complete files.\",\"DOWNLOAD_ADDRESS_REJECTED\":\"Torrent URL rejected. Check the download hosts and redirects for this site.\",\"DEPENDENCY_OFFLINE\":\"Required service offline\",\"EDITION_MISMATCH\":\"Edition mismatch\",\"END_TIME_REQUIRED\":\"Missing promotion end time\",\"FILE_CONFLICT\":\"File conflict\",\"INSUFFICIENT_SPACE\":\"Insufficient space\",\"LOW_RESOLUTION\":\"Resolution too low\",\"LOW_SEEDERS\":\"Too few seeders\",\"NOT_FREE\":\"Free download required\",\"NOT_OBSERVED\":\"Task not yet seen on the client\",\"NO_MAPPING\":\"No path mapping\",\"OWNERSHIP_CONFLICT\":\"Task ownership conflict\",\"PARTIAL_SOURCES\":\"Some sites did not respond\",\"PATH_CONFLICT\":\"Path conflict\",\"PROMO_EXPIRED\":\"Promotion expired\",\"PROMO_TOO_SHORT\":\"Insufficient promotion time left\",\"RELEASE_CHANGED\":\"Release changed\",\"REVISION_CONFLICT\":\"Data changed. Refresh to continue.\",\"SOURCE_DENIED\":\"Site access denied\",\"SOURCE_FAILED\":\"Site request failed\",\"STALE_INVENTORY\":\"Download inventory out of date\",\"TARGET_BUSY\":\"Task in progress\",\"TOO_LARGE\":\"File too large\",\"TOO_SMALL\":\"File too small\",\"TRACKER_CONFLICT\":\"Tracker mismatch\",\"frozen\":\"Mount unavailable. Affected tasks are frozen.\",\"recovering\":\"Recovering mount\",\"pending_reconciliation\":\"Mount restored. Awaiting reconciliation.\",\"baselining\":\"Checking mount\",\"unmapped\":\"Unmapped\",\"readFailure\":\"Read failed. Refresh and try again.\",\"strategy\":\"Organization method\",\"index_in_place\":\"Index in place\",\"hardlink\":\"Hard link\",\"copy\":\"Copy\",\"write\":\"Write test\",\"ownership\":\"Source owner\",\"autoHardlink\":\"Automatic hard links\",\"allowAutomaticLink\":\"Automatically link new downloads into the library and keep the originals for seeding. If linking fails, keep videos indexed in place without copying them.\",\"ownerDeferred\":\"No completed sample yet. Ownership and permissions are checked before each link.\",\"allowHardlink\":\"Allow temporary files in the download and library roots to test links and check downloaded file ownership.\",\"allowCopy\":\"Allow temporary files in the library to check write access.\",\"EXDEV\":\"Cannot link across file systems\",\"EPERM\":\"Operation not permitted\",\"EACCES\":\"Directory access denied\",\"EROFS\":\"Read-only file system\",\"SAMPLE_REQUIRED\":\"Index one completed download in place before testing hard links.\",\"OWNER_MISMATCH\":\"Source owner mismatch\",\"WRITE_PROBE_REQUIRED\":\"A write test requires separate permission\",\"probeHelp\":\"Check the paths first. Hard links and copies require a write test. A failed test does not change the method.\",\"organization\":\"Library organization\",\"newPlan\":\"Create plan\",\"organizationHelp\":\"Files are indexed in place first. Link or copy selected files to the library while keeping originals for seeding.\",\"planSetup\":\"Choose hard links or copies in download settings, then check and save the mapping.\",\"previewPlan\":\"Preview plan\",\"sourceFiles\":\"Select files to organize\",\"spaceRequired\":\"Space required\",\"video\":\"Video\",\"subtitle\":\"Subtitle\",\"removed\":\"Derived file removed\",\"retained\":\"Existing file retained\",\"sidecar\":\"Sidecar\",\"planEmpty\":\"No plans yet\",\"applyPlan\":\"Confirm organization\",\"planExpired\":\"Confirmation expired. Preview again.\",\"planUnknown\":\"Result unknown. Check the plan before taking any further action.\",\"planProgress\":\"Organization progress\",\"plans\":\"Organization plans\",\"viewPlan\":\"View plan\",\"retryPlan\":\"Preview again\",\"planConflict\":\"Conflict detected. Existing files will be kept. Resolve conflicts and preview again.\",\"planCount\":\"Conflicts {{total}}\",\"planChanged\":\"Mapping or files changed. Select again.\",\"SOURCE_CHANGED\":\"Original file changed\",\"LINK_UNAVAILABLE\":\"Hard link unavailable\",\"PREVIEW_EXPIRED\":\"Preview expired\",\"REVERT_BLOCKED\":\"Revert blocked. Files will be kept.\",\"revert\":\"Revert organization\",\"resumeRevert\":\"Resume revert\",\"revertHelp\":\"Verify and switch back to originals first. Only unchanged, unused files created by this plan can be removed. Originals are kept.\",\"removeDerived\":\"Remove after verification\",\"keepDerived\":\"Keep\",\"confirmRevert\":\"Confirm revert\",\"allParts\":\"Select all video parts. Paired subtitles are optional.\",\"planPreparing\":\"Verifying the client and files…\"}"),
+	pt: /* @__PURE__ */ JSON.parse("{\"queueTitle\":\"Download queue\",\"queueAll\":\"All\",\"queueActive\":\"Active\",\"queueWaiting\":\"Queued\",\"queuePaused\":\"Paused\",\"queueDone\":\"Completed\",\"queueIssues\":\"Needs attention\",\"queueFilter\":\"Filter by title, code, or client\",\"queueEmpty\":\"No matching downloads\",\"queueClear\":\"Clear filters\",\"queueDetails\":\"Details\",\"queueSearch\":\"Search resources\",\"queueOrganize\":\"Organize files\",\"queuePartial\":\"Counts include loaded tasks only\",\"queueRefresh\":\"Refresh queue\",\"queueLoading\":\"Loading downloads\",\"mergeSubscriptions\":\"This merge affects {{total}} PT subscription rules. Check the performer and preview the rules again after merging.\",\"uses\":\"Site access\",\"auto\":\"Automatic downloads\",\"authorizeAuto\":\"Allow automated submissions\",\"sitePermissionHelp\":\"Select search or latest releases. Automation also requires a successful manual download and a confirmed automatic subscription.\",\"subscriptions\":\"PT subscriptions\",\"newSubscription\":\"New subscription\",\"previewRule\":\"Preview rule\",\"saveNotify\":\"Save for notifications only\",\"notify\":\"Notify only\",\"subHelp\":\"Preview uses local samples without fetching torrents or downloading. New subscriptions default to notifications.\",\"subSearch\":\"Search\",\"subLatest\":\"Latest\",\"noSources\":\"Enable at least one search or latest release source.\",\"coverage\":\"Sample coverage\",\"noCoverage\":\"No samples available. Publication status is unknown.\",\"matched\":\"Matched\",\"skipped\":\"Excluded\",\"MATCHED\":\"Matched\",\"LOWER_RANK\":\"Lower priority\",\"subSaved\":\"Subscription saved\",\"history\":\"Scope\",\"new_only\":\"New releases only\",\"missing\":\"Include missing past releases\",\"sampleWindow\":\"Sample window\",\"7d\":\"Last 7 days\",\"30d\":\"Last 30 days\",\"90d\":\"Last 90 days\",\"destination\":\"Download destination\",\"exact_code\":\"Require an exact code\",\"exclude_compilation\":\"Exclude compilations\",\"free_only\":\"Freeleech only\",\"require_known_end_time\":\"Require known promotion end\",\"ruleFilters\":\"More conditions and ranking\",\"marginHelp\":\"Empty filters have no limit. A margin cannot guarantee free transfer through completion. A separate edition keeps the existing version.\",\"min_height\":\"Minimum height (px)\",\"min_seeders\":\"Minimum seeders\",\"min_bytes\":\"Minimum size (GiB)\",\"max_bytes\":\"Maximum size (GiB)\",\"promo_margin_s\":\"Promotion margin (seconds)\",\"editionGoal\":\"Separate edition\",\"default\":\"Default edition\",\"censored\":\"Censored\",\"chinese-subtitles\":\"Chinese subtitles\",\"uncensored\":\"Uncensored\",\"uncensored-leak\":\"Leaked\",\"uncensored-crack\":\"Cracked\",\"rankHelp\":\"Select edition preferences in order. Higher resolutions take precedence before the size comparison.\",\"resolution_desc\":\"Highest resolution first\",\"size_asc\":\"Smallest first\",\"size_desc\":\"Largest first\",\"pt_first\":\"Prefer PT\",\"allow_partial\":\"Allow automatic downloads with partial source coverage\",\"subBudget\":\"Download limits (daily required, hourly optional)\",\"daily_count\":\"Tasks per day\",\"daily_bytes\":\"Daily GiB\",\"hourly_count\":\"Tasks per hour\",\"hourly_bytes\":\"Hourly GiB\",\"timezone\":\"Budget time zone\",\"performer\":\"Performer\",\"autoHelp\":\"The download service must be online. Select a mapped client and torrent access. Each site must permit automation, pass its probe and have a verified manual submission with the current configuration.\",\"startAuto\":\"Enable automatic downloads\",\"confirmAuto\":\"Confirm automatic downloads\",\"autoWarning\":\"On confirmation, downloads will be submitted automatically within these limits and indexed in place on completion.\",\"unavailableSources\":\"Unreachable sources\",\"badRule\":\"Check the subscription target, sites, transport, and limits.\",\"pendingCount\":\"Pending dispatch\",\"pauseRule\":\"Pause subscription\",\"resumeRule\":\"Resume subscription\",\"pausedHelp\":\"Pausing stops future submissions. Existing tasks keep running.\",\"editRule\":\"Edit and preview\",\"resumeEdit\":\"This rule is paused. Saving resumes it with the revised settings.\",\"staleRule\":\"Configuration changed. Preview again before resuming.\",\"decisions\":\"Recent decisions\",\"noDecisions\":\"No decisions yet\",\"noSubscriptions\":\"No subscriptions yet\",\"ruleSnapshot\":\"Conditions at that time\",\"nextRun\":\"Next check\",\"lastPreview\":\"Last preview\",\"subPage\":\"Page\",\"targetId\":\"Target\",\"intentId\":\"Download intent\",\"satisfied\":\"In library\",\"in_progress\":\"In progress\",\"subMissing\":\"Missing\",\"subReview\":\"Needs review\",\"NO_MATCH\":\"No matching target\",\"BASELINE\":\"Before the new release baseline\",\"UNKNOWN_DATE\":\"Publication time unknown\",\"PENDING\":\"Pending dispatch\",\"accepted\":\"Accepted\",\"ACCEPTED\":\"Download request created\",\"BUDGET_EXHAUSTED\":\"Download limit exceeded\",\"SOURCE_INCOMPLETE\":\"Incomplete source response\",\"COVERAGE_UNKNOWN\":\"Coverage unknown\",\"WAITING_RELEASE\":\"Awaiting release\",\"NO_RELEASE\":\"No matching release\",\"filtered\":\"Filtered\",\"ignored\":\"Ignored\",\"NOT_FOUND\":\"Record not found\",\"INVALID_INPUT\":\"Invalid input\",\"SHARED\":\"Using an existing task\",\"RULE_CONFLICT\":\"Conflicting subscriptions\",\"shared\":\"Shared task\",\"wait\":\"Awaiting retry\",\"excluded\":\"Excluded\",\"unusableSource\":\"Source unavailable. Deselect to continue.\",\"unusableDestination\":\"The destination is out of date. Select another destination.\",\"subObject\":\"Subscription target\",\"work\":\"Single title\",\"findPerformer\":\"Find an existing performer\",\"sizeOrder\":\"Size order\",\"importExisting\":\"Adopt existing tasks\",\"importExplain\":\"Inspect only selected locations. Adoption does not start, stop, move or remove client tasks.\",\"importRead\":\"Read-only preview\",\"importCount\":\"{{total}} tasks · {{review}} to review · {{existing}} linked\",\"importSelected\":\"{{total}} selected\",\"importScope\":\"Granted access\",\"importCheck\":\"Review adoption\",\"importNone\":\"No tasks available for adoption\",\"importObserve\":\"Observe only\",\"importIndex\":\"Index in place\",\"importManage\":\"Grant individual controls\",\"importIndexHelp\":\"Index once files are stable. Organization requires separate confirmation.\",\"importManageHelp\":\"Select at least one control. Only checked controls are granted. Removing a task always keeps the original files.\",\"importAffected\":\"Affected tasks\",\"importShared\":\"Shared files\",\"importExistingId\":\"Linked task\",\"importHybrid\":\"Hybrid torrent\",\"pure_v2\":\"Pure v2 torrent\",\"hash_conflict\":\"Hash conflict\",\"shared_files\":\"Files shared by multiple tasks\",\"unknown_source\":\"Original site unverified\",\"invalid_path\":\"Path mismatch\",\"client_error\":\"Client task error\",\"missing_identity\":\"Incomplete task identity\",\"existing_managed\":\"Already managed by Peach\",\"ambiguous_code\":\"Ambiguous work code\",\"importConfirm\":\"Confirm adoption\",\"importReview\":\"Review permissions for the following tasks only.\",\"importAgain\":\"Start another preview\",\"importReceipt\":\"Adoption results\",\"importReplay\":\"The response was lost. Retry the same request to check its receipt. Do not start a new adoption.\",\"importMismatch\":\"The snapshot or requested access changed. Preview again.\",\"importScopeCount\":\"Observe {{observe}} · Index {{index}} · Manage {{manage}}\",\"importStabilizing\":\"Indexing waits for two consistent checks of the client and files.\",\"magnetStart\":\"Public magnets start after verification. Missing metadata requires a client check first.\",\"dispatchPanel\":\"Magnet dispatch ownership\",\"dispatchScope\":\"Magnet source\",\"dispatchHelp\":\"Each entry sends public magnets to one client. Freeze new submissions and review pending work before switching. Existing tasks stay with their original dispatcher.\",\"dispatchWeb\":\"Web\",\"dispatchBrowser\":\"Browser script\",\"dispatchLegacy\":\"Original dispatcher\",\"dispatchV1\":\"Unified dispatcher\",\"dispatchFrozen\":\"Frozen\",\"dispatchFreeze\":\"Freeze and review\",\"dispatchRefresh\":\"Refresh snapshot\",\"dispatchCutover\":\"Switch to unified dispatcher\",\"dispatchRestore\":\"Restore original dispatcher\",\"dispatchConfirmFreeze\":\"Confirm freeze\",\"dispatchConfirmCutover\":\"Confirm switch\",\"dispatchConfirmRestore\":\"Confirm rollback\",\"dispatchVerify\":\"Check the scope and dispatcher. Existing tasks will not be resubmitted, cancelled or transferred.\",\"dispatchFreezeHelp\":\"Freezing stops new submissions from this entry until you confirm a switch or rollback.\",\"dispatchBlocked\":\"Unresolved tasks remain. Check the client and refresh the frozen snapshot.\",\"dispatchChanged\":\"The client generation or mapping changed. Freeze and review again.\",\"dispatchConflict\":\"This entry is already bound to another client. Use its original client and library.\",\"dispatchLegacyIds\":\"Original task IDs\",\"dispatchIntentIds\":\"Download intent IDs\",\"dispatchUnresolved\":\"Unresolved tasks\",\"dispatchUnresolvedIntents\":\"Unresolved intents\",\"dispatchGeneration\":\"Client generation\",\"dispatchRevision\":\"Revision\",\"dispatchActive\":\"Current dispatcher\",\"dispatchAddedLegacy\":\"New original tasks\",\"dispatchAddedIntents\":\"New intents\",\"dispatchNoChannel\":\"Configure a local download channel for this library. Use the same client and destination as the original channel.\",\"tasks\":\"Downloads and seeding\",\"task\":\"Task\",\"noTasks\":\"No PT downloads yet\",\"legacy\":\"Older downloads (read only)\",\"more\":\"Load more\",\"files\":\"Files and library\",\"collapse\":\"Collapse\",\"findResources\":\"Find PT and magnet releases\",\"unknown\":\"Unknown\",\"failed\":\"Failed\",\"succeeded\":\"Succeeded\",\"ok\":\"OK\",\"error\":\"Error\",\"partial\":\"Partial\",\"expired\":\"Search expired. Search again.\",\"download\":\"Download\",\"seed\":\"Seeding\",\"tracker\":\"Tracker\",\"ingest\":\"Library\",\"metadata\":\"Metadata\",\"play\":\"Playback\",\"playable\":\"Playable\",\"unavailable\":\"Unavailable\",\"stale\":\"May be out of date\",\"observed\":\"Last update\",\"origin\":\"Source\",\"original\":\"Downloaded file\",\"libraryPath\":\"Library path\",\"inPlace\":\"Index in place\",\"hide\":\"Hide from library\",\"hidden\":\"Hidden\",\"show\":\"Show in library\",\"visibilityNote\":\"Only changes library visibility. Files and seeding stay intact.\",\"pending\":\"Pending\",\"running\":\"Running\",\"downloading\":\"Downloading\",\"checking\":\"Checking\",\"paused\":\"Paused\",\"completed\":\"Completed\",\"not_ready\":\"Not ready\",\"seeding\":\"Seeding\",\"uploading\":\"Uploading\",\"stalled\":\"Seeding stalled\",\"tracker_error\":\"Tracker error\",\"stopped\":\"Stopped\",\"waiting\":\"Waiting\",\"planned\":\"Planned\",\"writing\":\"Writing\",\"verified\":\"Verified\",\"registered\":\"Registered\",\"conflict\":\"Conflict\",\"reverted\":\"Reverted\",\"none\":\"None\",\"ready\":\"Ready\",\"pending_confirm\":\"Awaiting confirmation\",\"queued\":\"Queued\",\"rechecking\":\"Rechecking\",\"acquiring\":\"Fetching torrent\",\"acquisition_unknown\":\"Torrent acquisition unknown\",\"submitting\":\"Submitting\",\"submit_unknown\":\"Submission unknown. Check only.\",\"submitted\":\"Submitted\",\"blocked\":\"Blocked\",\"rejected\":\"Rejected\",\"cancelled\":\"Canceled\",\"peach_managed\":\"Managed by Peach\",\"adopted_observe\":\"Observe only\",\"adopted_index\":\"Index only\",\"adopted_manage\":\"Adopted\",\"start\":\"Start\",\"stop\":\"Pause\",\"verify\":\"Verify\",\"release_control\":\"Release control\",\"remove_keep_files\":\"Remove task and keep files\",\"remoteImpact\":\"Removes the task from the client and keeps {{files}} files. Linked assets: {{assets}}.\",\"localImpact\":\"Stops managing this task and keeps the client task and {{files}} files. Linked assets: {{assets}}.\",\"validUntil\":\"Valid until\",\"confirmAction\":\"Confirm action\",\"back\":\"Back\",\"result\":\"Result\",\"uncertain\":\"Outcome unknown. Check the download client first.\",\"quotaWarning\":\"Previous result unknown. Fetching again may use extra quota.\",\"acceptRisk\":\"Accept risk and fetch\",\"confirm\":\"Confirm\",\"reconcile\":\"Check result\",\"retry_acquire\":\"Fetch again\",\"cancel\":\"Cancel submission\",\"recheckingHint\":\"Checking the download client. Do not submit again.\",\"viewTasks\":\"View downloads\",\"unreachable\":\"Cannot reach the service. Check your network.\",\"retry\":\"Retry\",\"choose\":\"Choose\",\"notFound\":\"No receipt found yet. You can retry the original request.\",\"lookup\":\"Find submission\",\"retryOriginal\":\"Retry original request\",\"reselect\":\"Select again\",\"client\":\"Client\",\"mapping\":\"Save location\",\"startMode\":\"Start mode\",\"after_verify\":\"After verification\",\"hold\":\"Keep paused\",\"noClient\":\"Enable a client and map this library in download settings.\",\"space\":\"Estimated extra space\",\"submit\":\"Confirm download\",\"copied\":\"Copied\",\"copyMagnet\":\"Copy magnet link\",\"retryLater\":\" Retry in {{seconds}}s\",\"nextSource\":\"Next page from this site\",\"empty\":\"No matching releases\",\"seeders\":\"Seeders\",\"factor\":\"Download factor\",\"select\":\"Choose download\",\"batchDownload\":\"Batch download\",\"batchSearch\":\"Batch PT search\",\"batchVersions\":\"One release per title. Select a different version to replace it. Select all includes loaded results only.\",\"batchAll\":\"Select available\",\"batchInvert\":\"Invert selection\",\"batchTotal\":\"Selected {{count}} · {{size}}\",\"batchUnknown\":\" plus {{count}} of unknown size\",\"batchConfirm\":\"Confirm batch download\",\"batchAccepted\":\"Peach accepted {{count}} of {{total}}. Check Tasks for downloader progress.\",\"batchWait\":\"Waiting to submit\",\"batchMissing\":\"No record found. Select the release again.\",\"batchFree\":\"Free\",\"batchMetered\":\"May count towards ratio\",\"batchChinese\":\"Chinese subtitles\",\"batchNoCode\":\"Skipped {{count}} titles without codes.\",\"batchLong\":\"Each code must be at most 256 characters.\",\"batchCodes\":\"Enter codes separated by lines, commas or spaces\",\"batchHint\":\"{{count}} unique codes, up to {{limit}} per batch. Each code uses a first-page search per site. Ranked by free traffic, Chinese subtitles, resolution and seeders.\",\"batchStart\":\"Start batch search\",\"batchStop\":\"Stop searching\",\"batchEmpty\":\"No downloadable exact match\",\"batchSource\":\"Release\",\"batchSkip\":\"Skip this title\",\"batchBest\":\"Recommended\",\"batchDedup\":\"Duplicates will be submitted only once.\",\"batchCheck\":\"One release per title. Fetching torrents uses site quota. Promotions may change at download time.\",\"batchReadOnly\":\"This account cannot submit downloads.\",\"query\":\"Code or keyword\",\"library\":\"Library\",\"queryType\":\"Search by\",\"code\":\"Code\",\"text\":\"Keyword\",\"scope\":\"Scope\",\"all\":\"PT and magnets\",\"pt\":\"PT only\",\"magnet\":\"Magnet\",\"torrent\":\"Torrent\",\"search\":\"Search releases\",\"noLibrary\":\"Add a library first\",\"complete\":\"Search complete\",\"timeout\":\"Timed out\",\"denied\":\"Denied\",\"truncated\":\"Truncated\",\"rate_limited\":\"Rate limited\",\"indefinite\":\"No fixed end date\",\"exact\":\"Exact match\",\"review\":\"Check version\",\"IN_PROGRESS\":\"Already in progress\",\"ALREADY_OWNED\":\"Already in library\",\"IGNORED\":\"Ignored\",\"MISSING_EVIDENCE\":\"Missing required information\",\"SOURCE_TIMEOUT\":\"Site timed out\",\"resumeAfterLimit\":\"Automatic retry expected at {{time}}. No need to submit again.\",\"RATE_LIMITED\":\"Site rate limited\",\"edit\":\"Edit\",\"addSite\":\"Add site\",\"addClient\":\"Add client\",\"protocol\":\"Type\",\"mteam\":\"M-Team\",\"torznab\":\"Torznab\",\"rss\":\"RSS\",\"qbittorrent\":\"qBittorrent\",\"transmission\":\"Transmission\",\"label\":\"Name\",\"siteId\":\"Site ID\",\"mode\":\"Section\",\"keep\":\"Keep\",\"normal\":\"General\",\"adult\":\"Adult\",\"credentials\":\"Credentials\",\"replace\":\"Replace\",\"clear\":\"Clear\",\"feed\":\"RSS feed URL\",\"endpoint\":\"Service URL\",\"unchanged\":\"Leave blank to keep\",\"defaultMteam\":\"Use the default M-Team API\",\"user\":\"Username\",\"apiKey\":\"API key\",\"password\":\"Password\",\"trackerHosts\":\"Allowed tracker hosts\",\"downloadHosts\":\"Allowed download hosts\",\"categories\":\"Category IDs (optional)\",\"advancedSettings\":\"Advanced settings\",\"collapseAdvanced\":\"Hide advanced settings\",\"mteamDefaults\":\"Uses the M-Team API, download domains and tracker by default. Automatic submission requires separate permission.\",\"keepSiteSettings\":\"Leave hosts blank to keep saved settings.\",\"stageSearch\":\"Search\",\"receive\":\"Client receipt\",\"stageUnknown\":\"Not verified\",\"stageUncertain\":\"Check needed\",\"stageHint\":\"Each stage shows its last result. Testing reads the site only. Acquisition and receipt update on real requests.\",\"reviewOriginal\":\"Review the original task before requesting another torrent.\",\"resetHosts\":\"Restore default hosts\",\"undoHostReset\":\"Undo restore\",\"hostResetHint\":\"Restore download and tracker hosts. Keep the API endpoint and key.\",\"hostResetPending\":\"Saving restores the defaults and pauses this site. Test and enable it again.\",\"RELEASE_ALREADY_REQUESTED\":\"This release was already requested. Check the original task.\",\"downloadPreset\":\"Download configuration complete. Uses the preset tracker.\",\"downloadCustom\":\"Download configuration complete. Uses custom trackers.\",\"downloadMissing\":\"Download configuration incomplete. Add allowed tracker hosts.\",\"hostHelp\":\"Separate hosts and category IDs with commas. Use bare tracker hostnames. A custom list replaces the preset.\",\"clientHelp\":\"Use a URL reachable by Peach. Save and map paths to enable the client.\",\"changedSecret\":\"Changing credentials or the URL pauses use. Check and enable again.\",\"probe\":\"Test connection\",\"save\":\"Save settings\",\"enabled\":\"Enabled\",\"disabled\":\"Disabled\",\"savedSecret\":\"Credentials saved\",\"noSecret\":\"No credentials saved\",\"disable\":\"Disable\",\"enable\":\"Test and enable\",\"permission\":\"This session needs configuration access.\",\"connections\":\"PT sites\",\"downloaders\":\"PT download clients\",\"auth\":\"Authentication\",\"detail\":\"Details\",\"resolve\":\"Fetch torrent\",\"account\":\"Account\",\"latest\":\"Latest releases\",\"paths\":\"Path mapping\",\"remote\":\"Save path in the client\",\"sourceRoot\":\"Download root\",\"newVersion\":\"Saving creates a new version. Existing tasks keep the previous mapping.\",\"mappingHelp\":\"Read-only mount and path checks. Files stay in place for seeding.\",\"probePath\":\"Check paths\",\"savePath\":\"Save mapping\",\"mount\":\"Mount\",\"translation\":\"Path translation\",\"online\":\"Online\",\"offline\":\"Offline\",\"SITE_GATEWAY_ERROR\":\"The site is temporarily unavailable. Try again later.\",\"legacyMagnets\":\"Magnet search and manual entry\",\"backToPt\":\"Back to PT search\",\"SITE_INVALID_API_KEY\":\"M-Team rejected the API key. Check your API Access Token.\",\"SITE_PROBE_FAILED\":\"Site check failed\",\"MAPPING_STALE\":\"Mapping unavailable. Check mounts.\",\"working\":\"Working\",\"uncontacted\":\"Not contacted yet\",\"updating\":\"Updating\",\"unbound\":\"Not linked\",\"start_stop\":\"Start and stop\",\"pause_resume\":\"Pause and resume\",\"metainfo\":\"Torrent metadata\",\"session-cache\":\"Session cache\",\"v2_infohash\":\"v2 info hash\",\"share_limit_removes_torrent\":\"The client removes tasks at the sharing limit\",\"excluded_file_names\":\"File exclusions enabled\",\"temp_path\":\"Temporary directory enabled\",\"incomplete_dir\":\"Incomplete downloads use a separate directory\",\"seed_ratio_limit\":\"Share ratio limit enabled\",\"trash_original_torrent_files\":\"The client discards torrent files\",\"ACQUISITION_INTERRUPTED\":\"Acquisition interrupted\",\"ACTION_DENIED\":\"Action denied\",\"AMBIGUOUS_IDENTITY\":\"Task ownership uncertain\",\"CANCEL_REQUESTED\":\"Cancellation requested\",\"CANDIDATE_EXPIRED\":\"Release expired. Search again.\",\"CLIENT_OFFLINE\":\"Download client offline\",\"CLIENT_REJECTED\":\"Client rejected the task\",\"CODE_CONFLICT\":\"Code mismatch\",\"COMPILATION\":\"Compilation\",\"CONFIG_SOURCE_UNVERIFIED\":\"Unverified site\",\"VERIFY_UNCONFIRMED\":\"Verification unconfirmed. The downloader still reports complete files.\",\"DOWNLOAD_ADDRESS_REJECTED\":\"Torrent URL rejected. Check the download hosts and redirects for this site.\",\"DEPENDENCY_OFFLINE\":\"Required service offline\",\"EDITION_MISMATCH\":\"Edition mismatch\",\"END_TIME_REQUIRED\":\"Missing promotion end time\",\"FILE_CONFLICT\":\"File conflict\",\"INSUFFICIENT_SPACE\":\"Insufficient space\",\"LOW_RESOLUTION\":\"Resolution too low\",\"LOW_SEEDERS\":\"Too few seeders\",\"NOT_FREE\":\"Free download required\",\"NOT_OBSERVED\":\"Task not yet seen on the client\",\"NO_MAPPING\":\"No path mapping\",\"OWNERSHIP_CONFLICT\":\"Task ownership conflict\",\"PARTIAL_SOURCES\":\"Some sites did not respond\",\"PATH_CONFLICT\":\"Path conflict\",\"PROMO_EXPIRED\":\"Promotion expired\",\"PROMO_TOO_SHORT\":\"Insufficient promotion time left\",\"RELEASE_CHANGED\":\"Release changed\",\"REVISION_CONFLICT\":\"Data changed. Refresh to continue.\",\"SOURCE_DENIED\":\"Site access denied\",\"SOURCE_FAILED\":\"Site request failed\",\"STALE_INVENTORY\":\"Download inventory out of date\",\"TARGET_BUSY\":\"Task in progress\",\"TOO_LARGE\":\"File too large\",\"TOO_SMALL\":\"File too small\",\"TRACKER_CONFLICT\":\"Tracker mismatch\",\"frozen\":\"Mount unavailable. Affected tasks are frozen.\",\"recovering\":\"Recovering mount\",\"pending_reconciliation\":\"Mount restored. Awaiting reconciliation.\",\"baselining\":\"Checking mount\",\"unmapped\":\"Unmapped\",\"readFailure\":\"Read failed. Refresh and try again.\",\"strategy\":\"Organization method\",\"index_in_place\":\"Index in place\",\"hardlink\":\"Hard link\",\"copy\":\"Copy\",\"write\":\"Write test\",\"ownership\":\"Source owner\",\"autoHardlink\":\"Automatic hard links\",\"allowAutomaticLink\":\"Automatically link new downloads into the library and keep the originals for seeding. If linking fails, keep videos indexed in place without copying them.\",\"ownerDeferred\":\"No completed sample yet. Ownership and permissions are checked before each link.\",\"allowHardlink\":\"Allow temporary files in the download and library roots to test links and check downloaded file ownership.\",\"allowCopy\":\"Allow temporary files in the library to check write access.\",\"EXDEV\":\"Cannot link across file systems\",\"EPERM\":\"Operation not permitted\",\"EACCES\":\"Directory access denied\",\"EROFS\":\"Read-only file system\",\"SAMPLE_REQUIRED\":\"Index one completed download in place before testing hard links.\",\"OWNER_MISMATCH\":\"Source owner mismatch\",\"WRITE_PROBE_REQUIRED\":\"A write test requires separate permission\",\"probeHelp\":\"Check the paths first. Hard links and copies require a write test. A failed test does not change the method.\",\"organization\":\"Library organization\",\"newPlan\":\"Create plan\",\"organizationHelp\":\"Files are indexed in place first. Link or copy selected files to the library while keeping originals for seeding.\",\"planSetup\":\"Choose hard links or copies in download settings, then check and save the mapping.\",\"previewPlan\":\"Preview plan\",\"sourceFiles\":\"Select files to organize\",\"spaceRequired\":\"Space required\",\"video\":\"Video\",\"subtitle\":\"Subtitle\",\"removed\":\"Derived file removed\",\"retained\":\"Existing file retained\",\"sidecar\":\"Sidecar\",\"planEmpty\":\"No plans yet\",\"applyPlan\":\"Confirm organization\",\"planExpired\":\"Confirmation expired. Preview again.\",\"planUnknown\":\"Result unknown. Check the plan before taking any further action.\",\"planProgress\":\"Organization progress\",\"plans\":\"Organization plans\",\"viewPlan\":\"View plan\",\"retryPlan\":\"Preview again\",\"planConflict\":\"Conflict detected. Existing files will be kept. Resolve conflicts and preview again.\",\"planCount\":\"Conflicts {{total}}\",\"planChanged\":\"Mapping or files changed. Select again.\",\"SOURCE_CHANGED\":\"Original file changed\",\"LINK_UNAVAILABLE\":\"Hard link unavailable\",\"PREVIEW_EXPIRED\":\"Preview expired\",\"REVERT_BLOCKED\":\"Revert blocked. Files will be kept.\",\"revert\":\"Revert organization\",\"resumeRevert\":\"Resume revert\",\"revertHelp\":\"Verify and switch back to originals first. Only unchanged, unused files created by this plan can be removed. Originals are kept.\",\"removeDerived\":\"Remove after verification\",\"keepDerived\":\"Keep\",\"confirmRevert\":\"Confirm revert\",\"allParts\":\"Select all video parts. Paired subtitles are optional.\",\"planPreparing\":\"Verifying the client and files…\"}"),
 	downloadDialog: {
 		settingsLoadFailed: "Couldn't load download settings",
 		adopted: "This magnet link already has a task, so it wasn't submitted again.",
@@ -7503,7 +7503,7 @@ var kn = "peach.settings.v1", An = {
 		primaryOnly: "Downloads are only available on the primary computer.",
 		refused: "This torrent was flagged as prohibited and won't be submitted.",
 		submit: "Submit download",
-		submitted: "Download submitted. Track it in Tasks.",
+		submitted: "Download submitted. Track it in Downloads.",
 		targetDirectory: "Target directory",
 		targetPlaceholder: "/downloads/complete"
 	}
@@ -7590,6 +7590,7 @@ var kn = "peach.settings.v1", An = {
 	},
 	shared: { all: "All" },
 	sidebar: {
+		downloads: "Downloads",
 		flagged: "Flagged",
 		following: "Following",
 		home: "Home",
@@ -15551,12 +15552,12 @@ var kn = "peach.settings.v1", An = {
 		stopReadingBody: "已导入的历史与书签仍用于口味分析。",
 		stopReadingTitle: "停止读取 {{browser}}"
 	},
-	pt: /* @__PURE__ */ JSON.parse("{\"mergeSubscriptions\":\"这次合并将影响 {{total}} 条 PT 订阅规则。合并后请核对订阅对象并重新试算。\",\"uses\":\"站点用途\",\"auto\":\"自动下载\",\"authorizeAuto\":\"允许订阅自动投递\",\"sitePermissionHelp\":\"至少选择搜索或追新。自动投递还需要一次成功的手动下载和单独确认的自动订阅。\",\"subscriptions\":\"PT 订阅\",\"newSubscription\":\"新建订阅\",\"previewRule\":\"试算\",\"saveNotify\":\"保存为仅提醒\",\"notify\":\"仅提醒\",\"subHelp\":\"试算仅读取本地历史样本，不会取种或下载。新订阅默认仅提醒。\",\"subSearch\":\"搜索\",\"subLatest\":\"追新\",\"noSources\":\"请先启用至少一个搜索或追新站点。\",\"coverage\":\"样本覆盖\",\"noCoverage\":\"没有可用样本，无法判断是否已发布。\",\"matched\":\"命中\",\"skipped\":\"排除\",\"MATCHED\":\"符合条件\",\"LOWER_RANK\":\"优先级较低\",\"subSaved\":\"订阅已保存\",\"history\":\"订阅范围\",\"new_only\":\"只追新作\",\"missing\":\"补齐历史缺失\",\"sampleWindow\":\"试算区间\",\"7d\":\"近 7 天\",\"30d\":\"近 30 天\",\"90d\":\"近 90 天\",\"destination\":\"下载目标\",\"exact_code\":\"精确匹配番号\",\"exclude_compilation\":\"排除合集\",\"free_only\":\"仅免费\",\"require_known_end_time\":\"要求已知优惠结束时间\",\"ruleFilters\":\"更多条件与排序\",\"marginHelp\":\"未填写的条件不限。预留时间无法保证下载全程免费。独立版本单独追踪，保留已有版本。\",\"min_height\":\"最低分辨率高度（像素）\",\"min_seeders\":\"最少做种人数\",\"min_bytes\":\"最小体积（GiB）\",\"max_bytes\":\"最大体积（GiB）\",\"promo_margin_s\":\"优惠预留秒数\",\"editionGoal\":\"独立版本目标\",\"default\":\"默认版本\",\"censored\":\"有码\",\"chinese-subtitles\":\"中文字幕\",\"uncensored\":\"无码\",\"uncensored-leak\":\"流出\",\"uncensored-crack\":\"破解\",\"rankHelp\":\"按勾选顺序排列版次偏好。同版次先选高分辨率，再比较体积。\",\"resolution_desc\":\"分辨率从高到低\",\"size_asc\":\"体积从小到大\",\"size_desc\":\"体积从大到小\",\"pt_first\":\"优先 PT\",\"allow_partial\":\"允许部分来源不可用时自动下载\",\"subBudget\":\"下载上限（每日必填，每小时可选）\",\"daily_count\":\"每日任务数\",\"daily_bytes\":\"每日容量（GiB）\",\"hourly_count\":\"每小时任务数\",\"hourly_bytes\":\"每小时容量（GiB）\",\"timezone\":\"预算时区\",\"performer\":\"人物\",\"autoHelp\":\"自动下载要求下载服务已就绪，须选择已映射的下载器和 PT 种子。所有站点均须授权自动下载、探测通过，并在当前配置下手动成功提交过下载。\",\"startAuto\":\"开启自动下载\",\"confirmAuto\":\"确认自动下载\",\"autoWarning\":\"确认后，会在以下范围及上限内自动提交下载，完成后先原地登记。\",\"unavailableSources\":\"不可达站点\",\"badRule\":\"请检查订阅对象、来源、获取方式和数量或容量限制。\",\"pendingCount\":\"待派发\",\"pauseRule\":\"暂停订阅\",\"resumeRule\":\"恢复订阅\",\"pausedHelp\":\"暂停只停止后续派发，已提交的任务继续运行。\",\"editRule\":\"编辑并试算\",\"resumeEdit\":\"此规则已暂停，保存后将按新条件恢复订阅。\",\"staleRule\":\"配置已变更，请重新试算。\",\"decisions\":\"最近决策\",\"noDecisions\":\"暂无决策\",\"noSubscriptions\":\"暂无订阅\",\"ruleSnapshot\":\"当时的条件\",\"nextRun\":\"下次检查\",\"lastPreview\":\"上次试算\",\"subPage\":\"页码\",\"targetId\":\"目标\",\"intentId\":\"下载意图\",\"satisfied\":\"已收藏\",\"in_progress\":\"在途\",\"subMissing\":\"缺失\",\"subReview\":\"待确认\",\"NO_MATCH\":\"未匹配订阅对象\",\"BASELINE\":\"早于追新起点\",\"UNKNOWN_DATE\":\"发布时间未知\",\"PENDING\":\"等待派发\",\"accepted\":\"已受理\",\"ACCEPTED\":\"已创建下载意图\",\"BUDGET_EXHAUSTED\":\"超出下载上限\",\"SOURCE_INCOMPLETE\":\"来源未完整返回\",\"COVERAGE_UNKNOWN\":\"覆盖范围未知\",\"WAITING_RELEASE\":\"等待发行\",\"NO_RELEASE\":\"未找到对应资源\",\"filtered\":\"已筛除\",\"ignored\":\"已忽略\",\"NOT_FOUND\":\"未找到相关记录\",\"INVALID_INPUT\":\"输入不符合要求\",\"SHARED\":\"共用已提交任务\",\"RULE_CONFLICT\":\"多条订阅规则冲突\",\"shared\":\"共用任务\",\"wait\":\"等待重试\",\"excluded\":\"已排除\",\"unusableSource\":\"站点不可用，取消勾选后可继续\",\"unusableDestination\":\"下载目标已失效，请重新选择。\",\"subObject\":\"订阅对象\",\"work\":\"单部作品\",\"findPerformer\":\"搜索已有演员档案\",\"sizeOrder\":\"体积排序\",\"importExisting\":\"接管已有任务\",\"importExplain\":\"仅检查勾选的保存目录。接管不会启动、暂停、移动或移除客户端任务。\",\"importRead\":\"只读预览\",\"importCount\":\"共 {{total}} 项 · 待核对 {{review}} 项 · 已关联 {{existing}} 项\",\"importSelected\":\"已选 {{total}} 项\",\"importScope\":\"授权范围\",\"importCheck\":\"核对接管范围\",\"importNone\":\"没有可接管的任务\",\"importObserve\":\"仅观察\",\"importIndex\":\"原地登记\",\"importManage\":\"逐项授权管理\",\"importIndexHelp\":\"文件稳定后登记，整理需另行确认。\",\"importManageHelp\":\"只允许勾选的操作，至少选择一项。移除任务始终保留原件。\",\"importAffected\":\"受影响任务\",\"importShared\":\"共享文件\",\"importExistingId\":\"关联任务\",\"importHybrid\":\"混合种子\",\"pure_v2\":\"纯 v2 种子\",\"hash_conflict\":\"哈希冲突\",\"shared_files\":\"多个任务共用文件\",\"unknown_source\":\"无法核实原站点\",\"invalid_path\":\"路径不匹配\",\"client_error\":\"客户端任务异常\",\"missing_identity\":\"任务身份不完整\",\"existing_managed\":\"已由 Peach 管理\",\"ambiguous_code\":\"无法确定作品番号\",\"importConfirm\":\"确认接管\",\"importReview\":\"请确认逐项授权，仅对以下任务生效。\",\"importAgain\":\"重新预览\",\"importReceipt\":\"接管结果\",\"importReplay\":\"未收到确认结果。按原请求重试会先核对原回执，请勿重新接管。\",\"importMismatch\":\"预览或授权范围已变更，请重新预览。\",\"importScopeCount\":\"仅观察 {{observe}} 项 · 原地登记 {{index}} 项 · 授权管理 {{manage}} 项\",\"importStabilizing\":\"登记需等待客户端与文件两次核对一致。\",\"magnetStart\":\"公开磁力仅支持复核后启动。元数据尚未齐全时先等待客户端核对。\",\"dispatchPanel\":\"磁力入口归属\",\"dispatchScope\":\"磁力来源\",\"dispatchHelp\":\"每个入口仅由一个实例派发公开磁力。先冻结新派发，核对在途任务后再选择执行方。已有任务继续由原执行方处理。\",\"dispatchWeb\":\"网页\",\"dispatchBrowser\":\"浏览器脚本\",\"dispatchLegacy\":\"原派发\",\"dispatchV1\":\"统一派发\",\"dispatchFrozen\":\"已冻结\",\"dispatchFreeze\":\"冻结并核对\",\"dispatchRefresh\":\"重新核对\",\"dispatchCutover\":\"切换到统一派发\",\"dispatchRestore\":\"回退到原派发\",\"dispatchConfirmFreeze\":\"确认冻结\",\"dispatchConfirmCutover\":\"确认切换\",\"dispatchConfirmRestore\":\"确认回退\",\"dispatchVerify\":\"请确认以下范围与执行方。不会重提、取消或转移已有任务。\",\"dispatchFreezeHelp\":\"冻结后，此入口暂停提交新任务，直到确认切换或回退。\",\"dispatchBlocked\":\"尚有未决任务，请先核对客户端状态，再刷新冻结快照。\",\"dispatchChanged\":\"实例代次或目录映射已变化，请重新冻结并核对。\",\"dispatchConflict\":\"此入口已绑定其他实例。请使用原绑定的实例与媒体库。\",\"dispatchLegacyIds\":\"原任务编号\",\"dispatchIntentIds\":\"下载意图编号\",\"dispatchUnresolved\":\"未决任务\",\"dispatchUnresolvedIntents\":\"未决意图\",\"dispatchGeneration\":\"实例代次\",\"dispatchRevision\":\"修订\",\"dispatchActive\":\"当前执行方\",\"dispatchAddedLegacy\":\"新增原任务\",\"dispatchAddedIntents\":\"新增意图\",\"dispatchNoChannel\":\"请先配置此媒体库的本地下载渠道，并确保下载器和保存目录与原渠道一致。\",\"tasks\":\"下载与做种\",\"task\":\"任务\",\"noTasks\":\"还没有 PT 下载任务\",\"legacy\":\"旧版下载记录（只读）\",\"more\":\"加载更多\",\"files\":\"文件与媒体库\",\"collapse\":\"收起\",\"findResources\":\"查找 PT 与磁力资源\",\"unknown\":\"未知\",\"failed\":\"失败\",\"succeeded\":\"成功\",\"ok\":\"正常\",\"error\":\"出错\",\"partial\":\"部分完成\",\"expired\":\"搜索已过期，请重新搜索\",\"download\":\"下载\",\"seed\":\"做种\",\"tracker\":\"Tracker\",\"ingest\":\"入库\",\"metadata\":\"刮削\",\"play\":\"播放\",\"playable\":\"可播放\",\"unavailable\":\"暂不可用\",\"stale\":\"状态可能已过期\",\"observed\":\"最近更新\",\"origin\":\"来源站点\",\"original\":\"下载原件\",\"libraryPath\":\"媒体库路径\",\"inPlace\":\"原地入库\",\"hide\":\"从媒体库隐藏\",\"hidden\":\"已隐藏\",\"show\":\"恢复显示\",\"visibilityNote\":\"只影响媒体库显示，文件和做种保持不变。\",\"pending\":\"等待中\",\"running\":\"进行中\",\"downloading\":\"下载中\",\"checking\":\"校验中\",\"paused\":\"已暂停\",\"completed\":\"已完成\",\"not_ready\":\"未就绪\",\"seeding\":\"做种中\",\"uploading\":\"上传中\",\"stalled\":\"做种停滞\",\"tracker_error\":\"Tracker 异常\",\"stopped\":\"已停止\",\"waiting\":\"等待入库\",\"planned\":\"已计划\",\"writing\":\"写入中\",\"verified\":\"已验证\",\"registered\":\"已入库\",\"conflict\":\"冲突\",\"reverted\":\"已撤回\",\"none\":\"无\",\"ready\":\"已就绪\",\"pending_confirm\":\"等待确认\",\"queued\":\"已排队\",\"rechecking\":\"复核中\",\"acquiring\":\"取种中\",\"acquisition_unknown\":\"取种结果未知\",\"submitting\":\"提交中\",\"submit_unknown\":\"提交结果未知，仅可核对\",\"submitted\":\"已提交\",\"blocked\":\"已阻止\",\"rejected\":\"已拒绝\",\"cancelled\":\"已取消\",\"peach_managed\":\"Peach 管理\",\"adopted_observe\":\"仅观察\",\"adopted_index\":\"仅索引\",\"adopted_manage\":\"已接管\",\"start\":\"启动\",\"stop\":\"暂停\",\"verify\":\"重新校验\",\"release_control\":\"解除接管\",\"remove_keep_files\":\"移除任务并保留文件\",\"remoteImpact\":\"将从下载器移除任务，保留 {{files}} 个文件。关联 {{assets}} 项媒体。\",\"localImpact\":\"停止管理此任务，保留下载器中的任务和 {{files}} 个文件。关联 {{assets}} 项媒体。\",\"validUntil\":\"有效期至\",\"confirmAction\":\"确认操作\",\"back\":\"返回\",\"result\":\"操作结果\",\"uncertain\":\"操作结果未知，请先核对下载器。\",\"quotaWarning\":\"上次取种结果未知，再次取种可能重复消耗配额。\",\"acceptRisk\":\"确认再次取种\",\"confirm\":\"确认提交\",\"reconcile\":\"核对结果\",\"retry_acquire\":\"再次取种\",\"cancel\":\"取消提交\",\"recheckingHint\":\"正在核对下载器，请勿重复提交。\",\"viewTasks\":\"查看任务\",\"unreachable\":\"暂时无法连接服务，请检查网络。\",\"retry\":\"重试\",\"choose\":\"请选择\",\"notFound\":\"暂未查到受理记录，可使用原请求重试。\",\"lookup\":\"查回提交记录\",\"retryOriginal\":\"按原请求重试\",\"reselect\":\"重新选择\",\"client\":\"下载器\",\"mapping\":\"保存目录\",\"startMode\":\"启动方式\",\"after_verify\":\"复核后启动\",\"hold\":\"保持暂停\",\"noClient\":\"请先在下载设置中启用下载器并配置媒体库路径映射。\",\"space\":\"预计新增空间\",\"submit\":\"确认下载\",\"copied\":\"已复制\",\"copyMagnet\":\"复制磁力链接\",\"retryLater\":\" {{seconds}} 秒后重试\",\"nextSource\":\"加载该站下一页\",\"empty\":\"没有匹配的资源\",\"seeders\":\"做种人数\",\"factor\":\"下载倍率\",\"select\":\"选择下载\",\"batchDownload\":\"批量下载\",\"batchSearch\":\"批量搜 PT\",\"batchVersions\":\"每部作品可选一个版本。勾选其他版本即可替换，全选仅包含已加载的结果。\",\"batchAll\":\"全选可下载\",\"batchInvert\":\"反选\",\"batchTotal\":\"已选 {{count}} 项 · {{size}}\",\"batchUnknown\":\"，另有 {{count}} 项大小未知\",\"batchConfirm\":\"确认批量下载\",\"batchAccepted\":\"Peach 已受理 {{count}} / {{total}} 项，下载器进度请查看任务。\",\"batchWait\":\"等待提交\",\"batchMissing\":\"未查到受理记录，请重新选择资源。\",\"batchFree\":\"免费\",\"batchMetered\":\"可能计流量\",\"batchChinese\":\"中字\",\"batchNoCode\":\"已跳过 {{count}} 部没有番号的作品。\",\"batchLong\":\"单个番号不能超过 256 个字符。\",\"batchCodes\":\"输入番号，用换行、逗号或空格分隔\",\"batchHint\":\"去重后 {{count}} 个番号，每批最多 {{limit}} 个。每个番号查一次各站首页，消耗搜索额度。优先免费、中字、高清、做种多的资源。\",\"batchStart\":\"开始批量搜索\",\"batchStop\":\"停止搜索\",\"batchEmpty\":\"无可下载的精确匹配\",\"batchSource\":\"资源版本\",\"batchSkip\":\"跳过这部\",\"batchBest\":\"推荐\",\"batchDedup\":\"重复作品或发布只提交一次。\",\"batchCheck\":\"每部只提交一个版本，取种会消耗站点额度。实际优惠以下载时为准。\",\"batchReadOnly\":\"当前账号没有下载权限。\",\"query\":\"番号或关键词\",\"library\":\"媒体库\",\"queryType\":\"搜索方式\",\"code\":\"番号\",\"text\":\"关键词\",\"scope\":\"搜索范围\",\"all\":\"PT 与磁力\",\"pt\":\"仅 PT\",\"magnet\":\"磁力\",\"torrent\":\"种子\",\"search\":\"搜索资源\",\"noLibrary\":\"请先添加媒体库\",\"complete\":\"搜索完成\",\"timeout\":\"超时\",\"denied\":\"未获授权\",\"truncated\":\"结果已截断\",\"rate_limited\":\"请求受限\",\"indefinite\":\"无固定截止时间\",\"exact\":\"精确匹配\",\"review\":\"请核对版本\",\"IN_PROGRESS\":\"已有任务\",\"ALREADY_OWNED\":\"媒体库已有\",\"IGNORED\":\"已忽略\",\"MISSING_EVIDENCE\":\"缺少必要信息\",\"SOURCE_TIMEOUT\":\"站点超时\",\"resumeAfterLimit\":\"预计 {{time}} 自动重试，无需重复提交\",\"RATE_LIMITED\":\"站点限流\",\"edit\":\"编辑\",\"addSite\":\"添加站点\",\"addClient\":\"添加下载器\",\"protocol\":\"类型\",\"mteam\":\"M-Team\",\"torznab\":\"Torznab\",\"rss\":\"RSS\",\"qbittorrent\":\"qBittorrent\",\"transmission\":\"Transmission\",\"label\":\"名称\",\"siteId\":\"站点标识\",\"mode\":\"分区\",\"keep\":\"保持不变\",\"normal\":\"普通\",\"adult\":\"成人\",\"credentials\":\"凭据\",\"replace\":\"替换\",\"clear\":\"清除\",\"feed\":\"RSS 订阅地址\",\"endpoint\":\"服务地址\",\"unchanged\":\"留空保持不变\",\"defaultMteam\":\"默认使用 M-Team API\",\"user\":\"用户名\",\"apiKey\":\"API 密钥\",\"password\":\"密码\",\"trackerHosts\":\"允许的 Tracker 主机\",\"downloadHosts\":\"允许的下载主机\",\"categories\":\"分类编号（可选）\",\"advancedSettings\":\"高级设置\",\"collapseAdvanced\":\"收起高级设置\",\"mteamDefaults\":\"默认使用 M-Team 的 API、下载域名和 Tracker，自动投递需另行授权。\",\"keepSiteSettings\":\"主机名留空会保留已保存的配置。\",\"stageSearch\":\"搜索\",\"receive\":\"下载器接收\",\"stageUnknown\":\"未验证\",\"stageUncertain\":\"待核对\",\"stageHint\":\"各项显示最近一次结果。检查连接只读取站点，取种与接收在实际下载后更新。\",\"reviewOriginal\":\"请查看原任务，避免重复取种。\",\"resetHosts\":\"恢复预设主机\",\"undoHostReset\":\"撤销恢复\",\"hostResetHint\":\"同时恢复下载主机和 Tracker，保留 API 地址与密钥。\",\"hostResetPending\":\"保存后改用预设主机，站点将暂停，请重新检查并启用。\",\"RELEASE_ALREADY_REQUESTED\":\"此资源已有下载请求，请查看原任务。\",\"downloadPreset\":\"下载配置完整，使用站点预设的 Tracker。\",\"downloadCustom\":\"下载配置完整，使用自定义 Tracker。\",\"downloadMissing\":\"下载配置不完整，请填写允许的 Tracker 主机。\",\"hostHelp\":\"主机名和分类编号用逗号分隔。Tracker 只填主机名，自定义列表将替代预设。\",\"clientHelp\":\"请使用 Peach 可访问的服务地址。保存后配置路径映射即可启用下载器。\",\"changedSecret\":\"修改凭据或服务地址后将暂停使用，请重新检查并启用。\",\"probe\":\"检查连接\",\"save\":\"保存配置\",\"enabled\":\"已启用\",\"disabled\":\"已停用\",\"savedSecret\":\"已保存凭据\",\"noSecret\":\"未保存凭据\",\"disable\":\"停用\",\"enable\":\"检查并启用\",\"permission\":\"请使用有配置权限的会话。\",\"connections\":\"PT 站点连接\",\"downloaders\":\"PT 下载器\",\"auth\":\"认证\",\"detail\":\"详情\",\"resolve\":\"取种\",\"account\":\"账户\",\"latest\":\"最新发布\",\"paths\":\"路径映射\",\"remote\":\"下载器内的保存目录\",\"sourceRoot\":\"下载根目录\",\"newVersion\":\"保存会生成新版本，已有任务继续使用原映射。\",\"mappingHelp\":\"只读检查挂载和路径转换。原地入库保留做种文件。\",\"probePath\":\"检查路径\",\"savePath\":\"保存映射\",\"mount\":\"挂载\",\"translation\":\"路径转换\",\"online\":\"在线\",\"offline\":\"离线\",\"SITE_GATEWAY_ERROR\":\"站点暂时不可用，请稍后重试\",\"legacyMagnets\":\"磁力搜索与手动添加\",\"backToPt\":\"返回 PT 搜索\",\"SITE_INVALID_API_KEY\":\"M-Team 提示密钥无效，请检查 API Access Token\",\"SITE_PROBE_FAILED\":\"站点检查失败\",\"MAPPING_STALE\":\"路径映射不可用，请检查挂载\",\"working\":\"通信正常\",\"uncontacted\":\"尚未连接\",\"updating\":\"正在更新\",\"unbound\":\"尚未关联\",\"start_stop\":\"启动和停止\",\"pause_resume\":\"暂停和恢复\",\"metainfo\":\"种子元数据\",\"session-cache\":\"会话缓存\",\"v2_infohash\":\"v2 种子哈希\",\"share_limit_removes_torrent\":\"达到分享限制后下载器会移除任务\",\"excluded_file_names\":\"已配置文件排除规则\",\"temp_path\":\"已启用临时目录\",\"incomplete_dir\":\"未完成的文件使用独立目录\",\"seed_ratio_limit\":\"已启用分享率限制\",\"trash_original_torrent_files\":\"下载器会移除种子文件\",\"ACQUISITION_INTERRUPTED\":\"取种中断\",\"ACTION_DENIED\":\"不允许此操作\",\"AMBIGUOUS_IDENTITY\":\"任务归属不明确\",\"CANCEL_REQUESTED\":\"已申请取消\",\"CANDIDATE_EXPIRED\":\"资源已过期，请重新搜索\",\"CLIENT_OFFLINE\":\"下载器离线\",\"CLIENT_REJECTED\":\"下载器拒绝了任务\",\"CODE_CONFLICT\":\"番号不匹配\",\"COMPILATION\":\"合集\",\"CONFIG_SOURCE_UNVERIFIED\":\"站点未验证\",\"VERIFY_UNCONFIRMED\":\"未能确认校验结果，下载器仍报告文件完整\",\"DOWNLOAD_ADDRESS_REJECTED\":\"取种地址未通过安全校验，请核对站点的下载主机和跳转地址\",\"DEPENDENCY_OFFLINE\":\"依赖服务离线\",\"EDITION_MISMATCH\":\"版本不符合要求\",\"END_TIME_REQUIRED\":\"缺少优惠截止时间\",\"FILE_CONFLICT\":\"文件冲突\",\"INSUFFICIENT_SPACE\":\"可用空间不足\",\"LOW_RESOLUTION\":\"分辨率过低\",\"LOW_SEEDERS\":\"做种人数不足\",\"NOT_FREE\":\"不符合免费条件\",\"NOT_OBSERVED\":\"尚未在下载器发现任务\",\"NO_MAPPING\":\"缺少路径映射\",\"OWNERSHIP_CONFLICT\":\"任务归属冲突\",\"PARTIAL_SOURCES\":\"部分站点没有响应\",\"PATH_CONFLICT\":\"目录冲突\",\"PROMO_EXPIRED\":\"优惠已过期\",\"PROMO_TOO_SHORT\":\"优惠剩余时间不足\",\"RELEASE_CHANGED\":\"资源信息已变化\",\"REVISION_CONFLICT\":\"内容已变化，请刷新\",\"SOURCE_DENIED\":\"站点拒绝访问\",\"SOURCE_FAILED\":\"站点请求失败\",\"STALE_INVENTORY\":\"下载清单已过期\",\"TARGET_BUSY\":\"已有任务正在处理\",\"TOO_LARGE\":\"文件过大\",\"TOO_SMALL\":\"文件过小\",\"TRACKER_CONFLICT\":\"Tracker 不匹配\",\"frozen\":\"挂载异常，相关任务已冻结\",\"recovering\":\"正在恢复挂载\",\"pending_reconciliation\":\"挂载已恢复，等待核对\",\"baselining\":\"正在检查挂载\",\"unmapped\":\"未配置挂载\",\"readFailure\":\"读取失败，请刷新后重试。\",\"strategy\":\"整理方式\",\"index_in_place\":\"原地入库\",\"hardlink\":\"硬链接\",\"copy\":\"复制\",\"write\":\"写入测试\",\"ownership\":\"原件属主\",\"autoHardlink\":\"自动硬链接\",\"allowAutomaticLink\":\"新任务下载完成后自动创建硬链接，保留做种原件。失败时保留原地登记，不复制视频。\",\"ownerDeferred\":\"暂无已完成样本。每次建链前会核对下载文件的属主和权限。\",\"allowHardlink\":\"允许在下载根和媒体库内创建并清理测试文件，检查硬链接及实际下载文件的属主。\",\"allowCopy\":\"允许在媒体库内创建并清理测试文件，检查写入权限。\",\"EXDEV\":\"跨文件系统，无法建立硬链接\",\"EPERM\":\"系统不允许此操作\",\"EACCES\":\"没有目录访问权限\",\"EROFS\":\"文件系统只读\",\"SAMPLE_REQUIRED\":\"请先原地入库一份下载样本，再检查硬链接。\",\"OWNER_MISMATCH\":\"原件属主不匹配\",\"WRITE_PROBE_REQUIRED\":\"需单独授权写入测试\",\"probeHelp\":\"请先检查路径。硬链接和复制需要授权写入测试，检查失败后不会自动更换方式。\",\"organization\":\"入库整理\",\"newPlan\":\"创建整理计划\",\"organizationHelp\":\"先原地入库，再将选定文件硬链接或复制到媒体库。下载原件留在做种目录。\",\"planSetup\":\"如需整理，请在下载设置中选择硬链接或复制，检查并保存路径映射。\",\"previewPlan\":\"预览整理\",\"sourceFiles\":\"选择要整理的文件\",\"spaceRequired\":\"预计占用\",\"video\":\"视频\",\"subtitle\":\"字幕\",\"removed\":\"已清理派生文件\",\"retained\":\"保留已有文件\",\"sidecar\":\"附属文件\",\"planEmpty\":\"还没有整理计划\",\"applyPlan\":\"确认整理\",\"planExpired\":\"确认已过期，请重新预览。\",\"planUnknown\":\"整理结果未知，请核对计划详情，暂勿重复操作。\",\"planProgress\":\"整理进度\",\"plans\":\"整理记录\",\"viewPlan\":\"查看计划\",\"retryPlan\":\"重新预览\",\"planConflict\":\"检测到冲突。已有文件将保留，请先处理冲突再重新预览。\",\"planCount\":\"{{total}} 个冲突\",\"planChanged\":\"原映射或文件已变化，请重新选择。\",\"SOURCE_CHANGED\":\"原件已变动\",\"LINK_UNAVAILABLE\":\"无法创建硬链接\",\"PREVIEW_EXPIRED\":\"预览已过期\",\"REVERT_BLOCKED\":\"暂时无法撤回，原件和副本将保留\",\"revert\":\"撤回整理\",\"resumeRevert\":\"继续撤回\",\"revertHelp\":\"先核验并切回下载原件。只会清理本计划创建、仍匹配且未被其他媒体使用的文件，原件保持不变。\",\"removeDerived\":\"核验后清理\",\"keepDerived\":\"保留\",\"confirmRevert\":\"确认撤回\",\"allParts\":\"请选中全部分卷，配对字幕可单独选择。\",\"planPreparing\":\"正在核对下载器和文件…\"}"),
+	pt: /* @__PURE__ */ JSON.parse("{\"queueTitle\":\"下载队列\",\"queueAll\":\"全部\",\"queueActive\":\"下载中\",\"queueWaiting\":\"排队中\",\"queuePaused\":\"已暂停\",\"queueDone\":\"已完成\",\"queueIssues\":\"需处理\",\"queueFilter\":\"筛选番号、标题或下载器\",\"queueEmpty\":\"没有匹配的下载\",\"queueClear\":\"清除筛选\",\"queueDetails\":\"详情\",\"queueSearch\":\"搜索资源\",\"queueOrganize\":\"文件整理\",\"queuePartial\":\"仅统计已加载的任务\",\"queueRefresh\":\"刷新队列\",\"queueLoading\":\"正在加载下载队列\",\"mergeSubscriptions\":\"这次合并将影响 {{total}} 条 PT 订阅规则。合并后请核对订阅对象并重新试算。\",\"uses\":\"站点用途\",\"auto\":\"自动下载\",\"authorizeAuto\":\"允许订阅自动投递\",\"sitePermissionHelp\":\"至少选择搜索或追新。自动投递还需要一次成功的手动下载和单独确认的自动订阅。\",\"subscriptions\":\"PT 订阅\",\"newSubscription\":\"新建订阅\",\"previewRule\":\"试算\",\"saveNotify\":\"保存为仅提醒\",\"notify\":\"仅提醒\",\"subHelp\":\"试算仅读取本地历史样本，不会取种或下载。新订阅默认仅提醒。\",\"subSearch\":\"搜索\",\"subLatest\":\"追新\",\"noSources\":\"请先启用至少一个搜索或追新站点。\",\"coverage\":\"样本覆盖\",\"noCoverage\":\"没有可用样本，无法判断是否已发布。\",\"matched\":\"命中\",\"skipped\":\"排除\",\"MATCHED\":\"符合条件\",\"LOWER_RANK\":\"优先级较低\",\"subSaved\":\"订阅已保存\",\"history\":\"订阅范围\",\"new_only\":\"只追新作\",\"missing\":\"补齐历史缺失\",\"sampleWindow\":\"试算区间\",\"7d\":\"近 7 天\",\"30d\":\"近 30 天\",\"90d\":\"近 90 天\",\"destination\":\"下载目标\",\"exact_code\":\"精确匹配番号\",\"exclude_compilation\":\"排除合集\",\"free_only\":\"仅免费\",\"require_known_end_time\":\"要求已知优惠结束时间\",\"ruleFilters\":\"更多条件与排序\",\"marginHelp\":\"未填写的条件不限。预留时间无法保证下载全程免费。独立版本单独追踪，保留已有版本。\",\"min_height\":\"最低分辨率高度（像素）\",\"min_seeders\":\"最少做种人数\",\"min_bytes\":\"最小体积（GiB）\",\"max_bytes\":\"最大体积（GiB）\",\"promo_margin_s\":\"优惠预留秒数\",\"editionGoal\":\"独立版本目标\",\"default\":\"默认版本\",\"censored\":\"有码\",\"chinese-subtitles\":\"中文字幕\",\"uncensored\":\"无码\",\"uncensored-leak\":\"流出\",\"uncensored-crack\":\"破解\",\"rankHelp\":\"按勾选顺序排列版次偏好。同版次先选高分辨率，再比较体积。\",\"resolution_desc\":\"分辨率从高到低\",\"size_asc\":\"体积从小到大\",\"size_desc\":\"体积从大到小\",\"pt_first\":\"优先 PT\",\"allow_partial\":\"允许部分来源不可用时自动下载\",\"subBudget\":\"下载上限（每日必填，每小时可选）\",\"daily_count\":\"每日任务数\",\"daily_bytes\":\"每日容量（GiB）\",\"hourly_count\":\"每小时任务数\",\"hourly_bytes\":\"每小时容量（GiB）\",\"timezone\":\"预算时区\",\"performer\":\"人物\",\"autoHelp\":\"自动下载要求下载服务已就绪，须选择已映射的下载器和 PT 种子。所有站点均须授权自动下载、探测通过，并在当前配置下手动成功提交过下载。\",\"startAuto\":\"开启自动下载\",\"confirmAuto\":\"确认自动下载\",\"autoWarning\":\"确认后，会在以下范围及上限内自动提交下载，完成后先原地登记。\",\"unavailableSources\":\"不可达站点\",\"badRule\":\"请检查订阅对象、来源、获取方式和数量或容量限制。\",\"pendingCount\":\"待派发\",\"pauseRule\":\"暂停订阅\",\"resumeRule\":\"恢复订阅\",\"pausedHelp\":\"暂停只停止后续派发，已提交的任务继续运行。\",\"editRule\":\"编辑并试算\",\"resumeEdit\":\"此规则已暂停，保存后将按新条件恢复订阅。\",\"staleRule\":\"配置已变更，请重新试算。\",\"decisions\":\"最近决策\",\"noDecisions\":\"暂无决策\",\"noSubscriptions\":\"暂无订阅\",\"ruleSnapshot\":\"当时的条件\",\"nextRun\":\"下次检查\",\"lastPreview\":\"上次试算\",\"subPage\":\"页码\",\"targetId\":\"目标\",\"intentId\":\"下载意图\",\"satisfied\":\"已收藏\",\"in_progress\":\"在途\",\"subMissing\":\"缺失\",\"subReview\":\"待确认\",\"NO_MATCH\":\"未匹配订阅对象\",\"BASELINE\":\"早于追新起点\",\"UNKNOWN_DATE\":\"发布时间未知\",\"PENDING\":\"等待派发\",\"accepted\":\"已受理\",\"ACCEPTED\":\"已创建下载意图\",\"BUDGET_EXHAUSTED\":\"超出下载上限\",\"SOURCE_INCOMPLETE\":\"来源未完整返回\",\"COVERAGE_UNKNOWN\":\"覆盖范围未知\",\"WAITING_RELEASE\":\"等待发行\",\"NO_RELEASE\":\"未找到对应资源\",\"filtered\":\"已筛除\",\"ignored\":\"已忽略\",\"NOT_FOUND\":\"未找到相关记录\",\"INVALID_INPUT\":\"输入不符合要求\",\"SHARED\":\"共用已提交任务\",\"RULE_CONFLICT\":\"多条订阅规则冲突\",\"shared\":\"共用任务\",\"wait\":\"等待重试\",\"excluded\":\"已排除\",\"unusableSource\":\"站点不可用，取消勾选后可继续\",\"unusableDestination\":\"下载目标已失效，请重新选择。\",\"subObject\":\"订阅对象\",\"work\":\"单部作品\",\"findPerformer\":\"搜索已有演员档案\",\"sizeOrder\":\"体积排序\",\"importExisting\":\"接管已有任务\",\"importExplain\":\"仅检查勾选的保存目录。接管不会启动、暂停、移动或移除客户端任务。\",\"importRead\":\"只读预览\",\"importCount\":\"共 {{total}} 项 · 待核对 {{review}} 项 · 已关联 {{existing}} 项\",\"importSelected\":\"已选 {{total}} 项\",\"importScope\":\"授权范围\",\"importCheck\":\"核对接管范围\",\"importNone\":\"没有可接管的任务\",\"importObserve\":\"仅观察\",\"importIndex\":\"原地登记\",\"importManage\":\"逐项授权管理\",\"importIndexHelp\":\"文件稳定后登记，整理需另行确认。\",\"importManageHelp\":\"只允许勾选的操作，至少选择一项。移除任务始终保留原件。\",\"importAffected\":\"受影响任务\",\"importShared\":\"共享文件\",\"importExistingId\":\"关联任务\",\"importHybrid\":\"混合种子\",\"pure_v2\":\"纯 v2 种子\",\"hash_conflict\":\"哈希冲突\",\"shared_files\":\"多个任务共用文件\",\"unknown_source\":\"无法核实原站点\",\"invalid_path\":\"路径不匹配\",\"client_error\":\"客户端任务异常\",\"missing_identity\":\"任务身份不完整\",\"existing_managed\":\"已由 Peach 管理\",\"ambiguous_code\":\"无法确定作品番号\",\"importConfirm\":\"确认接管\",\"importReview\":\"请确认逐项授权，仅对以下任务生效。\",\"importAgain\":\"重新预览\",\"importReceipt\":\"接管结果\",\"importReplay\":\"未收到确认结果。按原请求重试会先核对原回执，请勿重新接管。\",\"importMismatch\":\"预览或授权范围已变更，请重新预览。\",\"importScopeCount\":\"仅观察 {{observe}} 项 · 原地登记 {{index}} 项 · 授权管理 {{manage}} 项\",\"importStabilizing\":\"登记需等待客户端与文件两次核对一致。\",\"magnetStart\":\"公开磁力仅支持复核后启动。元数据尚未齐全时先等待客户端核对。\",\"dispatchPanel\":\"磁力入口归属\",\"dispatchScope\":\"磁力来源\",\"dispatchHelp\":\"每个入口仅由一个实例派发公开磁力。先冻结新派发，核对在途任务后再选择执行方。已有任务继续由原执行方处理。\",\"dispatchWeb\":\"网页\",\"dispatchBrowser\":\"浏览器脚本\",\"dispatchLegacy\":\"原派发\",\"dispatchV1\":\"统一派发\",\"dispatchFrozen\":\"已冻结\",\"dispatchFreeze\":\"冻结并核对\",\"dispatchRefresh\":\"重新核对\",\"dispatchCutover\":\"切换到统一派发\",\"dispatchRestore\":\"回退到原派发\",\"dispatchConfirmFreeze\":\"确认冻结\",\"dispatchConfirmCutover\":\"确认切换\",\"dispatchConfirmRestore\":\"确认回退\",\"dispatchVerify\":\"请确认以下范围与执行方。不会重提、取消或转移已有任务。\",\"dispatchFreezeHelp\":\"冻结后，此入口暂停提交新任务，直到确认切换或回退。\",\"dispatchBlocked\":\"尚有未决任务，请先核对客户端状态，再刷新冻结快照。\",\"dispatchChanged\":\"实例代次或目录映射已变化，请重新冻结并核对。\",\"dispatchConflict\":\"此入口已绑定其他实例。请使用原绑定的实例与媒体库。\",\"dispatchLegacyIds\":\"原任务编号\",\"dispatchIntentIds\":\"下载意图编号\",\"dispatchUnresolved\":\"未决任务\",\"dispatchUnresolvedIntents\":\"未决意图\",\"dispatchGeneration\":\"实例代次\",\"dispatchRevision\":\"修订\",\"dispatchActive\":\"当前执行方\",\"dispatchAddedLegacy\":\"新增原任务\",\"dispatchAddedIntents\":\"新增意图\",\"dispatchNoChannel\":\"请先配置此媒体库的本地下载渠道，并确保下载器和保存目录与原渠道一致。\",\"tasks\":\"下载与做种\",\"task\":\"任务\",\"noTasks\":\"还没有 PT 下载任务\",\"legacy\":\"旧版下载记录（只读）\",\"more\":\"加载更多\",\"files\":\"文件与媒体库\",\"collapse\":\"收起\",\"findResources\":\"查找 PT 与磁力资源\",\"unknown\":\"未知\",\"failed\":\"失败\",\"succeeded\":\"成功\",\"ok\":\"正常\",\"error\":\"出错\",\"partial\":\"部分完成\",\"expired\":\"搜索已过期，请重新搜索\",\"download\":\"下载\",\"seed\":\"做种\",\"tracker\":\"Tracker\",\"ingest\":\"入库\",\"metadata\":\"刮削\",\"play\":\"播放\",\"playable\":\"可播放\",\"unavailable\":\"暂不可用\",\"stale\":\"状态可能已过期\",\"observed\":\"最近更新\",\"origin\":\"来源站点\",\"original\":\"下载原件\",\"libraryPath\":\"媒体库路径\",\"inPlace\":\"原地入库\",\"hide\":\"从媒体库隐藏\",\"hidden\":\"已隐藏\",\"show\":\"恢复显示\",\"visibilityNote\":\"只影响媒体库显示，文件和做种保持不变。\",\"pending\":\"等待中\",\"running\":\"进行中\",\"downloading\":\"下载中\",\"checking\":\"校验中\",\"paused\":\"已暂停\",\"completed\":\"已完成\",\"not_ready\":\"未就绪\",\"seeding\":\"做种中\",\"uploading\":\"上传中\",\"stalled\":\"做种停滞\",\"tracker_error\":\"Tracker 异常\",\"stopped\":\"已停止\",\"waiting\":\"等待入库\",\"planned\":\"已计划\",\"writing\":\"写入中\",\"verified\":\"已验证\",\"registered\":\"已入库\",\"conflict\":\"冲突\",\"reverted\":\"已撤回\",\"none\":\"无\",\"ready\":\"已就绪\",\"pending_confirm\":\"等待确认\",\"queued\":\"已排队\",\"rechecking\":\"复核中\",\"acquiring\":\"取种中\",\"acquisition_unknown\":\"取种结果未知\",\"submitting\":\"提交中\",\"submit_unknown\":\"提交结果未知，仅可核对\",\"submitted\":\"已提交\",\"blocked\":\"已阻止\",\"rejected\":\"已拒绝\",\"cancelled\":\"已取消\",\"peach_managed\":\"Peach 管理\",\"adopted_observe\":\"仅观察\",\"adopted_index\":\"仅索引\",\"adopted_manage\":\"已接管\",\"start\":\"启动\",\"stop\":\"暂停\",\"verify\":\"重新校验\",\"release_control\":\"解除接管\",\"remove_keep_files\":\"移除任务并保留文件\",\"remoteImpact\":\"将从下载器移除任务，保留 {{files}} 个文件。关联 {{assets}} 项媒体。\",\"localImpact\":\"停止管理此任务，保留下载器中的任务和 {{files}} 个文件。关联 {{assets}} 项媒体。\",\"validUntil\":\"有效期至\",\"confirmAction\":\"确认操作\",\"back\":\"返回\",\"result\":\"操作结果\",\"uncertain\":\"操作结果未知，请先核对下载器。\",\"quotaWarning\":\"上次取种结果未知，再次取种可能重复消耗配额。\",\"acceptRisk\":\"确认再次取种\",\"confirm\":\"确认提交\",\"reconcile\":\"核对结果\",\"retry_acquire\":\"再次取种\",\"cancel\":\"取消提交\",\"recheckingHint\":\"正在核对下载器，请勿重复提交。\",\"viewTasks\":\"查看下载\",\"unreachable\":\"暂时无法连接服务，请检查网络。\",\"retry\":\"重试\",\"choose\":\"请选择\",\"notFound\":\"暂未查到受理记录，可使用原请求重试。\",\"lookup\":\"查回提交记录\",\"retryOriginal\":\"按原请求重试\",\"reselect\":\"重新选择\",\"client\":\"下载器\",\"mapping\":\"保存目录\",\"startMode\":\"启动方式\",\"after_verify\":\"复核后启动\",\"hold\":\"保持暂停\",\"noClient\":\"请先在下载设置中启用下载器并配置媒体库路径映射。\",\"space\":\"预计新增空间\",\"submit\":\"确认下载\",\"copied\":\"已复制\",\"copyMagnet\":\"复制磁力链接\",\"retryLater\":\" {{seconds}} 秒后重试\",\"nextSource\":\"加载该站下一页\",\"empty\":\"没有匹配的资源\",\"seeders\":\"做种人数\",\"factor\":\"下载倍率\",\"select\":\"选择下载\",\"batchDownload\":\"批量下载\",\"batchSearch\":\"批量搜 PT\",\"batchVersions\":\"每部作品可选一个版本。勾选其他版本即可替换，全选仅包含已加载的结果。\",\"batchAll\":\"全选可下载\",\"batchInvert\":\"反选\",\"batchTotal\":\"已选 {{count}} 项 · {{size}}\",\"batchUnknown\":\"，另有 {{count}} 项大小未知\",\"batchConfirm\":\"确认批量下载\",\"batchAccepted\":\"Peach 已受理 {{count}} / {{total}} 项，下载器进度请查看任务。\",\"batchWait\":\"等待提交\",\"batchMissing\":\"未查到受理记录，请重新选择资源。\",\"batchFree\":\"免费\",\"batchMetered\":\"可能计流量\",\"batchChinese\":\"中字\",\"batchNoCode\":\"已跳过 {{count}} 部没有番号的作品。\",\"batchLong\":\"单个番号不能超过 256 个字符。\",\"batchCodes\":\"输入番号，用换行、逗号或空格分隔\",\"batchHint\":\"去重后 {{count}} 个番号，每批最多 {{limit}} 个。每个番号查一次各站首页，消耗搜索额度。优先免费、中字、高清、做种多的资源。\",\"batchStart\":\"开始批量搜索\",\"batchStop\":\"停止搜索\",\"batchEmpty\":\"无可下载的精确匹配\",\"batchSource\":\"资源版本\",\"batchSkip\":\"跳过这部\",\"batchBest\":\"推荐\",\"batchDedup\":\"重复作品或发布只提交一次。\",\"batchCheck\":\"每部只提交一个版本，取种会消耗站点额度。实际优惠以下载时为准。\",\"batchReadOnly\":\"当前账号没有下载权限。\",\"query\":\"番号或关键词\",\"library\":\"媒体库\",\"queryType\":\"搜索方式\",\"code\":\"番号\",\"text\":\"关键词\",\"scope\":\"搜索范围\",\"all\":\"PT 与磁力\",\"pt\":\"仅 PT\",\"magnet\":\"磁力\",\"torrent\":\"种子\",\"search\":\"搜索资源\",\"noLibrary\":\"请先添加媒体库\",\"complete\":\"搜索完成\",\"timeout\":\"超时\",\"denied\":\"未获授权\",\"truncated\":\"结果已截断\",\"rate_limited\":\"请求受限\",\"indefinite\":\"无固定截止时间\",\"exact\":\"精确匹配\",\"review\":\"请核对版本\",\"IN_PROGRESS\":\"已有任务\",\"ALREADY_OWNED\":\"媒体库已有\",\"IGNORED\":\"已忽略\",\"MISSING_EVIDENCE\":\"缺少必要信息\",\"SOURCE_TIMEOUT\":\"站点超时\",\"resumeAfterLimit\":\"预计 {{time}} 自动重试，无需重复提交\",\"RATE_LIMITED\":\"站点限流\",\"edit\":\"编辑\",\"addSite\":\"添加站点\",\"addClient\":\"添加下载器\",\"protocol\":\"类型\",\"mteam\":\"M-Team\",\"torznab\":\"Torznab\",\"rss\":\"RSS\",\"qbittorrent\":\"qBittorrent\",\"transmission\":\"Transmission\",\"label\":\"名称\",\"siteId\":\"站点标识\",\"mode\":\"分区\",\"keep\":\"保持不变\",\"normal\":\"普通\",\"adult\":\"成人\",\"credentials\":\"凭据\",\"replace\":\"替换\",\"clear\":\"清除\",\"feed\":\"RSS 订阅地址\",\"endpoint\":\"服务地址\",\"unchanged\":\"留空保持不变\",\"defaultMteam\":\"默认使用 M-Team API\",\"user\":\"用户名\",\"apiKey\":\"API 密钥\",\"password\":\"密码\",\"trackerHosts\":\"允许的 Tracker 主机\",\"downloadHosts\":\"允许的下载主机\",\"categories\":\"分类编号（可选）\",\"advancedSettings\":\"高级设置\",\"collapseAdvanced\":\"收起高级设置\",\"mteamDefaults\":\"默认使用 M-Team 的 API、下载域名和 Tracker，自动投递需另行授权。\",\"keepSiteSettings\":\"主机名留空会保留已保存的配置。\",\"stageSearch\":\"搜索\",\"receive\":\"下载器接收\",\"stageUnknown\":\"未验证\",\"stageUncertain\":\"待核对\",\"stageHint\":\"各项显示最近一次结果。检查连接只读取站点，取种与接收在实际下载后更新。\",\"reviewOriginal\":\"请查看原任务，避免重复取种。\",\"resetHosts\":\"恢复预设主机\",\"undoHostReset\":\"撤销恢复\",\"hostResetHint\":\"同时恢复下载主机和 Tracker，保留 API 地址与密钥。\",\"hostResetPending\":\"保存后改用预设主机，站点将暂停，请重新检查并启用。\",\"RELEASE_ALREADY_REQUESTED\":\"此资源已有下载请求，请查看原任务。\",\"downloadPreset\":\"下载配置完整，使用站点预设的 Tracker。\",\"downloadCustom\":\"下载配置完整，使用自定义 Tracker。\",\"downloadMissing\":\"下载配置不完整，请填写允许的 Tracker 主机。\",\"hostHelp\":\"主机名和分类编号用逗号分隔。Tracker 只填主机名，自定义列表将替代预设。\",\"clientHelp\":\"请使用 Peach 可访问的服务地址。保存后配置路径映射即可启用下载器。\",\"changedSecret\":\"修改凭据或服务地址后将暂停使用，请重新检查并启用。\",\"probe\":\"检查连接\",\"save\":\"保存配置\",\"enabled\":\"已启用\",\"disabled\":\"已停用\",\"savedSecret\":\"已保存凭据\",\"noSecret\":\"未保存凭据\",\"disable\":\"停用\",\"enable\":\"检查并启用\",\"permission\":\"请使用有配置权限的会话。\",\"connections\":\"PT 站点连接\",\"downloaders\":\"PT 下载器\",\"auth\":\"认证\",\"detail\":\"详情\",\"resolve\":\"取种\",\"account\":\"账户\",\"latest\":\"最新发布\",\"paths\":\"路径映射\",\"remote\":\"下载器内的保存目录\",\"sourceRoot\":\"下载根目录\",\"newVersion\":\"保存会生成新版本，已有任务继续使用原映射。\",\"mappingHelp\":\"只读检查挂载和路径转换。原地入库保留做种文件。\",\"probePath\":\"检查路径\",\"savePath\":\"保存映射\",\"mount\":\"挂载\",\"translation\":\"路径转换\",\"online\":\"在线\",\"offline\":\"离线\",\"SITE_GATEWAY_ERROR\":\"站点暂时不可用，请稍后重试\",\"legacyMagnets\":\"磁力搜索与手动添加\",\"backToPt\":\"返回 PT 搜索\",\"SITE_INVALID_API_KEY\":\"M-Team 提示密钥无效，请检查 API Access Token\",\"SITE_PROBE_FAILED\":\"站点检查失败\",\"MAPPING_STALE\":\"路径映射不可用，请检查挂载\",\"working\":\"通信正常\",\"uncontacted\":\"尚未连接\",\"updating\":\"正在更新\",\"unbound\":\"尚未关联\",\"start_stop\":\"启动和停止\",\"pause_resume\":\"暂停和恢复\",\"metainfo\":\"种子元数据\",\"session-cache\":\"会话缓存\",\"v2_infohash\":\"v2 种子哈希\",\"share_limit_removes_torrent\":\"达到分享限制后下载器会移除任务\",\"excluded_file_names\":\"已配置文件排除规则\",\"temp_path\":\"已启用临时目录\",\"incomplete_dir\":\"未完成的文件使用独立目录\",\"seed_ratio_limit\":\"已启用分享率限制\",\"trash_original_torrent_files\":\"下载器会移除种子文件\",\"ACQUISITION_INTERRUPTED\":\"取种中断\",\"ACTION_DENIED\":\"不允许此操作\",\"AMBIGUOUS_IDENTITY\":\"任务归属不明确\",\"CANCEL_REQUESTED\":\"已申请取消\",\"CANDIDATE_EXPIRED\":\"资源已过期，请重新搜索\",\"CLIENT_OFFLINE\":\"下载器离线\",\"CLIENT_REJECTED\":\"下载器拒绝了任务\",\"CODE_CONFLICT\":\"番号不匹配\",\"COMPILATION\":\"合集\",\"CONFIG_SOURCE_UNVERIFIED\":\"站点未验证\",\"VERIFY_UNCONFIRMED\":\"未能确认校验结果，下载器仍报告文件完整\",\"DOWNLOAD_ADDRESS_REJECTED\":\"取种地址未通过安全校验，请核对站点的下载主机和跳转地址\",\"DEPENDENCY_OFFLINE\":\"依赖服务离线\",\"EDITION_MISMATCH\":\"版本不符合要求\",\"END_TIME_REQUIRED\":\"缺少优惠截止时间\",\"FILE_CONFLICT\":\"文件冲突\",\"INSUFFICIENT_SPACE\":\"可用空间不足\",\"LOW_RESOLUTION\":\"分辨率过低\",\"LOW_SEEDERS\":\"做种人数不足\",\"NOT_FREE\":\"不符合免费条件\",\"NOT_OBSERVED\":\"尚未在下载器发现任务\",\"NO_MAPPING\":\"缺少路径映射\",\"OWNERSHIP_CONFLICT\":\"任务归属冲突\",\"PARTIAL_SOURCES\":\"部分站点没有响应\",\"PATH_CONFLICT\":\"目录冲突\",\"PROMO_EXPIRED\":\"优惠已过期\",\"PROMO_TOO_SHORT\":\"优惠剩余时间不足\",\"RELEASE_CHANGED\":\"资源信息已变化\",\"REVISION_CONFLICT\":\"内容已变化，请刷新\",\"SOURCE_DENIED\":\"站点拒绝访问\",\"SOURCE_FAILED\":\"站点请求失败\",\"STALE_INVENTORY\":\"下载清单已过期\",\"TARGET_BUSY\":\"已有任务正在处理\",\"TOO_LARGE\":\"文件过大\",\"TOO_SMALL\":\"文件过小\",\"TRACKER_CONFLICT\":\"Tracker 不匹配\",\"frozen\":\"挂载异常，相关任务已冻结\",\"recovering\":\"正在恢复挂载\",\"pending_reconciliation\":\"挂载已恢复，等待核对\",\"baselining\":\"正在检查挂载\",\"unmapped\":\"未配置挂载\",\"readFailure\":\"读取失败，请刷新后重试。\",\"strategy\":\"整理方式\",\"index_in_place\":\"原地入库\",\"hardlink\":\"硬链接\",\"copy\":\"复制\",\"write\":\"写入测试\",\"ownership\":\"原件属主\",\"autoHardlink\":\"自动硬链接\",\"allowAutomaticLink\":\"新任务下载完成后自动创建硬链接，保留做种原件。失败时保留原地登记，不复制视频。\",\"ownerDeferred\":\"暂无已完成样本。每次建链前会核对下载文件的属主和权限。\",\"allowHardlink\":\"允许在下载根和媒体库内创建并清理测试文件，检查硬链接及实际下载文件的属主。\",\"allowCopy\":\"允许在媒体库内创建并清理测试文件，检查写入权限。\",\"EXDEV\":\"跨文件系统，无法建立硬链接\",\"EPERM\":\"系统不允许此操作\",\"EACCES\":\"没有目录访问权限\",\"EROFS\":\"文件系统只读\",\"SAMPLE_REQUIRED\":\"请先原地入库一份下载样本，再检查硬链接。\",\"OWNER_MISMATCH\":\"原件属主不匹配\",\"WRITE_PROBE_REQUIRED\":\"需单独授权写入测试\",\"probeHelp\":\"请先检查路径。硬链接和复制需要授权写入测试，检查失败后不会自动更换方式。\",\"organization\":\"入库整理\",\"newPlan\":\"创建整理计划\",\"organizationHelp\":\"先原地入库，再将选定文件硬链接或复制到媒体库。下载原件留在做种目录。\",\"planSetup\":\"如需整理，请在下载设置中选择硬链接或复制，检查并保存路径映射。\",\"previewPlan\":\"预览整理\",\"sourceFiles\":\"选择要整理的文件\",\"spaceRequired\":\"预计占用\",\"video\":\"视频\",\"subtitle\":\"字幕\",\"removed\":\"已清理派生文件\",\"retained\":\"保留已有文件\",\"sidecar\":\"附属文件\",\"planEmpty\":\"还没有整理计划\",\"applyPlan\":\"确认整理\",\"planExpired\":\"确认已过期，请重新预览。\",\"planUnknown\":\"整理结果未知，请核对计划详情，暂勿重复操作。\",\"planProgress\":\"整理进度\",\"plans\":\"整理记录\",\"viewPlan\":\"查看计划\",\"retryPlan\":\"重新预览\",\"planConflict\":\"检测到冲突。已有文件将保留，请先处理冲突再重新预览。\",\"planCount\":\"{{total}} 个冲突\",\"planChanged\":\"原映射或文件已变化，请重新选择。\",\"SOURCE_CHANGED\":\"原件已变动\",\"LINK_UNAVAILABLE\":\"无法创建硬链接\",\"PREVIEW_EXPIRED\":\"预览已过期\",\"REVERT_BLOCKED\":\"暂时无法撤回，原件和副本将保留\",\"revert\":\"撤回整理\",\"resumeRevert\":\"继续撤回\",\"revertHelp\":\"先核验并切回下载原件。只会清理本计划创建、仍匹配且未被其他媒体使用的文件，原件保持不变。\",\"removeDerived\":\"核验后清理\",\"keepDerived\":\"保留\",\"confirmRevert\":\"确认撤回\",\"allParts\":\"请选中全部分卷，配对字幕可单独选择。\",\"planPreparing\":\"正在核对下载器和文件…\"}"),
 	downloadDialog: {
 		adopted: "这个磁力已有任务，没有重复提交",
 		adoptedRemote: "下载器里已有相同的任务，Peach 已开始跟踪进度",
 		closePanel: "关闭资源面板",
-		deferred: "下载器暂未返回结果，请到任务中心核对。",
+		deferred: "下载器暂未返回结果，请到下载页核对。",
 		downloadTo: "下载到",
 		failed: "提交没有成功。",
 		failedReason: "提交没有成功：{{reason}}",
@@ -15570,7 +15571,7 @@ var kn = "peach.settings.v1", An = {
 		refused: "这个资源被判为违规，不再提交。",
 		settingsLoadFailed: "下载设置读取失败",
 		submit: "提交下载",
-		submitted: "已提交下载，进度在任务中心",
+		submitted: "已提交下载，进度在下载页",
 		targetDirectory: "目标目录",
 		targetPlaceholder: "/downloads/complete"
 	}
@@ -15656,6 +15657,7 @@ var kn = "peach.settings.v1", An = {
 	},
 	shared: { all: "全部" },
 	sidebar: {
+		downloads: "下载",
 		flagged: "已标记",
 		following: "关注",
 		home: "首页",
@@ -62099,6 +62101,11 @@ var p5e = [
 		"gallery-vertical-end"
 	],
 	[
+		"downloads",
+		U("navigation:sidebar.downloads"),
+		"download"
+	],
+	[
 		"manage",
 		U("navigation:sidebar.manage"),
 		"wrench"
@@ -62179,6 +62186,7 @@ var m5e = (e, t) => S8(t).flatMap((t) => t === "configuration" && !e ? [] : b8.f
 	"tags",
 	"studios",
 	"flagged",
+	"downloads",
 	"manage"
 ], v5e = [
 	"series",
@@ -65481,7 +65489,7 @@ function _Se({ delivery: e, items: t }) {
 				count: n.filter((e) => e.accepted).length,
 				total: n.length
 			}) }), !i.busy && /* @__PURE__ */ (0, V.jsx)(yt, {
-				href: "/tasks",
+				href: "/downloads",
 				size: "small",
 				children: X("viewTasks")
 			})]
@@ -74702,11 +74710,8 @@ async function DAe(e) {
 	let t = EAe(e), n = G.prefetchQuery({
 		queryKey: BT,
 		queryFn: () => WT(e)
-	}), r = hAe(1, 20, "", new URLSearchParams(location.search).get("downloads") === "reconciliation");
-	G.prefetchQuery({
-		...r,
-		queryFn: () => r.queryFn({ signal: e })
-	}), await Promise.allSettled([t, n]);
+	});
+	await Promise.allSettled([t, n]);
 }
 var OAe = {
 	manual: U("manage:taskTrigger.manual"),
@@ -80973,7 +80978,7 @@ function NO(e) {
 		"/follow-manage": "/subscriptions",
 		"/configuration": "/settings/library",
 		"/diagnostics": "/settings/diagnostics"
-	}[t.pathname] || t.pathname, /^\/(follow|posts)(?:\/|$)/.test(t.pathname) || t.pathname === "/subscriptions" && t.searchParams.get("tab") === "tags") return "/subscriptions";
+	}[t.pathname] || t.pathname, t.pathname === "/tasks" && (t.hash === "#downloads" || t.searchParams.has("downloads")) && (t.pathname = "/downloads", t.searchParams.has("downloads") || (t.hash = "")), /^\/(follow|posts)(?:\/|$)/.test(t.pathname) || t.pathname === "/subscriptions" && t.searchParams.get("tab") === "tags") return "/subscriptions";
 	if (t.pathname === "/creators") return "/performers";
 	if (["/performers", "/tags"].includes(t.pathname) && t.searchParams.get("scope") === "online") return t.pathname;
 	let r = t.pathname === "/data-cleanup" ? VOe[t.hash] : void 0;
@@ -81049,6 +81054,11 @@ var PO = {
 	"/settings/library": {
 		section: "configuration",
 		title: U("shell:routeTitle.settings"),
+		refresh: "reopen"
+	},
+	"/downloads": {
+		nav: "downloads",
+		title: U("navigation:sidebar.downloads"),
 		refresh: "reopen"
 	},
 	"/tasks": {
@@ -87124,7 +87134,7 @@ function LHe({ accepted: e }) {
 				"blocked"
 			].includes(n.submission_state) && /* @__PURE__ */ (0, V.jsx)("span", { children: X("recheckingHint") }),
 			/* @__PURE__ */ (0, V.jsx)(yt, {
-				href: "/tasks",
+				href: "/downloads",
 				size: "small",
 				children: X("viewTasks")
 			}),
@@ -94569,7 +94579,7 @@ var tGe = class extends f.Component {
 		return this.state.failed ? null : this.props.children;
 	}
 }, nGe = (0, f.memo)(function({ entry: e, actions: t, go: n }) {
-	return OBt(e.path) ? (0, Ua.createPortal)(jBt(e.path, e.props, t, n), e.host, String(e.revision)) : null;
+	return kBt(e.path) ? (0, Ua.createPortal)(MBt(e.path, e.props, t, n), e.host, String(e.revision)) : null;
 });
 function rGe({ children: e }) {
 	let t = yO();
@@ -94583,7 +94593,7 @@ function rGe({ children: e }) {
 					path: e,
 					element: t.element
 				}, e)),
-				Object.entries(vBt).map(([e, t]) => /* @__PURE__ */ (0, V.jsx)(xO, {
+				Object.entries(yBt).map(([e, t]) => /* @__PURE__ */ (0, V.jsx)(xO, {
 					path: e,
 					element: t.element
 				}, e)),
@@ -94599,11 +94609,11 @@ function rGe({ children: e }) {
 					path: e,
 					element: t.element
 				}, e)),
-				DBt.map((e) => /* @__PURE__ */ (0, V.jsx)(xO, {
+				OBt.map((e) => /* @__PURE__ */ (0, V.jsx)(xO, {
 					path: e,
 					element: oZ["/"].element
 				}, e)),
-				Object.entries(yBt).map(([e, t]) => /* @__PURE__ */ (0, V.jsx)(xO, {
+				Object.entries(bBt).map(([e, t]) => /* @__PURE__ */ (0, V.jsx)(xO, {
 					path: e,
 					element: t.element
 				}, e)),
@@ -117993,7 +118003,7 @@ function nct(e, t = {}) {
 	} else if (e === "/taste") n = zst();
 	else if (e === "/subscriptions") n = $st(t);
 	else if (zw(e) && e.split("/")[2] in Pw) n = Pst(Pw[e.split("/")[2]]);
-	else if (e === "/tasks") n = `<div class="peach-react"><div class="mx-auto flex w-full max-w-board flex-col gap-8">${tct()}</div></div>`;
+	else if (e === "/tasks" || e === "/downloads") n = `<div class="peach-react"><div class="mx-auto flex w-full max-w-board flex-col gap-8">${tct()}</div></div>`;
 	else if (e === "/settings/maintenance/repairs") n = Ust();
 	else if (e === "/duplicates") n = Bst();
 	else if (e === "/quality-goals") n = Vst();
@@ -148144,13 +148154,13 @@ async function XX(e, t) {
 	if (n.status === "rejected") throw n.reason;
 }
 var aBt = YX(() => import("./peach-app.jav-page-DT7toK2u.js")), oBt = YX(() => import("./peach-app.stats-page-BH8wOyY_.js")), sBt = YX(() => import("./peach-app.taste-page-BO6ILQ7M.js")), cBt = YX(() => import("./peach-app.review-page-CrYIfpCt.js")), ZX = YX(() => import("./peach-app.data-cleanup-page-CsxWW9Ir.js")), lBt = YX(() => import("./peach-app.duplicates-page-BISSuNFp.js")), uBt = YX(() => import("./peach-app.quality-goals-page-Cs2mZ2xt.js")), dBt = YX(() => import("./peach-app.scraping-page-B-SAgqaF.js")), fBt = YX(async () => {
-	let [{ ConfigurationPage: e }, { DiagnosticsPage: t }] = await Promise.all([import("./peach-app.configuration-page-qzSCOKjb.js"), import("./peach-app.diagnostics-page-DuGcNp0b.js")]);
+	let [{ ConfigurationPage: e }, { DiagnosticsPage: t }] = await Promise.all([import("./peach-app.configuration-page-DUwYO9jV.js"), import("./peach-app.diagnostics-page-DuGcNp0b.js")]);
 	return {
 		ConfigurationPage: e,
 		DiagnosticsPage: t
 	};
-}), pBt = YX(() => import("./peach-app.activity-page-BUK5Zy1e.js")), mBt = YX(() => import("./peach-app.follow-manage-page-CEBiLV4z.js")), hBt = YX(() => import("./peach-app.playlists-page-DjsP6ucl.js")), gBt = YX(() => import("./peach-app.repair-center-BWiU3Gzf.js"));
-function _Bt(e, t, n) {
+}), pBt = YX(() => import("./peach-app.downloads-page-CvHrXhbi.js")), mBt = YX(() => import("./peach-app.activity-page-C63hO33Y.js")), hBt = YX(() => import("./peach-app.follow-manage-page-CEBiLV4z.js")), gBt = YX(() => import("./peach-app.playlists-page-DjsP6ucl.js")), _Bt = YX(() => import("./peach-app.repair-center-BWiU3Gzf.js"));
+function vBt(e, t, n) {
 	if (e === "duplicates") {
 		n("/duplicates");
 		return;
@@ -148247,7 +148257,7 @@ var QX = (e) => ({
 			return /* @__PURE__ */ (0, V.jsx)(r, {
 				navigate: n,
 				failure: t.failure,
-				open: (e) => _Bt(e, t, n),
+				open: (e) => vBt(e, t, n),
 				toast: (e, { warning: n = !1, undo: r } = {}) => n ? t.toast({ text: e }, { sound: "warning" }) : t.receipt(e, r ? { undo: r } : {})
 			});
 		}
@@ -148295,25 +148305,35 @@ var QX = (e) => ({
 	"/settings/diagnostics": QX("/settings/diagnostics"),
 	"/settings/maintenance/repairs": {
 		element: /* @__PURE__ */ (0, V.jsx)(JX, { path: "/settings/maintenance/repairs" }),
-		prefetch: (e, t) => XX(gBt, fnt(t)),
+		prefetch: (e, t) => XX(_Bt, fnt(t)),
 		page: () => {
-			let { RepairCenterPage: e } = gBt.get();
+			let { RepairCenterPage: e } = _Bt.get();
+			return /* @__PURE__ */ (0, V.jsx)(e, {});
+		}
+	},
+	"/downloads": {
+		element: /* @__PURE__ */ (0, V.jsx)(JX, { path: "/downloads" }),
+		prefetch: async () => {
+			await pBt.preload();
+		},
+		page: () => {
+			let { DownloadsPage: e } = pBt.get();
 			return /* @__PURE__ */ (0, V.jsx)(e, {});
 		}
 	},
 	"/tasks": {
 		element: /* @__PURE__ */ (0, V.jsx)(JX, { path: "/tasks" }),
-		prefetch: (e, t) => XX(pBt, DAe(t)),
+		prefetch: (e, t) => XX(mBt, DAe(t)),
 		page: () => {
-			let { ActivityPage: e } = pBt.get();
+			let { ActivityPage: e } = mBt.get();
 			return /* @__PURE__ */ (0, V.jsx)(e, {});
 		}
 	},
 	"/subscriptions": {
 		element: /* @__PURE__ */ (0, V.jsx)(JX, { path: "/subscriptions" }),
-		prefetch: (e, t) => XX(mBt, uwe(t, e.tab)),
+		prefetch: (e, t) => XX(hBt, uwe(t, e.tab)),
 		page: (e, t) => {
-			let { FollowManagePage: n } = mBt.get();
+			let { FollowManagePage: n } = hBt.get();
 			return /* @__PURE__ */ (0, V.jsx)(n, {
 				...e,
 				route: t.routeFollowManage,
@@ -148322,11 +148342,11 @@ var QX = (e) => ({
 			});
 		}
 	}
-}, eZ = (e) => Object.hasOwn($X, e), vBt = { "/resource-sync": { element: /* @__PURE__ */ (0, V.jsx)($zt, {}) } }, yBt = { "/immerse": { element: /* @__PURE__ */ (0, V.jsx)(Kzt, {}) } }, tZ = { "/playlists": {
+}, eZ = (e) => Object.hasOwn($X, e), yBt = { "/resource-sync": { element: /* @__PURE__ */ (0, V.jsx)($zt, {}) } }, bBt = { "/immerse": { element: /* @__PURE__ */ (0, V.jsx)(Kzt, {}) } }, tZ = { "/playlists": {
 	element: /* @__PURE__ */ (0, V.jsx)(Uzt, {}),
-	prefetch: (e, t) => XX(hBt, uit(t)),
+	prefetch: (e, t) => XX(gBt, uit(t)),
 	page: (e, t) => {
-		let { PlaylistsPage: n } = hBt.get();
+		let { PlaylistsPage: n } = gBt.get();
 		return /* @__PURE__ */ (0, V.jsx)(n, {
 			revision: e.revision,
 			openPlaylist: t.openPlaylist,
@@ -148335,7 +148355,7 @@ var QX = (e) => ({
 			toast: (e, { undo: n } = {}) => t.receipt(e, n ? { undo: n } : {})
 		});
 	}
-} }, bBt = (e) => Object.hasOwn(tZ, e), nZ = {
+} }, xBt = (e) => Object.hasOwn(tZ, e), nZ = {
 	element: /* @__PURE__ */ (0, V.jsx)(Nzt, {}),
 	prefetch: (e, t) => qZe(e, t),
 	page: (e, t) => /* @__PURE__ */ (0, V.jsx)(Ynt, {
@@ -148377,7 +148397,7 @@ var QX = (e) => ({
 		prefetch: async () => {},
 		page: (e) => /* @__PURE__ */ (0, V.jsx)(Ert, { ...e })
 	}
-}, xBt = (e) => Object.hasOwn(oZ, e), SBt = (e) => e.mode === "notice" ? /* @__PURE__ */ (0, V.jsx)(Rze, { ...e }) : /* @__PURE__ */ (0, V.jsx)(sit, { ...e }), CBt = {
+}, SBt = (e) => Object.hasOwn(oZ, e), CBt = (e) => e.mode === "notice" ? /* @__PURE__ */ (0, V.jsx)(Rze, { ...e }) : /* @__PURE__ */ (0, V.jsx)(sit, { ...e }), wBt = {
 	"catalog-filter": {
 		prefetch: async () => {},
 		page: (e) => /* @__PURE__ */ (0, V.jsx)(rKe, { ...e })
@@ -148388,13 +148408,13 @@ var QX = (e) => ({
 	},
 	"library-processing": {
 		prefetch: (e, t) => jRe(t),
-		page: (e) => /* @__PURE__ */ (0, V.jsx)(SBt, { ...e })
+		page: (e) => /* @__PURE__ */ (0, V.jsx)(CBt, { ...e })
 	},
 	search: {
 		prefetch: async () => {},
 		page: (e) => /* @__PURE__ */ (0, V.jsx)($it, { ...e })
 	}
-}, wBt = (e) => Object.hasOwn(CBt, e), TBt = {
+}, TBt = (e) => Object.hasOwn(wBt, e), EBt = {
 	"batch-dock": {
 		prefetch: async () => {},
 		page: () => /* @__PURE__ */ (0, V.jsx)(VSe, {})
@@ -148423,7 +148443,7 @@ var QX = (e) => ({
 		prefetch: async () => {},
 		page: () => /* @__PURE__ */ (0, V.jsx)(DLt, {})
 	}
-}, EBt = (e) => Object.hasOwn(TBt, e), DBt = [
+}, DBt = (e) => Object.hasOwn(EBt, e), OBt = [
 	"/",
 	"/wall",
 	"/unseen",
@@ -148437,31 +148457,31 @@ var QX = (e) => ({
 	...Object.keys(tZ),
 	...Object.keys(rZ),
 	...Object.keys(aZ),
-	...DBt
+	...OBt
 ];
-var OBt = (e) => eZ(e) || bBt(e) || Object.hasOwn(rZ, e) || Object.hasOwn(aZ, e) || xBt(e) || wBt(e) || EBt(e);
-function kBt(e) {
-	return eZ(e) ? $X[e] : bBt(e) ? tZ[e] : xBt(e) ? oZ[e] : wBt(e) ? CBt[e] : EBt(e) ? TBt[e] : Object.hasOwn(rZ, e) ? rZ[e] : aZ[e];
+var kBt = (e) => eZ(e) || xBt(e) || Object.hasOwn(rZ, e) || Object.hasOwn(aZ, e) || SBt(e) || TBt(e) || DBt(e);
+function ABt(e) {
+	return eZ(e) ? $X[e] : xBt(e) ? tZ[e] : SBt(e) ? oZ[e] : TBt(e) ? wBt[e] : DBt(e) ? EBt[e] : Object.hasOwn(rZ, e) ? rZ[e] : aZ[e];
 }
-function ABt(e, t, n) {
-	return OBt(e) ? kBt(e).prefetch(t, n) : Promise.reject(Error(U("shell:router.unknownRoute", { path: e })));
+function jBt(e, t, n) {
+	return kBt(e) ? ABt(e).prefetch(t, n) : Promise.reject(Error(U("shell:router.unknownRoute", { path: e })));
 }
-function jBt(e, t, n, r) {
-	return kBt(e).page(t, n, r);
+function MBt(e, t, n, r) {
+	return ABt(e).page(t, n, r);
 }
 // src/react/application-residents.ts
 var sZ = null, cZ = null, lZ = 0, uZ = /* @__PURE__ */ new Set();
-function MBt(e) {
+function NBt(e) {
 	return sZ = e, cZ && e(cZ), () => {
 		sZ === e && (sZ = null);
 	};
 }
-function NBt(e) {
+function PBt(e) {
 	if (!sZ) return Promise.resolve();
 	cZ = e, sZ(e);
 	let t = !1;
 	return gRe(Promise.resolve(async (e, n, r) => {
-		await ABt(e, n, r), !t && e.startsWith("/") && !r.aborted && (t = !0, iBt());
+		await jBt(e, n, r), !t && e.startsWith("/") && !r.aborted && (t = !0, iBt());
 	})), Promise.resolve();
 }
 async function dZ(e, t, n = (e) => e) {
@@ -148473,7 +148493,7 @@ async function dZ(e, t, n = (e) => e) {
 		place: () => n(t)
 	}) || r !== lZ || !sZ) throw new DOMException(U("shell:errorReport.appUnmounted"), "AbortError");
 }
-function PBt() {
+function FBt() {
 	lZ += 1, sZ = null, cZ = null, fZ = null, pZ = null, gZ = null, _Z = null, yZ = null, bZ = null, SZ = null, CZ = null, TZ = null, EZ = null, DZ = null, OZ = null, kZ = null;
 	for (let e of uZ) e.remove();
 	uZ.clear(), jke();
@@ -148486,47 +148506,47 @@ function mZ(e) {
 	})(), fZ;
 }
 var hZ = () => pZ, gZ = null, _Z = null;
-function FBt(e) {
+function IBt(e) {
 	return gZ ??= (async () => {
 		let t = zOe(e), n = document.createElement("div");
 		return n.dataset.immerseHost = "", await dZ("immerse", n, (e) => (document.body.append(e), e)), _Z = t, t;
 	})(), gZ;
 }
 var vZ = () => _Z, yZ = null, bZ = null;
-function IBt(e) {
+function LBt(e) {
 	return yZ ??= (async () => {
 		let t = Gat(e), n = document.createElement("div");
 		return n.dataset.settingsHost = "", await dZ("settings-panel", n, (e) => (document.body.append(e), e)), bZ = t, t;
 	})(), yZ;
 }
 var xZ = () => bZ, SZ = null, CZ = null;
-function LBt(e) {
+function RBt(e) {
 	return SZ ??= (async () => {
 		let t = zot(e);
 		return await dZ("sidebar", e.scroll, (e) => (e.replaceChildren(), e)), e.attached(), CZ = t, t;
 	})(), SZ;
 }
 var wZ = () => CZ, TZ = null, EZ = null;
-function RBt(e) {
+function zBt(e) {
 	return TZ ??= (async () => {
 		let t = Jke(e);
 		return await dZ("manage-header", e.root, (e) => (e.replaceChildren(), e)), EZ = t, t;
 	})(), TZ;
 }
-var zBt = () => EZ, DZ = null, OZ = null;
-function BBt(e) {
+var BBt = () => EZ, DZ = null, OZ = null;
+function VBt(e) {
 	return DZ ??= (async () => {
 		let t = BSe(e);
 		return await dZ("batch-dock", e.root), OZ = t, t;
 	})(), DZ;
 }
-var VBt = () => OZ, kZ = null;
-function HBt(e) {
+var HBt = () => OZ, kZ = null;
+function UBt(e) {
 	return kZ ??= (async () => {
 		lCe(e), await dZ("glow-picker", e.root);
 	})(), kZ;
 }
-function UBt(e, t, n, r) {
+function WBt(e, t, n, r) {
 	Mke(e, t), mT(n, r);
 }
 // src/application/receipts.js
@@ -148539,13 +148559,13 @@ var AZ = {
 	rollSeed: void 0,
 	seededSample: void 0
 };
-function WBt() {
+function GBt() {
 	Mke(q("#toasts"), {
 		success: a6("check"),
 		error: a6("circle-alert")
 	}), AZ.toastBody = (e) => e && typeof e == "object" && "html" in e ? String(e.html) : J(e && typeof e == "object" ? e.text ?? "" : e ?? ""), AZ.toastSeq = 0, AZ.toast = (e, { timeout: t = 6e3, warn: n = !1, action: r = null, sound: i = null } = {}) => {
 		let a = `toast-${++AZ.toastSeq}`, o = (e, t, n, r) => {
-			gr(i || (t ? "error" : "success")), UBt(q("#toasts"), {
+			gr(i || (t ? "error" : "success")), WBt(q("#toasts"), {
 				success: a6("check"),
 				error: a6("circle-alert")
 			}, a, {
@@ -148586,39 +148606,39 @@ function WBt() {
 	};
 }
 // src/catalog-bars.ts
-var jZ = 1e400, MZ = 0, GBt = (e, t = MZ) => [
+var jZ = 1e400, MZ = 0, KBt = (e, t = MZ) => [
 	"facets",
 	e,
 	t
-], KBt = (e, t, n = MZ) => [
+], qBt = (e, t, n = MZ) => [
 	"tops",
 	e,
 	t,
 	n
-], qBt = (e, t = MZ) => [
+], JBt = (e, t = MZ) => [
 	"tops",
 	e,
 	t
 ];
-async function JBt(e) {
+async function YBt(e) {
 	let t = String(e), n = await o6(`/api/tops?${t}`), r = new URLSearchParams(t);
 	return n.performers.length || n.studios.length || !r.has("state") ? n : (r.delete("state"), await o6(`/api/tops?${r}`));
 }
-function YBt(e, t) {
+function XBt(e, t) {
 	return Promise.all([G.fetchQuery({
-		queryKey: GBt(e),
+		queryKey: KBt(e),
 		queryFn: () => o6(`/api/facets${e ? `?${e}` : ""}`),
 		staleTime: jZ
 	}), G.fetchQuery({
-		queryKey: KBt(t, e),
-		queryFn: () => JBt(t),
+		queryKey: qBt(t, e),
+		queryFn: () => YBt(t),
 		staleTime: jZ
 	})]);
 }
-function XBt(e) {
+function ZBt(e) {
 	return G.fetchQuery({
-		queryKey: qBt(e),
-		queryFn: () => JBt(e),
+		queryKey: JBt(e),
+		queryFn: () => YBt(e),
 		staleTime: jZ
 	});
 }
@@ -148634,8 +148654,8 @@ function NZ() {
 	});
 }
 // src/jav-controls.ts
-var ZBt = "peach:jav-selection", PZ = "", FZ = (e) => new URLSearchParams(e).get("tab") || "";
-function QBt(e, t = !1) {
+var QBt = "peach:jav-selection", PZ = "", FZ = (e) => new URLSearchParams(e).get("tab") || "";
+function $Bt(e, t = !1) {
 	let n = FZ(e);
 	window.dispatchEvent(new CustomEvent("peach:jav-selection", {
 		cancelable: !0,
@@ -148645,14 +148665,14 @@ function QBt(e, t = !1) {
 		}
 	})) && (PZ = !t && PZ === n ? "" : n);
 }
-function $Bt(e) {
+function eVt(e) {
 	let t = !!PZ && PZ === FZ(e);
 	return PZ = "", t;
 }
-function eVt(e, t) {
+function tVt(e, t) {
 	(e !== "/jav" || PZ !== FZ(t)) && (PZ = "");
 }
-function tVt(e, t) {
+function nVt(e, t) {
 	return e === "/jav" && ["releases", "discover"].includes(FZ(t));
 }
 function IZ(e, t) {
@@ -148664,7 +148684,7 @@ function IZ(e, t) {
 	].includes(FZ(t));
 }
 // src/application/effects.ts
-var nVt = class {
+var rVt = class {
 	cleanups = /* @__PURE__ */ new Set();
 	active = !0;
 	disposed = !1;
@@ -148745,12 +148765,12 @@ var nVt = class {
 		}
 		if (e.length) throw AggregateError(e, U("shell:errorReport.cleanupIncomplete"));
 	}
-}, LZ = new nVt();
-function rVt() {
-	return LZ.dispose(), LZ = new nVt(), LZ;
+}, LZ = new rVt();
+function iVt() {
+	return LZ.dispose(), LZ = new rVt(), LZ;
 }
 // src/card-art/feed-identity.ts
-function iVt(e) {
+function aVt(e) {
 	let t = e.performer_refs || [], n = [...new Set((e.performers || "").split(/[,，、;/]/).map((e) => e.trim()).filter(Boolean))], r = t.length ? t : n.map((e) => ({ name: e })), i = r.slice(0, 3).map((t, n) => {
 		let r = e.code && t.source_actor_id && t.source_avatar && !t.has_image && !t.has_avatar, i = ` style="--media-avatar-index:${n}"` + (r ? ` data-feed-source-avatar data-code="${J(e.code)}" data-actor="${J(t.source_actor_id)}" data-name="${J(t.name)}"` : ""), a = r ? "" : Tb(t.name, t, null);
 		return "id" in t && t.id ? `<a class="mav"${i} href="${J(f6("performer", t.name, t.id))}" aria-label="${U("catalog:javDiscovery.openActress", { name: J(t.name) })}">${a}</a>` : `<span class="mav"${i} title="${J(t.name)}">${a}</span>`;
@@ -148758,7 +148778,7 @@ function iVt(e) {
 	return r.length > 1 ? `<div class="mavstack" style="--media-avatar-count:${Math.min(3, r.length)}">${i}</div>` : i;
 }
 // src/application/source-action.ts
-function aVt(e) {
+function oVt(e) {
 	return async (t, n, { button: r = null } = {}) => {
 		if (r?.getAttribute("aria-busy") === "true") return;
 		let i = r?.innerHTML ?? "", a = r?.textContent?.trim() ?? "";
@@ -148774,17 +148794,17 @@ function aVt(e) {
 	};
 }
 // src/react/components/empty-state-host.tsx
-var oVt = /* @__PURE__ */ new WeakMap();
-function sVt(e, t) {
-	oVt.get(e)?.unmount();
+var sVt = /* @__PURE__ */ new WeakMap();
+function cVt(e, t) {
+	sVt.get(e)?.unmount();
 	let n = document.createElement("div");
 	n.className = "peach-react", e.replaceChildren(n);
 	let r = (0, Wa.createRoot)(n);
-	oVt.set(e, r), (0, Ua.flushSync)(() => r.render(/* @__PURE__ */ (0, V.jsx)($D, { content: t })));
+	sVt.set(e, r), (0, Ua.flushSync)(() => r.render(/* @__PURE__ */ (0, V.jsx)($D, { content: t })));
 }
 // src/react/entity-page/entity-route.ts
 var RZ = () => Object.fromEntries(CN.map((e) => [e, e === "sort" ? "new" : e === "dir" ? "desc" : ""]));
-function cVt(e, t) {
+function lVt(e, t) {
 	let n = new URLSearchParams(e), r = RZ();
 	for (let e of CN) e !== "sort" && e !== "dir" && (r[e] = n.get(e) || "");
 	return {
@@ -148792,27 +148812,27 @@ function cVt(e, t) {
 		...o8(n.get("sort"), n.get("dir"), t.sort, t.dir, "new")
 	};
 }
-function lVt(e) {
+function uVt(e) {
 	let t = new URLSearchParams();
 	for (let n of CN) !e[n] || n === "sort" && e[n] === "new" || n === "dir" && e[n] === i8(e.sort || "") || t.set(n, e[n]);
 	return t.toString();
 }
-function uVt(e) {
+function dVt(e) {
 	let t = new URLSearchParams(e), n = t.get("set") || "", r = t.get("media");
 	return {
 		media: r === "photos" ? r : "videos",
 		set: r === "photos" && /^\d+$/.test(n) ? Number(n) : 0
 	};
 }
-function dVt(e, t) {
-	let n = new URLSearchParams(lVt(e));
+function fVt(e, t) {
+	let n = new URLSearchParams(uVt(e));
 	return t?.media === "photos" && (n.set("media", "photos"), t.set && n.set("set", String(t.set))), n.toString();
 }
-function fVt(e, t, n, r) {
-	let i = dVt(n, r);
+function pVt(e, t, n, r) {
+	let i = fVt(n, r);
 	return f6(e, t) + (i ? `?${i}` : "");
 }
-function pVt() {
+function mVt() {
 	let e = "";
 	return {
 		fresh(t, n) {
@@ -148821,22 +148841,22 @@ function pVt() {
 		read(t, n, r, i) {
 			let a = e === f6(t, n) && !r;
 			e = "";
-			let o = a ? RZ() : { ...cVt(r, i) };
+			let o = a ? RZ() : { ...lVt(r, i) };
 			return t === "creator" && (o.creator = ""), {
 				filters: o,
 				media: a ? {
 					media: "videos",
 					set: 0
-				} : uVt(r)
+				} : dVt(r)
 			};
 		}
 	};
 }
 // src/react/entity-page/photo-surface.ts
-function mVt(e, t) {
+function hVt(e, t) {
 	return e.entityWall && e.entityCurrent && e.indexVisible ? !0 : t();
 }
-function hVt(e) {
+function gVt(e) {
 	let t = () => {
 		let t = e.preferences();
 		for (let n of e.walls()) n.dataset.size = t.size, n.dataset.layout = "fixed", n.dataset.imagesOnly = String(t.imagesOnly);
@@ -148853,12 +148873,12 @@ function hVt(e) {
 	};
 }
 // src/react/entity-page/entity-controller.ts
-function gVt(e, t, n) {
+function _Vt(e, t, n) {
 	let r = (t, n, r, i = {
 		media: "videos",
 		set: 0
 	}, { push: a = !0 } = {}) => {
-		if (a && e.route(fVt(t, n, r, i)), e.restoreHomeContext(), !e.live(t, n)) return !1;
+		if (a && e.route(pVt(t, n, r, i)), e.restoreHomeContext(), !e.live(t, n)) return !1;
 		e.releaseBodyPreviews();
 		let o = e.state();
 		return e.push({
@@ -148935,7 +148955,7 @@ function gVt(e, t, n) {
 	};
 }
 // src/react/entity-page/entity-loading.ts
-function _Vt(e) {
+function vVt(e) {
 	return async (t, n, r) => {
 		e.paintSkeleton(t, n), e.resetView(), e.shapesReady(t, n) || e.waitShapes().then(() => {
 			r() && e.syncParts(t, n);
@@ -148945,11 +148965,11 @@ function _Vt(e) {
 	};
 }
 // src/react/entity-page/entity-application.ts
-function vVt(e) {
-	let t = pVt(), n = {
+function yVt(e) {
+	let t = mVt(), n = {
 		...e.helpers,
 		portraitImg: m$e
-	}, r = gVt(e.controller, n, e.actions);
+	}, r = _Vt(e.controller, n, e.actions);
 	return {
 		...r,
 		helpers: n,
@@ -148958,12 +148978,12 @@ function vVt(e) {
 			let { filters: o, media: s } = t.read(n, i, a, e.sortPreference());
 			return r.props(n, i, o, s);
 		},
-		loading: _Vt(e.loading),
-		photos: hVt(e.photos)
+		loading: vVt(e.loading),
+		photos: gVt(e.photos)
 	};
 }
 // src/entity-skeleton.ts
-function yVt(e, t, n, r = "") {
+function bVt(e, t, n, r = "") {
 	let i = !w4(e), a = new URLSearchParams(location.search), o = a.get("browse") === "folders" || a.get("folder") ? `<div class="peach-react entity-folder-workspace" data-folder-workspace data-folder-browse><aside data-folder-tree-host><div class="flex flex-col gap-3"><span class="skeleton ui-configuration-skeleton-input"></span>${"<span class=\"skeleton\" style=\"width:75%;height:32px\"></span>".repeat(8)}</div></aside><div class="min-w-0"><div data-folder-header-host><span class="skeleton" style="width:160px;height:32px"></span></div>${n}</div></div>` : n, s = U("catalog:entityPageSkeleton.loading");
 	return `<section data-skeleton="entity/${e}" role="status" aria-label="${s}">
     <span class="sr-only">${s}</span><div aria-hidden="true" inert><div class="peach-react contents">
@@ -149028,7 +149048,7 @@ function HZ() {
 	return qx;
 }
 function UZ(e, t, n = OQ()) {
-	return jHt(n).map(([n, r]) => {
+	return MHt(n).map(([n, r]) => {
 		let i = e === n, a = Qxe(n, e, t);
 		return {
 			key: n,
@@ -149046,7 +149066,7 @@ function WZ(e, t, n, r = zZ.EMPTY_ENTITY_MEDIA, i = {}) {
 	return zZ.application.route(e, t, n, r, i);
 }
 function GZ() {
-	return mVt({
+	return hVt({
 		entityWall: zZ.entityPageWall,
 		entityCurrent: zZ.entityPageCurrent(),
 		indexVisible: !q("#index").hidden,
@@ -149058,13 +149078,13 @@ function GZ() {
 function KZ() {
 	zZ.photos.sync();
 }
-function bVt() {
+function xVt() {
 	GZ() ? tCe(j7()) : U7();
 }
-function xVt(e) {
+function SVt(e) {
 	zZ.photos.setSize(e);
 }
-var SVt = aVt({
+var CVt = oVt({
 	request: (e) => o6("/api/reveal", {
 		method: "POST",
 		body: JSON.stringify({ id: e })
@@ -149073,20 +149093,20 @@ var SVt = aVt({
 	complete: S9e,
 	failureText: (e) => zZ.sourceHint(e instanceof Error ? e.message : String(e))
 });
-async function CVt(e) {
-	let t = { textContent: "" };
-	return await SVt(e, t), t.textContent;
-}
 async function wVt(e) {
+	let t = { textContent: "" };
+	return await CVt(e, t), t.textContent;
+}
+async function TVt(e) {
 	let t = { textContent: "" }, n = [];
-	return await TVt(e, t, (e) => {
+	return await EVt(e, t, (e) => {
 		e.items && (n = e.items.map((e) => e.id));
 	}), {
 		text: t.textContent,
 		removed: n
 	};
 }
-async function TVt(e, t, n) {
+async function EVt(e, t, n) {
 	t.textContent = U("shell:sourceTools.checking");
 	try {
 		let r = await o6("/api/purge-missing", {
@@ -149123,17 +149143,17 @@ async function TVt(e, t, n) {
 		t.textContent = zZ.sourceHint(e.message), AZ.actionFailure(U("shell:sourceTools.checkAction"), e);
 	}
 }
-function EVt(e) {
+function DVt(e) {
 	return `<div class="srctools">${zZ.sourceToolButtons(e)}
     <span class="srcstate" aria-live="polite"></span></div>`;
 }
-function DVt(e, t) {
+function OVt(e, t) {
 	let n = e.querySelector(".srcstate");
 	if (!n) return;
 	let r = e.querySelector("[data-reveal]"), i = e.querySelector("[data-sync]");
-	r && LZ.handler(r, "onclick", () => SVt(Number(r.dataset.reveal), n, { button: r })), i && LZ.handler(i, "onclick", () => TVt(Number(i.dataset.sync), n, t));
+	r && LZ.handler(r, "onclick", () => CVt(Number(r.dataset.reveal), n, { button: r })), i && LZ.handler(i, "onclick", () => EVt(Number(i.dataset.sync), n, t));
 }
-function OVt(e, t) {
+function kVt(e, t) {
 	let n = ["performer", "studio"].includes(e) && YZ.hasEntityPart(e, t, "jav"), r = `<div data-filter-row="bottom" aria-busy="true" class="flex min-w-0 items-center gap-3 px-3 py-2 min-h-12"><h3 data-entity-readout><span data-skeleton="count" class="relative inline-block h-3.5 w-24 rounded-md align-middle skeleton-sheen"></span></h3>${E6()}${e === "agency" ? "" : sS() + lS(UZ(Y.sort, Y.dir, n), n ? {
 		name: "jav-layout",
 		label: U("shell:cardLayout.jav"),
@@ -149143,7 +149163,7 @@ function OVt(e, t) {
 		key: "tags",
 		id: "entity-tags",
 		label: U("catalog:shared.tags")
-	}] })}</div>`, i = e === "agency" ? "" : `<div data-entity-media><button type="button" data-media-view="videos" aria-label="${U("catalog:shared.videos")}" aria-pressed="true" ${oS}>${a6("play")}</button><button type="button" data-media-view="photos" data-media-icon="image" aria-label="${U("catalog:entityFilter.photos")}" ${oS}>${a6("pics")}</button></div><span data-entity-sep></span><div data-entity-scroll><div data-entity-states>${Q.catalogViews().map((e) => `<button type="button" data-entity-state="${J(e.k)}" aria-pressed="${Y.state === e.k}" ${oS}>${J(e.label)}</button>`).join("")}<span data-entity-sep></span></div>`, a = yVt(e, r, e === "agency" ? L6({
+	}] })}</div>`, i = e === "agency" ? "" : `<div data-entity-media><button type="button" data-media-view="videos" aria-label="${U("catalog:shared.videos")}" aria-pressed="true" ${oS}>${a6("play")}</button><button type="button" data-media-view="photos" data-media-icon="image" aria-label="${U("catalog:entityFilter.photos")}" ${oS}>${a6("pics")}</button></div><span data-entity-sep></span><div data-entity-scroll><div data-entity-states>${Q.catalogViews().map((e) => `<button type="button" data-entity-state="${J(e.k)}" aria-pressed="${Y.state === e.k}" ${oS}>${J(e.label)}</button>`).join("")}<span data-entity-sep></span></div>`, a = bVt(e, r, e === "agency" ? L6({
 		kind: "performers",
 		layout: x$.peopleIndexLayout()
 	}) : gVe(U("shell:skeleton.loadingVideos"), F7(P7({
@@ -149161,7 +149181,7 @@ function qZ(e, t) {
 	};
 	r(n.querySelector(".entityfoot"), e !== "agency" && YZ.hasEntityPart(e, t, "costars"), () => n.querySelector(".entityhero")?.insertAdjacentHTML("beforeend", YZ.costarSkeletonFoot())), r(n.querySelector(".feednew"), $.appSettings.feedNewRows !== !1 && YZ.hasEntityPart(e, t, "feed"), () => n.querySelector(".entitysection")?.insertAdjacentHTML("beforebegin", YZ.feedNewSkeletonSection())), r(n.querySelector(".entityfacts"), e === "performer" && YZ.hasEntityPart(e, t, "facts"), () => n.querySelector(".entityprofile")?.insertAdjacentHTML("beforeend", YZ.factsSkeleton()));
 }
-var kVt = {
+var AVt = {
 	performers: "shell:entityMissing.performer",
 	creators: "shell:entityMissing.seller",
 	studios: "shell:entityMissing.studio",
@@ -149169,11 +149189,11 @@ var kVt = {
 	series: "shell:entityMissing.series",
 	tags: "shell:entityMissing.tag"
 };
-function AVt(e) {
+function jVt(e) {
 	let t = u6[e] || e, n = ynt[t];
-	sVt(q("#index"), {
+	cVt(q("#index"), {
 		icon: "search-x",
-		title: U(kVt[t] || "shell:entityMissing.item"),
+		title: U(AVt[t] || "shell:entityMissing.item"),
 		hint: U("shell:entityMissing.hint"),
 		actions: n ? [{
 			label: U("shell:entityMissing.backToList", { title: n }),
@@ -149185,7 +149205,7 @@ function AVt(e) {
 function JZ(e, t) {
 	YQ(zZ.application.fresh(e, t));
 }
-function jVt() {
+function MVt() {
 	zZ.ENTITY_FILTER_KEYS = [
 		"loc",
 		"creator",
@@ -149197,10 +149217,10 @@ function jVt() {
 		"year",
 		"sort",
 		"dir"
-	], zZ.emptyEntityFilters = RZ, zZ.parseEntityFilters = (e) => cVt(e, {
+	], zZ.emptyEntityFilters = RZ, zZ.parseEntityFilters = (e) => lVt(e, {
 		sort: $.appSettings.defaultSort,
 		dir: $.appSettings.defaultSortDirection
-	}), zZ.entityFilterSearch = lVt, zZ.cloneBarsContext = (e) => e && e.type === "entity" ? {
+	}), zZ.entityFilterSearch = uVt, zZ.cloneBarsContext = (e) => e && e.type === "entity" ? {
 		...e,
 		filters: { ...e.filters }
 	} : e, zZ.activeFilterState = () => {
@@ -149208,27 +149228,27 @@ function jVt() {
 		return e.type === "home" ? Y : e.filters;
 	}, q("#q").value = Y.q, Q.rememberSearchValue();
 }
-function MVt() {
+function NVt() {
 	zZ.entityPageView = "", zZ.entityPageWall = !1, zZ.entityPageRevision = 0, zZ.entityPageCurrent = () => !!BZ(), zZ.entityPageLive = (e, t) => {
 		let n = BZ();
 		return !!n && !q("#index").hidden && n.props.kind === e && n.props.name === t;
 	}, zZ.EMPTY_ENTITY_MEDIA = {
 		media: "videos",
 		set: 0
-	}, zZ.parseMediaView = uVt, zZ.entityViewSearch = dVt, zZ.entityBodyCanLoadMore = () => !q("#index").hidden && q("#stats").hidden, zZ.entityBodySkeleton = () => m$(), zZ.entityPageHelpers = {
+	}, zZ.parseMediaView = dVt, zZ.entityViewSearch = fVt, zZ.entityBodyCanLoadMore = () => !q("#index").hidden && q("#stats").hidden, zZ.entityBodySkeleton = () => m$(), zZ.entityPageHelpers = {
 		wireDrag: (e) => {
 			e && b$(e);
 		},
 		wireScroller: (e) => {
 			e && U6(e);
 		},
-		wireFeedRow: (e) => VVt(e),
-		feedRowHtml: BVt,
+		wireFeedRow: (e) => HVt(e),
+		feedRowHtml: VVt,
 		receipt: (e, t) => AZ.actionReceipt(e, t),
 		failure: (e, t) => AZ.actionFailure(e, t),
-		sourceToolsHtml: (e) => EVt(e),
-		wireSourceTools: (e, t) => DVt(e, t),
-		comboItems: (e) => RUt(e),
+		sourceToolsHtml: (e) => DVt(e),
+		wireSourceTools: (e, t) => OVt(e, t),
+		comboItems: (e) => zUt(e),
 		sortKeys: (e, t, n) => UZ(e, t, n)
 	}, zZ.SOURCE_HINTS = {
 		"source offline": U("shell:sourceTools.libraryOffline"),
@@ -149246,8 +149266,8 @@ function MVt() {
     <button type="button" data-sync="${e}" title="${J(U("catalog:detailSource.syncDeletionsTip"))}"
       aria-label="${J(U("catalog:detailSource.syncDeletions"))}">${a6("folder-sync")}</button>`;
 }
-function NVt() {
-	zZ.application = vVt({
+function PVt() {
+	zZ.application = yVt({
 		controller: {
 			context: () => {
 				let e = HZ();
@@ -149291,7 +149311,7 @@ function NVt() {
 			writeSeed: (e) => {
 				Y.seed = e, u5();
 			},
-			setJavLayout: NHt,
+			setJavLayout: PHt,
 			javLayout: D7,
 			setPhotoLayout: $Se,
 			syncPhotoWalls: KZ,
@@ -149301,16 +149321,16 @@ function NVt() {
 				let n = e !== zZ.entityPageView;
 				zZ.entityPageView = e, zZ.entityPageWall = t, n && PQ();
 			},
-			syncDensity: bVt,
+			syncDensity: xVt,
 			scheduleSticky: FQ,
 			releasePage: () => bk(q("#index")),
-			showMissing: AVt,
+			showMissing: jVt,
 			dropBars: NZ
 		},
 		loading: {
 			shapesReady: (e, t) => YZ.hasEntityShape(e, t),
-			waitShapes: JVt,
-			paintSkeleton: OVt,
+			waitShapes: YVt,
+			paintSkeleton: kVt,
 			resetView: () => {
 				l5({ detailReturnBarsContext: null }), zZ.entityPageView = "", zZ.entityPageWall = !1;
 			},
@@ -149325,7 +149345,7 @@ function NVt() {
 			}),
 			walls: () => [],
 			pushEntity: VZ,
-			syncDensity: bVt,
+			syncDensity: xVt,
 			storeSize: QSe
 		},
 		helpers: zZ.entityPageHelpers,
@@ -149356,11 +149376,11 @@ var YZ = {
 	feedNewActions: void 0,
 	HERO_WIDE_PX: void 0
 };
-function PVt(e) {
+function FVt(e) {
 	return e.has_cover ? Ob(e, "big") : !e.cover_url || !e.code ? Kb(e) : Ob(e, "big").replace(/ src="[^"]*"/, ` src="${J(Sb(e))}" data-panel-prior="1"`).replace("data-drop=\"self\"", `data-drop="initial" data-initial="${J(U("shell:artworkGap.coverNotFound"))}" data-drop-class="nopic"`);
 }
-function FVt(e) {
-	let t = [(e.performers || e.performer_refs?.length) && "<span class=\"feednewcredits peach-react\" data-feed-credits></span>", e.release_date && `<time class="feednewdate" datetime="${J(e.release_date)}">${J(e.release_date)}</time>`].filter(Boolean).join(""), n = PVt(e), r = e.code || String(e.title || "").trim() || U("shell:feedNew.untitled"), i = e.code ? NT({
+function IVt(e) {
+	let t = [(e.performers || e.performer_refs?.length) && "<span class=\"feednewcredits peach-react\" data-feed-credits></span>", e.release_date && `<time class="feednewdate" datetime="${J(e.release_date)}">${J(e.release_date)}</time>`].filter(Boolean).join(""), n = FVt(e), r = e.code || String(e.title || "").trim() || U("shell:feedNew.untitled"), i = e.code ? NT({
 		is_jav: !0,
 		code: e.code,
 		name: e.code,
@@ -149372,10 +149392,10 @@ function FVt(e) {
         <button type="button" data-feed-action="${e.wanted ? "unwant" : "want"}" aria-pressed="${!!e.wanted}" title="${J(e.wanted ? U("catalog:javWant.remove") : U("catalog:javWant.want"))}" aria-label="${J(U("shell:feedNew.wantNamed", { name: r }))}">${a6("star")}</button>
         <button type="button" data-feed-action="ignore" title="${J(U("shell:feedNew.ignore"))}" aria-label="${J(U("shell:feedNew.ignoreNamed", { name: r }))}">${a6("x")}</button>
         <button type="button" data-feed-action="read" title="${J(U("shell:feedNew.markRead"))}" aria-label="${J(U("shell:feedNew.markReadNamed", { name: r }))}">${a6("check")}</button></div></div>
-    <div class="meta">${iVt(e)}<div class="mtext"><span class="t">${i}</span>
+    <div class="meta">${aVt(e)}<div class="mtext"><span class="t">${i}</span>
       <div class="s mono">${t || (e.title ? "" : U("shell:feedNew.metadataPending"))}</div></div></div></article>`;
 }
-function IVt() {
+function LVt() {
 	let e = document.getElementById("peach-entity-shape");
 	if (e) try {
 		let t = JSON.parse(e.textContent || "null");
@@ -149385,18 +149405,18 @@ function IVt() {
 }
 async function XZ() {
 	let e = LZ, t = await o6("/api/entity/shapes", { signal: e.signal }).catch(() => null);
-	return e.isActive && t && !t.error && (YZ.entityShapesComplete = !0, YZ.entityShapes = new Map((t.entities || []).flatMap((e) => [String(e.id), ...e.names].map((t) => [`${e.kind}/${h6(t)}`, e.parts]))), typeof t.home?.feed == "boolean" && RVt(t.home.feed), QZ(location.pathname) && ZZ(q("#feedNew"))), YZ.entityShapes;
+	return e.isActive && t && !t.error && (YZ.entityShapesComplete = !0, YZ.entityShapes = new Map((t.entities || []).flatMap((e) => [String(e.id), ...e.names].map((t) => [`${e.kind}/${h6(t)}`, e.parts]))), typeof t.home?.feed == "boolean" && zVt(t.home.feed), QZ(location.pathname) && ZZ(q("#feedNew"))), YZ.entityShapes;
 }
-var LVt = "peach.home-feed.v1";
-function RVt(e) {
+var RVt = "peach.home-feed.v1";
+function zVt(e) {
 	Q.homeHasFeed = e;
 	try {
-		localStorage.setItem(LVt, e ? "1" : "0");
+		localStorage.setItem(RVt, e ? "1" : "0");
 	} catch {}
 }
-function zVt() {
+function BVt() {
 	try {
-		let e = localStorage.getItem(LVt);
+		let e = localStorage.getItem(RVt);
 		return e === "1" || e !== "0" && null;
 	} catch {
 		return null;
@@ -149405,16 +149425,16 @@ function zVt() {
 function ZZ(e) {
 	$Z() && e && !hk(e) && !e.querySelector("[data-feed-id]") && (e.hidden = Q.homeHasFeed !== !0, Q.homeHasFeed === !0 && (e.setAttribute("aria-busy", "true"), e.querySelector(".feednewskeleton") || (e.innerHTML = YZ.feedNewSkeletonHtml())));
 }
-function BVt(e, t = "") {
+function VVt(e, t = "") {
 	let n = e && !e.error && e.items || [], r = t && n.length ? `<a class="feednewall" href="${J(t)}" style="--card-ratio:${T7}"><span>${U("shell:feedNew.viewAll")}</span>${a6("chevron-right")}</a>` : "";
-	return `<div class="feednewrow srow">${n.map(FVt).join("")}${r}</div>`;
+	return `<div class="feednewrow srow">${n.map(IVt).join("")}${r}</div>`;
 }
-function VVt(e) {
+function HVt(e) {
 	e && (U6(e, {
 		drag: !0,
 		dragIgnore: "[data-rectangle-select] .feednewrow",
 		selectionScope: "[data-rectangle-area] .feednewrow"
-	}), WVt(e));
+	}), GVt(e));
 }
 function QZ(e) {
 	return ix().value.feedNewRows !== !1 && l6(e) && e !== "/junk-files";
@@ -149422,7 +149442,7 @@ function QZ(e) {
 function $Z() {
 	return QZ(location.pathname) && Y.browse !== "folders";
 }
-function HVt() {
+function UVt() {
 	if (!$Z()) {
 		eQ();
 		return;
@@ -149442,30 +149462,30 @@ function eQ() {
 	let e = q("#feedNew");
 	e.querySelectorAll(".feednewrow").forEach(m8e), bk(e), e.replaceChildren(), e.removeAttribute("aria-busy"), e.hidden = !0;
 }
-function UVt(e) {
-	ix().value.feedNewRows === !1 ? eQ() : QZ(location.pathname) && !e && HVt();
+function WVt(e) {
+	ix().value.feedNewRows === !1 ? eQ() : QZ(location.pathname) && !e && UVt();
 }
 function tQ() {
 	YZ.feedRevision += 1, yk(q("#feedNew"), { revision: YZ.feedRevision }), VZ({ feedRevision: YZ.feedRevision });
 }
-function WVt(e) {
+function GVt(e) {
 	$.appSettings.feedAutoScroll && !e.closest("[data-rectangle-select]") ? p8e(e) : m8e(e);
 }
-function GVt() {
-	document.querySelectorAll(".feednewrow").forEach(WVt);
+function KVt() {
+	document.querySelectorAll(".feednewrow").forEach(GVt);
 }
 var nQ = 0;
-function KVt([e]) {
+function qVt([e]) {
 	let t = e.contentRect.width >= YZ.HERO_WIDE_PX;
 	cancelAnimationFrame(nQ), nQ = requestAnimationFrame(() => {
 		nQ = 0, q("#index")?.toggleAttribute("data-hero-wide", t);
 	});
 }
-function qVt() {
+function JVt() {
 	YZ.FEED_SKELETON_CARDS = 8, YZ.feedNewSkeletonHtml = () => Oet(YZ.FEED_SKELETON_CARDS), YZ.entityShapes = null, YZ.entityShapesComplete = !1, YZ.hasEntityShape = (e, t) => YZ.entityShapesComplete || !!YZ.entityShapes?.has(`${e}/${h6(t)}`), YZ.hasEntityPart = (e, t, n) => !!t && !!YZ.entityShapes?.get(`${e}/${h6(t)}`)?.includes(n), YZ.feedNewSkeletonSection = () => `<section class="feednew">${YZ.feedNewSkeletonHtml()}</section>`, YZ.COSTAR_SKELETON_PEOPLE = 12, YZ.costarSkeletonFoot = () => `<div class="entityfoot" data-entity-foot><div class="relatedpeople" data-related-people>${"<button type=\"button\" disabled tabindex=\"-1\"><span class=\"skeleton\" data-hero-ring></span><span class=\"skeleton\" data-hero-costar-name>&#8203;</span></button>".repeat(YZ.COSTAR_SKELETON_PEOPLE)}</div></div>`, YZ.factsSkeleton = () => `<dl class="entityfacts" data-entity-facts>${"<dt><span class=\"skeleton\"></span></dt><dd><span class=\"skeleton\"></span></dd>".repeat(5)}</dl>`, YZ.feedRevision = 0, YZ.feedNewHelpers = {
-		feedRowHtml: BVt,
-		wireFeedRow: (e) => VVt(e)
-	}, YZ.feedNewActions = { settled: (e) => RVt(e) }, YZ.HERO_WIDE_PX = 900, LZ.resize(KVt).observe(q("#index"));
+		feedRowHtml: VVt,
+		wireFeedRow: (e) => HVt(e)
+	}, YZ.feedNewActions = { settled: (e) => zVt(e) }, YZ.HERO_WIDE_PX = 900, LZ.resize(qVt).observe(q("#index"));
 }
 // src/application/loading.js
 var rQ = {
@@ -149483,7 +149503,7 @@ function iQ(e = U("shell:skeleton.loadingVideos")) {
 	}
 	let t = q("#count"), n = decodeURIComponent(location.pathname) === "/junk-files";
 	if (t.classList.toggle("manage-static", n), t.classList.toggle("junkcount", n), n ? (t.setAttribute("aria-busy", "true"), t.setAttribute("aria-label", e), t.innerHTML = dHe(pj(location.search)), R6(t)) : (t.removeAttribute("aria-busy"), t.removeAttribute("aria-label"), t.textContent = "", Y && r$({
-		count: IUt(),
+		count: LUt(),
 		...i$()
 	})), q("#loadSentinel").hidden = !0, d$()) return;
 	let r = q("#grid"), i = m$(e), a = r.querySelector(".catalog-skeleton");
@@ -149492,7 +149512,7 @@ function iQ(e = U("shell:skeleton.loadingVideos")) {
 function aQ() {
 	q("#catalogFilter").style.display = "none", n$();
 }
-function JVt() {
+function YVt() {
 	let e = new Promise((e) => {
 		let t = rQ.ENTITY_SHAPES_WAIT, n = performance.now(), r = () => {
 			let i = performance.now();
@@ -149502,7 +149522,7 @@ function JVt() {
 	});
 	return Promise.race([rQ.entityShapesReady ||= XZ(), e]);
 }
-function YVt() {
+function XVt() {
 	let e = decodeURIComponent(location.pathname);
 	if (document.body.dataset.surface = location.pathname, e === "/wall") {
 		document.body.setAttribute("data-wall-open", ""), aQ(), yWe();
@@ -149526,27 +149546,27 @@ function YVt() {
 	else if (/^\/(?:performers|creators|studios|agencies|series|tags)\//.test(e)) {
 		aQ(), q("#index").hidden = !1, l$();
 		let t = d6[e.split("/")[1]], n = e.split("/").slice(2).join("/");
-		(YZ.hasEntityShape(t, n) ? Promise.resolve() : JVt()).then(() => {
-			q("#index").firstElementChild || decodeURIComponent(location.pathname) !== e || (OVt(t, n), R6(q("#index")));
+		(YZ.hasEntityShape(t, n) ? Promise.resolve() : YVt()).then(() => {
+			q("#index").firstElementChild || decodeURIComponent(location.pathname) !== e || (kVt(t, n), R6(q("#index")));
 		});
 	} else UQ.routeMeta(e) ? iQ() : (l$(), q("#count").textContent = "", q("#loadSentinel").hidden = !0);
 }
-function XVt() {
+function ZVt() {
 	q("#loadSentinel").innerHTML = P6("linear-dots", j6), rQ.setGridCards = (e) => Bbe(q("#grid"), () => {
 		q("#grid").innerHTML = `<div class="grid">${e}</div>`;
 	}), rQ.gridCards = () => document.querySelectorAll(":is(#grid,#index [data-entity-grid]) :is([data-media-grid] > [data-media-card][data-id],[data-catalog-row][data-id])"), rQ.managementPlaceholder = (e) => zX(e, {
-		followLayout: pWt(),
+		followLayout: mWt(),
 		...(({ sort: e, dir: t, tab: n }) => ({
 			followSort: e,
 			followDir: t,
 			followTab: n
-		}))(mWt())
+		}))(hWt())
 	}), rQ.entityShapesReady = null, rQ.ENTITY_SHAPES_WAIT = 400, rQ.syncPageTitle = (e) => {
-		let t = ZVt(e);
-		document.body.dataset.surface = t.pathname, fUt();
-	}, n4e(() => ZVt(location.href));
+		let t = QVt(e);
+		document.body.dataset.surface = t.pathname, pUt();
+	}, n4e(() => QVt(location.href));
 }
-function ZVt(e) {
+function QVt(e) {
 	let t = new URL(e, location.origin), n = decodeURIComponent(t.pathname), r = QLe(n, r5) || ZLe(n, t.search) || FO(n)?.title;
 	return document.title = r ? `${r} · Peach` : U("shell:documentTitle.fallback"), t;
 }
@@ -149558,14 +149578,14 @@ var oQ = (e) => e.replace(/[&<>"']/g, (e) => ({
 	"\"": "&quot;",
 	"'": "&#39;"
 })[e]);
-function QVt(e, t, n, r) {
+function $Vt(e, t, n, r) {
 	let i = new Map(t.map((e) => [e[0], e])), a = e.map((e) => i.get(e)).filter((e) => e !== void 0).map(([e, t, i]) => {
 		let a = e === "" ? "<img data-sidebar-home-logo=\"\" src=\"/peach-logo-64.png\" srcset=\"/peach-logo-64.png 64w, /peach-logo-128.png 128w\" sizes=\"24px\" width=\"24\" height=\"24\" alt=\"\" decoding=\"async\">" : `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${oQ(i)}"/></svg>`, o = r?.(e), s = o ? "a" : "button";
 		return `<${s} ${o ? `href="${oQ(o)}"${n(e) ? " aria-current=\"page\"" : ""}` : `type="button" aria-pressed="${n(e)}"`} data-nav="${oQ(e)}" aria-label="${oQ(t)}">${a}<span>${oQ(t)}</span></${s}>`;
 	}), o = e.join(",") === w8(e).join(",") ? "" : `<button type="button" disabled data-navigation-menu="" aria-label="${oQ(U("shell:navigationOrder.menuLabel", { group: U("navigation:navigationGroups.sidebar") }))}" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>`;
 	return `<div data-sidebar-head=""></div><div data-sidebar-nav="">${a.join("")}${o}</div>`;
 }
-function $Vt(e) {
+function eHt(e) {
 	let t = (e) => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${e}"/></svg>`, n = (n, r) => `<button type="button" data-board-theme="${n}" aria-label="${oQ(r)}" aria-pressed="${n === "dark" === e}">${t(n === "dark" ? "moon" : "sun")}</button>`;
 	return `<div data-theme-toggle="${e ? "dark" : "light"}" role="group" aria-label="${oQ(U("shell:themeToggle.group"))}" data-sidebar-foot-skeleton=""><span data-theme-thumb="" aria-hidden="true"></span>${n("light", U("shell:themeToggle.light"))}${n("dark", U("shell:themeToggle.dark"))}</div><div data-sidebar-foot-actions="" data-sidebar-foot-skeleton=""><button type="button" data-glow-toggle="" aria-label="${oQ(U("settings:sidebarGlow.palette"))}" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ri-palette-line"/></svg><span data-glow-mark="" aria-hidden="true"><span data-glow-dot="glow"></span><span data-glow-dot="accent"></span></span></button></div>`;
 }
@@ -149573,20 +149593,20 @@ function $Vt(e) {
 function sQ(e) {
 	return e === "/junk-files" ? "junk" : "catalog";
 }
-function eHt(e, t, n, r, i = !1) {
+function tHt(e, t, n, r, i = !1) {
 	return i && e.selected.clear(), {
 		selectMode: r,
 		selectSurface: r ? t.selectMode ? t.selectSurface : n : "",
 		lastSelectedId: i ? null : t.lastSelectedId
 	};
 }
-function tHt(e, t, n, r, i, a = !1) {
+function nHt(e, t, n, r, i, a = !1) {
 	return {
-		...eHt(e, t, n, !0),
+		...tHt(e, t, n, !0),
 		lastSelectedId: cD(e.selected, r, t.lastSelectedId, i, a)
 	};
 }
-function nHt(e, t, n, r) {
+function rHt(e, t, n, r) {
 	let i = sQ(t);
 	return {
 		count: e.selected.size,
@@ -149595,7 +149615,7 @@ function nHt(e, t, n, r) {
 	};
 }
 // src/react/boardui/components/base/radio/radio.tsx
-var rHt = {
+var iHt = {
 	sm: {
 		dot: "size-3.5",
 		inner: "size-[5px]",
@@ -149613,8 +149633,8 @@ var rHt = {
 		label: "text-body-medium"
 	}
 };
-function iHt({ selected: e = !1, size: t = "sm", focusVisible: n = !1, className: r }) {
-	let i = rHt[t];
+function aHt({ selected: e = !1, size: t = "sm", focusVisible: n = !1, className: r }) {
+	let i = iHt[t];
 	return /* @__PURE__ */ (0, V.jsxs)("span", {
 		"aria-hidden": !0,
 		className: B("relative flex shrink-0 items-center justify-center rounded-full", i.dot, n && "ring-2 ring-border-focus-ring ring-offset-2", r),
@@ -149633,13 +149653,13 @@ function cQ({ className: e, children: t, ref: n, ...r }) {
 		children: t
 	});
 }
-function aHt({ className: e, children: t, size: n = "md", ref: r, ...i }) {
-	let a = rHt[n];
+function oHt({ className: e, children: t, size: n = "md", ref: r, ...i }) {
+	let a = iHt[n];
 	return /* @__PURE__ */ (0, V.jsx)(S1, {
 		ref: r,
 		...i,
 		className: (t) => B("group inline-flex items-center select-none", a.gap, t.isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer", typeof e == "function" ? e(t) : e),
-		children: (e) => /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(iHt, {
+		children: (e) => /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(aHt, {
 			selected: e.isSelected,
 			size: n,
 			focusVisible: e.isFocusVisible
@@ -149650,7 +149670,7 @@ function aHt({ className: e, children: t, size: n = "md", ref: r, ...i }) {
 	});
 }
 // src/react/batch-dock/batch-region-dialog.tsx
-function oHt({ description: e, choices: t, apply: n, close: r }) {
+function sHt({ description: e, choices: t, apply: n, close: r }) {
 	let [i, a] = (0, f.useState)(null), o = t.find((e) => e.key === i);
 	return /* @__PURE__ */ (0, V.jsx)(nb, {
 		title: U("shell:batchRegion.title"),
@@ -149670,7 +149690,7 @@ function oHt({ description: e, choices: t, apply: n, close: r }) {
 			orientation: "horizontal",
 			children: /* @__PURE__ */ (0, V.jsx)("div", {
 				className: "flex flex-wrap gap-x-5 gap-y-3",
-				children: t.map((e) => /* @__PURE__ */ (0, V.jsx)(aHt, {
+				children: t.map((e) => /* @__PURE__ */ (0, V.jsx)(oHt, {
 					value: e.key,
 					children: e.label
 				}, e.key))
@@ -149678,8 +149698,8 @@ function oHt({ description: e, choices: t, apply: n, close: r }) {
 		})
 	});
 }
-function sHt(e) {
-	return rb((t) => /* @__PURE__ */ (0, V.jsx)(oHt, {
+function cHt(e) {
+	return rb((t) => /* @__PURE__ */ (0, V.jsx)(sHt, {
 		...e,
 		close: t
 	}));
@@ -149700,16 +149720,16 @@ function uQ() {
 	}), VZ({
 		selected: new Set(Yx),
 		selectMode: Xx
-	}), lQ.batchDockProps = _Ht(), VBt() && (VBt().render(lQ.batchDockProps), $.syncGlassOptics());
+	}), lQ.batchDockProps = vHt(), HBt() && (HBt().render(lQ.batchDockProps), $.syncGlassOptics());
 }
 function dQ(e, t = !1) {
-	l5(eHt({ selected: Yx }, gHt(), sQ(location.pathname), !!e, t)), document.body.classList.toggle("select-mode", Xx), Xx && Xb(), q("#selectMode").setAttribute("aria-pressed", String(Xx)), uQ();
+	l5(tHt({ selected: Yx }, _Ht(), sQ(location.pathname), !!e, t)), document.body.classList.toggle("select-mode", Xx), Xx && Xb(), q("#selectMode").setAttribute("aria-pressed", String(Xx)), uQ();
 }
-function cHt() {
+function lHt() {
 	return [...rQ.gridCards()].map((e) => +e.dataset.id);
 }
-function lHt(e, t = !1) {
-	l5(tHt({ selected: Yx }, gHt(), sQ(location.pathname), cHt(), e, t)), dQ(!0);
+function uHt(e, t = !1) {
+	l5(nHt({ selected: Yx }, _Ht(), sQ(location.pathname), lHt(), e, t)), dQ(!0);
 }
 function fQ(e, t) {
 	if (Xx || e.length) {
@@ -149732,10 +149752,10 @@ function mQ(e, t) {
 		body: l7(e.confirm.body(t), e.reversal, e.confirm.recovery)
 	};
 }
-async function uHt(e, t) {
-	if (Yx.size) return dHt(e, [...Yx], t, pQ(e), () => dQ(!1, !0));
+async function dHt(e, t) {
+	if (Yx.size) return fHt(e, [...Yx], t, pQ(e), () => dQ(!1, !0));
 }
-async function dHt(e, t, n, r = FSe("catalog", e), i = () => {}) {
+async function fHt(e, t, n, r = FSe("catalog", e), i = () => {}) {
 	let a = {
 		like: "shell:batchCatalog.doneLike",
 		seen: "shell:batchCatalog.doneSeen",
@@ -149805,10 +149825,10 @@ async function dHt(e, t, n, r = FSe("catalog", e), i = () => {}) {
 		}
 	});
 }
-async function fHt() {
+async function pHt() {
 	let e = [...Yx];
 	if (!e.length) return;
-	let { body: t } = mQ(pQ("region"), e.length), { confirmed: n, result: r } = await sHt({
+	let { body: t } = mQ(pQ("region"), e.length), { confirmed: n, result: r } = await cHt({
 		description: t,
 		choices: lQ.REGION_CHOICES.map(([e, t]) => ({
 			key: e,
@@ -149831,7 +149851,7 @@ async function fHt() {
 		count: e.length
 	})));
 }
-async function pHt(e, t) {
+async function mHt(e, t) {
 	let n = [...Yx];
 	if (!n.length) return;
 	let r = {
@@ -149870,8 +149890,8 @@ async function pHt(e, t) {
 		}
 	});
 }
-function mHt() {
-	BBt({
+function hHt() {
+	VBt({
 		root: q("[data-batch-dock]"),
 		run: (e, t, n) => {
 			lQ.BATCH_RUNNERS[e]?.(t, n);
@@ -149880,15 +149900,15 @@ function mHt() {
 		e.render(lQ.batchDockProps), $.syncGlassOptics();
 	}).catch(() => {});
 }
-function hHt() {
+function gHt() {
 	lQ.batchDockProps = {
 		count: 0,
 		context: "catalog",
 		junkDismissed: !1
 	}, lQ.trashCount = null, lQ.currentSelectSurface = () => sQ(location.pathname), LZ.handler(q("#selectMode"), "onclick", () => {
-		IZ(location.pathname, location.search) ? QBt(location.search) : bD(location.pathname) ? wFe() : dQ(!Xx, !!Xx);
+		IZ(location.pathname, location.search) ? $Bt(location.search) : bD(location.pathname) ? wFe() : dQ(!Xx, !!Xx);
 	}), LZ.listen(window, oD, () => {
-		IZ(location.pathname, location.search) ? QBt(location.search, !0) : bD(location.pathname) ? SD() : Xx || dQ(!0);
+		IZ(location.pathname, location.search) ? $Bt(location.search, !0) : bD(location.pathname) ? SD() : Xx || dQ(!0);
 	}), q("#selectMode").disabled = !1, lQ.REGION_CHOICES = [
 		["jp", U("shell:region.japan")],
 		["kr", U("shell:region.korea")],
@@ -149897,12 +149917,12 @@ function hHt() {
 		["other", U("shell:region.other")],
 		["none", U("shell:region.clear")]
 	], lQ.BATCH_RUNNERS = {
-		batch: uHt,
-		region: fHt,
-		junk: pHt,
+		batch: dHt,
+		region: pHt,
+		junk: mHt,
 		clear: () => dQ(!1, !0)
 	}, LZ.handler(q("#density"), "onclick", () => {
-		GZ() ? xVt(j7() === "big" ? "small" : "big") : eCe();
+		GZ() ? SVt(j7() === "big" ? "small" : "big") : eCe();
 	}), U7(), Bxe({
 		selecting: () => Xx,
 		censored: () => y$(),
@@ -149916,18 +149936,18 @@ function hHt() {
 		}), 200);
 	}, { passive: !0 });
 }
-function gHt() {
+function _Ht() {
 	return {
 		selectMode: Xx,
 		selectSurface: Zx,
 		lastSelectedId: E9e
 	};
 }
-function _Ht() {
-	return nHt({ selected: Yx }, location.pathname, location.search, Y.state);
+function vHt() {
+	return rHt({ selected: Yx }, location.pathname, location.search, Y.state);
 }
 // src/application/filter-scroll.js
-function vHt(e, t, n, r = !1) {
+function yHt(e, t, n, r = !1) {
 	if (t = Math.max(0, t), !e || !n || r || t <= 8) return {
 		y: t,
 		origin: t,
@@ -149967,16 +149987,16 @@ var hQ = {
 	mobileFilterHost: void 0,
 	mobileFilterPath: void 0
 };
-function yHt({ manage: e = !0, placeholder: t = "" } = {}) {
+function bHt({ manage: e = !0, placeholder: t = "" } = {}) {
 	q("#stats").hidden = !1, q("#index").hidden = !0, l$(), q("#count").textContent = "", q("#loadSentinel").hidden = !0, e ? SQ() : (CQ(""), GQ()), t && BX(q("#stats"), t);
 }
-function bHt() {
+function xHt() {
 	q("#javLibraryHeader").hidden = location.pathname !== "/jav", Q.hideCatalogCombo(), aQ(), document.body.classList.remove("entity-open", "index-open");
 }
 function gQ() {
 	q("#javLibraryHeader").hidden = !l6(location.pathname) || !OQ(), document.body.classList.remove("entity-open", "index-open"), bk(q("#index")), q("#stats").hidden = !0, q("#index").hidden = !0, QZ(location.pathname) || eQ(), q("#catalogFilter").style.display = "", n$(), SQ(), wQ();
 }
-function xHt() {
+function SHt() {
 	UQ.route("/"), gQ();
 }
 function _Q() {
@@ -149989,7 +150009,7 @@ function vQ(e) {
 function yQ() {
 	_Q() && vQ(!1);
 }
-function SHt() {
+function CHt() {
 	i5 === null && (l5({ runtimeConfigurable: !1 }), o6("/healthz").then((e) => {
 		l5({ runtimeConfigurable: !!e.configurable }), i5 && xQ() && SQ();
 	}).catch(() => {}));
@@ -150007,7 +150027,7 @@ function bQ(e = "", t = !1, n = "", r = "") {
 		replace: !0,
 		state: Ok.navigation.location.state
 	});
-	return e ||= Uw(location.pathname), IBt(hQ.settingsHost()).then((t) => {
+	return e ||= Uw(location.pathname), LBt(hQ.settingsHost()).then((t) => {
 		if (t.open(e), n.length > 1) {
 			let e;
 			try {
@@ -150020,17 +150040,17 @@ function bQ(e = "", t = !1, n = "", r = "") {
 		return t;
 	});
 }
-function CHt() {
+function wHt() {
 	Hw(location.pathname) && (Gw(Ok.navigation.location.state) ? Ok.go(-1) : UQ.navigatePath("/", !0));
 }
-function wHt() {
+function THt() {
 	return {
 		scroll: q("#drawerScroll"),
 		store: $.settingsStore,
 		navCatalog: hQ.NAV_CATALOG,
 		navOn: NQ,
-		navHref: IHt,
-		navTo: LHt,
+		navHref: LHt,
+		navTo: RHt,
 		navToTop: () => {
 			yQ(), cRe();
 		},
@@ -150050,15 +150070,15 @@ function wHt() {
 		}
 	};
 }
-function THt() {
+function EHt() {
 	let e = q("#drawerScroll"), t = [...e.querySelector("[data-sidebar-head]")?.children || []];
-	e.innerHTML = QVt($.appSettings.sidebarOrder, hQ.NAV_CATALOG, NQ, IHt), e.querySelector("[data-sidebar-head]").append(...t), LZ.listen(e, "click", (e) => {
+	e.innerHTML = $Vt($.appSettings.sidebarOrder, hQ.NAV_CATALOG, NQ, LHt), e.querySelector("[data-sidebar-head]").append(...t), LZ.listen(e, "click", (e) => {
 		if (wZ()) return;
 		let t = e.target.closest?.("[data-nav]");
-		!t || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || (e.preventDefault(), LHt(t.dataset.nav));
-	}), LBt(wHt()).then((e) => e.render(hQ.sidebarProps)).catch(() => {});
+		!t || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || (e.preventDefault(), RHt(t.dataset.nav));
+	}), RBt(THt()).then((e) => e.render(hQ.sidebarProps)).catch(() => {});
 }
-async function EHt() {
+async function DHt() {
 	let e = LZ, t = null;
 	try {
 		t = await G.fetchQuery({
@@ -150075,11 +150095,11 @@ function xQ() {
 }
 function SQ() {
 	let e = xQ();
-	SHt(), e && aQ();
+	CHt(), e && aQ();
 	let t = q("#trashFilter");
 	t.hidden = e !== "trash", e === "trash" && !t.firstChild && (t.innerHTML = TVe(i$())), q("#count").classList.toggle("no-tagbar", !!e), GQ(), e !== "trash" && (lQ.trashCount = null), CQ(e);
 }
-function DHt(e) {
+function OHt(e) {
 	return {
 		section: e,
 		path: decodeURIComponent(location.pathname),
@@ -150089,7 +150109,7 @@ function DHt(e) {
 }
 function CQ(e = xQ()) {
 	wQ();
-	let t = DHt(e), n = zBt();
+	let t = OHt(e), n = BBt();
 	if (n) n.render(t);
 	else {
 		let e = eke(t, EQ);
@@ -150098,10 +150118,10 @@ function CQ(e = xQ()) {
 	let r = qw(t)?.title || "";
 	r !== hQ.lastManagePageLabel && (hQ.lastManagePageLabel = r, r && F6(hQ.manageHeaderRoot(), "[data-manage-title],[data-manage-lede]"));
 }
-function OHt() {
+function kHt() {
 	let e = hQ.manageHeaderRoot();
 	LZ.listen(e, "click", (e) => {
-		if (zBt()) return;
+		if (BBt()) return;
 		let t = e.target.closest?.("[data-manage]");
 		if (t) {
 			if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
@@ -150110,7 +150130,7 @@ function OHt() {
 			if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
 			e.preventDefault(), UQ.navigatePath("/data-cleanup");
 		}
-	}), RBt({
+	}), zBt({
 		root: e,
 		store: $.settingsStore,
 		openManage: DQ,
@@ -150124,9 +150144,9 @@ function wQ() {
 	let t = decodeURIComponent(location.pathname), n = !xQ() && l6(t) && $6e[Y.state] || "";
 	e.hidden = !n, n && (e.textContent = n);
 	let r = q("#catalogPageHeading");
-	r.hidden = !!xQ() || !l6(t) || !!n || Y.jav === "1", kHt(r, Y.q);
+	r.hidden = !!xQ() || !l6(t) || !!n || Y.jav === "1", AHt(r, Y.q);
 }
-function kHt(e, t) {
+function AHt(e, t) {
 	let n = e?.querySelector("[data-page-title]");
 	if (!n) return;
 	let r = String(t || "").trim(), i = r ? U("shell:searchTitle.results", { query: r }) : U("shell:shared.home");
@@ -150139,9 +150159,9 @@ function kHt(e, t) {
 		let n = document.createElement("span");
 		return n.textContent = e, t !== void 0 && (n.dataset.titleWords = t), n;
 	}, [o = "", s = ""] = U("shell:searchTitle.results", { query: "\0" }).split("\0");
-	n.replaceChildren(a(o), a(r, r), a(s)), n.title = i, TQ(n), AHt ??= new ResizeObserver((e) => e.forEach((e) => TQ(e.target))), AHt.observe(n), document.fonts?.ready.then(() => TQ(n));
+	n.replaceChildren(a(o), a(r, r), a(s)), n.title = i, TQ(n), jHt ??= new ResizeObserver((e) => e.forEach((e) => TQ(e.target))), jHt.observe(n), document.fonts?.ready.then(() => TQ(n));
 }
-var AHt = null;
+var jHt = null;
 function TQ(e) {
 	let t = e.querySelector("[data-title-words]");
 	if (!t || !e.clientWidth) return;
@@ -150163,7 +150183,7 @@ function OQ() {
 	let e = decodeURIComponent(location.pathname);
 	return e === "/" ? Y.jav === "1" : e.startsWith("/performers/") || e.startsWith("/studios/") ? Y.jav === "1" || A9e : !1;
 }
-function jHt(e = OQ()) {
+function MHt(e = OQ()) {
 	let t = Yxe.filter(([e]) => e !== "seed");
 	return e ? [t8, ...t] : [...t, t8];
 }
@@ -150173,25 +150193,25 @@ function kQ() {
 function AQ() {
 	return O7(kQ());
 }
-function MHt(e) {
+function NHt(e) {
 	XSe(e), jQ(), q("#grid").hidden || g$();
 }
-function NHt(e) {
+function PHt(e) {
 	I7(e), jQ(), g$();
 }
 function jQ() {
 	document.querySelectorAll("[data-video-layout]").forEach((e) => {
 		e.checked = e.value === AQ();
-	}), Q.catalogFilterProps && r$({ layout: kUt() });
+	}), Q.catalogFilterProps && r$({ layout: AUt() });
 }
-function PHt(e) {
+function FHt(e) {
 	let t = ZSe(e);
 	return jQ(), g$(), t;
 }
 async function MQ() {
-	NZ(), Q.mixRelatedCache.clear(), await Promise.all([FHt(), a$()]);
+	NZ(), Q.mixRelatedCache.clear(), await Promise.all([IHt(), a$()]);
 }
-async function FHt() {
+async function IHt() {
 	if (zZ.entityPageCurrent() && !q("#index").hidden) {
 		VZ({ revision: ++zZ.entityPageRevision });
 		return;
@@ -150213,10 +150233,10 @@ function NQ(e) {
 	}
 	return e === "jav" ? t === "/jav" || OQ() : e === "shorts" ? Y.orient === n6 : e === "" ? t === "/" && !xQ() && !Y.state && !OQ() && Y.orient !== "portrait" : s6[e] ? n === e && Y.orient !== "portrait" : (n === "series" || n === "agencies") && !$.appSettings.sidebarOrder.includes(n) ? e === "studios" : n ? n === e : t === "/" && Y.state === e && Y.orient !== "portrait";
 }
-function IHt(e) {
+function LHt(e) {
 	return e === "shorts" ? "" : oRe(e) || (hQ.DIRECT_MANAGE_NAV[e] ? EQ(hQ.DIRECT_MANAGE_NAV[e]) : e === "manage" ? EQ() : e === "jav" ? "/jav" : e === "" ? "/" : s6[e] || UQ.routePathOf("nav", e) || "");
 }
-function LHt(e) {
+function RHt(e) {
 	let t = oRe(e);
 	if (t === location.pathname + location.search + location.hash) return;
 	if (yQ(), t) {
@@ -150242,7 +150262,7 @@ function LHt(e) {
 	let n = s6[e] ? null : UQ.routePathOf("nav", e);
 	n ? UQ.openRoutePath(n) : (e === "shorts" ? (Y.orient = n6, Y.state = "") : (Y.orient = "", Y.state = e), u5(), UQ.route(XQ()), GQ(), a$());
 }
-var RHt = /* @__PURE__ */ new Set([
+var zHt = /* @__PURE__ */ new Set([
 	"/performers",
 	"/studios",
 	"/agencies",
@@ -150251,9 +150271,9 @@ var RHt = /* @__PURE__ */ new Set([
 function PQ() {
 	let e = decodeURIComponent(location.pathname), t = e.split("/").filter(Boolean);
 	Xx && Zx !== lQ.currentSelectSurface() && dQ(!1, !0);
-	let n = t.length > 1 && Object.prototype.hasOwnProperty.call(d6, t[0]), r = new URLSearchParams(location.search), i = r.get("media") || "", a = n ? zZ.entityPageView || (i === "photos" || i === "online" ? i : "videos") : "", o = l6(e) || e === "/trash", s = tVt(e, location.search);
-	eVt(e, location.search), (e === "/jav" || gD(e)) && Xx && dQ(!1, !0);
-	let c = e === "/tags", l = RHt.has(e) && (e !== "/performers" || r.get("scope") !== "online"), u = o || [
+	let n = t.length > 1 && Object.prototype.hasOwnProperty.call(d6, t[0]), r = new URLSearchParams(location.search), i = r.get("media") || "", a = n ? zZ.entityPageView || (i === "photos" || i === "online" ? i : "videos") : "", o = l6(e) || e === "/trash", s = nVt(e, location.search);
+	tVt(e, location.search), (e === "/jav" || gD(e)) && Xx && dQ(!1, !0);
+	let c = e === "/tags", l = zHt.has(e) && (e !== "/performers" || r.get("scope") !== "online"), u = o || [
 		"people",
 		"videos",
 		"photos",
@@ -150261,11 +150281,11 @@ function PQ() {
 	].includes(a) || c || l || IZ(e, location.search) || gD(e), d = o || n || s;
 	q("#selectMode").hidden = !u, q("#density").hidden = !d, KZ(), !u && Xx && dQ(!1, !0);
 }
-function zHt() {
+function BHt() {
 	let e = [...document.querySelectorAll("[data-filter-frame]")], t = e.find((e) => e.offsetParent !== null);
 	(t !== hQ.mobileFilterHost || location.pathname !== hQ.mobileFilterPath) && (hQ.mobileFilterScroll = null), hQ.mobileFilterHost = t, hQ.mobileFilterPath = location.pathname;
 	let n = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)), r = !!t?.querySelector(":focus-visible,input:focus,select:focus,textarea:focus,[aria-expanded=\"true\"]");
-	hQ.mobileFilterScroll = vHt(hQ.mobileFilterScroll, n, innerWidth <= 760, r);
+	hQ.mobileFilterScroll = yHt(hQ.mobileFilterScroll, n, innerWidth <= 760, r);
 	for (let n of e) {
 		let e = n === t && hQ.mobileFilterScroll.free;
 		if (e && n.style.setProperty("--filter-free-top", `${-n.offsetHeight - 12}px`), e === n.hasAttribute("data-filter-free")) continue;
@@ -150279,24 +150299,24 @@ function zHt() {
 		});
 	}
 }
-function BHt() {
-	zHt(), [".board-filter-frame", "#count"].forEach((e) => {
+function VHt() {
+	BHt(), [".board-filter-frame", "#count"].forEach((e) => {
 		let t = q(e), n = t && getComputedStyle(t), r = n ? parseFloat(n.top) : NaN, i = !!t && n.position === "sticky" && t.offsetParent !== null && window.scrollY > 0 && Number.isFinite(r) && t.getBoundingClientRect().top - (parseFloat(n.translate.split(" ")[1]) || 0) <= r + 1;
 		t && t.classList.toggle("is-stuck", i), t?.matches(".board-filter-frame") && t.classList.toggle("board-is-stuck", i);
 	});
 }
 function FQ() {
 	hQ.stickyFrame ||= LZ.frame(() => {
-		hQ.stickyFrame = 0, BHt();
+		hQ.stickyFrame = 0, VHt();
 	});
 }
-function VHt() {
+function HHt() {
 	LZ.handler(q("#filterBtn"), "onclick", () => vQ(!q("#drawer").classList.contains("open"))), hQ.SIDEBAR_ITEMS = p5e, hQ.MANAGE_SECTIONS = b8, hQ.MANAGE_MENU_SECTIONS = x8, hQ.manageMenuSections = () => m5e(i5 === !0, $.appSettings.manageOrder), hQ.OPTIONAL_SIDEBAR_ITEMS = h5e, hQ.NAV_CATALOG = g5e, hQ.DIRECT_MANAGE_NAV = _5e, hQ.settingsHost = () => ({
 		selectSection: (e) => kk(Ww(e), {
 			replace: !0,
 			state: Ok.navigation.location.state
 		}),
-		closed: CHt,
+		closed: wHt,
 		store: $.settingsStore,
 		changed: (e) => $.settingsEffects[e]?.(),
 		sound: (e) => gr(e),
@@ -150304,13 +150324,13 @@ function VHt() {
 		themeOptions: USe,
 		videoLayouts: S7,
 		videoLayout: () => AQ(),
-		setVideoLayout: PHt,
+		setVideoLayout: FHt,
 		censored: y$,
-		setCensored: aWt,
-		sfwShortcut: oWt,
-		setSfwShortcut: sWt,
+		setCensored: oWt,
+		sfwShortcut: sWt,
+		setSfwShortcut: cWt,
 		highContrast: () => document.documentElement.classList.contains("board-high-contrast"),
-		setHighContrast: cWt,
+		setHighContrast: lWt,
 		receipt: (e) => AZ.actionReceipt(e),
 		failure: AZ.actionFailure,
 		syncRemote: (e) => g7e(e, (e, t) => $.settingsEffects[e]?.(t)),
@@ -150324,8 +150344,8 @@ function VHt() {
 	}, { passive: !0 }), LZ.listen(window, "resize", FQ, { passive: !0 }), LZ.handler(q("#scrim"), "onclick", () => vQ(!1));
 }
 // src/react/playlists/playlist-dialogs.tsx
-var HHt = 80;
-function UHt({ value: e, onChange: t, selectOnOpen: n = !1 }) {
+var UHt = 80;
+function WHt({ value: e, onChange: t, selectOnOpen: n = !1 }) {
 	let r = (0, f.useRef)(null);
 	return (0, f.useEffect)(() => {
 		n && r.current?.select();
@@ -150335,11 +150355,11 @@ function UHt({ value: e, onChange: t, selectOnOpen: n = !1 }) {
 		label: U("shell:playlistDialog.nameLabel"),
 		value: e,
 		onChange: t,
-		maxLength: HHt,
+		maxLength: UHt,
 		placeholder: U("catalog:playlistsPage.enterName")
 	});
 }
-function WHt({ title: e, count: t, save: n, close: r }) {
+function GHt({ title: e, count: t, save: n, close: r }) {
 	let [i, a] = (0, f.useState)(e);
 	return /* @__PURE__ */ (0, V.jsx)(nb, {
 		title: U("shell:playlistDialog.saveAsTitle"),
@@ -150353,20 +150373,20 @@ function WHt({ title: e, count: t, save: n, close: r }) {
 			return n(e);
 		},
 		onClose: r,
-		children: /* @__PURE__ */ (0, V.jsx)(UHt, {
+		children: /* @__PURE__ */ (0, V.jsx)(WHt, {
 			value: i,
 			onChange: a,
 			selectOnOpen: !0
 		})
 	});
 }
-function GHt(e) {
-	return rb((t) => /* @__PURE__ */ (0, V.jsx)(WHt, {
+function KHt(e) {
+	return rb((t) => /* @__PURE__ */ (0, V.jsx)(GHt, {
 		...e,
 		close: t
 	}));
 }
-function KHt({ lists: e, add: t, close: n }) {
+function qHt({ lists: e, add: t, close: n }) {
 	let [r, i] = (0, f.useState)(""), [a, o] = (0, f.useState)([]), s = (e, t) => o((n) => t ? [...n, e] : n.filter((t) => t !== e));
 	return /* @__PURE__ */ (0, V.jsxs)(nb, {
 		title: U("shell:playlistDialog.addTitle"),
@@ -150380,7 +150400,7 @@ function KHt({ lists: e, add: t, close: n }) {
 			chosen: e.filter((e) => a.includes(e.id)).map((e) => e.id)
 		}),
 		onClose: n,
-		children: [/* @__PURE__ */ (0, V.jsx)(UHt, {
+		children: [/* @__PURE__ */ (0, V.jsx)(WHt, {
 			value: r,
 			onChange: i
 		}), e.length ? /* @__PURE__ */ (0, V.jsx)("div", {
@@ -150401,15 +150421,15 @@ function KHt({ lists: e, add: t, close: n }) {
 		})]
 	});
 }
-function qHt(e) {
-	return rb((t) => /* @__PURE__ */ (0, V.jsx)(KHt, {
+function JHt(e) {
+	return rb((t) => /* @__PURE__ */ (0, V.jsx)(qHt, {
 		...e,
 		close: t
 	}));
 }
 // src/application/playlists.js
 var IQ = { playlistWrite: void 0 };
-function JHt(e, t) {
+function YHt(e, t) {
 	e === "tag" ? (l5({ state: {
 		...Y,
 		tag: t,
@@ -150421,21 +150441,21 @@ function JHt(e, t) {
 		orient: ""
 	} }), Q.clearSearchField(), UQ.route(XQ()), gQ(), a$()) : JZ(e, t);
 }
-async function YHt({ title: e, count: t, save: n }) {
-	let { confirmed: r, result: i } = await GHt({
+async function XHt({ title: e, count: t, save: n }) {
+	let { confirmed: r, result: i } = await KHt({
 		title: e,
 		count: t,
 		save: n
 	});
-	r && (await oUt(i.id, i.current_asset_id, !0), AZ.actionReceipt(U("shell:playlistDialog.saved"), { undo: async () => {
+	r && (await sUt(i.id, i.current_asset_id, !0), AZ.actionReceipt(U("shell:playlistDialog.saved"), { undo: async () => {
 		await IQ.playlistWrite({
 			action: "delete",
 			id: i.id
 		}), YQ("/playlists");
 	} }));
 }
-async function XHt(e) {
-	let { confirmed: t, result: n } = await qHt({
+async function ZHt(e) {
+	let { confirmed: t, result: n } = await JHt({
 		lists: (await o6("/api/playlists")).items || [],
 		add: async ({ name: t, chosen: n }) => {
 			let r = t ? (await IQ.playlistWrite({
@@ -150469,19 +150489,19 @@ async function XHt(e) {
 	} });
 }
 function LQ() {
-	Xb(), zQ(!1), bHt();
+	Xb(), zQ(!1), xHt();
 	let e = mk(q("#stats"));
-	e?.path !== "/playlists" || !e.host.isConnected ? l5({ pageOpens: a5 + 1 }) : (yHt({ manage: !1 }), l5({ playlistsRevision: s5 + 1 }));
+	e?.path !== "/playlists" || !e.host.isConnected ? l5({ pageOpens: a5 + 1 }) : (bHt({ manage: !1 }), l5({ playlistsRevision: s5 + 1 }));
 }
-function ZHt(e) {
+function QHt(e) {
 	let t = new URLSearchParams(location.search);
 	for (let n of ["category", "queue"]) e[n] ? t.set(n, e[n]) : t.delete(n);
 	UQ.route("/review" + (t.size ? "?" + t : ""));
 }
-function QHt(e) {
+function $Ht(e) {
 	l5({ configurationRequestedSection: e }), UQ.navigatePath(Ww(e));
 }
-function $Ht() {
+function eUt() {
 	IQ.playlistWrite = (e) => o6("/api/playlist", {
 		method: "POST",
 		body: JSON.stringify(e)
@@ -150501,14 +150521,14 @@ var RQ = {
 	immerseScope: null,
 	immerseReturn: null
 };
-function eUt() {
+function tUt() {
 	let e = Number(new URLSearchParams(location.search).get("t"));
 	return Number.isFinite(e) && e > 0 ? {
 		time: e,
 		autoplay: !1
 	} : null;
 }
-function tUt() {
+function nUt() {
 	return hZ()?.exit() || Promise.resolve();
 }
 function zQ(e = !1, t = !1, { miniplayer: n = !0, preserveQueueRequest: r = null } = {}) {
@@ -150522,7 +150542,7 @@ function zQ(e = !1, t = !1, { miniplayer: n = !0, preserveQueueRequest: r = null
 		detailReturnNeedsRestore: !1
 	}), FQ(), e && UQ.route(Qx || "/");
 }
-function nUt() {
+function rUt() {
 	hZ()?.repaintPoster();
 }
 function BQ(e, t, n, r, i = null, a = {}) {
@@ -150551,19 +150571,19 @@ function BQ(e, t, n, r, i = null, a = {}) {
 		UQ.requestedQueue = () => VQ(n == null ? null : +n, !1, s, i, !0, e), l5({ queueOpens: o5 + 1 });
 	} else return VQ(n == null ? null : +n, !1, s, i, r);
 }
-function rUt(e, t = e, n = !0, r = null) {
+function iUt(e, t = e, n = !0, r = null) {
 	return BQ("mix", e, t, n, r);
 }
-function iUt(e, t = e, n = !0, r = null) {
+function aUt(e, t = e, n = !0, r = null) {
 	return BQ("editions", e, t, n, r);
 }
-function aUt(e, t = e, n = !0, r = null) {
+function oUt(e, t = e, n = !0, r = null) {
 	return BQ("parts", e, t, n, r);
 }
-function oUt(e, t = null, n = !0) {
+function sUt(e, t = null, n = !0) {
 	return BQ("playlist", e, t, n);
 }
-function sUt() {
+function cUt() {
 	return !!q("#grid").querySelector("[data-id],[data-mix-seed]") || !!document.querySelector("[data-video-wall]") || !q("#index").hidden || !q("#stats").hidden;
 }
 async function VQ(e, t = !0, n = null, r = null, i = !1, a = null, o = null, s = null) {
@@ -150578,7 +150598,7 @@ async function VQ(e, t = !0, n = null, r = null, i = !1, a = null, o = null, s =
 		return;
 	}
 	Xb(), e = e == null ? null : +e;
-	let c = r?.isConnected ? r : $x?.isConnected ? $x : null, l = r?.isConnected ? r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 > window.innerHeight / 2 : D9e, u = sUt(), d = e5 || !t && !u, f = qx.type === "item" ? Jx : zZ.cloneBarsContext(HZ());
+	let c = r?.isConnected ? r : $x?.isConnected ? $x : null, l = r?.isConnected ? r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 > window.innerHeight / 2 : D9e, u = cUt(), d = e5 || !t && !u, f = qx.type === "item" ? Jx : zZ.cloneBarsContext(HZ());
 	t ? l5({ detailReturnPath: location.pathname + location.search }) : i || l5({ detailReturnPath: YLe() || Qx }), t && AO(), hZ()?.showing() !== "item" && zQ(!1, !0, {
 		miniplayer: !1,
 		preserveQueueRequest: a
@@ -150618,22 +150638,22 @@ async function VQ(e, t = !0, n = null, r = null, i = !1, a = null, o = null, s =
 		selectMode: Xx,
 		selected: new Set(Yx),
 		seekSeconds: $.appSettings.seekSeconds,
-		resume: s ?? (t || e == null ? null : eUt())
+		resume: s ?? (t || e == null ? null : tUt())
 	}, o), FQ();
 }
-async function cUt() {
+async function lUt() {
 	let e = zZ.cloneBarsContext(Jx), t = Qx || "/", n = e5;
-	await tUt(), zQ(!1, !1, { miniplayer: !1 }), l5({ detailReturnBarsContext: null }), jO(), l5({ barsContext: e || {
+	await nUt(), zQ(!1, !1, { miniplayer: !1 }), l5({ detailReturnBarsContext: null }), jO(), l5({ barsContext: e || {
 		type: "home",
 		filters: Y
 	} }), n && UQ.managedPagePath(new URL(t, location.href).pathname) ? UQ.navigatePath(t) : (UQ.route(t), n ? l5({ pageOpens: a5 + 1 }) : (a$(), location.pathname === "/playlists" && LQ()));
 }
-async function lUt(e, t = !0) {
+async function uUt(e, t = !0) {
 	if (t) {
-		l5({ detailReturnPath: location.pathname + location.search }), qQ("/works/" + encodeURIComponent(e), "jav", () => lUt(e, !1));
+		l5({ detailReturnPath: location.pathname + location.search }), qQ("/works/" + encodeURIComponent(e), "jav", () => uUt(e, !1));
 		return;
 	}
-	let n = Ok.navigation.seq, r = zZ.cloneBarsContext(HZ()), i = !sUt(), a = YLe() || (i ? "/jav?tab=discover" : Qx) || "/jav?tab=discover";
+	let n = Ok.navigation.seq, r = zZ.cloneBarsContext(HZ()), i = !cUt(), a = YLe() || (i ? "/jav?tab=discover" : Qx) || "/jav?tab=discover";
 	hZ()?.showing() !== "jav" && zQ(!1, !0, { miniplayer: !1 }), l5({
 		detailReturnPath: a,
 		detailReturnBarsContext: r,
@@ -150645,7 +150665,7 @@ async function lUt(e, t = !0) {
 		code: e,
 		readOnly: !!s.ledger_read_only,
 		actions: {
-			close: () => void cUt(),
+			close: () => void lUt(),
 			navigate: (e) => UQ.navigatePath(e),
 			canonicalCode: (t) => {
 				Ok.navigation.seq === n && t && t !== e && (kk("/works/" + encodeURIComponent(t) + location.search + location.hash, {
@@ -150661,9 +150681,9 @@ async function lUt(e, t = !0) {
 	}), FQ());
 }
 async function HQ(e = null, t = !0) {
-	t ? (location.pathname !== "/immerse" && (RQ.immerseScope = Object.fromEntries(dqe(void 0, QUt())), RQ.immerseReturn = location.pathname + location.search), RQ.requestedImmerseId = e, UQ.route("/immerse")) : (hZ()?.closeMiniplayer(), await (await FBt(RQ.immerseHost)).open(e));
+	t ? (location.pathname !== "/immerse" && (RQ.immerseScope = Object.fromEntries(dqe(void 0, $Ut())), RQ.immerseReturn = location.pathname + location.search), RQ.requestedImmerseId = e, UQ.route("/immerse")) : (hZ()?.closeMiniplayer(), await (await IBt(RQ.immerseHost)).open(e));
 }
-function uUt() {
+function dUt() {
 	RQ.total = 0, RQ.facets = null, RQ.stageHost = {
 		player: {
 			settings: () => $.appSettings,
@@ -150680,7 +150700,7 @@ function uUt() {
 		openItem: (e) => void VQ(e)
 	}, RQ.stageOpen = () => !!hZ()?.isOpen();
 }
-function dUt() {
+function fUt() {
 	RQ.itemDetailHelpers = {
 		badgeHtml: (e, t, n) => $.srcBadge(e, t, n),
 		titleHtml: (e) => NT(e),
@@ -150695,10 +150715,10 @@ function dUt() {
 			cards: !0,
 			className: "related-skeleton"
 		}),
-		mixRelated: (e) => bUt(e),
+		mixRelated: (e) => xUt(e),
 		wireDrag: (e) => b$(e)
 	}, RQ.itemDetailActions = {
-		close: () => cUt(),
+		close: () => lUt(),
 		present: (e) => {
 			l5({ presentedItem: e });
 			let t = Jx;
@@ -150726,11 +150746,11 @@ function dUt() {
 		openTag: (e) => t$((t) => {
 			t.tag = e;
 		}),
-		addToPlaylist: (e) => XHt(e),
-		saveMix: (e) => YHt(e),
+		addToPlaylist: (e) => ZHt(e),
+		saveMix: (e) => XHt(e),
 		openPlaylists: () => YQ("/playlists"),
-		reveal: (e) => CVt(e),
-		sync: (e) => wVt(e),
+		reveal: (e) => wVt(e),
+		sync: (e) => TVt(e),
 		trashChanged: async (e, t) => {
 			Y.state === "ads" && (t || e === "trash") && (t || (jO(), zQ(!0, !1, { miniplayer: !1 })), await c$());
 		},
@@ -150775,7 +150795,7 @@ var UQ = {
 	queueOpenRequest: void 0,
 	initialOverlayOpened: void 0
 };
-function fUt() {
+function pUt() {
 	let e = wZ();
 	e ? e.navChanged() : q("#drawerScroll")?.querySelectorAll("[data-nav]").forEach((e) => e.setAttribute("aria-pressed", String(NQ(e.dataset.nav))));
 }
@@ -150792,7 +150812,7 @@ function WQ(e = {}) {
 	}, wZ()?.render(hQ.sidebarProps);
 }
 function GQ() {
-	WQ(), fUt(), PQ();
+	WQ(), pUt(), PQ();
 }
 function KQ() {
 	UQ.queueOpenRequest && (UQ.queueOpenRequest.cancelled = !0), UQ.queueOpenRequest = null, UQ.requestedQueue = null, l5({ pendingQueueRoute: null });
@@ -150809,7 +150829,7 @@ function JQ() {
 function YQ(e) {
 	UQ.route(e), l5({ pageOpens: a5 + 1 });
 }
-function pUt() {
+function mUt() {
 	UQ.routeMeta = (e) => {
 		let t = FO(e);
 		return t ? { route: t } : null;
@@ -150817,7 +150837,7 @@ function pUt() {
 		let t = FO(e);
 		return !!t && t.reload !== "reopen" && !UQ.catalogPage(e) && !EO(e) && e !== "/immerse";
 	}, UQ.openRoutePath = (e) => {
-		e === "/immerse" ? HQ(uWt()) : e === "/playlists" || UQ.catalogPage(e) ? YQ(e) : UQ.managedPagePath(e) ? UQ.navigatePath(e === "/subscriptions" ? _Wt() : e) : (dQ(!1, !0), YQ(vWt({
+		e === "/immerse" ? HQ(dWt()) : e === "/playlists" || UQ.catalogPage(e) ? YQ(e) : UQ.managedPagePath(e) ? UQ.navigatePath(e === "/subscriptions" ? vWt() : e) : (dQ(!1, !0), YQ(yWt({
 			kind: e.slice(1),
 			q: "",
 			scope: "local",
@@ -150826,7 +150846,7 @@ function pUt() {
 		})));
 	};
 }
-function mUt() {
+function hUt() {
 	UQ.surfaceEpoch = 0, UQ.surfacePath = () => decodeURIComponent(location.pathname), UQ.surfaceRequests = null, UQ.surfaceToken = (e) => ({
 		epoch: UQ.surfaceEpoch,
 		path: e,
@@ -150882,43 +150902,43 @@ var Q = {
 	junkQueueHelpers: void 0,
 	junkQueueActions: void 0
 };
-function hUt() {
-	Q.initialParams.has("loc") || (Y.loc = gUt(Y.loc), u5());
+function gUt() {
+	Q.initialParams.has("loc") || (Y.loc = _Ut(Y.loc), u5());
 }
-function gUt(e) {
+function _Ut(e) {
 	return r5e(e, $.sourceOnline);
 }
 function XQ(e = Y) {
 	return i5e(e);
 }
-function _Ut() {
+function vUt() {
 	l5(o5e(a5e(Y, $.appSettings, AZ.rollSeed)));
 }
 function ZQ(e = null) {
-	_Ut(), e && (Object.assign(Y, e), u5()), UQ.route(e ? XQ() : "/"), Q.clearSearchField(), zQ(!1), GQ(), a$();
+	vUt(), e && (Object.assign(Y, e), u5()), UQ.route(e ? XQ() : "/"), Q.clearSearchField(), zQ(!1), GQ(), a$();
 }
-function vUt(e, t = null) {
+function yUt(e, t = null) {
 	let n = e.id;
-	!e.medium || e.medium === "video" ? VQ(n, !0, null, t) : e.medium === "image" && e.location !== "online" ? window.open("/photo?id=" + n, "_blank", "noopener") : yUt(e).catch((e) => AZ.actionFailure(U("shell:receipt.genericAction"), Error(zZ.sourceHint(e.message))));
+	!e.medium || e.medium === "video" ? VQ(n, !0, null, t) : e.medium === "image" && e.location !== "online" ? window.open("/photo?id=" + n, "_blank", "noopener") : bUt(e).catch((e) => AZ.actionFailure(U("shell:receipt.genericAction"), Error(zZ.sourceHint(e.message))));
 }
-async function yUt(e) {
+async function bUt(e) {
 	await S9e(await o6("/api/reveal", {
 		method: "POST",
 		body: JSON.stringify({ id: e.id })
 	}), () => AZ.toast({ text: U("shell:sourceTools.revealed") }));
 }
-function bUt(e) {
+function xUt(e) {
 	return Q.mixRelatedCache.has(e) || Q.mixRelatedCache.set(e, o6("/api/related?id=" + e + "&limit=28").then((t) => (t.items || []).filter((t) => t.id !== e)).catch((t) => {
 		throw Q.mixRelatedCache.delete(e), t;
 	})), Q.mixRelatedCache.get(e);
 }
-function xUt(e, t) {
-	hZ()?.miniplayerTakesCard(e) ? hZ().miniplayerPlay(e.id) : SUt(e, t);
-}
 function SUt(e, t) {
-	e.edition_group ? iUt(e.edition_group.seed_id, e.id, !0, t) : e.part_group ? aUt(e.part_group.seed_id, e.id, !0, t) : VQ(e.id, !0, null, t);
+	hZ()?.miniplayerTakesCard(e) ? hZ().miniplayerPlay(e.id) : CUt(e, t);
 }
-async function CUt(e, t) {
+function CUt(e, t) {
+	e.edition_group ? aUt(e.edition_group.seed_id, e.id, !0, t) : e.part_group ? oUt(e.part_group.seed_id, e.id, !0, t) : VQ(e.id, !0, null, t);
+}
+async function wUt(e, t) {
 	try {
 		let n = await o6("/api/watch-later", {
 			method: "POST",
@@ -150935,7 +150955,7 @@ async function CUt(e, t) {
 		AZ.actionFailure(U("shell:watchLater.updateAction"), e);
 	}
 }
-async function wUt(e, t) {
+async function TUt(e, t) {
 	try {
 		await o6("/api/batch", {
 			method: "POST",
@@ -150959,7 +150979,7 @@ async function wUt(e, t) {
 		throw AZ.actionFailure(U("shell:receipt.genericAction"), e), e;
 	}
 }
-async function TUt(e, t, n, r) {
+async function EUt(e, t, n, r) {
 	let i = Number(e.rating) || 0, a = T9e(i, t), o = async (t, r) => {
 		let i = (await o6("/api/feedback", {
 			method: "POST",
@@ -150979,7 +150999,7 @@ async function TUt(e, t, n, r) {
 		throw r?.aborted || AZ.actionFailure(U("shell:ratingAction.label"), e), e;
 	}
 }
-async function EUt(e) {
+async function DUt(e) {
 	let t = new URLSearchParams();
 	if (OQ() && t.set("jav", "1"), e.type === "entity" ? (t.set("scope_kind", e.kind), t.set("scope_name", e.name)) : e.type === "item" && t.set("id", String(e.id)), e.type === "home" && Y.state && t.set("state", Y.state), e.type !== "item") {
 		let e = zZ.activeFilterState();
@@ -151007,7 +151027,7 @@ async function EUt(e) {
 			e[n] && t.set(n, e[n]);
 		});
 	}
-	return YBt(t.toString(), Q.topsQueryParams(e).toString());
+	return XBt(t.toString(), Q.topsQueryParams(e).toString());
 }
 function QQ(e, t) {
 	if (t.browse !== "folders") {
@@ -151042,14 +151062,14 @@ function QQ(e, t) {
 }
 function $Q(e) {
 	let t = HZ();
-	t.type !== "entity" && r$({ tags: AUt(e) }), WQ({
+	t.type !== "entity" && r$({ tags: jUt(e) }), WQ({
 		filters: { ...e },
 		columns: QQ(t, e)
 	}), s$();
 }
 async function e$(e) {
-	let t = ++Q.facetCountsSeq, [n] = await EUt(e);
-	t === Q.facetCountsSeq && (e.type === "home" && (RQ.facets = n), WQ({ latest: nWt(n, e) }));
+	let t = ++Q.facetCountsSeq, [n] = await DUt(e);
+	t === Q.facetCountsSeq && (e.type === "home" && (RQ.facets = n), WQ({ latest: rWt(n, e) }));
 }
 function t$(e) {
 	let t = HZ();
@@ -151068,7 +151088,7 @@ function t$(e) {
 		} }), UQ.route(XQ()), gQ(), a$();
 	} else e(Y), u5(), UQ.route(XQ()), $Q(Y), e$(qx);
 }
-function DUt() {
+function OUt() {
 	return {
 		tiers: null,
 		tiersPending: !1,
@@ -151086,7 +151106,7 @@ function DUt() {
 		combo: [],
 		comboHidden: !0,
 		comboHost: q("#combo"),
-		actions: OUt(),
+		actions: kUt(),
 		helpers: {
 			wireDrag: b$,
 			wireScroller: (e) => {
@@ -151109,7 +151129,7 @@ function r$(e) {
 			revision: Q.controller.revision
 		}
 	}, Q.catalogFilterProps = {
-		...Q.catalogFilterProps || DUt(),
+		...Q.catalogFilterProps || OUt(),
 		...e
 	}, Q.catalogFilterMounting || (hk(t) ? yk(t, e) : (!t.firstChild && !n && (t.innerHTML = wVe(Q.catalogViews(), Q.catalogFilterProps.state, i$(), !r), R6(t)), Q.catalogFilterMounting = vk("catalog-filter", Q.catalogFilterProps, {
 		container: t,
@@ -151118,7 +151138,7 @@ function r$(e) {
 		Q.catalogFilterMounting = null;
 	})));
 }
-function OUt() {
+function kUt() {
 	return {
 		currentHref: () => {
 			let e = new URL(XQ(), location.origin);
@@ -151152,25 +151172,25 @@ function OUt() {
 		setSort: (e, t) => {
 			Y.sort = e, Y.dir = t, u5(), v$();
 		},
-		reshuffle: () => rWt(),
+		reshuffle: () => iWt(),
 		showAll: () => {
 			Y.thumb = "0", u5(), r$({ previewOnly: !1 }), v$();
 		},
 		setLayout: (e) => {
-			OQ() ? NHt(e) : MHt(e);
+			OQ() ? PHt(e) : NHt(e);
 		},
 		moreTops: async (e) => {
 			let t = Q.catalogTopsPages;
 			if (!t) return [];
-			let n = t[e] + 1, r = (await XBt(Q.topsQueryParams(t.context, n).toString()))[e] || [];
-			return t[e] = n, e === "performers" ? r.map(jUt) : r.map(MUt);
+			let n = t[e] + 1, r = (await ZBt(Q.topsQueryParams(t.context, n).toString()))[e] || [];
+			return t[e] = n, e === "performers" ? r.map(MUt) : r.map(NUt);
 		},
 		emptyTrash: () => {
-			LUt();
+			RUt();
 		}
 	};
 }
-function kUt() {
+function AUt() {
 	return OQ() ? {
 		name: "jav-layout",
 		label: U("shell:cardLayout.jav"),
@@ -151186,27 +151206,27 @@ function kUt() {
 function i$() {
 	return {
 		sorts: UZ(Y.sort, Y.dir),
-		layout: kUt(),
+		layout: AUt(),
 		state: Y.state || "",
 		query: Y.q || "",
 		trash: Y.state === "trash",
 		previewOnly: Y.thumb === "1" && Y.state !== "trash"
 	};
 }
-function AUt(e) {
+function jUt(e) {
 	return Q.catalogTagRows.map((t) => ({
 		...t,
 		selected: Q.tagPressed(e.tag, t.k)
 	}));
 }
-function jUt(e) {
+function MUt(e) {
 	return {
 		...e,
 		name: e.k,
 		ringHtml: Tb(e.k, e, null)
 	};
 }
-function MUt(e) {
+function NUt(e) {
 	return {
 		name: e.k,
 		has_logo: e.has_logo,
@@ -151215,7 +151235,7 @@ function MUt(e) {
 		logo: e.has_logo ? Cb(e.k, "icon", e.logo_version) : ""
 	};
 }
-function NUt(e, t) {
+function PUt(e, t) {
 	Q.barsPendingSeq = t, Q.catalogFilterProps?.tiers ? r$({
 		tiersPending: !0,
 		tiersError: "",
@@ -151227,7 +151247,7 @@ function NUt(e, t) {
 		state: e.state || ""
 	}));
 }
-function PUt(e, t) {
+function FUt(e, t) {
 	Q.barsPendingSeq === e && (Q.barsPendingSeq = 0, r$({
 		tiersPending: !1,
 		tiersError: t ? L4(t) : ""
@@ -151243,16 +151263,16 @@ async function a$() {
 		Y.seed || "",
 		OQ()
 	]);
-	NUt(n, e);
+	PUt(n, e);
 	let i;
 	try {
-		i = await EUt(t);
+		i = await DUt(t);
 	} catch (t) {
-		throw PUt(e, t), t;
+		throw FUt(e, t), t;
 	}
 	let [a, o] = i;
 	if (e !== Q.barsRequestSeq) {
-		PUt(e);
+		FUt(e);
 		return;
 	}
 	let s = r + "\n" + JSON.stringify([a, o]);
@@ -151281,18 +151301,18 @@ async function a$() {
 	})), Q.barsPendingSeq = 0, r$({
 		tiers: {
 			key: String(Q.barsRequestSeq),
-			performers: o.performers.map(jUt),
-			studios: o.studios.map(MUt)
+			performers: o.performers.map(MUt),
+			studios: o.studios.map(NUt)
 		},
 		tiersPending: !1,
 		empty: l,
-		tags: AUt(n),
+		tags: jUt(n),
 		views: Q.catalogViews(),
 		state: n.state || ""
 	}), s$(), hQ.sidebarCatalog = {
 		kind: "catalog",
 		key: String(++hQ.sidebarContentSeq),
-		facets: nWt(a, t)
+		facets: rWt(a, t)
 	}, WQ({
 		content: hQ.sidebarCatalog,
 		filters: { ...n },
@@ -151300,7 +151320,7 @@ async function a$() {
 		columns: QQ(t, n)
 	});
 }
-function FUt(e, t) {
+function IUt(e, t) {
 	RQ.total = e, Y.state === "trash" && (lQ.trashCount = {
 		total: RQ.total,
 		shown: t
@@ -151313,14 +151333,14 @@ function FUt(e, t) {
 		shown: t
 	} });
 }
-function IUt() {
+function LUt() {
 	let e = Q.lastCount;
 	return e && e.at === location.pathname + location.search ? {
 		total: e.total,
 		shown: e.shown
 	} : null;
 }
-function LUt() {
+function RUt() {
 	let e = lQ.trashCount?.total ?? 0;
 	return lr({
 		title: U("shell:trash.empty"),
@@ -151350,7 +151370,7 @@ function o$(e) {
 		t.tag = e ? Q.withTagToggled(t.tag, e) : "";
 	});
 }
-function RUt(e) {
+function zUt(e) {
 	let t = [];
 	e.creator && t.push({
 		kind: "clear",
@@ -151398,7 +151418,7 @@ function RUt(e) {
 }
 function s$() {
 	r$({
-		combo: RUt(Y),
+		combo: zUt(Y),
 		comboHidden: !Q.catalogOnScreen()
 	});
 }
@@ -151410,29 +151430,29 @@ async function c$() {
 			filters: Y
 		},
 		detailReturnBarsContext: null
-	}), zQ(!1), Y.state === "ads") return GUt(e);
+	}), zQ(!1), Y.state === "ads") return KUt(e);
 	Q.controller.page === "/junk-files" && l$(), iQ(), gQ();
-	let t = VUt(e);
-	return QZ(location.pathname) && Y.browse !== "folders" ? HVt() : eQ(), s$(), q("#count").classList.remove("manage-static", "junkcount"), t;
+	let t = HUt(e);
+	return QZ(location.pathname) && Y.browse !== "folders" ? UVt() : eQ(), s$(), q("#count").classList.remove("manage-static", "junkcount"), t;
 }
-function zUt(e) {
+function BUt(e) {
 	Q.controller.settle(e);
 }
 function l$() {
 	let e = q("#grid");
 	Xb(e), bk(e), Q.controller.clear(), e.innerHTML = "";
 }
-function BUt(e) {
+function VUt(e) {
 	let t = document.createElement("div");
 	return t.className = "peach-react", Bbe(e, () => {
 		e.textContent = "", e.append(t);
 	}), t;
 }
-function VUt(e) {
-	return UUt("/", WUt, e, { place: BUt });
-}
 function HUt(e) {
-	return UUt("/junk-files", XUt, e);
+	return WUt("/", GUt, e, { place: VUt });
+}
+function UUt(e) {
+	return WUt("/junk-files", ZUt, e);
 }
 function u$() {
 	return !!mk(q("#grid"));
@@ -151443,7 +151463,7 @@ function d$() {
 function f$(e) {
 	yk(q("#grid"), e);
 }
-function UUt(e, t, n, r = {}) {
+function WUt(e, t, n, r = {}) {
 	let i = q("#grid");
 	Q.controller.page && Q.controller.page !== e && l$();
 	let a = Q.controller.begin(e, u$()), o = t();
@@ -151482,7 +151502,7 @@ function g$() {
 		seekSeconds: $.appSettings.seekSeconds
 	}));
 }
-function WUt() {
+function GUt() {
 	let e = decodeURIComponent(location.pathname), t = l6(e), n = Y.state === "trash";
 	return {
 		mode: "catalog",
@@ -151496,7 +151516,7 @@ function WUt() {
 		seekSeconds: $.appSettings.seekSeconds,
 		revision: Q.controller.revision,
 		wireDrag: b$,
-		settled: zUt,
+		settled: BUt,
 		skeletonHtml: () => m$(),
 		filters: { ...Y },
 		batchSize: $.appSettings.batchSize,
@@ -151509,7 +151529,7 @@ function WUt() {
 		}),
 		mix: t && e !== "/wall" && !n && Y.browse !== "folders",
 		countRow: q("#count"),
-		onCount: FUt,
+		onCount: IUt,
 		onCountFailed: () => r$({ count: !1 }),
 		empty: ({ trash: e, libraryEmpty: t }) => e ? {
 			icon: "trash",
@@ -151522,12 +151542,12 @@ function WUt() {
 		canLoadMore: () => q("#stats").hidden && q("#index").hidden
 	};
 }
-function GUt(e) {
+function KUt(e) {
 	let t = q("#count");
-	return Q.controller.page === "/junk-files" && u$() && !Q.controller.pending && t.querySelector(":scope > .peach-react:not([data-junk-count-skeleton])") || (l$(), iQ(U("shell:skeleton.loadingJunkFiles"))), gQ(), s$(), t.classList.add("manage-static", "junkcount"), t.classList.remove("is-stuck"), HUt(e);
+	return Q.controller.page === "/junk-files" && u$() && !Q.controller.pending && t.querySelector(":scope > .peach-react:not([data-junk-count-skeleton])") || (l$(), iQ(U("shell:skeleton.loadingJunkFiles"))), gQ(), s$(), t.classList.add("manage-static", "junkcount"), t.classList.remove("is-stuck"), UUt(e);
 }
-var KUt = "/api/ads/dispose-all", qUt = "/api/ads/restore-all";
-function JUt(e, t, n) {
+var qUt = "/api/ads/dispose-all", JUt = "/api/ads/restore-all";
+function YUt(e, t, n) {
 	return lr({
 		title: U("shell:batchJunk.disposeAll"),
 		body: l7(U("shell:batchJunk.confirmDisposeAll", { count: t }), "undo"),
@@ -151537,7 +151557,7 @@ function JUt(e, t, n) {
 		onConfirm: async () => {
 			let r;
 			try {
-				r = await o6(KUt, {
+				r = await o6(qUt, {
 					method: "POST",
 					body: JSON.stringify({
 						kind: e,
@@ -151550,7 +151570,7 @@ function JUt(e, t, n) {
 				throw e?.status === 400 ? (await c$(), Error(U("shell:batchJunk.queueChanged"))) : e;
 			}
 			await c$(), AZ.actionReceipt(U("shell:batchJunk.doneDispose", { count: r.changed }), { undo: async () => {
-				await o6(qUt, {
+				await o6(JUt, {
 					method: "POST",
 					body: JSON.stringify({ ids: r.ids })
 				}), await c$();
@@ -151558,7 +151578,7 @@ function JUt(e, t, n) {
 		}
 	});
 }
-async function YUt(e, t) {
+async function XUt(e, t) {
 	let n = [e.id], r = t === "dispose", i = t === "reconsider-junk";
 	try {
 		await o6("/api/batch", {
@@ -151583,7 +151603,7 @@ async function YUt(e, t) {
 		throw AZ.actionFailure(U("shell:receipt.genericAction"), e), e;
 	}
 }
-function XUt() {
+function ZUt() {
 	return {
 		...pj(location.search),
 		helpers: Q.junkQueueHelpers,
@@ -151593,12 +151613,12 @@ function XUt() {
 		selectMode: Xx,
 		selected: new Set(Yx),
 		countRow: q("#count"),
-		settled: zUt,
+		settled: BUt,
 		skeletonHtml: () => aHe(U("shell:skeleton.loadingJunkFiles")),
 		canLoadMore: () => q("#stats").hidden && q("#index").hidden
 	};
 }
-function ZUt() {
+function QUt() {
 	Q.initialParams = new URLSearchParams(location.search), Q.resolveSort = (e, t, n = $.appSettings.defaultSort) => t5e(e, t, $.appSettings, n), l5(o5e(n5e(location, $.appSettings, AZ.rollSeed))), Q.searchValueSnapshot = {
 		text: "",
 		scrollLeft: 0
@@ -151620,16 +151640,16 @@ function ZUt() {
 		};
 	};
 }
-function QUt() {
+function $Ut() {
 	let e = HZ(), t = {
 		...zZ.activeFilterState(),
 		jav: OQ() ? "1" : ""
 	};
 	return e.type === "entity" && e.kind !== "tag" && (t[e.kind] = e.name), t;
 }
-function $Ut() {
+function eWt() {
 	LZ.handler(q("#wallBtn"), "onclick", () => {
-		dQ(!1, !0), UQ.navigatePath(fqe(void 0, QUt()));
+		dQ(!1, !0), UQ.navigatePath(fqe(void 0, $Ut()));
 	}), Q.mixRelatedCache = /* @__PURE__ */ new Map(), Q.reduceMotion = () => matchMedia("(prefers-reduced-motion:reduce)").matches, Q.tagList = (e = Y.tag) => String(e || "").split(",").filter(Boolean), Q.tagPressed = (e, t) => Q.tagList(e).includes(String(t)), Q.withTagToggled = (e, t) => {
 		let n = Q.tagList(e), r = n.indexOf(t);
 		return r >= 0 ? n.splice(r, 1) : n.push(t), n.join(",");
@@ -151643,12 +151663,12 @@ function $Ut() {
 			let r = await mZ(RQ.stageHost);
 			return n.throwIfAborted(), r.mountWallPlayer(e, t, n);
 		},
-		wallDetails: SUt,
-		open: (e, t) => xUt(e, t),
-		openResource: (e, t) => hZ()?.miniplayerTakesCard(e) ? hZ().miniplayerPlay(e.id) : vUt(e, t),
+		wallDetails: CUt,
+		open: (e, t) => SUt(e, t),
+		openResource: (e, t) => hZ()?.miniplayerTakesCard(e) ? hZ().miniplayerPlay(e.id) : yUt(e, t),
 		openShort: (e) => hZ()?.miniplayerTakesCard(e) ? hZ().miniplayerPlay(e.id) : HQ(e.id),
 		openShorts: () => HQ(),
-		openMix: (e, t) => rUt(e, e, !0, t),
+		openMix: (e, t) => iUt(e, e, !0, t),
 		openEntity: (e, t) => JZ(e, t),
 		openUnowned: () => ZQ({ owner: "none" }),
 		toggleTag: (e) => {
@@ -151656,12 +151676,12 @@ function $Ut() {
 				t.tag = Q.tagPressed(t.tag, e) ? "" : e;
 			});
 		},
-		toggleSelection: (e, t) => lHt(e, t),
+		toggleSelection: (e, t) => uHt(e, t),
 		selectCardRectangle: fQ,
-		watchLater: (e, t) => CUt(e, t),
-		rate: (e, t, n, r) => TUt(e, t, n, r),
-		resourceOperation: (e, t) => wUt(e, t),
-		mixRelated: (e) => bUt(e),
+		watchLater: (e, t) => wUt(e, t),
+		rate: (e, t, n, r) => EUt(e, t, n, r),
+		resourceOperation: (e, t) => TUt(e, t),
+		mixRelated: (e) => xUt(e),
 		canFlip: () => !Xx && !y$() && !window.__scrolling && !Q.reduceMotion()
 	}, Q.topsQueryParams = (e, t = 0) => {
 		let n = new URLSearchParams({
@@ -151691,7 +151711,7 @@ function $Ut() {
 		href: e.k ? s6[e.k] : "/"
 	})), Q.TAGS_FIRST = 26, LZ.listen(q("#catalogFilter"), "click", (e) => {
 		let t = e.target.closest?.("[data-catalog-view]");
-		t && !e.defaultPrevented && (e.preventDefault(), OUt().setView(t.dataset.catalogView));
+		t && !e.defaultPrevented && (e.preventDefault(), kUt().setView(t.dataset.catalogView));
 	}), Q.catalogOnScreen = () => q("#index").hidden && q("#stats").hidden, Q.COMBO_LABELS = {
 		creator: U("shell:shared.creators"),
 		studio: U("shell:shared.studios"),
@@ -151700,27 +151720,27 @@ function $Ut() {
 		Q.catalogFilterProps && r$({ comboHidden: !0 });
 	};
 }
-function eWt() {
+function tWt() {
 	Q.junkQueueHelpers = { badgeHtml: (e, t) => $.srcBadge(e, t) }, Q.junkQueueActions = {
 		selectRectangle: fQ,
 		navigate: (e) => {
 			Xx && dQ(!1, !0), UQ.route(e);
 		},
-		toggleSelection: (e, t) => lHt(e, t),
+		toggleSelection: (e, t) => uHt(e, t),
 		selectAll: (e, t) => {
 			e.forEach((e) => t ? Yx.add(e) : Yx.delete(e)), dQ(Yx.size > 0);
 		},
 		open: (e, t) => e.junk_kind === "image" ? window.open("/photo?id=" + e.id, "_blank", "noopener") : VQ(e.id, !0, null, t),
 		reveal: async (e) => {
 			try {
-				return await yUt(e), "";
+				return await bUt(e), "";
 			} catch (e) {
 				return zZ.sourceHint(e.message);
 			}
 		},
-		operate: (e, t) => YUt(e, t),
+		operate: (e, t) => XUt(e, t),
 		disposeAll: (e, t, n) => {
-			JUt(e, t, n);
+			YUt(e, t, n);
 		}
 	};
 }
@@ -151758,7 +151778,7 @@ async function _$(e = !1) {
 		if (e) throw t;
 		return $.sourceOnline;
 	}
-	return document.body.classList.toggle("offline-source", Object.values($.sourceOnline).includes(!1)), hUt(), $.sourceOnline;
+	return document.body.classList.toggle("offline-source", Object.values($.sourceOnline).includes(!1)), gUt(), $.sourceOnline;
 }
 function v$() {
 	let e = UQ.surfacePath();
@@ -151769,7 +151789,7 @@ function v$() {
 		state: Ok.navigation.location.state
 	}), t;
 }
-function tWt(e) {
+function nWt(e) {
 	if (e === "local") return {
 		kind: "glyph",
 		name: "hard-drive"
@@ -151790,7 +151810,7 @@ function tWt(e) {
 		cost: "free"
 	};
 }
-function nWt(e, t) {
+function rWt(e, t) {
 	let n = (e, t = (e) => N4(e, "label") || PT(e.k)) => (e || []).map((e) => ({
 		value: String(e.k),
 		label: t(e),
@@ -151801,7 +151821,7 @@ function nWt(e, t) {
 			value: e.k,
 			label: C6[e.k] || e.k,
 			n: e.n ?? null,
-			dot: tWt(e.k),
+			dot: nWt(e.k),
 			...$.sourceOffline(e.k) ? { offline: $.OFFLINE_HINT } : {}
 		})),
 		regions: n(e.regions),
@@ -151813,7 +151833,7 @@ function nWt(e, t) {
 		duration: !!e.stats?.duration
 	};
 }
-async function rWt(e = !1) {
+async function iWt(e = !1) {
 	if (e && (document.hidden || !l6(decodeURIComponent(location.pathname)) || RQ.stageOpen() || RQ.immerseOpen() || Xx || Yx.size || document.activeElement === q("#q"))) return !1;
 	if (!q("#stats").hidden) {
 		let e = decodeURIComponent(location.pathname), t = UQ.routeMeta(e)?.route.refresh;
@@ -151842,36 +151862,36 @@ async function rWt(e = !1) {
 function y$() {
 	return document.body.classList.contains("censor");
 }
-function iWt(e) {
+function aWt(e) {
 	document.body.classList.toggle("censor", e), $.settingsStore.notify();
 }
-function aWt(e) {
-	localStorage.setItem($.CENSOR_KEY, e ? "1" : "0"), iWt(e), e && Xb();
+function oWt(e) {
+	localStorage.setItem($.CENSOR_KEY, e ? "1" : "0"), aWt(e), e && Xb();
 }
-function oWt() {
+function sWt() {
 	return ZPe(localStorage.getItem("peach.sfw-shortcut")) || ZPe("Shift+KeyS");
 }
-function sWt(e) {
+function cWt(e) {
 	e ? localStorage.setItem(KPe, QPe(e)) : localStorage.removeItem(KPe), $.settingsStore.notify();
 }
-function cWt(e) {
+function lWt(e) {
 	localStorage.setItem("peach.high-contrast", String(e)), document.documentElement.classList.toggle("board-high-contrast", e), $.settingsStore.notify();
 }
 function b$(e) {
 	return U6(e, { drag: !0 });
 }
-function lWt() {
+function uWt() {
 	["#nrow", "#count"].forEach((e) => b$(q(e))), document.querySelectorAll(".tier,.srow").forEach(b$);
 }
-function uWt() {
+function dWt() {
 	let e = new URLSearchParams(location.search).get("id");
 	return /^\d+$/.test(e || "") ? Number(e) : void 0;
 }
-function dWt() {
+function fWt() {
 	$.sourceOnline = {}, $.sourceProblems = {}, $.sourceOffline = (e) => $.sourceOnline[e] === !1, $.OFFLINE_HINT = U("shell:storageOffline.hint"), $.OFFLINE_REASON = { local: U("shell:storageOffline.localLabel") }, $.offlineReason = (e) => $.sourceProblems[e] || $.OFFLINE_REASON[e] || U("shell:storageOffline.other"), $.settingsStore = ix(), $.appSettings = $.settingsStore.value, h7e($.settingsStore), LZ.own(c7e($.settingsStore)), i4e($n), a4e($.appSettings.performerNameLanguage), $.saveSettings = () => $.settingsStore.save(), LZ.listen(window, "peach:preferences-save-failed", (e) => AZ.toast(e.detail, { warn: !0 })), document.documentElement.style.setProperty("--hover-delay", `${$.appSettings.hoverDelaySeconds}s`), hr($.appSettings.uiSounds), uee(), b7(), JSe(), W7(), q7(), LZ.own(Ok.listen(nCe(() => location.pathname === "/", LZ.signal))), J7(), $.catalogLoadWaiters = [], $.nextCatalogLoad = () => new Promise((e) => $.catalogLoadWaiters.push(e)), $.handOff = (e) => ($.catalogLoadWaiters.splice(0).forEach((t) => t(e)), e), $.settingsEffects = {
 		browsePreferences: (e) => {
 			let t = (t) => e.includes(t);
-			t("theme") && b7(), t("accent") && J7(), t("homeGlow") && (K7(), q7()), t("photoLayout") && KZ(), t("homeTiers") && n$(), t("feedNewRows") ? UVt(Y.browse === "folders") : t("feedLimit") && tQ(), t("homePreviewOnly") && $.settingsEffects.homePreviewOnly(), (t("defaultSort") || t("defaultSortDirection")) && !new URLSearchParams(location.search).has("sort") && location.pathname === "/" ? $.settingsEffects.defaultSort() : (t("homeShortsLimit") || t("batchSize")) && l6(location.pathname) && c$(), (t("followLayout") || t("followPageSize") || t("queueSort")) && u5();
+			t("theme") && b7(), t("accent") && J7(), t("homeGlow") && (K7(), q7()), t("photoLayout") && KZ(), t("homeTiers") && n$(), t("feedNewRows") ? WVt(Y.browse === "folders") : t("feedLimit") && tQ(), t("homePreviewOnly") && $.settingsEffects.homePreviewOnly(), (t("defaultSort") || t("defaultSortDirection")) && !new URLSearchParams(location.search).has("sort") && location.pathname === "/" ? $.settingsEffects.defaultSort() : (t("homeShortsLimit") || t("batchSize")) && l6(location.pathname) && c$(), (t("followLayout") || t("followPageSize") || t("queueSort")) && u5();
 		},
 		performerNameLanguage: () => {
 			a4e($.appSettings.performerNameLanguage), rQ.syncPageTitle(location.href), Q.barsRendered = "", a$();
@@ -151905,19 +151925,19 @@ function dWt() {
 			}), document.documentElement.style.setProperty("--hover-delay", `${$.appSettings.hoverDelaySeconds}s`);
 		},
 		seekSeconds: () => g$(),
-		groupCollapse: () => FHt(),
-		feedAutoScroll: () => GVt(),
+		groupCollapse: () => IHt(),
+		feedAutoScroll: () => KVt(),
 		feedLimit: () => tQ(),
 		feedCompilations: () => tQ(),
 		miniplayer: () => {
 			$.appSettings.miniplayer || hZ()?.closeMiniplayer();
 		},
 		javImage: () => {
-			fxe(document, $.appSettings.javImage), g$(), document.querySelectorAll("img[data-jav-image].cover").forEach(Rb), nUt();
+			fxe(document, $.appSettings.javImage), g$(), document.querySelectorAll("img[data-jav-image].cover").forEach(Rb), rUt();
 		},
 		searchHistoryLimit: () => yk(q("#searchMenu"), { historyLimit: $.appSettings.searchHistoryLimit }),
 		searchRecommendations: () => yk(q("#searchMenu"), { recommend: $.appSettings.searchRecommendations }),
-		feedNewRows: () => UVt(Y.browse === "folders"),
+		feedNewRows: () => WVt(Y.browse === "folders"),
 		homeShorts: () => {
 			l6(location.pathname) && c$();
 		},
@@ -151935,36 +151955,36 @@ function dWt() {
 		return `<span class="${n || "src"} ${t === "metered" ? "metered" : "free"}" title="${J(r)}" aria-label="${J(r)}">` + ($.SRCICON[e] || "") + "</span>";
 	};
 }
-function fWt() {
-	$.CENSOR_KEY = "peach-censor", iWt(localStorage.getItem($.CENSOR_KEY) === "1");
+function pWt() {
+	$.CENSOR_KEY = "peach-censor", aWt(localStorage.getItem($.CENSOR_KEY) === "1");
 }
 // src/application/index.js
 var x$ = {
 	peopleIndexLayout: void 0,
 	personAvatar: void 0
 };
-function pWt() {
+function mWt() {
 	return $.appSettings.followLayout === "table" ? "table" : "default";
 }
-function mWt() {
+function hWt() {
 	return e8(location.search);
 }
-function hWt(e) {
+function gWt(e) {
 	return qxe(e);
 }
-function gWt(e) {
-	UQ.route(hWt(e));
+function _Wt(e) {
+	UQ.route(gWt(e));
 }
-function _Wt(e = "") {
+function vWt(e = "") {
 	return Jxe(location.search, e);
 }
-function vWt(e) {
+function yWt(e) {
 	return Qb(e);
 }
 function S$() {
 	q("#stats").hidden = !0, q("#index").hidden = !1, l$(), Q.hideCatalogCombo(), q("#count").textContent = "", q("#loadSentinel").hidden = !0;
 }
-function yWt(e, t) {
+function bWt(e, t) {
 	l5({ state: {
 		...Y,
 		state: "",
@@ -151972,12 +151992,12 @@ function yWt(e, t) {
 		tag_match: t
 	} }), dQ(!1, !1), UQ.route(XQ()), gQ(), GQ(), a$();
 }
-function bWt() {
+function xWt() {
 	LZ.listen(document, "click", (e) => {
-		e.target.closest?.("[data-empty-settings]") && QHt("library");
+		e.target.closest?.("[data-empty-settings]") && $Ht("library");
 	}), x$.peopleIndexLayout = () => Dnt($.appSettings.peopleLayout), x$.personAvatar = Wxe;
 }
-function xWt() {
+function SWt() {
 	x$.controller = Gxe({
 		route: UQ.route,
 		hideIndex: () => {
@@ -151987,8 +152007,8 @@ function xWt() {
 	});
 }
 // src/board-tooltip.ts
-var SWt = (e) => e.replace(/\s+/g, " ").trim();
-function CWt(e) {
+var CWt = (e) => e.replace(/\s+/g, " ").trim();
+function wWt(e) {
 	let t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n = "", r;
 	for (; r = t.nextNode();) {
 		let e = r.parentElement;
@@ -151996,12 +152016,12 @@ function CWt(e) {
 		let t = document.createRange();
 		t.selectNodeContents(r), [...t.getClientRects()].some((e) => e.width > 0 && e.height > 0) && getComputedStyle(e).visibility === "visible" && (n += r.textContent);
 	}
-	return SWt(n);
+	return CWt(n);
 }
 function C$(e) {
 	let t = e.getBoundingClientRect();
 	if (t.width && t.height) {
-		if (e.matches("a") && CWt(e) && !wWt(e)) {
+		if (e.matches("a") && wWt(e) && !TWt(e)) {
 			let t = document.createRange();
 			t.selectNodeContents(e);
 			let n = t.getBoundingClientRect();
@@ -152014,7 +152034,7 @@ function C$(e) {
 	let r = Math.min(...n.map((e) => e.left)), i = Math.min(...n.map((e) => e.top));
 	return new DOMRect(r, i, Math.max(...n.map((e) => e.right)) - r, Math.max(...n.map((e) => e.bottom)) - i);
 }
-function wWt(e) {
+function TWt(e) {
 	if (e.matches(".middle-truncated") || e.querySelector(".middle-truncated") || [e, ...e.querySelectorAll("*")].some((e) => e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1))) return !0;
 	let t = document.createRange();
 	t.selectNodeContents(e);
@@ -152025,7 +152045,7 @@ function wWt(e) {
 	}
 	return !1;
 }
-function TWt() {
+function EWt() {
 	let e = document.createElement("div");
 	e.className = "ui-board-tooltip", e.id = "board-control-tooltip", e.role = "tooltip", e.popover = "manual", e.hidden = !0, document.body.append(e);
 	let t = null, n = "", r = null, i, a, o = !1, s = null, c = () => e.hasAttribute("data-copy-key") && !!document.querySelector("[data-copy-bar]"), l = () => c() && (o || !!e.querySelector("[data-copy-inline],[contenteditable]") || !!document.querySelector("[data-copy-choice],[data-copy-bar][aria-busy=\"true\"]")), u = (t) => {
@@ -152038,7 +152058,7 @@ function TWt() {
 	}, f = (a, o, c = null) => {
 		if (l() || !(a instanceof Element)) return;
 		let f = a.closest("[title]");
-		(!t?.contains(a) || f && !f.contains(t)) && f && !f.closest(".vjs-control") && f.title.trim() && (d(), t = f, n = f.title, r = f.getAttribute("aria-describedby"), f.removeAttribute("title"), (CWt(f) !== SWt(n) || wWt(f)) && (i = setTimeout(() => {
+		(!t?.contains(a) || f && !f.contains(t)) && f && !f.closest(".vjs-control") && f.title.trim() && (d(), t = f, n = f.title, r = f.getAttribute("aria-describedby"), f.removeAttribute("title"), (wWt(f) !== CWt(n) || TWt(f)) && (i = setTimeout(() => {
 			if (t !== f || !f.isConnected || !C$(f)) return;
 			(f.closest("dialog[open]") ?? document.body).append(e), e.textContent = n;
 			let i = f.getAttribute("data-tooltip-copy-key");
@@ -152084,12 +152104,12 @@ function w$(e) {
 	let t = Number(e.min) || 0, n = Number(e.max) || 100, r = Number(e.value), i = n > t ? Math.max(0, Math.min(100, (r - t) / (n - t) * 100)) : 0;
 	e.style.setProperty("--board-range-value", `${i}%`);
 }
-var EWt = /* @__PURE__ */ new WeakSet();
-function DWt() {
-	if (EWt.has(document)) return;
-	EWt.add(document);
+var DWt = /* @__PURE__ */ new WeakSet();
+function OWt() {
+	if (DWt.has(document)) return;
+	DWt.add(document);
 	let e = (e) => {
-		e.querySelectorAll("input[type=range]").forEach(w$), AWt(e), OWt(e);
+		e.querySelectorAll("input[type=range]").forEach(w$), jWt(e), kWt(e);
 	};
 	e(document), new MutationObserver((t) => {
 		for (let n of t) for (let t of n.addedNodes) t instanceof Element && (t.matches("input[type=range]") && w$(t), e(t));
@@ -152098,9 +152118,9 @@ function DWt() {
 		childList: !0
 	}), document.addEventListener("input", (e) => {
 		e.target instanceof HTMLInputElement && e.target.type === "range" && w$(e.target);
-	}), TWt();
+	}), EWt();
 }
-function OWt(e) {
+function kWt(e) {
 	let t = ".ui-board-local-nav:not([data-section-nav])", n = [...e.querySelectorAll(t)];
 	e instanceof HTMLElement && e.matches(t) && n.push(e), n.forEach((e) => {
 		if (e.hasAttribute("data-board-tabs")) return;
@@ -152124,15 +152144,15 @@ function OWt(e) {
 		r.observe(e);
 	});
 }
-var kWt = /* @__PURE__ */ new Map();
-function AWt(e) {
+var AWt = /* @__PURE__ */ new Map();
+function jWt(e) {
 	let t = ".iconswitch,.insightswitch,.follow-workspace-switch", n = [...e.querySelectorAll(t)];
 	e instanceof HTMLElement && e.matches(t) && n.push(e), n.forEach((e) => {
 		if (e.hasAttribute("data-board-segments") || e.closest("[data-skeleton]")) return;
 		e.dataset.boardSegments = "true";
 		let t = document.createElement("span");
 		t.className = "board-segment-thumb", t.setAttribute("aria-hidden", "true"), e.prepend(t);
-		let n = e.className + (e.getAttribute("aria-label") ?? ""), r = kWt.get(n) ?? null, i = () => {
+		let n = e.className + (e.getAttribute("aria-label") ?? ""), r = AWt.get(n) ?? null, i = () => {
 			let i = e.querySelector("label:has(input:checked),button[aria-selected=true]");
 			if (!i || !i.offsetWidth) return;
 			let a = {
@@ -152141,7 +152161,7 @@ function AWt(e) {
 				w: i.offsetWidth,
 				h: i.offsetHeight
 			};
-			Z6(t, r, a, "x"), r = a, kWt.set(n, a);
+			Z6(t, r, a, "x"), r = a, AWt.set(n, a);
 		};
 		e.addEventListener("change", i);
 		let a = new MutationObserver(i);
@@ -152157,18 +152177,18 @@ function AWt(e) {
 	});
 }
 // src/application/lifecycle.js
-function jWt() {
-	DWt(), S8e(document), V3(document.documentElement, { variant: "page" }), V3(q("#drawerScroll")), LZ.own(b8e()), nxe(document.body), Q.homeHasFeed = zVt(), Q.barsRequestSeq = 0, Q.barsPendingSeq = 0, Q.barsRendered = "", Q.catalogFilterProps = null, Q.catalogFilterMounting = null, Q.catalogTagRows = [], Q.catalogTopsPages = null, hQ.sidebarProps = {
+function MWt() {
+	OWt(), S8e(document), V3(document.documentElement, { variant: "page" }), V3(q("#drawerScroll")), LZ.own(b8e()), nxe(document.body), Q.homeHasFeed = BVt(), Q.barsRequestSeq = 0, Q.barsPendingSeq = 0, Q.barsRendered = "", Q.catalogFilterProps = null, Q.catalogFilterMounting = null, Q.catalogTagRows = [], Q.catalogTopsPages = null, hQ.sidebarProps = {
 		content: null,
 		filters: {},
 		latest: null
 	}, hQ.sidebarSurface = "", hQ.sidebarCatalog = null, hQ.sidebarContentSeq = 0;
 }
 // src/application/tutorial.js
-async function MWt() {
+async function NWt() {
 	TA({ reopen: !0 });
 }
-function NWt() {
+function PWt() {
 	let e = new URL(location.href), t = e.searchParams.get("onboarding") === "1";
 	l5({ cameFromSetup: t }), LZ.handler(document.getElementById("tutorialBtn"), "onclick", () => TA()), TA({ invitation: !0 }), t && e.searchParams.delete("onboarding");
 	let n = e.searchParams.get("agentation");
@@ -152181,7 +152201,7 @@ function NWt() {
 	}), n === "on" && import("/dev/agentation.js").catch(() => {});
 }
 // src/player/hold-speed.ts
-function PWt(e) {
+function FWt(e) {
 	let t = new AbortController(), n = null, r = (e) => e.composedPath().some((e) => e instanceof HTMLElement && (e.isContentEditable || e.matches("input,textarea,select,[role=\"textbox\"],[role=\"menu\"],.vjs-peach-settings-menu,media-volume-slider,[data-player-stats]") || e.getAttribute("role") === "slider" && !e.closest("media-time-slider"))), i = (e) => {
 		e.preventDefault(), e.stopImmediatePropagation();
 	}, a = () => {
@@ -152253,7 +152273,7 @@ function PWt(e) {
 	};
 }
 // src/react/search/recommendations.ts
-var FWt = [
+var IWt = [
 	{
 		kind: "performer",
 		label: U("catalog:searchSuggest.performersReleases"),
@@ -152283,15 +152303,15 @@ var FWt = [
 		size: 5
 	}
 ];
-function IWt() {
-	return FWt.map((e) => ({
+function LWt() {
+	return IWt.map((e) => ({
 		...e,
 		items: [],
 		pending: !0
 	}));
 }
-var LWt = (e) => e.startsWith(String((/* @__PURE__ */ new Date()).getFullYear())) ? e.slice(5, 10) : e.slice(0, 10);
-async function RWt(e) {
+var RWt = (e) => e.startsWith(String((/* @__PURE__ */ new Date()).getFullYear())) ? e.slice(5, 10) : e.slice(0, 10);
+async function zWt(e) {
 	let t = await e("/api/search/recommendations"), n = (e, t, n) => ({
 		value: String(e.code || e.display_title || e.title || e.name || U("catalog:catalogList.untitled")),
 		id: e.id,
@@ -152327,7 +152347,7 @@ async function RWt(e) {
 			works: [e],
 			subtitle: r ? U("catalog:searchSuggest.latestRelease", {
 				code: r.code || U("catalog:searchSuggest.noCode"),
-				date: LWt(r.release_date)
+				date: RWt(r.release_date)
 			}) : U("catalog:searchSuggest.latestNotFound")
 		});
 	}
@@ -152335,7 +152355,7 @@ async function RWt(e) {
 		...e,
 		sourceWork: !0
 	}, `/works/${encodeURIComponent(e.code)}`)) : null, {
-		groups: FWt.map((e) => {
+		groups: IWt.map((e) => {
 			let t = i[e.kind] ?? [];
 			return {
 				...e,
@@ -152348,7 +152368,7 @@ async function RWt(e) {
 	};
 }
 // src/application/search-morph.js
-function zWt(e, t, n, r, i, a, o) {
+function BWt(e, t, n, r, i, a, o) {
 	let s = a.startsWith("linear(") ? a.slice(7, -1).split(",").map(Number) : [0, 1];
 	return s.map((a, c) => {
 		let l = c / (s.length - 1), u = (e, t) => e + (t - e) * a, d = Math.max(8, Math.min(o - 44, u(e.left, t.left))), f = Math.max(36, Math.min(o - 8 - d, u(e.width, t.width))), p = u(e.height, t.height) + Math.sin(Math.PI * l) * t.height * .12, m = u(e.top + e.height / 2, t.top + t.height / 2);
@@ -152373,7 +152393,7 @@ var T$ = {
 function E$() {
 	T$.searchControl?.close();
 }
-function BWt(e) {
+function VWt(e) {
 	let t = e ? gb({
 		...e,
 		is_jav: !!e.code
@@ -152392,7 +152412,7 @@ function O$(e) {
 	if (t.classList.toggle("open", e), q("#searchBtn").setAttribute("aria-expanded", String(e)), innerWidth > 760 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
 	let s = t.getBoundingClientRect(), c = getComputedStyle(t), l = parseFloat(c.paddingLeft), u = t.querySelector("svg").getBoundingClientRect().width, d = Math.max(0, (o.width - u) / 2 - parseFloat(c.borderLeftWidth)), f = r ? i : e ? o : s, p = e ? s : o, m = X6();
 	t.classList.add("search-morphing");
-	let h = t.animate(zWt(f, p, s, r ? a : e ? d : l, e ? l : d, m.easing, innerWidth), {
+	let h = t.animate(BWt(f, p, s, r ? a : e ? d : l, e ? l : d, m.easing, innerWidth), {
 		duration: m.duration,
 		easing: "linear",
 		fill: "both"
@@ -152401,16 +152421,16 @@ function O$(e) {
 		T$.searchMorph === h && D$();
 	});
 }
-function VWt() {
+function HWt() {
 	return !!document.querySelector("[data-modal-kind=\"cover-crop\"]:not([data-exiting]),[data-modal-kind=\"avatar-picker\"]:not([data-exiting]):has([data-crop-box])");
 }
-function HWt() {
+function UWt() {
 	return RQ.immerseOpen() ? vZ().activeVideo() : hZ()?.activeVideo() || null;
 }
-function UWt(e) {
+function WWt(e) {
 	return !!e && (e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.isContentEditable);
 }
-function WWt() {
+function GWt() {
 	T$.searchControl = null, T$.searchActions = {
 		search: (e) => {
 			Q.rememberSearchValue(), zQ(!1), Y.q = e, Y.q_any = "", u5(), UQ.route(Y.jav === "1" ? XQ() : Y.q ? "/?q=" + encodeURIComponent(Y.q) : "/", !0);
@@ -152420,10 +152440,10 @@ function WWt() {
 		openPath: (e) => UQ.route(e, !1)
 	}, T$.searchHelpers = {
 		pool: () => _qe(Y, o6),
-		recommendations: () => RWt(o6),
-		pendingRecommendations: IWt,
+		recommendations: () => zWt(o6),
+		pendingRecommendations: LWt,
 		rollPlaceholder: (e, t) => Fbe(e, t),
-		coverHtml: (e) => `<span class="pic">${e?.thumb_url ? `<img src="${J(e.thumb_url)}" width="640" height="360" alt="" loading="lazy" referrerpolicy="no-referrer" data-drop="self">` : e?.sourceWork ? PVt(e) : BWt(e)}</span>`,
+		coverHtml: (e) => `<span class="pic">${e?.thumb_url ? `<img src="${J(e.thumb_url)}" width="640" height="360" alt="" loading="lazy" referrerpolicy="no-referrer" data-drop="self">` : e?.sourceWork ? FVt(e) : VWt(e)}</span>`,
 		present: (e) => X3(e),
 		dismiss: (e) => Z3(e),
 		wireScroller: (e) => U6(e),
@@ -152458,9 +152478,9 @@ function WWt() {
 		e.currentTarget.value && Q.rememberSearchValue(e.currentTarget);
 	});
 }
-function GWt() {
-	LZ.own(PWt({
-		activeVideo: () => !LZ.isActive || xZ()?.isOpen() || VWt() || document.querySelector("#stage[open] [data-media-carousel]:not([data-carousel-video-active])") ? null : HWt(),
+function KWt() {
+	LZ.own(FWt({
+		activeVideo: () => !LZ.isActive || xZ()?.isOpen() || HWt() || document.querySelector("#stage[open] [data-media-carousel]:not([data-carousel-video-active])") ? null : UWt(),
 		seek: (e) => BC(e, $.appSettings.seekSeconds)
 	})), T$.searchMorph = null, T$.searchMorphViewport = innerWidth, LZ.listen.bind(LZ, window)("resize", () => {
 		innerWidth !== T$.searchMorphViewport && (T$.searchMorphViewport = innerWidth, D$());
@@ -152506,12 +152526,12 @@ function GWt() {
 			}
 			return;
 		}
-		if (UWt(e.target)) return;
-		if (!e.defaultPrevented && nFe(e, oWt())) {
-			e.preventDefault(), aWt(!y$());
+		if (WWt(e.target)) return;
+		if (!e.defaultPrevented && nFe(e, sWt())) {
+			e.preventDefault(), oWt(!y$());
 			return;
 		}
-		if (e.defaultPrevented || e.target.closest?.("select,[role=\"menu\"],.vjs-peach-settings-menu,media-volume-slider,[data-player-stats]") || e.ctrlKey || e.metaKey || e.altKey || VWt()) return;
+		if (e.defaultPrevented || e.target.closest?.("select,[role=\"menu\"],.vjs-peach-settings-menu,media-volume-slider,[data-player-stats]") || e.ctrlKey || e.metaKey || e.altKey || HWt()) return;
 		if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
 			let t = document.querySelector(`#stage[open] [data-media-carousel]:not([data-carousel-video-active]) [data-follow-image-step="${e.key === "ArrowRight" ? 1 : -1}"]`);
 			if (t) {
@@ -152519,7 +152539,7 @@ function GWt() {
 				return;
 			}
 		}
-		let t = HWt();
+		let t = UWt();
 		if (t) {
 			if (e.key === "t" || e.key === "T") {
 				e.preventDefault(), hZ()?.toggleTheater();
@@ -152549,7 +152569,7 @@ function GWt() {
 	});
 }
 // src/history/links.ts
-function KWt(e) {
+function qWt(e) {
 	if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
 	let t = e.target instanceof Element ? e.target.closest("a[href]") : null;
 	if (!t || t.hasAttribute("download") || t.target && t.target.toLowerCase() !== "_self") return null;
@@ -152572,15 +152592,15 @@ var k$ = {
 	shellActions: void 0,
 	routing: void 0
 };
-function qWt() {
+function JWt() {
 	let e = LZ, t = (e) => {
-		e.kind === "item" ? VQ(e.id, !1) : e.kind === "jav" ? lUt(e.code, !1) : BQ(e.queue, e.key, e.item, !1);
+		e.kind === "item" ? VQ(e.id, !1) : e.kind === "jav" ? uUt(e.code, !1) : BQ(e.queue, e.key, e.item, !1);
 	};
-	if (IVt(), YVt(), location.pathname === "/") {
+	if (LVt(), XVt(), location.pathname === "/") {
 		let e = new URLSearchParams(location.search);
-		!e.has("state") && e.get("jav") !== "1" && (q("#catalogPageHeading").hidden = !1, kHt(q("#catalogPageHeading"), e.get("q")));
+		!e.has("state") && e.get("jav") !== "1" && (q("#catalogPageHeading").hidden = !1, AHt(q("#catalogPageHeading"), e.get("q")));
 	}
-	QZ(decodeURIComponent(location.pathname)) && (Q.homeHasFeed === null && (rQ.entityShapesReady = XZ()), ZZ(q("#feedNew"))), THt(), k$.shellActions = {
+	QZ(decodeURIComponent(location.pathname)) && (Q.homeHasFeed === null && (rQ.entityShapesReady = XZ()), ZZ(q("#feedNew"))), EHt(), k$.shellActions = {
 		openSettings: (e, t) => bQ(e, !0, t),
 		closeSettings: () => xZ()?.close(!1),
 		openItem: (e) => void VQ(e),
@@ -152590,12 +152610,12 @@ function qWt() {
 				autoplay: !0
 			});
 		},
-		catalogFileAction: (e, t, n) => dHt(e, t, n),
+		catalogFileAction: (e, t, n) => fHt(e, t, n),
 		openEntity: (e, t) => void JZ(e, t),
 		openTag: (e) => {
-			xHt(), o$(e);
+			SHt(), o$(e);
 		},
-		openTasteSignal: JHt,
+		openTasteSignal: YHt,
 		navigate: (e) => {
 			let n = new URL(e, location.href), r = TO(n.pathname, n.search);
 			if (r) {
@@ -152613,15 +152633,15 @@ function qWt() {
 		receipt: (e, t) => AZ.actionReceipt(e, t),
 		toast: (e, t) => AZ.toast(e, t),
 		failure: AZ.actionFailure,
-		revealSource: CVt,
-		reopenTutorial: MWt,
-		routeReview: ZHt,
-		routeFollowManage: gWt,
+		revealSource: wVt,
+		reopenTutorial: NWt,
+		routeReview: QHt,
+		routeFollowManage: _Wt,
 		saveFollowPreference: (e) => {
 			e.pageSize !== void 0 && ($.appSettings.followPageSize = e.pageSize), e.layout !== void 0 && ($.appSettings.followLayout = e.layout), $.saveSettings();
 		},
 		srcBadge: (e, t) => $.srcBadge(e, t),
-		routeIndex: (e, { replace: t = !1 } = {}) => UQ.route(vWt(e), t),
+		routeIndex: (e, { replace: t = !1 } = {}) => UQ.route(yWt(e), t),
 		savePeopleLayout: ({ layout: e }) => {
 			$.appSettings.peopleLayout = e, $.saveSettings();
 		},
@@ -152629,15 +152649,15 @@ function qWt() {
 		enterSelectMode: () => dQ(!0, !1),
 		clearMediaSelection: () => fQ([], !1),
 		personAvatar: (e, t, n) => x$.personAvatar(e, t, n),
-		showIndexTags: yWt,
-		openPlaylist: (e, t) => void oUt(e, t, !0),
+		showIndexTags: bWt,
+		openPlaylist: (e, t) => void sUt(e, t, !0),
 		playSavedFilter: (e) => void BQ("filter", e, null, !0, null, { autoplay: !0 }),
 		canFlip: () => !Xx && !y$() && !window.__scrolling && !Q.reduceMotion(),
 		surfaceChanged: (e, t) => {
 			e === "entity" ? (Xb(), l5({ barsContext: {
 				type: "home",
 				filters: Y
-			} }), gQ(), document.body.classList.add("entity-open"), n$(), S$()) : e === "index" ? (Xb(), document.body.classList.remove("entity-open"), UQ.claimSurface(t), gQ(), document.body.classList.add("index-open"), n$(), S$()) : (Xb(), UQ.claimSurface(t), e === "catalog" ? gQ() : (bHt(), yHt({ manage: e === "management" })));
+			} }), gQ(), document.body.classList.add("entity-open"), n$(), S$()) : e === "index" ? (Xb(), document.body.classList.remove("entity-open"), UQ.claimSurface(t), gQ(), document.body.classList.add("index-open"), n$(), S$()) : (Xb(), UQ.claimSurface(t), e === "catalog" ? gQ() : (xHt(), bHt({ manage: e === "management" })));
 		},
 		clearSearch: () => Q.clearSearchField(),
 		openImmerse: (e) => {
@@ -152665,7 +152685,7 @@ function qWt() {
 		},
 		entity: {
 			missing: (e) => {
-				k$.shellActions.surfaceChanged("entity", location.pathname), AVt(e);
+				k$.shellActions.surfaceChanged("entity", location.pathname), jVt(e);
 			},
 			loading: (e, t, n) => zZ.application.loading(e, t, n),
 			props: (e, t, n) => (l5({ entityJavLayout: ["performer", "studio"].includes(e) && YZ.hasEntityPart(e, t, "jav") }), zZ.application.addressProps(e, t, n)),
@@ -152677,7 +152697,7 @@ function qWt() {
 			}
 		},
 		catalog: {
-			defaultLoc: () => gUt("local"),
+			defaultLoc: () => _Ut("local"),
 			open: (t, { entering: n = !1, retitle: r = !1 } = {}) => {
 				r && (JQ(), PQ(), wQ()), n && NZ(), t === "/trash" ? Q.clearSearchField() : (q("#q").value = Y.q, Q.rememberSearchValue()), GQ();
 				let i = c$();
@@ -152695,25 +152715,25 @@ function qWt() {
 			fill: () => {
 				if (d$() || !Ak() && !q("#grid").querySelector(".catalog-skeleton")) return;
 				let e = q("#count");
-				e.removeAttribute("aria-busy"), e.removeAttribute("aria-label"), VUt(UQ.surfaceToken(UQ.surfacePath()));
+				e.removeAttribute("aria-busy"), e.removeAttribute("aria-label"), HUt(UQ.surfaceToken(UQ.surfacePath()));
 			},
 			release: () => {
 				l$(), eQ();
 			}
 		}
 	}, k$.routing = !1, e.listen(document, "click", (e) => {
-		let t = KWt(e);
+		let t = qWt(e);
 		t && (e.preventDefault(), k$.shellActions.navigate(t));
 	}), LZ.own(Ok.listen((e) => {
 		UQ.queueOpenRequest && e.seq !== UQ.queueOpenRequest.seq && !EO(e.location.pathname) && zQ(!1), k$.routing && !e.claimed && JQ();
-	})), NBt(k$.shellActions).catch((e) => console.error("客户端导航装载失败", e)), OHt(), mHt(), SQ(), Promise.all([_$(), EHt()]).then(() => {
-		e.isActive && (GQ(), lWt(), k$.routing = !0, l5({ pageOpens: 1 }), JQ(), FQ());
+	})), PBt(k$.shellActions).catch((e) => console.error("客户端导航装载失败", e)), kHt(), hHt(), SQ(), Promise.all([_$(), DHt()]).then(() => {
+		e.isActive && (GQ(), uWt(), k$.routing = !0, l5({ pageOpens: 1 }), JQ(), FQ());
 	}).catch((t) => {
 		e.isActive && console.error("应用启动失败", t);
 	});
 }
 // src/application/chrome.js
-function JWt() {
+function YWt() {
 	(() => {
 		let e = LZ, t = [
 			"#brandHome",
@@ -152758,11 +152778,11 @@ function JWt() {
 		let d = document.querySelector("#filterBtn"), f = document.createComment("sidebar toggle");
 		(document.querySelector(".top") || d.closest("header")).prepend(f), e.own(() => f.remove());
 		let p = document.createElement("div");
-		p.className = "board-sidebar-foot", p.dataset.sidebarFoot = "", e.own(() => p.remove()), p.innerHTML = $Vt(document.documentElement.classList.contains("dark"));
+		p.className = "board-sidebar-foot", p.dataset.sidebarFoot = "", e.own(() => p.remove()), p.innerHTML = eHt(document.documentElement.classList.contains("dark"));
 		let m = p.querySelector("[data-glow-toggle]");
 		m && X7(m, $.appSettings.homeGlow), p.querySelector("[data-sidebar-foot-actions]").append(document.querySelector("#settingsBtn")), document.querySelector("#drawer").append(p), b7();
 		let h = document.createElement("div");
-		h.className = "popmenu board-glow-menu", h.id = "boardGlowMenu", h.hidden = !0, h.setAttribute("popover", "manual"), h.setAttribute("role", "dialog"), h.setAttribute("aria-label", U("shell:glowPicker.title")), document.body.append(h), e.own(() => h.remove()), HBt({
+		h.className = "popmenu board-glow-menu", h.id = "boardGlowMenu", h.hidden = !0, h.setAttribute("popover", "manual"), h.setAttribute("role", "dialog"), h.setAttribute("aria-label", U("shell:glowPicker.title")), document.body.append(h), e.own(() => h.remove()), UBt({
 			root: h,
 			store: $.settingsStore,
 			openDetails: () => {
@@ -152782,7 +152802,7 @@ function JWt() {
 			brand: c,
 			closeLibraryMenu: () => u.setOpen(!1),
 			manageLibraries: () => {
-				u.setOpen(!1), vQ(!1), QHt("library");
+				u.setOpen(!1), vQ(!1), $Ht("library");
 			},
 			setTheme: (e) => {
 				$.appSettings.theme = e, $.saveSettings(), b7();
@@ -152927,8 +152947,8 @@ function JWt() {
 	})(), vQ(!_Q() && sessionStorage.getItem("board.sidebar") !== "closed");
 }
 // src/navigation-progress.ts
-var YWt = 200, XWt = 400, ZWt = 240;
-function QWt() {
+var XWt = 200, ZWt = 400, QWt = 240;
+function $Wt() {
 	let e = document.createElement("div");
 	e.className = "navprogress", e.setAttribute("aria-hidden", "true"), e.append(document.createElement("i")), document.body.append(e);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0, i = 0, a = !1, o = null, s = 0, c = () => mRe() || t.size > 0, l = () => {
@@ -152943,12 +152963,12 @@ function QWt() {
 			}
 			n ||= window.setTimeout(() => {
 				n = 0, i = performance.now(), e.dataset.state = "running";
-			}, YWt);
+			}, XWt);
 		} else o !== null && (clearTimeout(s), ub("page-data", performance.now() - o), o = null), clearTimeout(n), n = 0, e.dataset.state !== "running" || r || (r = window.setTimeout(() => {
 			e.dataset.state = "done", r = window.setTimeout(() => {
 				r = 0, delete e.dataset.state;
-			}, ZWt);
-		}, Math.max(0, XWt - (performance.now() - i))));
+			}, QWt);
+		}, Math.max(0, ZWt - (performance.now() - i))));
 	}, u = () => {
 		a || (a = !0, queueMicrotask(() => {
 			a = !1, l();
@@ -152965,15 +152985,15 @@ function QWt() {
 	};
 }
 // src/application/initialize.js
-function $Wt() {
-	jWt(), pUt(), XVt(), mUt(), dWt(), WBt(), ZUt(), NWt(), jVt(), uUt(), hHt(), $Ut(), qVt(), $Ht(), bWt(), MVt(), xWt(), NVt(), VHt(), eWt(), WWt(), dUt(), GWt(), fWt(), qWt(), JWt(), LZ.own(QWt()), LZ.own(l$), LZ.own(KQ);
+function eGt() {
+	MWt(), mUt(), ZVt(), hUt(), fWt(), GBt(), QUt(), PWt(), MVt(), dUt(), gHt(), eWt(), JVt(), eUt(), xWt(), NVt(), SWt(), PVt(), HHt(), tWt(), GWt(), fUt(), KWt(), pWt(), JWt(), YWt(), LZ.own($Wt()), LZ.own(l$), LZ.own(KQ);
 }
 // src/ui-kit/middle-truncate.ts
-var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(void 0, { granularity: "grapheme" }) : null, A$ = /* @__PURE__ */ new WeakMap(), j$ = /* @__PURE__ */ new Set(), M$ = 0, N$ = /* @__PURE__ */ new WeakSet(), P$ = null, F$ = null, nGt = (e) => tGt ? [...tGt.segment(String(e ?? ""))].map((e) => e.segment) : Array.from(String(e ?? "")), I$ = (e, t) => {
+var tGt = "…", nGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(void 0, { granularity: "grapheme" }) : null, A$ = /* @__PURE__ */ new WeakMap(), j$ = /* @__PURE__ */ new Set(), M$ = 0, N$ = /* @__PURE__ */ new WeakSet(), P$ = null, F$ = null, rGt = (e) => nGt ? [...nGt.segment(String(e ?? ""))].map((e) => e.segment) : Array.from(String(e ?? "")), I$ = (e, t) => {
 	if (t >= e.length) return e.join("");
 	let n = Math.ceil(t / 2), r = Math.floor(t / 2);
-	return e.slice(0, n).join("") + eGt + (r ? e.slice(-r).join("") : "");
-}, rGt = (e, t) => {
+	return e.slice(0, n).join("") + tGt + (r ? e.slice(-r).join("") : "");
+}, iGt = (e, t) => {
 	if (!e.length || t(e.join(""))) return e.length;
 	let n = 0, r = e.length - 1, i = 0;
 	for (; n <= r;) {
@@ -152981,23 +153001,23 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		t(I$(e, a)) ? (i = a, n = a + 1) : r = a - 1;
 	}
 	return i;
-}, iGt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u, aGt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, oGt = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Nd}]/u, sGt = /[＀-￯]/u, cGt = (e) => aGt.test(e) ? 1 : oGt.test(e) && !sGt.test(e) ? 2 : 0, lGt = (e) => {
+}, aGt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u, oGt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, sGt = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Nd}]/u, cGt = /[＀-￯]/u, lGt = (e) => oGt.test(e) ? 1 : sGt.test(e) && !cGt.test(e) ? 2 : 0, uGt = (e) => {
 	let t = 0, n = 0;
 	for (let r of e) {
-		let e = cGt(r);
+		let e = lGt(r);
 		n && e && n !== e && t++, n = e;
 	}
 	return t;
-}, uGt = null, dGt = (e, t) => {
-	let n = getComputedStyle(e), r = (uGt ||= document.createElement("canvas")).getContext("2d");
+}, dGt = null, fGt = (e, t) => {
+	let n = getComputedStyle(e), r = (dGt ||= document.createElement("canvas")).getContext("2d");
 	if (!r) return () => 1e400;
 	r.font = n.font || `${n.fontStyle} ${n.fontWeight} ${n.fontSize} ${n.fontFamily}`;
 	let i = parseFloat(n.letterSpacing), a = parseFloat(n.wordSpacing), o = n.getPropertyValue("text-autospace"), s = t && o && o !== "no-autospace" ? (parseFloat(n.fontSize) || 0) / 8 : 0;
 	return (e) => {
 		let t = r.measureText(e).width;
-		return Number.isFinite(i) && (t += Math.max(0, nGt(e).length - 1) * i), Number.isFinite(a) && (t += (e.match(/\s/g) || []).length * a), s && (t += lGt(e) * s), t;
+		return Number.isFinite(i) && (t += Math.max(0, rGt(e).length - 1) * i), Number.isFinite(a) && (t += (e.match(/\s/g) || []).length * a), s && (t += uGt(e) * s), t;
 	};
-}, fGt = [
+}, pGt = [
 	"font-family",
 	"font-size",
 	"font-weight",
@@ -153022,7 +153042,7 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 	"text-autospace",
 	"text-spacing-trim",
 	"white-space-collapse"
-], L$ = null, pGt = (e) => {
+], L$ = null, mGt = (e) => {
 	if (!L$) {
 		let e = document.createElement("div");
 		e.setAttribute("aria-hidden", "true"), e.dataset.middleTruncateProbe = "", e.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict", L$ = {
@@ -153031,10 +153051,10 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		};
 	}
 	L$.box.isConnected || document.documentElement.append(L$.box);
-	let t = getComputedStyle(e), n = fGt.map((e) => t.getPropertyValue(e)), r = e.closest("[lang]")?.getAttribute("lang") || "", i = n.join("\n") + "\n" + r, a = L$.groups.get(i);
-	return a || (a = document.createElement("div"), n.forEach((e, t) => a.style.setProperty(fGt[t], e)), a.lang = r, L$.box.append(a), L$.groups.set(i, a)), a;
-}, mGt = 8, hGt = (e) => {
-	for (let t = 0; e.length && t < mGt; t++) {
+	let t = getComputedStyle(e), n = pGt.map((e) => t.getPropertyValue(e)), r = e.closest("[lang]")?.getAttribute("lang") || "", i = n.join("\n") + "\n" + r, a = L$.groups.get(i);
+	return a || (a = document.createElement("div"), n.forEach((e, t) => a.style.setProperty(pGt[t], e)), a.lang = r, L$.box.append(a), L$.groups.set(i, a)), a;
+}, hGt = 8, gGt = (e) => {
+	for (let t = 0; e.length && t < hGt; t++) {
 		let t = e.map((e) => e.tries.map((t) => {
 			let n = document.createElement("span");
 			return n.style.cssText = "display:block;width:max-content;text-wrap-mode:nowrap", n.textContent = I$(e.fit.parts, t), e.group.append(n), n;
@@ -153052,28 +153072,28 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 			])].filter((t) => t > e.fits && t < e.fails), !0;
 		});
 	}
-}, gGt = (e) => {
+}, _Gt = (e) => {
 	let t = [];
 	for (let n of e) {
-		let e = n.state.full, r = iGt.test(e), i = dGt(n.element, r);
-		if (n.kept = rGt(n.parts, (e) => i(e) <= n.available), !r) continue;
+		let e = n.state.full, r = aGt.test(e), i = fGt(n.element, r);
+		if (n.kept = iGt(n.parts, (e) => i(e) <= n.available), !r) continue;
 		let a = [n.kept, n.kept + 1].filter((e) => e > 0 && e <= n.parts.length);
 		t.push({
 			fit: n,
-			group: pGt(n.element),
+			group: mGt(n.element),
 			fits: 0,
 			fails: n.parts.length + 1,
 			tries: a
 		});
 	}
-	hGt(t);
-}, _Gt = (e) => {
+	gGt(t);
+}, vGt = (e) => {
 	let t = getComputedStyle(e), n = parseFloat(t.width);
 	if (!Number.isFinite(n)) return e.clientWidth;
 	let r = t.boxSizing === "border-box" ? n - (parseFloat(t.borderLeftWidth) || 0) - (parseFloat(t.borderRightWidth) || 0) : n + (parseFloat(t.paddingLeft) || 0) + (parseFloat(t.paddingRight) || 0);
 	return Math.max(e.clientWidth, r + 1 / 64);
-}, vGt = (e) => {
-	if (e.dataset.middleTruncateWithin === void 0) return _Gt(e);
+}, yGt = (e) => {
+	if (e.dataset.middleTruncateWithin === void 0) return vGt(e);
 	let t = e.parentElement;
 	if (!t) return e.clientWidth;
 	let n = getComputedStyle(t), r = parseFloat(n.columnGap) || 0, i = 0, a = 0;
@@ -153082,7 +153102,7 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		n === e ? a++ : t > 0 && (i += t, a++);
 	}
 	return t.getBoundingClientRect().width - (parseFloat(n.paddingLeft) || 0) - (parseFloat(n.paddingRight) || 0) - i - r * Math.max(0, a - 1);
-}, yGt = () => {
+}, bGt = () => {
 	M$ = 0;
 	let e = [];
 	for (let t of j$) {
@@ -153090,12 +153110,12 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		n && t.isConnected && e.push({
 			element: t,
 			state: n,
-			available: vGt(t),
-			parts: nGt(n.full),
+			available: yGt(t),
+			parts: rGt(n.full),
 			kept: 0
 		});
 	}
-	j$.clear(), gGt(e.filter((e) => e.available > 0));
+	j$.clear(), _Gt(e.filter((e) => e.available > 0));
 	for (let { element: t, state: n, available: r, parts: i, kept: a } of e) {
 		let e = r > 0 ? I$(i, a) : n.full;
 		n.rendered = e, t.textContent !== e && (t.textContent = e);
@@ -153103,28 +153123,28 @@ var eGt = "…", tGt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		t.classList.toggle("middle-truncated", o), t.setAttribute("aria-label", n.full), t.hasAttribute("title") && t.dataset.middleTitle !== "true" || (t.title = n.full, t.dataset.middleTitle = "true");
 	}
 }, R$ = (e) => {
-	A$.has(e) && (j$.add(e), M$ ||= requestAnimationFrame(yGt));
-}, bGt = (e) => {
+	A$.has(e) && (j$.add(e), M$ ||= requestAnimationFrame(bGt));
+}, xGt = (e) => {
 	e instanceof HTMLElement && (A$.has(e) || A$.set(e, {
 		full: e.textContent || "",
 		rendered: e.textContent || ""
 	}), N$.has(e) || (N$.add(e), e.dataset.middleTruncateWithin !== void 0 && e.parentElement ? P$?.observe(e.parentElement) : P$?.observe(e)), R$(e));
-}, xGt = (e) => {
+}, SGt = (e) => {
 	if (e.nodeType !== Node.ELEMENT_NODE) return;
 	let t = e;
-	t.matches("[data-middle-truncate]") && bGt(t), t.querySelectorAll("[data-middle-truncate]").forEach(bGt);
+	t.matches("[data-middle-truncate]") && xGt(t), t.querySelectorAll("[data-middle-truncate]").forEach(xGt);
 };
-function SGt(e = document) {
+function CGt(e = document) {
 	F$?.(), N$ = /* @__PURE__ */ new WeakSet();
 	let t = !0;
 	P$ = new ResizeObserver((e) => e.forEach((e) => {
 		t && (R$(e.target), e.target.querySelectorAll?.(":scope>[data-middle-truncate-within]").forEach(R$));
 	}));
 	let n = P$;
-	xGt(e.documentElement || e);
+	SGt(e.documentElement || e);
 	let r = new MutationObserver((e) => e.forEach((e) => {
 		if (!t) return;
-		e.addedNodes.forEach(xGt);
+		e.addedNodes.forEach(SGt);
 		let n = (e.target.nodeType === Node.TEXT_NODE ? e.target.parentElement : e.target)?.closest?.("[data-middle-truncate]");
 		if (!n) return;
 		let r = A$.get(n);
@@ -153150,7 +153170,7 @@ function SGt(e = document) {
 	return F$ = a, a;
 }
 // src/react/result-updates.tsx
-var CGt = [
+var wGt = [
 	...MY,
 	"item",
 	"entity",
@@ -153168,17 +153188,17 @@ var CGt = [
 	"follow",
 	"entity",
 	"index"
-], wGt = [
+], TGt = [
 	"feed-new",
 	"jav-discoveries",
 	"jav-releases",
 	"jav-detail",
 	"wants",
 	"index"
-], TGt = {
+], EGt = {
 	catalog: [
 		"pt",
-		...CGt,
+		...wGt,
 		...z$,
 		"review",
 		"taste",
@@ -153189,20 +153209,20 @@ var CGt = [
 		"stats",
 		"taste"
 	],
-	discoveries: wGt,
+	discoveries: TGt,
 	review: ["review"],
 	library_processing: ["library-processing"],
 	artwork: [
-		...CGt,
-		...z$,
 		...wGt,
+		...z$,
+		...TGt,
 		"avatar-choices"
 	]
 };
-function EGt() {
+function DGt() {
 	let e = /* @__PURE__ */ new Set(), t = null;
 	return (n, r) => {
-		for (let t of Object.keys(r)) if (r[t] !== n[t]) for (let n of TGt[t] || []) e.add(n);
+		for (let t of Object.keys(r)) if (r[t] !== n[t]) for (let n of EGt[t] || []) e.add(n);
 		return !t && e.size && (t = (async () => {
 			for (; e.size;) {
 				let t = new Set(e);
@@ -153215,11 +153235,11 @@ function EGt() {
 		})), t || Promise.resolve();
 	};
 }
-var DGt = (e) => e.replace(/[&<>"']/g, (e) => `&#${e.charCodeAt(0)};`), OGt = 3, kGt = (e) => {
-	let t = DGt(e.label || U("shell:ingestToast.fallbackName"));
+var OGt = (e) => e.replace(/[&<>"']/g, (e) => `&#${e.charCodeAt(0)};`), kGt = 3, AGt = (e) => {
+	let t = OGt(e.label || U("shell:ingestToast.fallbackName"));
 	return e.kind === "download" ? U("shell:ingestToast.downloadDone", { name: t }) : U("shell:ingestToast.newFile", { name: t });
 };
-function AGt(e, t, n, r = !0) {
+function jGt(e, t, n, r = !0) {
 	if (!t) return e;
 	let i = t.items.reduce((e, t) => Math.max(e, t.id), 0);
 	if (!e || e.epoch !== t.epoch) return {
@@ -153227,14 +153247,14 @@ function AGt(e, t, n, r = !0) {
 		last: i
 	};
 	let a = r ? t.items.filter((t) => t.id > e.last) : [];
-	if (a.length > OGt) mT(`ingest-${t.epoch}-${i}`, {
+	if (a.length > kGt) mT(`ingest-${t.epoch}-${i}`, {
 		html: U("shell:ingestToast.burst", { count: a.length }),
 		alert: !1,
 		timeout: 8e3,
 		action: null
 	});
 	else for (let e of a) mT(`ingest-${t.epoch}-${e.id}`, {
-		html: kGt(e),
+		html: AGt(e),
 		alert: !1,
 		timeout: 8e3,
 		action: {
@@ -153247,16 +153267,16 @@ function AGt(e, t, n, r = !0) {
 		last: Math.max(e.last, i)
 	};
 }
-var jGt = R9((e) => e?.busy ? xAe : SAe);
-function MGt({ openItem: e, navigate: t }) {
+var MGt = R9((e) => e?.busy ? xAe : SAe);
+function NGt({ openItem: e, navigate: t }) {
 	let n = ix();
 	(0, f.useSyncExternalStore)(n.subscribe, n.version);
 	let r = n.value.browserNotices && IF() === "granted", i = E0({
 		queryKey: IT,
 		queryFn: ({ signal: e }) => uAe(e, r),
-		refetchInterval: jGt,
+		refetchInterval: MGt,
 		refetchIntervalInBackground: r
-	}), a = (0, f.useRef)(void 0), o = (0, f.useRef)(null), s = (0, f.useRef)(null), [c] = (0, f.useState)(EGt), l = i.data?.result_versions, u = i.data?.ingest_notices, d = i.data?.task_notices;
+	}), a = (0, f.useRef)(void 0), o = (0, f.useRef)(null), s = (0, f.useRef)(null), [c] = (0, f.useState)(DGt), l = i.data?.result_versions, u = i.data?.ingest_notices, d = i.data?.task_notices;
 	return (0, f.useEffect)(() => {
 		l && (a.current && c(a.current, l), a.current = l);
 	}, [l, c]), (0, f.useEffect)(() => {
@@ -153280,7 +153300,7 @@ function MGt({ openItem: e, navigate: t }) {
 			}
 			s.current = e;
 		}
-		r && Nat(a, t ?? ((e) => window.location.assign(e))), o.current = AGt(i, u, e, n.value.ingestToasts && document.visibilityState === "visible");
+		r && Nat(a, t ?? ((e) => window.location.assign(e))), o.current = jGt(i, u, e, n.value.ingestToasts && document.visibilityState === "visible");
 	}, [
 		u,
 		d,
@@ -153291,12 +153311,12 @@ function MGt({ openItem: e, navigate: t }) {
 	]), null;
 }
 // src/react/activity/background-issues.tsx
-var NGt = R9(() => 3e4);
-function PGt() {
+var PGt = R9(() => 3e4);
+function FGt() {
 	let e = (0, f.useId)(), t = E0({
 		queryKey: BT,
 		queryFn: ({ signal: e }) => WT(e),
-		refetchInterval: NGt
+		refetchInterval: PGt
 	}), n = t.data?.issues || [];
 	return !n.length && !t.error ? null : /* @__PURE__ */ (0, V.jsxs)("section", {
 		"aria-labelledby": e,
@@ -153313,12 +153333,12 @@ function PGt() {
 			}) : null,
 			n.length ? /* @__PURE__ */ (0, V.jsx)("ul", {
 				className: "flex min-w-0 flex-col gap-3",
-				children: n.map((e) => /* @__PURE__ */ (0, V.jsx)("li", { children: /* @__PURE__ */ (0, V.jsx)(FGt, { issue: e }) }, e.key))
+				children: n.map((e) => /* @__PURE__ */ (0, V.jsx)("li", { children: /* @__PURE__ */ (0, V.jsx)(IGt, { issue: e }) }, e.key))
 			}) : null
 		]
 	});
 }
-function FGt({ issue: e }) {
+function IGt({ issue: e }) {
 	let t = $1(), n = D0({
 		mutationFn: () => B4(e.retry, {}),
 		onSuccess: () => {
@@ -153351,31 +153371,31 @@ function FGt({ issue: e }) {
 	});
 }
 // src/react/components/board-notification-center.tsx
-var IGt = {
+var LGt = {
 	neutral: L3e,
 	information: p3,
 	success: X4e,
 	warning: c3e,
 	error: c3e
-}, LGt = ht({ status: {
+}, RGt = ht({ status: {
 	neutral: "bg-background-tertiary-default text-text-secondary",
 	information: "bg-notification-information-background text-notification-information-foreground",
 	success: "bg-notification-success-background text-notification-success-foreground",
 	warning: "bg-status-yellow-background text-status-yellow-text",
 	error: "bg-notification-error-background text-notification-error-foreground"
 } });
-function RGt({ item: e }) {
+function zGt({ item: e }) {
 	if (e.visual) return e.visual;
-	let t = e.status ?? "neutral", n = e.icon ?? IGt[t];
+	let t = e.status ?? "neutral", n = e.icon ?? LGt[t];
 	return /* @__PURE__ */ (0, V.jsx)("span", {
-		className: B("flex size-10 shrink-0 items-center justify-center rounded-full", LGt.status[t]),
+		className: B("flex size-10 shrink-0 items-center justify-center rounded-full", RGt.status[t]),
 		children: /* @__PURE__ */ (0, V.jsx)(n, {
 			className: "size-5",
 			"aria-hidden": !0
 		})
 	});
 }
-function zGt({ label: e, count: t }) {
+function BGt({ label: e, count: t }) {
 	return /* @__PURE__ */ (0, V.jsxs)("span", {
 		className: "inline-flex items-center gap-1.5",
 		children: [e, /* @__PURE__ */ (0, V.jsx)("span", {
@@ -153384,18 +153404,18 @@ function zGt({ label: e, count: t }) {
 		})]
 	});
 }
-function BGt() {
+function VGt() {
 	return /* @__PURE__ */ (0, V.jsx)("span", {
 		className: "size-2 rounded-full bg-accent-500",
 		"aria-hidden": "true"
 	});
 }
-function VGt(e) {
+function HGt(e) {
 	if (e.defaultPrevented || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target instanceof Element && e.target.closest("a,button,input,select,textarea,[contenteditable]")) return;
 	let t = window.getSelection();
 	t && !t.isCollapsed && t.containsNode(e.currentTarget, !0) || e.currentTarget.querySelector("[data-notification-title]")?.click();
 }
-function HGt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLabel: i, markItemLabel: a, hideItemLabel: o, markAllLabel: s, settingsLink: c, settingsLabel: l, emptyMessage: u, loadingLabel: d, loading: p, canMarkAllRead: m, onMarkAllRead: h, onDismiss: g }) {
+function UGt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLabel: i, markItemLabel: a, hideItemLabel: o, markAllLabel: s, settingsLink: c, settingsLabel: l, emptyMessage: u, loadingLabel: d, loading: p, canMarkAllRead: m, onMarkAllRead: h, onDismiss: g }) {
 	let [_, v] = (0, f.useState)("all"), y = (0, f.useRef)(null), b = () => y.current?.querySelector("button[data-selected]")?.focus(), x = e.filter((e) => e.unread).length, S = {
 		all: e.length,
 		attention: e.filter((e) => e.category === "attention").length,
@@ -153454,7 +153474,7 @@ function HGt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 					id: e,
 					className: "min-w-0 flex-1",
 					"data-copy-interact": "",
-					children: /* @__PURE__ */ (0, V.jsx)(zGt, {
+					children: /* @__PURE__ */ (0, V.jsx)(BGt, {
 						label: t,
 						count: S[e]
 					})
@@ -153488,9 +153508,9 @@ function HGt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 						"data-notification-category": e.category,
 						"data-notification-presentation": e.presentation,
 						"data-notification-openable": n ? "" : void 0,
-						onClick: n ? VGt : void 0,
+						onClick: n ? HGt : void 0,
 						className: B("group/item relative flex gap-3 rounded-notification-card border border-separator-border bg-background-primary-default p-3 shadow-2xs", e.presentation === "recommendation" && "flex-col", n && "cursor-pointer transition-colors motion-reduce:transition-none"),
-						children: [/* @__PURE__ */ (0, V.jsx)(RGt, { item: e }), /* @__PURE__ */ (0, V.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, V.jsx)(zGt, { item: e }), /* @__PURE__ */ (0, V.jsxs)("div", {
 							className: "flex min-w-0 flex-1 flex-col gap-1",
 							children: [
 								e.label,
@@ -153517,7 +153537,7 @@ function HGt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 											variant: "ghost",
 											"data-notification-quiet-action": "",
 											"data-notification-unread": e.unread ? "" : void 0,
-											leadingIcon: e.unread ? BGt : Q4,
+											leadingIcon: e.unread ? VGt : Q4,
 											"aria-label": r,
 											title: r,
 											onClick: () => {
@@ -153567,7 +153587,7 @@ var B$ = {
 	interrupted: U("manage:startupCapture.interrupted"),
 	running: U("manage:startupCapture.running"),
 	unavailable: U("manage:startupCapture.unavailable")
-}, UGt = {
+}, WGt = {
 	container_preparation: U("manage:startupCapture.containerPreparation"),
 	configuration: U("manage:startupCapture.configuration"),
 	desktop_services: U("manage:startupCapture.desktopServices"),
@@ -153583,15 +153603,15 @@ var B$ = {
 	tls: U("manage:startupCapture.tls"),
 	http_redirect: U("manage:startupCapture.httpRedirect"),
 	web_startup: U("manage:startupCapture.webStartup")
-}, WGt = {
+}, GGt = {
 	desktop: U("manage:startupCapture.desktop"),
 	supervisor: U("manage:startupCapture.supervisor"),
 	web: U("manage:startupCapture.web")
-}, GGt = {
+}, KGt = {
 	restart_recovery: U("manage:startupCapture.restartRecovery"),
 	update_verification: U("manage:startupCapture.updateVerification"),
 	workflow_probe: U("manage:startupCapture.workflowProbe")
-}, KGt = {
+}, qGt = {
 	ok: U("manage:startupCapture.mountReady"),
 	missing: U("manage:startupCapture.mountMissing"),
 	permission_denied: U("manage:startupCapture.mountDenied"),
@@ -153600,11 +153620,11 @@ var B$ = {
 	unmapped: U("manage:startupCapture.mountUnmapped"),
 	checking: U("manage:startupCapture.mountChecking"),
 	timeout: U("manage:startupCapture.mountTimeout")
-}, qGt = ["startup-diagnostics"], JGt = (e) => K("/api/diagnostics/startup", e);
-function YGt() {
+}, JGt = ["startup-diagnostics"], YGt = (e) => K("/api/diagnostics/startup", e);
+function XGt() {
 	let e = E0({
-		queryKey: qGt,
-		queryFn: ({ signal: e }) => JGt(e),
+		queryKey: JGt,
+		queryFn: ({ signal: e }) => YGt(e),
 		refetchInterval: ({ state: e }) => e.data?.capture?.status === "capturing" && 2e3
 	}), t = e.data?.capture;
 	return /* @__PURE__ */ (0, V.jsx)(Mx, {
@@ -153638,14 +153658,14 @@ function YGt() {
 					}),
 					t.reason ? /* @__PURE__ */ (0, V.jsx)("p", {
 						className: "text-body-regular text-text-secondary",
-						children: GGt[t.reason]
+						children: KGt[t.reason]
 					}) : null,
 					t.stages.length ? /* @__PURE__ */ (0, V.jsx)("ul", {
 						className: "flex flex-col gap-1 text-body-regular text-text-secondary",
 						children: t.stages.map((e, t) => /* @__PURE__ */ (0, V.jsxs)("li", { children: [
-							WGt[e.role],
+							GGt[e.role],
 							" · ",
-							UGt[e.stage],
+							WGt[e.stage],
 							" · ",
 							B$[e.status],
 							e.elapsed_ms === void 0 ? "" : ` · ${U("manage:startupCapture.milliseconds", { count: e.elapsed_ms })}`
@@ -153659,7 +153679,7 @@ function YGt() {
 						}), /* @__PURE__ */ (0, V.jsx)("ul", {
 							className: "flex flex-wrap gap-x-3 text-body-regular text-text-secondary",
 							children: Object.entries(t.mounts).map(([e, t]) => /* @__PURE__ */ (0, V.jsxs)("li", { children: [
-								KGt[e],
+								qGt[e],
 								" · ",
 								t
 							] }, e))
@@ -153671,7 +153691,7 @@ function YGt() {
 	});
 }
 // src/react/activity/task-icon.tsx
-var XGt = new Map([
+var ZGt = new Map([
 	[_3, [
 		"follow-check",
 		"follow-resolve",
@@ -153727,8 +153747,8 @@ var XGt = new Map([
 		"ledger-restore"
 	]]
 ].flatMap(([e, t]) => t.map((t) => [t, e])));
-function ZGt({ taskKey: e, className: t }) {
-	let n = XGt.get(e) ?? a6e;
+function QGt({ taskKey: e, className: t }) {
+	let n = ZGt.get(e) ?? a6e;
 	return /* @__PURE__ */ (0, V.jsx)(n, {
 		className: t,
 		"aria-hidden": !0
@@ -153769,7 +153789,7 @@ function H$({ item: e, thumbnail: t, featured: n, title: r, link: i }) {
 		})]
 	});
 }
-function QGt({ time: e, percent: t }) {
+function $Gt({ time: e, percent: t }) {
 	let n = t == null ? 0 : Math.round(t);
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		"data-notification-playback-progress": "",
@@ -153787,7 +153807,7 @@ function QGt({ time: e, percent: t }) {
 		})]
 	});
 }
-function $Gt({ tags: e, linkFor: t }) {
+function eKt({ tags: e, linkFor: t }) {
 	let n = [...new Set(e || [])].filter(Boolean).slice(0, 3);
 	return n.length ? /* @__PURE__ */ (0, V.jsx)("div", {
 		"data-notification-tags": "",
@@ -153862,26 +153882,26 @@ function U$({ item: e, linkFor: t }) {
 				children: d
 			})]
 		}) : null]
-	}) : null, /* @__PURE__ */ (0, V.jsx)($Gt, {
+	}) : null, /* @__PURE__ */ (0, V.jsx)(eKt, {
 		tags: e.follow_tags || e.tags,
 		linkFor: t
 	})] });
 }
 // src/react/notification-center.tsx
-var eKt = "peach.notification-center.seen.v1", tKt = "peach.notification-center.hidden.v1", nKt = (e) => {
+var tKt = "peach.notification-center.seen.v1", nKt = "peach.notification-center.hidden.v1", rKt = (e) => {
 	try {
 		return new Set(JSON.parse(localStorage.getItem(e) || "[]"));
 	} catch {
 		return /* @__PURE__ */ new Set();
 	}
-}, rKt = (e) => `${Math.floor(e / 60)}:${String(Math.floor(e % 60)).padStart(2, "0")}`, iKt = (e) => `${e.key}:${e.since || e.noticed_at}`;
-function aKt({ actions: e, trigger: t }) {
-	let n = (0, f.useRef)(t), r = (0, f.useRef)(null), i = (0, f.useId)(), [a, o] = (0, f.useState)(!1), [s, c] = (0, f.useState)(() => nKt(eKt)), l = (0, f.useRef)(s), [u] = (0, f.useState)(() => nKt(tKt)), d = ix();
+}, iKt = (e) => `${Math.floor(e / 60)}:${String(Math.floor(e % 60)).padStart(2, "0")}`, aKt = (e) => `${e.key}:${e.since || e.noticed_at}`;
+function oKt({ actions: e, trigger: t }) {
+	let n = (0, f.useRef)(t), r = (0, f.useRef)(null), i = (0, f.useId)(), [a, o] = (0, f.useState)(!1), [s, c] = (0, f.useState)(() => rKt(tKt)), l = (0, f.useRef)(s), [u] = (0, f.useState)(() => rKt(nKt)), d = ix();
 	(0, f.useSyncExternalStore)(d.subscribe, d.version);
 	let p = U("shell:notifications.title"), m = E0({
 		queryKey: BT,
 		queryFn: ({ signal: e }) => WT(e),
-		refetchInterval: NGt
+		refetchInterval: PGt
 	}), h = m.data?.issues || [];
 	(0, f.useEffect)(() => {
 		let e = () => o((e) => !e);
@@ -153902,7 +153922,7 @@ function aKt({ actions: e, trigger: t }) {
 	}, v = (e) => {
 		l.current = e, c(e);
 		try {
-			localStorage.setItem(eKt, JSON.stringify([...e]));
+			localStorage.setItem(tKt, JSON.stringify([...e]));
 		} catch {}
 	}, y = (e) => v(new Set([...l.current, ...e].slice(-120))), b = (t) => {
 		let n = t.filter((e) => !l.current.has(e.id));
@@ -153927,14 +153947,14 @@ function aKt({ actions: e, trigger: t }) {
 		href: e,
 		follow: x(e, n).onClick
 	}), C = h.map((e) => ({
-		id: iKt(e),
+		id: aKt(e),
 		category: "attention",
 		status: e.severity ?? "error",
 		title: N4(e, "title"),
 		timestamp: XT(e.since ?? e.noticed_at),
 		unread: !0,
-		actions: [S(e.href, N4(e, "link_label"), iKt(e))],
-		retry: e.retry && e.retry_available ? /* @__PURE__ */ (0, V.jsx)(oKt, { url: e.retry }) : void 0
+		actions: [S(e.href, N4(e, "link_label"), aKt(e))],
+		retry: e.retry && e.retry_available ? /* @__PURE__ */ (0, V.jsx)(sKt, { url: e.retry }) : void 0
 	}));
 	m.error && C.push({
 		id: "issue-feed-error",
@@ -153950,7 +153970,7 @@ function aKt({ actions: e, trigger: t }) {
 			children: U("shell:shared.retryNow")
 		})
 	});
-	let { cards: w, loading: T } = cKt({
+	let { cards: w, loading: T } = lKt({
 		open: a,
 		actions: e,
 		issueCards: C,
@@ -153988,7 +154008,7 @@ function aKt({ actions: e, trigger: t }) {
 			"data-copy-choice-host": "",
 			"data-notification-dialog": "",
 			className: "flex min-h-0 flex-col overflow-hidden outline-none",
-			children: a ? /* @__PURE__ */ (0, V.jsx)(HGt, {
+			children: a ? /* @__PURE__ */ (0, V.jsx)(UGt, {
 				notifications: E,
 				tabs: [
 					{
@@ -154029,7 +154049,7 @@ function aKt({ actions: e, trigger: t }) {
 		})
 	})] });
 }
-function oKt({ url: e }) {
+function sKt({ url: e }) {
 	let t = $1(), n = D0({
 		mutationFn: () => B4(e, {}),
 		onSuccess: () => {
@@ -154048,8 +154068,8 @@ function oKt({ url: e }) {
 		children: L4(n.error)
 	}) : null] });
 }
-var sKt = (e) => e ? XT((/* @__PURE__ */ new Date(e * 1e3)).toISOString()) : void 0;
-function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, actionLink: a, linkFor: o, preferences: s }) {
+var cKt = (e) => e ? XT((/* @__PURE__ */ new Date(e * 1e3)).toISOString()) : void 0;
+function lKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, actionLink: a, linkFor: o, preferences: s }) {
 	let { notificationLimits: c, resumeRestartPercent: l, ingestNotices: u } = s, d = E0({
 		queryKey: IT,
 		queryFn: ({ signal: e }) => uAe(e),
@@ -154113,8 +154133,8 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 				item: e,
 				linkFor: o
 			}),
-			detail: /* @__PURE__ */ (0, V.jsx)(QGt, {
-				time: rKt(e.seconds),
+			detail: /* @__PURE__ */ (0, V.jsx)($Gt, {
+				time: iKt(e.seconds),
 				percent: r
 			}),
 			actions: [{
@@ -154135,7 +154155,7 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			id: e,
 			category: "updates",
 			status: "success",
-			timestamp: sKt(v.at),
+			timestamp: cKt(v.at),
 			unread: !0,
 			title: r,
 			titleLink: i,
@@ -154149,7 +154169,7 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 				linkFor: o
 			}) : void 0,
 			description: n ? U("shell:notifications.ingestedState") : void 0,
-			actions: [y ? a(`/assets/${y}`, U("shell:notifications.viewWork"), e) : a("/tasks#downloads", U("shell:notifications.viewTasks"), e)]
+			actions: [y ? a(`/assets/${y}`, U("shell:notifications.viewWork"), e) : a("/downloads#downloads", U("navigation:sidebar.downloads"), e)]
 		});
 	}
 	for (let e of x) {
@@ -154163,7 +154183,7 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			description: AAe(e.status),
 			visual: /* @__PURE__ */ (0, V.jsx)("span", {
 				className: "flex size-10 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-foreground-icon-secondary",
-				children: /* @__PURE__ */ (0, V.jsx)(ZGt, {
+				children: /* @__PURE__ */ (0, V.jsx)(QGt, {
 					taskKey: e.task_key,
 					className: "size-5"
 				})
@@ -154173,7 +154193,7 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 		});
 	}
 	if (C) {
-		let e = C.finished_at ?? C.started_at, t = `startup-diagnostics:${e ?? C.status}`, n = C.issue_stage ? UGt[C.issue_stage] : "";
+		let e = C.finished_at ?? C.started_at, t = `startup-diagnostics:${e ?? C.status}`, n = C.issue_stage ? WGt[C.issue_stage] : "";
 		w.push({
 			id: t,
 			category: "updates",
@@ -154182,7 +154202,7 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			icon: W3e,
 			title: U("manage:startupCapture.title"),
 			description: [B$[C.status], n].filter(Boolean).join(" · "),
-			timestamp: e ? sKt(e / 1e3) : void 0,
+			timestamp: e ? cKt(e / 1e3) : void 0,
 			actions: [a("/settings/diagnostics#diagnostics-startup", U("shell:notifications.viewStartup"), t)]
 		});
 	}
@@ -154252,60 +154272,60 @@ function cKt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 }
 // src/react/application.tsx
 var W$ = null;
-function lKt(e) {
+function uKt(e) {
 	W$ !== e || e.owners || (W$ = null, e.effects.dispose());
 }
-function uKt() {
+function dKt() {
 	if (!W$) {
-		let e = rVt();
+		let e = iVt();
 		W$ = {
 			effects: e,
 			owners: 0
-		}, e.own(SGt(document)), e.own(() => {
+		}, e.own(CGt(document)), e.own(() => {
 			Xb(), G.cancelQueries();
-		}), e.own(PBt), e.own(yRe), e.own(J3);
+		}), e.own(FBt), e.own(yRe), e.own(J3);
 	}
 	return W$.owners += 1, W$.effects.resume(), W$;
 }
-function dKt() {
+function fKt() {
 	let [e, t] = (0, f.useState)(null);
 	(0, f.useLayoutEffect)(() => {
-		let e = W$ === null, n = uKt(), r = MBt(t);
+		let e = W$ === null, n = dKt(), r = NBt(t);
 		if (e) try {
-			$Wt();
+			eGt();
 		} catch (e) {
 			throw r(), n.effects.dispose(), W$ = null, e;
 		}
 		return () => {
-			r(), --n.owners, n.owners || (n.effects.pause(), queueMicrotask(() => lKt(n)));
+			r(), --n.owners, n.owners || (n.effects.pause(), queueMicrotask(() => uKt(n)));
 		};
 	}, []);
 	let n = document.getElementById("notificationCenter");
 	return /* @__PURE__ */ (0, V.jsx)(iGe, {
 		actions: e,
 		processing: !0,
-		background: e ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(MGt, {
+		background: e ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(NGt, {
 			openItem: e.openItem,
 			navigate: e.navigate
-		}), n instanceof HTMLButtonElement ? (0, Ua.createPortal)(/* @__PURE__ */ (0, V.jsx)(aKt, {
+		}), n instanceof HTMLButtonElement ? (0, Ua.createPortal)(/* @__PURE__ */ (0, V.jsx)(oKt, {
 			actions: e,
 			trigger: n
 		}), n) : null] }) : null
 	});
 }
 var G$ = /* @__PURE__ */ new WeakMap();
-function fKt(e) {
+function pKt(e) {
 	let t = G$.get(e);
 	if (t) return t;
 	let n = (0, Wa.createRoot)(e, aGe);
 	G$.set(e, n);
 	let r = n.unmount.bind(n);
 	return n.unmount = () => {
-		G$.get(e) === n && (G$.delete(e), r(), W$ && lKt(W$));
-	}, (0, Ua.flushSync)(() => n.render(/* @__PURE__ */ (0, V.jsx)(Q1, { children: /* @__PURE__ */ (0, V.jsx)(dKt, {}) }))), n;
+		G$.get(e) === n && (G$.delete(e), r(), W$ && uKt(W$));
+	}, (0, Ua.flushSync)(() => n.render(/* @__PURE__ */ (0, V.jsx)(Q1, { children: /* @__PURE__ */ (0, V.jsx)(fKt, {}) }))), n;
 }
 // src/react/feedback/image-edit.ts
-function pKt(e, t) {
+function mKt(e, t) {
 	return e ? {
 		x0: Math.floor(e.x0),
 		y0: Math.floor(e.y0),
@@ -154318,7 +154338,7 @@ function pKt(e, t) {
 		y1: t.height
 	};
 }
-function mKt(e, { tool: t, points: n }) {
+function hKt(e, { tool: t, points: n }) {
 	let r = n[0], i = n[n.length - 1], a = Math.min(r.x, i.x), o = Math.min(r.y, i.y), s = Math.abs(i.x - r.x), c = Math.abs(i.y - r.y);
 	if (t === "redact") {
 		e.fillStyle = "#000";
@@ -154335,16 +154355,16 @@ function mKt(e, { tool: t, points: n }) {
 		e.stroke();
 	}
 }
-function hKt(e, t, n, r) {
+function gKt(e, t, n, r) {
 	let i = e.getContext("2d", { alpha: !1 });
 	if (!i) throw Error("Canvas context unavailable");
 	let { x0: a, y0: o } = n, s = n.x1 - a, c = n.y1 - o;
 	i.setTransform(1, 0, 0, 1, 0, 0), i.fillStyle = "#fff", i.fillRect(0, 0, s, c), i.drawImage(t, a, o, s, c, 0, 0, s, c), i.translate(-a, -o), i.lineWidth = Math.max(3, Math.min(t.naturalWidth, t.naturalHeight) / 150), i.lineCap = "round", i.lineJoin = "round", i.strokeStyle = "#f03828";
-	for (let e of r) e.tool !== "redact" && mKt(i, e);
-	for (let e of r) e.tool === "redact" && mKt(i, e);
+	for (let e of r) e.tool !== "redact" && hKt(i, e);
+	for (let e of r) e.tool === "redact" && hKt(i, e);
 }
 // src/react/feedback/image-editor.tsx
-var gKt = [
+var _Kt = [
 	["crop", r3e],
 	["arrow", B4e],
 	["rectangle", b6e],
@@ -154354,8 +154374,8 @@ var gKt = [
 	"data-copy-key": `feedback.editor.${e}`,
 	children: K$(e)
 });
-function _Kt({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onSave: a }) {
-	let [o, s] = (0, f.useState)(), [c, l] = (0, f.useState)("arrow"), [u, d] = (0, f.useState)(null), [p, m] = (0, f.useState)([]), [h, g] = (0, f.useState)(), [_, v] = (0, f.useState)(""), y = (0, f.useRef)(null), b = (0, f.useRef)(null), x = (0, f.useRef)(null), S = (0, f.useRef)(!1), C = pKt(u, e), w = C.x1 - C.x0, T = C.y1 - C.y0, E = !!u || p.length > 0;
+function vKt({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onSave: a }) {
+	let [o, s] = (0, f.useState)(), [c, l] = (0, f.useState)("arrow"), [u, d] = (0, f.useState)(null), [p, m] = (0, f.useState)([]), [h, g] = (0, f.useState)(), [_, v] = (0, f.useState)(""), y = (0, f.useRef)(null), b = (0, f.useRef)(null), x = (0, f.useRef)(null), S = (0, f.useRef)(!1), C = mKt(u, e), w = C.x1 - C.x0, T = C.y1 - C.y0, E = !!u || p.length > 0;
 	(0, f.useEffect)(() => {
 		let e = window.requestAnimationFrame(() => {
 			y.current?.querySelector("input[type=radio]:checked")?.focus({ preventScroll: !0 });
@@ -154372,7 +154392,7 @@ function _Kt({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 			S.current = !1, URL.revokeObjectURL(t);
 		};
 	}, [e.blob]), (0, f.useLayoutEffect)(() => {
-		o && b.current && hKt(b.current, o, C, h ? [...p, h] : p);
+		o && b.current && gKt(b.current, o, C, h ? [...p, h] : p);
 	});
 	function D(e) {
 		let t = e.currentTarget.getBoundingClientRect();
@@ -154416,7 +154436,7 @@ function _Kt({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 			r(!0), v("");
 			try {
 				let e = document.createElement("canvas");
-				e.width = w, e.height = T, hKt(e, o, C, p);
+				e.width = w, e.height = T, gKt(e, o, C, p);
 				let t = await UI(e, !0);
 				S.current && a(t);
 			} catch {
@@ -154465,7 +154485,7 @@ function _Kt({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 						onChange: (e) => {
 							A(), l(e);
 						},
-						children: gKt.map(([e, t]) => /* @__PURE__ */ (0, V.jsxs)(S1, {
+						children: _Kt.map(([e, t]) => /* @__PURE__ */ (0, V.jsxs)(S1, {
 							value: e,
 							className: J9,
 							children: [/* @__PURE__ */ (0, V.jsx)(t, {
@@ -154607,7 +154627,7 @@ var J$ = {
 		32,
 		!1
 	]
-], vKt = ["bug", "feature"], yKt = "https://github.com/peach-mitao/peach/issues", bKt = "dialog:modal, [data-modal-surface], [data-settings-panel], [role=dialog][aria-modal=true]", xKt = 120, X$ = [
+], yKt = ["bug", "feature"], bKt = "https://github.com/peach-mitao/peach/issues", xKt = "dialog:modal, [data-modal-surface], [data-settings-panel], [role=dialog][aria-modal=true]", SKt = 120, X$ = [
 	"image/png",
 	"image/jpeg",
 	"image/webp"
@@ -154615,14 +154635,14 @@ var J$ = {
 	"data-copy-key": `feedback.${e}`,
 	children: Z$(e)
 });
-function SKt(e) {
+function CKt(e) {
 	let [t, n] = (0, f.useState)("");
 	return (0, f.useEffect)(() => {
 		let t = URL.createObjectURL(e);
 		return n(t), () => URL.revokeObjectURL(t);
 	}, [e]), t;
 }
-function CKt({ image: e }) {
+function wKt({ image: e }) {
 	return /* @__PURE__ */ (0, V.jsxs)("span", {
 		className: "whitespace-nowrap text-caption-2-regular tabular-nums text-text-secondary",
 		children: [
@@ -154632,11 +154652,11 @@ function CKt({ image: e }) {
 		]
 	});
 }
-function wKt(e, t) {
+function TKt(e, t) {
 	return e.name ? e.name : e.screenshot ? Z$(e.screenshot === "tab" ? "tabScreenshot" : "screenshot") : U("shell:feedback.imageNumber", { number: t });
 }
-function TKt({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove: a, selectPublic: o }) {
-	let s = SKt(e.blob);
+function EKt({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove: a, selectPublic: o }) {
+	let s = CKt(e.blob);
 	return /* @__PURE__ */ (0, V.jsxs)("li", {
 		className: "flex w-28 min-w-0 shrink-0 flex-col gap-1",
 		"data-feedback-attachment": "",
@@ -154667,7 +154687,7 @@ function TKt({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove
 			}),
 			/* @__PURE__ */ (0, V.jsxs)("div", {
 				className: "text-center",
-				children: [/* @__PURE__ */ (0, V.jsx)(CKt, { image: e }), /* @__PURE__ */ (0, V.jsx)(Kk, {
+				children: [/* @__PURE__ */ (0, V.jsx)(wKt, { image: e }), /* @__PURE__ */ (0, V.jsx)(Kk, {
 					open: r,
 					children: /* @__PURE__ */ (0, V.jsx)("div", {
 						className: "pt-1",
@@ -154686,8 +154706,8 @@ function TKt({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove
 		]
 	});
 }
-function EKt({ image: e, number: t }) {
-	let n = SKt(e.blob);
+function DKt({ image: e, number: t }) {
+	let n = CKt(e.blob);
 	return /* @__PURE__ */ (0, V.jsx)(yt, {
 		href: n,
 		download: `feedback-${t}.${e.blob.type === "image/png" ? "png" : "jpg"}`,
@@ -154700,7 +154720,7 @@ function EKt({ image: e, number: t }) {
 function $$(e) {
 	return e instanceof I4 && e.body?.message_code === "api.feedback.accessRequired";
 }
-function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
+function OKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 	let [a, o] = (0, f.useState)(""), [s, c] = (0, f.useState)({}), [l, u] = (0, f.useState)(() => ({ environmentPeach: UBe()?.version })), [d, p] = (0, f.useState)("loading"), [m, h] = (0, f.useState)("bug"), [g, _] = (0, f.useState)(), [v, y] = (0, f.useState)(!0), [b, x] = (0, f.useState)(!1), [S, C] = (0, f.useState)(!1), [w, T] = (0, f.useState)(), [E, D] = (0, f.useState)([]), [O, k] = (0, f.useState)([]), [A, j] = (0, f.useState)(e.capture ? "pending" : "ready"), [M, N] = (0, f.useState)(!!e.frame), [P, F] = (0, f.useState)(!1), [I, L] = (0, f.useState)(), [R, z] = (0, f.useState)(!1), [ee, te] = (0, f.useState)(null), [ne, re] = (0, f.useState)(!1), [ie, ae] = (0, f.useState)(!1), [oe, se] = (0, f.useState)(""), [ce, le] = (0, f.useState)(""), [ue, de] = (0, f.useState)(!1), [fe, pe] = (0, f.useState)(), [me, he] = (0, f.useState)(), [ge, _e] = (0, f.useState)(!1), [ve, ye] = (0, f.useState)(!1), be = (0, f.useRef)(null), xe = (0, f.useRef)(!1), Se = (0, f.useRef)(null), Ce = (0, f.useRef)(!1), we = (0, f.useRef)(null), Te = (0, f.useRef)(!1), Ee = (0, f.useRef)(null);
 	(0, f.useEffect)(() => () => Ee.current?.abort(), []), (0, f.useEffect)(() => {
 		let e = new AbortController();
@@ -154768,7 +154788,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 	}, Oe = (e) => s[e] ?? De[e] ?? "", ke = (e, t) => c((n) => ({
 		...n,
 		[e]: t
-	})), Ae = m === "bug" ? [...J$.bug, ...Y$] : J$.feature, je = !ue && a.trim() !== "" && Ae.every(([e, , t]) => !t || Oe(e).trim() !== ""), Me = 4 - O.length - Number(A === "pending" || !!I && !O.some((e) => e.screenshot)), Ne = O.map((e, t) => wKt(e, t + 1 - Number(!!O[0].screenshot))), Pe = !e.capture, Fe = O.length < 4 || O.some((e) => e.screenshot);
+	})), Ae = m === "bug" ? [...J$.bug, ...Y$] : J$.feature, je = !ue && a.trim() !== "" && Ae.every(([e, , t]) => !t || Oe(e).trim() !== ""), Me = 4 - O.length - Number(A === "pending" || !!I && !O.some((e) => e.screenshot)), Ne = O.map((e, t) => TKt(e, t + 1 - Number(!!O[0].screenshot))), Pe = !e.capture, Fe = O.length < 4 || O.some((e) => e.screenshot);
 	function Ie() {
 		Ee.current?.abort(), n();
 	}
@@ -154951,7 +154971,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 								w?.status === "published" && /* @__PURE__ */ (0, V.jsx)("div", {
 									className: "flex flex-wrap items-center gap-2",
 									children: /* @__PURE__ */ (0, V.jsx)(yt, {
-										href: `${yKt}/${w.number}`,
+										href: `${bKt}/${w.number}`,
 										target: "_blank",
 										rel: "noopener noreferrer",
 										variant: "secondary",
@@ -154972,7 +154992,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 										children: Q$(w?.status === "published" && w.images === "unconfirmed" ? "githubCheckImages" : "githubAddImagesManually")
 									}), /* @__PURE__ */ (0, V.jsx)("div", {
 										className: "flex flex-wrap gap-2",
-										children: E.map((e, t) => /* @__PURE__ */ (0, V.jsx)(EKt, {
+										children: E.map((e, t) => /* @__PURE__ */ (0, V.jsx)(DKt, {
 											image: e,
 											number: t + 1
 										}, t))
@@ -154991,7 +155011,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 										orientation: "horizontal",
 										children: /* @__PURE__ */ (0, V.jsx)("div", {
 											className: "flex flex-wrap gap-x-4 gap-y-2",
-											children: vKt.map((e) => /* @__PURE__ */ (0, V.jsx)(aHt, {
+											children: yKt.map((e) => /* @__PURE__ */ (0, V.jsx)(oHt, {
 												value: e,
 												size: "sm",
 												children: Q$(e)
@@ -155001,7 +155021,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 									/* @__PURE__ */ (0, V.jsx)(Tx, {
 										label: Q$("issueTitle"),
 										placeholder: Z$("issueTitlePlaceholder"),
-										maxLength: xKt,
+										maxLength: SKt,
 										value: a,
 										onChange: o,
 										isDisabled: ne,
@@ -155162,7 +155182,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 									O.length > 0 && /* @__PURE__ */ (0, V.jsx)("ul", {
 										className: "m-0 flex list-none flex-wrap gap-x-2 gap-y-3 p-0",
 										"aria-label": Z$("images"),
-										children: O.map((e, t) => /* @__PURE__ */ (0, V.jsx)(TKt, {
+										children: O.map((e, t) => /* @__PURE__ */ (0, V.jsx)(EKt, {
 											item: e,
 											label: Ne[t],
 											disabled: ne,
@@ -155326,7 +155346,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 				surfaceClassName: "peach-react",
 				surfaceData: { "data-feedback-surface": "" },
 				fitVisualViewport: !0,
-				children: /* @__PURE__ */ (0, V.jsx)(_Kt, {
+				children: /* @__PURE__ */ (0, V.jsx)(vKt, {
 					item: me.item,
 					label: me.label,
 					saving: ve,
@@ -155344,7 +155364,7 @@ function DKt({ session: e, open: t, close: n, exited: r, startTab: i }) {
 		]
 	});
 }
-function OKt(e = VI()) {
+function kKt(e = VI()) {
 	let t = document.title.trim(), n, r = e && new Promise((e) => {
 		n = e;
 	}), i, a = new Promise((e) => {
@@ -155361,7 +155381,7 @@ function OKt(e = VI()) {
 		tabTitle: t
 	};
 }
-function kKt() {
+function AKt() {
 	let e = ix(), t = (0, f.useSyncExternalStore)(e.subscribe, () => e.value.showFeedbackButton), [n, r] = (0, f.useState)(document.body), [i, a] = (0, f.useState)(), o = (0, f.useRef)(null), s = (0, f.useRef)(null), c = (0, f.useRef)(void 0), l = (0, f.useRef)(null), [u, d] = (0, f.useState)(!1);
 	(0, f.useLayoutEffect)(() => {
 		let e = o.current;
@@ -155373,7 +155393,7 @@ function kKt() {
 	]), (0, f.useEffect)(() => {
 		let e = 0, t = () => {
 			window.cancelAnimationFrame(e), e = window.requestAnimationFrame(() => {
-				let e = document.fullscreenElement, t = [...(e ?? document).querySelectorAll(bKt)].reverse().filter((e) => !e.closest("[data-feedback-surface], [hidden], [inert]") && e.getClientRects().length), n = t.find((e) => e.matches("dialog:modal"));
+				let e = document.fullscreenElement, t = [...(e ?? document).querySelectorAll(xKt)].reverse().filter((e) => !e.closest("[data-feedback-surface], [hidden], [inert]") && e.getClientRects().length), n = t.find((e) => e.matches("dialog:modal"));
 				r(t.find((e) => !n || n.contains(e)) ?? e ?? document.body);
 			});
 		}, n = new MutationObserver(t);
@@ -155408,7 +155428,7 @@ function kKt() {
 		}
 		let o = c.current;
 		c.current = void 0, window.clearTimeout(o?.timer), e || o?.session.formPainted(!1);
-		let s = e && o?.session || OKt();
+		let s = e && o?.session || kKt();
 		a({
 			...s,
 			portal: r
@@ -155437,7 +155457,7 @@ function kKt() {
 				let t = VI();
 				if (!t) return;
 				p();
-				let n = OKt(t);
+				let n = kKt(t);
 				n.capture.catch(() => {}), c.current = {
 					session: n,
 					timer: window.setTimeout(p, 450)
@@ -155449,7 +155469,7 @@ function kKt() {
 			"aria-haspopup": "dialog",
 			children: Q$("trigger")
 		})
-	}), n), i && /* @__PURE__ */ (0, V.jsx)(DKt, {
+	}), n), i && /* @__PURE__ */ (0, V.jsx)(OKt, {
 		session: i,
 		open: u,
 		startTab: l,
@@ -155461,14 +155481,14 @@ function kKt() {
 		}
 	})] });
 }
-function AKt() {
+function jKt() {
 	let e = document.createElement("div");
-	e.dataset.peachFeedback = "", document.body.append(e), (0, Wa.createRoot)(e).render(/* @__PURE__ */ (0, V.jsx)(W4, { children: /* @__PURE__ */ (0, V.jsx)(Q1, { children: /* @__PURE__ */ (0, V.jsx)(kKt, {}) }) }));
+	e.dataset.peachFeedback = "", document.body.append(e), (0, Wa.createRoot)(e).render(/* @__PURE__ */ (0, V.jsx)(W4, { children: /* @__PURE__ */ (0, V.jsx)(Q1, { children: /* @__PURE__ */ (0, V.jsx)(AKt, {}) }) }));
 }
-K8e(), AKt();
-var jKt = document.getElementById("appRoot");
-if (!jKt) throw Error(U("shell:errorReport.hostMissing"));
-fKt(jKt);
-export { co as $03e8ab2d84d7657a$export$4338b53315abf666, ig as $0c4a58759813079a$export$4e328f61c538687f, tp as $121970af65029459$export$f8aeda7b10753fa1, Pf as $12a3c853105e5a70$export$ad991b66133851cf, Tp as $191c9b6d48a0a4e2$export$294aa081a6c6f55d, Pp as $1dfb119a85e764e5$export$cc77c4ff7e8673c5, b_ as $1f3c3b1a70cec653$export$ff05c3ac10437e03, Xr as $23f2114a1b82827e$export$4282f70798064fe0, Qr as $23f2114a1b82827e$export$cd4e5573fbe2b576, $r as $23f2114a1b82827e$export$e58f029f0fbfdb29, Td as $2aaf608024c21ca1$export$680ea196effce5f, wd as $2aaf608024c21ca1$export$99faa760c7908e4f, wi as $2add3ce32c6007eb$export$fedb369cb70207f1, Ep as $2c9edc598a03d523$export$420e68273165f4ec, ws as $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7, s_ as $2ec61d1d4f780267$export$a8a3e93435678ff9, ip as $3274bf1495747a7b$export$5add1d006293d136, Qf as $3578607fe3d4b096$export$cfa2225e87938781, Ra as $390e54f620492c70$export$f680877a34711e37, T_ as $3a442827418ebe87$export$eb2fcfdbd7ba97d4, w_ as $3a442827418ebe87$export$f9c6924e160136d1, Op as $3e6197669829fe11$export$40bfa8c7b0832715, E_ as $41fb335299a4a39e$export$37fb8590cf2c088c, D_ as $41fb335299a4a39e$export$f5b8910cec6cf069, n_ as $43a3b93638fe5db9$export$75b6ee27786ba447, Qc as $51a3e22a5186a962$export$c826860796309d1b, Hc as $535772f9d2c1f38d$export$2d6ec8fc375ceafa, Uc as $535772f9d2c1f38d$export$c5251b9e124bf29, n1 as $542a13ca2fa5b484$export$5b6b19405a83ff9d, hd as $58246871e4652552$export$c9698ec7f05a07e1, us as $600b3cf69ae46262$export$90fc3a17d93f704c, Vf as $60f33508b4cd9d3b$export$85fd5fdf27bacc79, Gg as $7230ffa83bc0c2cf$export$2881499e37b75b9a, Jg as $7230ffa83bc0c2cf$export$29f1550f4b0d4415, Kg as $7230ffa83bc0c2cf$export$4d86445c2cf5e3, Yg as $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8, Zg as $7230ffa83bc0c2cf$export$df3a06d6289f983e, Xg as $7230ffa83bc0c2cf$export$ef03459518577ad4, qg as $7230ffa83bc0c2cf$export$fabf2dc03a41866e, Gh as $72abaeab4d80592f$export$78efe591171d7d45, yh as $757ec6630f26125c$export$e908e06f4b8e3402, V1 as $76d00c5a4edb230a$export$76ccd210b9029917, B1 as $76d00c5a4edb230a$export$816b5d811295e6bc, U1 as $76d00c5a4edb230a$export$b59bdbef9ce70de2, G1 as $76d00c5a4edb230a$export$f6f0c3fe4ec306ea, z1 as $76d00c5a4edb230a$export$f850895b287ef28e, a_ as $7705c033048f6da7$export$353f5b6fc5456de1, so as $8296dad1a4c5e0dc$export$8f71654801c2f7cd, Mf as $84102b64e5ca022f$export$dd0bbc9b26defe37, ap as $860f7da480e22816$export$b8473d3665f3a75a, Ws as $8e9d2fae0ecb9001$export$457c3d6518dd4c6f, Jl as $93635573935797de$export$80ee6245ec4f29ec, Os as $a747a10fe70a57da$export$c17fa47878dc55b6, ru as $ad063034c8620db8$export$461939dd4422153, uu as $ad063034c8620db8$export$aa8b41735afcabd2, iu as $ad063034c8620db8$export$d0bdf45af03a6ea3, $l as $ad063034c8620db8$export$dbc69fd56b53d5e, Ps as $b27c684a33948c64$export$2f817fcdc4b89ae0, Y1 as $b4f18e3395fe64d7$export$3d96ec278d3efce4, J1 as $b4f18e3395fe64d7$export$3e41faf802a29e71, lpe as $b4f18e3395fe64d7$export$b2539bed5023c21c, dpe as $b4f18e3395fe64d7$export$e51a686c67fdaa2d, W as $bbaa08b3cd72f041$export$9d1611c77c2fe928, fi as $c4867b2f328c2698$export$e5c5a5f917a5871c, x_ as $cdaed739b1139372$export$c24727297075ec6a, Ls as $cf2482eff2eeeec2$export$87b761675e8eaa10, Rs as $cf2482eff2eeeec2$export$f12b703ca79dfbb1, zu as $d07e34cce18680fd$export$84c95a83c799e074, Fu as $d07e34cce18680fd$export$93522d1a439f3617, Iu as $d07e34cce18680fd$export$b21e0b124e224484, Ru as $d07e34cce18680fd$export$b4a036af3fc0b032, Lu as $d07e34cce18680fd$export$d33f79e3ffc3dc83, ho as $d1116acdf220c2da$export$35a3bebf7ef2d934, ac as $d27d541f9569d26d$export$45712eceda6fad21, ds as $e8ac3c3f5d4bae7f$export$d6875122194c7b44, cg as $e969f22b6713ca4a$export$ae780daf29e6d456, Yp as $ea3928288112382f$export$439d29a4e110a164, Ip as $eb76cf4feb040f77$export$cd11ab140839f11d, bne as $ef182bb9912241d8$export$3274cf84b703fff, c_ as $efe09c6d1c304b50$export$9afb8bc826b033ea, l1 as $f2ff30fde7b014be$export$3ddf2d174ce01153, gp as $fd2148440a13ec26$export$fc1a364ae1f3ff10, x1 as $fe21c36db05242bb$export$a98f0dcb43a68a25, S1 as $fe21c36db05242bb$export$d7b12c4107be0d61, L8 as ACCENTS, sFt as AILibrarySettings, jit as AMANE_BRIDGE_CHECK_URL, Iit as AMANE_BRIDGE_KEY, Mit as AMANE_BRIDGE_REBUILD_URL, I5 as API, hT as ActionMenu, gT as ActionMenuItem, N9 as ActionSpinner, zq as ActivePoints, P9 as ActivityMotion, F9 as ActivityStatus, vq as AnimatedItems, dze as AnimatedNumber, I4 as ApiError, _j as ArtSlot, lzt as BATCH_DELETE_TEXT, s3 as BC, PGt as BackgroundIssues, c7 as BatchButton, C3e as Bc, bT as BoardTabs, lT as Breadcrumb, uT as BreadcrumbItem, H as Button, yt as ButtonLink, _3 as Bx, MY as CATALOG_VISIBILITY_QUERIES, wPt as CHART_CARD, cY as CHART_COLORS, Fit as CHECK_ALL_KEY, pF as CLEANUP_ENTRY, fF as CLEANUP_ENTRY_GRID, VOe as CLEANUP_HASH_REDIRECTS, Mw as CLEANUP_TOOLS, sA as CONFIGURATION_KEY, Pw as CONFIGURATION_SECTIONS, Zze as CONFIGURATION_URL, Lit as COOKIE_TEXT_LIMIT, ALt as COVERAGE_LABELS, Pit as COVER_JOB_KEY, Lxe as COVER_STATE_TITLE, Sit as CUSTOM_SOURCES_KEY, xit as CUSTOM_SOURCES_URL, LM as CardTags, QK as CartesianLabelListContextProvider, TS as CastPopover, hKe as CatalogColumnFilterChips, pM as CatalogDisplayControls, tKe as CatalogPerformerTile, nKe as CatalogStudioTile, mM as CatalogViewToggle, gNt as CategoricalChart, jPt as CategoryTick, bK as Cell, $Nt as ChartBackground, MNt as ChartContainer, AEt as ChartDataContextProvider, TPt as ChartEmpty, MPt as ChartHead, GNt as ChartLegend, VNt as ChartLegendContent, zPt as ChartTip, nY as ChartTooltip, zNt as ChartTooltipContent, m9 as Checkbox, p9 as CheckboxGlyph, j5 as ChevronSortDown, v9 as Chip, Q5 as Choice, $7e as CodeBlock, qk as CollapseChevron, Kk as CollapseRegion, d9 as ColumnFilterAvatar, xS as ColumnFilterPopover, u9 as ColumnFilterStudioAvatar, OM as Combo, e9e as CommandBlock, s9e as CommandSteps, hwe as ConfigurationChoice, gwe as ConfigurationInput, vwe as ConfigurationNumber, dS as CountBadge, ket as CoverQueue, _V as Curve, igt as DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME, rgt as DATA_ITEM_INDEX_ATTRIBUTE_NAME, rYe as DEFAULT_CATEGORY, mnt as DIAGNOSTICS_KEY, uXe as DIRECTORY_TEMPLATE_ERROR, fUe as DISCOVERY_METADATA_KEY, KA as DISCOVERY_SORTS, jVe as DISCOVERY_TABLE_ID, QA as DISCOVERY_TABLE_KEYS, HT as DOWNLOADS_KEY, VT as DOWNLOADS_URL, cN as DUPLICATES_KEY, RK as DataLabelColorsContextProvider, BK as DataLabelThemeContextProvider, lIe as DataTable, hD as DataTableFooter, uD as DataTableFrame, mD as DataTableSort, KV as DefaultZIndexes, qD as DeleteIcon, zx as Disclosure, rq as Dot, Iq as Dots, Ej as DownloadDialog, SHe as DownloadsPanel, e3e as E3, kT as EDITION_TONE, aYe as ENTITY_REVIEW_KINDS, ist as ENTRY_LINKS_HELP, iI as ENTRY_LINKS_HINT, f3 as Ea, dIe as EmptyFocusButton, QD as EmptyState, rdt as EntryFillDefinitions, Ix as ErrorText, i6e as Eu, aY as EvilBarChart, Rx as ExternalLink, $Ce as FEEDS_KEY, HCe as FEED_SOURCE_CARD, GCe as FEED_SOURCE_COLUMNS, WCe as FEED_SOURCE_COLUMN_LABELS, UCe as FEED_SOURCE_FOOTER, B9 as FEED_SOURCE_TABLE, uF as FIELDSET_FOOT, QRt as FLOW_LABEL_X, ZRt as FLOW_VIEWBOX, $b as FOLLOW_MANAGE_NAV, u9e as Fact, l9e as FactList, P2 as Feature, Z9 as FieldErrorText, Lx as FieldLabel, qrt as Fieldset, Krt as FieldsetTitle, qN as FileDropArea, nQe as FileDropField, wR as FillObjectDefinition, OR as FillObjectPaint, vS as FilterActionButton, $T as FilterChoiceList, eE as FilterDropdown, mS as FilterGlassRows, fS as FilterIconButton, pS as FilterSearch, _S as FilterTagStrip, gS as FilterToolbarControls, Cwe as FollowSearch, Px as Footer, Q3e as Gd, H3e as Gg, n6e as HN, Fx as Help, yx as HintText, UJe as IDLE_REPAIR, FM as Icon, O3 as IconButton, s9 as ImageWithFallback, $9 as IndexSearch, Tx as Input, wx as InputBase, IHe as IntentRow, Yrt as IssueRow, eit as ItemLibrary, Oit as JAVDB_BROWSER_LOGIN_URL, sj as JAV_CATALOG_TIERS, S7 as JAV_LAYOUTS, BVe as JAV_PAGE_BODY, ij as JAV_RECOMMENDATION_GRID, ZBt as JAV_SELECTION_EVENT, UVe as JAV_TAG_STRIP_SKELETON, QXe as JUNK_KEY, K3e as JZ, PUe as JavSectionSearch, FUe as JavTableToolbar, IJe as KEEP_LABELS, jJe as KEPT_DUPLICATES_KEY, P4e as L1, l9 as LEGACY_AVATAR_IMG, rst as LIBRARY_FOLDER_HELP, Nk as LIBRARY_PROCESSING_KEY, zYe as LINKS_KEY, BYe as LINK_CHECK_KEY, HYe as LINK_KINDS, gzt as LINK_OVERVIEW_LAYOUT, VYe as LINK_PRUNE_KEY, _zt as LINK_SUMMARY_WIDTH, C6 as LOC, lAe as LOCAL_CLIENTS, _x as Label, eq as LabelList, tq as LabelListFromLabelProp, fL as Layer, _F as LibraryLabel, sit as LibraryProcessingCard, dM as LibraryShortcuts, jx as LinkButton, cJe as ListCredits, hJe as ListIdentity, rN as ListLibrary, gJe as ListPeople, NNt as LoadingIndicator, a3e as M6, uke as MEDIA_PROCESSING_KEY, lke as MEDIA_PROCESSING_URL, VJe as MEDIA_REPAIR_KEY, BJe as MEDIA_REPAIR_URL, V4 as MEDIA_SOURCES_KEY, t6 as MEDIA_SOURCE_ICONS, V6e as MEDIA_SOURCE_OPTIONS, E5 as MENU_POPOVER_SURFACE, BM as MediaAvatarStack, eS as MenuDialog, lqe as MixCard, M3 as ModalFrame, F3 as ModalHeader, w3 as NR, Jrt as NameLink, CT as NavigationOrderRows, I3 as Note, MF as NumberSetting, T3 as OA, tj as ONLINE_SORTS, nj as ONLINE_STATUS, $A as ONLINE_TABLE_ID, ej as ONLINE_TABLE_KEYS, _N as ORGANIZE_KEY, ozt as ORGANIZE_PARAMETER_HINT, azt as ORGANIZE_SCOPE_HINT, izt as ORGANIZE_TEXT, _Xe as ORPHAN_RECORDS_KEY, czt as ORPHAN_RECORDS_TEXT, V3e as OV, tE as ObjectOrderDialog, $3e as Od, KD as OpenDetailsIcon, GXe as PERFORMER_DELETE_KEY, GHe as PHASES, Qze as PICK_FOLDER_URL, yF as PLAYLISTS_KEY, est as POLICY_COLUMNS, nst as POLICY_COVER_NOTE, tst as POLICY_MATRIX, $ot as POLICY_SUMMARY, A3e as Pa, pD as Pagination, Zrt as PathLine, gj as PerformerCredit, DCt as PolarLabelContextProvider, LCt as PolarLabelFromLabelProp, KCt as PolarLabelListContextProvider, Z5 as Problem, aze as ProcessingMode, Wk as Progress, zFt as PtLineage, Tj as PtSearch, qtt as PtSubscriptions, dN as QUALITY_GOALS_KEY, hj as QueryErrorNote, urt as QueueFilterChips, frt as QueueIdentity, prt as QueuePicture, drt as QueueTable, vXe as RECORD_LABELS, DVe as RELEASE_COLUMN_VISIBILITY_KEY, EVe as RELEASE_COLUMN_WIDTHS_KEY, LA as RELEASE_NOTICE_EVENT, Pj as RELEASE_PAGE_SIZES, qA as RELEASE_SORTS, AVe as RELEASE_SORT_COLUMNS, lnt as REPAIRS_KEY, Irt as REPAIR_CARD_TEXT, Rw as REPAIR_CENTER_PATH, HJe as REPAIR_LIBRARIES_KEY, kXe as RESOURCE_APPLY_KEY, OXe as RESOURCE_SCAN_KEY, szt as RESOURCE_SYNC_TEXT, Urt as RESULT_PANEL, Wrt as RESULT_SECTION, nYe as REVIEW_CATEGORIES, XXe as REVIEW_COUNTS_KEY, sYe as REVIEW_DECISION_LABELS, pN as REVIEW_KEY, mN as REVIEW_LABELS, hN as REVIEW_QUEUES, oYe as REVIEW_QUEUE_LABELS, vAe as RUNNING_POLL_MS, iHt as RadioDot, cQ as RadioGroup, TMt as RechartsStoreProvider, yq as RegisterGraphicalItemId, OMt as ReportChartProps, kMt as ReportEventSettings, DMt as ReportMainChartProps, jM as RetryNote, d6e as Rf, i9e as Rows, hke as SCHEDULES, Dit as SCRAPING_CHECK_ALL_URL, Eit as SCRAPING_CHECK_URL, kit as SCRAPING_COVER_URL, Nit as SCRAPING_KEY, Tit as SCRAPING_SETTINGS_URL, J9 as SEGMENT, q9 as SEGMENTED_TRACK, nT as SETTINGS_KEY, eT as SETTINGS_URL, h6e as SF, U6e as SOURCE_LABELS, kLt as STATS_KEY, jrt as STAT_STRIP, Mrt as STAT_STRIP_FIVE, Zk as ScrapeSourceLabel, A9 as SearchField, Mx as Section, Grt as SectionHeading, a9e as SectionSkeleton, Yct as SectionToc, Rvt as Sector, jD as SegmentedControl, MD as SegmentedControlItem, K9 as SegmentedRadioGroup, pwe as SegmentedTabList, kM as Segments, F5 as Select, M5 as Select$1, qwe as SelectAllButton, jF as SelectField, P5 as SelectItem, N5 as SelectItem$1, GD as SelectItemsIcon, AFe as SelectionActions, f7 as SelectionDock, Xwt as SetPolarGraphicalItem, Cwt as SetPolarLegendPayload, dq as SetTooltipEntrySettings, t9e as SettingsCard, r9e as SettingsRow, sq as Shape, oM as ShellActionsContext, AM as Shuffle, jze as SiteIcon, Mze as SiteLabel, Xk as SiteMark, TM as SortKeys, Wke as SortableBoardTabs, c9 as SourceAvatar, Qk as SourceLabel, Vx as SourceMark, Nx as Stack, YGt as StartupCapture, Prt as StatButton, LFt as States, uS as StatusLabel, z0 as SubscriptionManager, HP as Switch, pAe as TASKS_KEY, kRt as TASTE_REFRESH_KEY, VRt as TASTE_REFRESH_TASK, ARt as TASTE_WINDOWS, cke as THUMBNAIL_JOBS_KEY, FPt as TIP_SURFACE, LPt as TIP_SWATCH, eZe as TRASH_KEY, OAe as TRIGGER_LABELS, tD as Table, DD as TableColumnControls, bS as TableColumnFilter, VD as TableColumnRange, OD as TableColumnResizer, HD as TableRangeFields, kD as TableSelectionHeader, AD as TableToolbar, c9e as TaskCenterLink, ZGt as TaskIcon, Gk as TaskProgress, xze as TaskStage, PK as Text, xx as TextField, GN as Textarea, IPt as TipRow, NM as Tooltip, PM as TooltipTrigger, KN as UploadProgress, m6e as Uz, C5 as V1ApiError, Oj as WANTS_KEY, vIt as WantMagnets, i3 as Wt, w3e as Xc, C3 as Xf, c3 as Xl, a3 as Xt, o3 as Yt, pK as ZIndexLayer, e3 as _8, l as __toESM, b3 as _p, V4e as a2, s6e as aB, Hk as activityKind, MR as adaptEventsOfChild, rwt as addAngleAxis, y2 as addDomEvent, Dve as addPointerInfo, twt as addRadiusAxis, Z0e as addToScope, Qme as addUniqueItem, M0e as addValueToWillChange, XHe as addWant, jv as analyseComplexValue, K as apiGet, B4 as apiSend, ix as appSettingsStore, VXe as applyConfirmText, IK as applyLabelTheme, UXe as applyLeftovers, BXe as applyPlanText, WXe as applyText, b7 as applyTheme, vK as arrayTooltipSearcher, v2 as asNumber, bXe as attachOrphan, Tb as avatarInner, L4e as b1, ZLt as bandRows, dXe as baseName, zJe as batchOperate, wDe as beginPlayerGuidePreview, u2 as bindToScope, H5 as block, O4e as bodyFieldErrors, Mv as buildTransformer, xr as busyProps, $4e as c3, o6e as cB, pIt as cachedMagnetStates, iv as calcGeneratorDuration, gYe as canApprove, pv as cancelFrame, TXe as candidateText, V5 as card, kx as cardClass, F7 as cardRatio, CS as castPersonName, jLt as catalogHref, WA as catalogListSkeletonCellHtml, APt as categoryAxisWidth, YBe as checkClientUpdates, owe as checkFeeds, ZYe as checkLine, Uit as checkText, pnt as checkText$1, $5 as choices, fhe as circOut, N0 as clamp, RX as cleanupToolSkeletonHtml, yQ as closeDrawerAfterNav, nL as clsx, ZJ as cn, N4 as codedText, TE as columnOrderingFeature, d8 as columnRangeKinds, XFe as columnRangeSummary, g8 as columnValueSelected, kE as columnVisibilityFeature, EEt as combineAllBarPositions, qbt as combineAppliedValues, hG as combineAxisDomain, bG as combineAxisDomainWithNiceTicks, Z8t as combineAxisTicks, OEt as combineBarPosition, bEt as combineBarSizeList, CG as combineCategoricalDomain, f2t as combineCheckedDomain, PW as combineConfiguredScale, XW as combineDisplayedData, oH as combineDisplayedStackedData, fG as combineDomainOfAllAppliedNumericalValuesIncludingErrorValues, sG as combineDomainOfStackGroups, $8t as combineGraphicalItemTicks, YW as combineGraphicalItemsData, qW as combineGraphicalItemsSettings, vG as combineNiceTicks, mG as combineNumericalDomain, iG as combineStackGroups, C8t as combineStackOffsetTypeOfAxis, DEt as combineStackedData, mYe as commonReviewSources, j9 as composingKey, f_e as compositorLayers, WOe as configurationDescriptionKey, Bw as configurationSection, PRt as configureTasteBrowser, UT as configuredClients, lr as confirmModal, hUe as controlDiscoveryMetadata, DUe as controlReleaseMetadata, wAe as controlTask, vve as convertBoundingBoxToBox, yve as convertBoxToBoundingBox, lUe as coverArrived, oUe as coverFetching, Rxe as coverFetchingHtml, Ixe as coverReason, Gb as coverStateAction, bb as coverUrl, NLt as coverageRoute, d2 as createBox, CE as createColumnHelper, eve as createDelta, VPe as createPaginatedRowModel, mit as createPlaylist, Z as createSelector, $E as createSortedRowModel, AYe as currentReviewRow, B as cx, o3e as d6, g3 as dZ, G5 as date, EYe as decisionPayload, DYe as decisionReceipt, TYe as defaultChoice, qV as defaultPolarAngleAxisProps, JV as defaultPolarRadiusAxisProps, _vt as degreeToRadian, JXe as deletePerformerVideos, git as deletePlaylist, Dst as devicesSkeleton, F8e as diagnosticHeaders, Qot as diagnosticsSkeleton, OUe as discoveryArtwork, wS as discoveryCast, MVe as discoveryColumns, uUe as discoveryKey, JA as discoveryOrder, _Ve as discoveryScore, zQ as disposeStage, SS as dmmPerformerName, LJe as duplicateVictims, Bst as duplicatesSkeleton, q2 as earlyPress, iAe as editionName, YAe as elapsedText, L5 as enc, SD as enterPageSelection, S4 as entityDisplayName, wb as entityFaceImg, f6 as entityPath, x4 as entityWriting, twe as errorHeadline, L4 as errorMessage, J as esc, CD as exitPageSelection, C2 as extractEventInfo, K4 as f1, ewe as feedIntervalText, Zst as feedSourcesSkeleton, Vit as fetchAmaneBridge, Bit as fetchCheckAllJob, cA as fetchConfiguration, zit as fetchCoverJob, sUe as fetchCoverNow, Cit as fetchCustomSources, KXe as fetchDeletePerformers, qXe as fetchDeletePlan, hnt as fetchDiagnostics, dUe as fetchDiscoveries, mUe as fetchDiscoveryMetadata, uN as fetchDuplicates, rwe as fetchFeeds, rZe as fetchJunkSummary, NJe as fetchKeptDuplicates, Fk as fetchLibraryProcessing, GYe as fetchLinkCheck, qYe as fetchLinkPrune, WYe as fetchLinkStats, dke as fetchMediaProcessing, WJe as fetchMediaRepair, H4 as fetchMediaSources, vN as fetchOrganize, rXe as fetchOrganizeExample, yXe as fetchOrphanRecords, _it as fetchPlaylist, lit as fetchPlaylists, fN as fetchQualityGoals, EUe as fetchReleaseColumn, wUe as fetchReleases, GJe as fetchRepairLibraries, dnt as fetchRepairs, MXe as fetchResourceApply, AXe as fetchResourceScan, OYe as fetchReview, nZe as fetchReviewCounts, rT as fetchSettings, Rit as fetchSources, FLt as fetchStats, CAe as fetchTasks, FRt as fetchTaste, IRt as fetchTasteJob, pke as fetchThumbnailJobs, iZe as fetchTrashSummary, KHe as fetchWants, B5 as fields, cCt as filledShapeLabelColors, fYe as filterReviewRows, fwt as findAllByType, S6 as firstGrapheme, kPt as fitLabel, nE as flexRender, nzt as flowGraph, rzt as flowLabel, LLt as fmtCount, _6 as fmtDur, y6 as fmtSize, _Ae as foldByKind, zAe as foldRoutine, lwe as followFeedPages, JAe as followupDetail, gAe as followupTally, fv as frame, X0 as frameData, Yhe as frameSteps, Y4 as g4, c6e as gB, yL as get, Aq as getActiveStyleOverrides, XV as getAxisTypeBasedOnLayout, AB as getBandSizeOfAxis, Jht as getBaseValueOfBar, kB as getCateCoordinateOfBar, owt as getClassNameFromUnknown, Jut as getColorGraphicalItems, tY as getColorsCount, $yt as getDataKeyOnAxis, Mq as getDotSymbol, gTt as getEntryColor, ER as getEntryFillId, adt as getEntryFillObject, Oq as getEntryShapeColors, Eq as getEntryStyleOverrides, xR as getFillUrl, odt as getIndexedEntryFillObject, Nq as getLegendPayloadDot, yvt as getMaxRadius, DB as getNormalizedStackId, P0e as getOptimisedAppearId, pTt as getOwnStyles, OL as getPercentValue, CR as getSeriesFillId, Whe as getSpringOptions, jB as getTooltipNameProp, TB as getValueByDataKey, r2 as getValueTransition, i2 as getVariableValue, kEt as getZIndexFromUnknown, P7 as gridLayout, RAe as groupFollowups, PJe as groupKey, dYe as groupReviewRows, n3e as h8, IXe as hasChanges, idt as hasEntryFillObjects, Cq as hasOwnColors, PXe as hasResourceRoots, KT as hasResultProblems, sD as hasSelectionModifier, URt as historySpan, u3 as hs, q4 as i2, zR as identity, BRt as importTasteExport, pst as indexersSkeleton, HJ as initialEventSettingsState, Cx as inputFieldClassName, $n as interfaceLanguage, kL as interpolate, kj as invalidateWants, VAe as isActive, BR as isArrayLike, hv as isCSSVariableToken, EB as isCategoricalAxis, aL as isDataAttribute, w2 as isDragging, FT as isLocalClient, jL as isNullish, TL as isNumber, S2 as isPrimaryPointer, m_e as isRepainting, iYe as isReviewCategory, BAe as isRoutine, X0e as isSVGElement, sH as isStackedGraphicalItem, iL as isSvgElementPropKey, GW as itemAxisPredicate, Wft as iteratee, mst as javBrowserSkeleton, aj as javContentSkeleton, MT as javDisplayName, cj as javFacetTiersHtml, D7 as javLayout, e9 as javSubscriptionPath, uA as javTab, HVe as javTagPlaceholdersHtml, NT as javTitleHtml, p6e as jf, P4 as jobText, ir as joinList, sZe as junkBreakdown, OJe as keepGroup, kJe as keepGroups, yit as keepPlaylist, f0 as keepPreviousData, TX as known, v3e as ks, N4e as l1, W5 as label, nUe as lastSearchNote, LAe as latestOfKind, x6 as leadingGraphemes, Ost as ledgerBackupsSkeleton, QLt as lengthRows, Sj as librarySuggest, i6 as linkLabel, jWe as localTime, unt as localizeRepairs, $ze as localizedFact, Cb as logoUrl, swe as lookupFeedActor, Z4 as m7, U3e as mM, Q6e as mapLimit, hq as matchAnimationItems, Awt as matchAppend, pq as matchByIndex, SL as mathSign, xve as measureViewportBox, YLt as mediumRows, pUe as metadataInterval, _2 as microtask, V0 as millisecondsToSeconds, FYe as mirrorText, YJe as missingToolText, Iv as mixNumber, XT as momentText, a4 as motion, t2 as motionValue, PL as noop, L0 as noop$1, U5 as note, Yge as notifyLayoutAnimationStart, cH as numberDomainEqualityCheck, lEt as omit, _Tt as omitEntrySvgProps, WVe as onlineCatalogCardsHtml, FVe as onlineColumns, LVe as onlineSorting, RVe as onlineStatus, rct as openWithCardCover, mXe as organizeOutcome, BD as outsideTableDateBound, L3 as overlayHost, F4e as p1, G3e as pZ, nwe as pageWindow, j4 as partsLabel, Ok as peachHistory, Ok as peachHistory$1, wYe as pendingGenres, Dv as percent, zLt as percentText, fHe as performerProfileHref, iH as pickAxisId, rH as pickAxisType, oXe as pickOrganizeFolder, v9e as pickServerFolder, R0 as pipe, pXe as planSummary, BLt as playedFor, TV as polarToCartesian, bAe as pollInterval, z9 as pollUntil, Mbe as popCount, pit as posterUrl, RGe as previewLibraryColor, aXe as previewOrganize, QJe as previewUrl, FAe as problemDestination, Pk as processingActive, rhe as progress, GAe as progressLabel, JT as progressText, Aze as providerIcon, XYe as pruneText, X as pt, bN as purgeCount, xXe as purgeOrphan, v3 as pv, Ov as px, J4e as q9, x3 as qE, Vst as qualityGoalsSkeleton, G as queryClient, ar as quoted, J3e as qx, J4 as r2, XRt as radarRows, KLt as radialArc, qLt as radialBarSize, GLt as radialCeiling, WLt as radialSlices, DM as radioGroupKeys, EM as radioKey, gC as randomId, qRt as rankDetail, JRt as rankShares, HLt as reachedShare, _8 as readColumnFilters, TR as readEntryFill, YT as readableErrorHeadline, gH as rechartsScaleFactory, vVe as recommendationScore, jYe as recordGenre, CXe as recordsText, bit as recreatePlaylist, dit as refreshPlaylists, J5 as refreshPt, Wb as relayoutCovers, vUe as releaseColumnSelection, yUe as releaseColumnValues, ZA as releaseColumns, TUe as releaseDateQuery, gUe as releaseFilters, xUe as releaseKey, PYe as reloadReview, v7e as rememberPageSize, sst as rememberShape, cXe as rememberTemplates, ax as rememberedPageSize, Sb as remoteCoverUrl, iwt as removeAngleAxis, awe as removeFeed, $me as removeItem, nwt as removeRadiusAxis, zRt as removeTasteSource, ZHe as removeWants, hit as renamePlaylist, vit as reorderPlaylist, Hst as repairCenterPanelSkeleton, eRt as replayRows, nr as repositoryDocument, K5 as requestKey, _t as require_jsx_runtime, d as require_react, QHe as resetWants, NR as resolveDefaultProps, Cve as resolveMotionValue, Cj as resourceSourceKey, FRe as restartEffectText, $He as restoreWants, fit as resumeAssetId, uYe as reviewGroupingOptions, gN as reviewQueueData, cYe as reviewQueueOf, oZe as reviewSummary, pYe as reviewWindow, wve as rootProjectionNode, xL as roundTemplateLiteral, z5 as row, SYe as rowEvidence, bYe as rowFieldName, IE as rowPaginationFeature, JE as rowSelectionFeature, JD as rowSelectionOperation, QE as rowSortingFeature, _Ye as rowSubject, CYe as rowTags, xYe as rowTitle, u7 as runBulkAction, KAe as runError, RT as runningTask, X4 as s7, Sve as scaleCorrectors, LXe as scanLine, yke as schedulePollInterval, tUe as searchNote, B0 as secondsToMilliseconds, Lw as sectionTitle, tK as selectActiveTooltipDataKey, y5t as selectActiveTooltipGraphicalItemId, eK as selectActiveTooltipIndex, oG as selectAllErrorBarSettings, QV as selectAngleAxis, Myt as selectAngleAxisRangeWithReversed, BV as selectBarCategoryGap, yyt as selectBarGap, UW as selectBaseAxis, jV as selectChartDataAndAlwaysIgnoreIndexes, Wvt as selectChartDataSliceIgnoringIndexes, AV as selectChartDataWithIndexes, ZB as selectChartLayout, RB as selectChartOffsetInternal, lG as selectDomainDefinition, uG as selectDomainFromUserPreference, OG as selectDuplicateDomain, nH as selectPolarViewBox, $V as selectRadiusAxis, Pyt as selectRadiusAxisRangeWithReversed, cD as selectRange, _G as selectRealScaleType, WW as selectRenderableAxisSettings, HV as selectReverseStackOrder, hYe as selectReviewRange, byt as selectRootBarSize, zV as selectRootMaxBarSize, VV as selectStackOffsetType, nG as selectTooltipAxis, oFe as selectionSummary, k4 as serverLabel, M4 as serverLabelList, F4 as serverText, iwe as setFeedEnabled, bUe as setReleaseColumn, TAe as setTaskSpeed, Ww as settingsPath, NYe as settleReviewRows, kk as shellNavigate, UBt as showToast, mT as showToast$1, m6 as siteMarkUrl, PPt as sliceConfig, NPt as sliceKey, ht as sortCx, W6e as sourceDefaultCost, HXe as sourceMeta, SR as splitFill, cv as spring, A3 as spriteGlyph, R5 as stack, A4 as stageText, KYe as startLinkCheck, JYe as startLinkPrune, sXe as startOrganize, NXe as startResourceApply, jXe as startResourceScan, RRt as startTasteRefresh, b0e as startValueAnimation, Nrt as statHostClass, mF as statSkeletonHtml, PLt as statsItemsQuery, MLt as statsPath, Lst as statsSkeleton, AAe as statusLabel, JJe as statusLine, I7 as storeJavLayout, kYe as submitDecision, cwe as suggestFeedActors, ije as summaryItems, rD as suppressShiftTextSelection, cL as svgPropertiesAndEvents, oL as svgPropertiesNoEvents, sL as svgPropertiesNoEventsFromUnknown, U as t, Q4e as t3, wE as tableFeatures, $Bt as takeJavSelection, NAe as taskIssues, qT as taskName, tct as taskRunSectionsSkeleton, IAe as taskSubject, HRt as tasteDate, GRt as tasteDimensions, WRt as tasteHours, ORt as tasteKey, Rst as tasteMetricsSkeleton, MRt as tasteRefetchInterval, zst as tasteSkeleton, NRt as tasteTime, OT as textLang, XA as tierPlaceholdersHtml, Q0 as time, f3e as tl, l5e as toggleColumnValue, lY as tone, YRt as topScores, $v as transformGroups, qv as transformProps, o9e as translateWithNodes, Wht as truncateByDomain, S3e as uc, E3e as uo, yk as updateManagedRoute, aMt as updatePolarOptions, t9 as useAction, X5 as useAction$1, _q as useAnimationCallbacks, gq as useAnimationStartSnapshot, $R as useAppDispatch, tz as useAppSelector, PR as useBackwardsCompatibleTheme, mJe as useCatalogArtworkWindow, iS as useCatalogView, JBe as useClientUpdates, mCt as useDataLabelThemeResolver, tS as useDatalistSuggest, RM as useDense, Hq as useEffectiveDataKey, $7 as useEntityNames, cdt as useFillPaint, hS as useFilterScope, Bq as useGraphicalItemIdentity, Vq as useGraphicalItemThemeFill, G9 as useHorizontalScroller, hCt as useIndexedLabelThemeResolver, O0 as useInfiniteQuery, BB as useIsPanorama, jj as useJavAddress, SM as useLibraryFilterOptions, xM as useLibraryTints, uq as useMouseClickItemDispatch, cq as useMouseEnterItemDispatch, lq as useMouseLeaveItemDispatch, D0 as useMutation, Jme as useMutationState, xT as useNavigationOrder, dSe as useOptions, tit as useOrderedLibraries, tb as useOverlayScrollbar, wD as usePageSelection, Wgt as usePolarChartLayout, E0 as useQuery, $1 as useQueryClient, yrt as useQueueSort, q5 as useRead, gR as useRechartsTheme, lD as useRectangleSelection, zk as useRefetchOnTask, ox as useRememberedPageSize, y7e as useRememberedPagination, XD as useRowWorkContext, vke as useRunSchedule, gke as useSaveSchedule, iT as useSaveSettings, bke as useSaveThumbnailMode, zK as useSeriesDataLabelColors, VK as useSeriesLabelThemeResolver, eD as useTable, UD as useTableFilters, ED as useTablePreferences, k9 as useTemplateCopy, Yut as useThemeFillObject, sdt as useThemeFillObjects, kq as useThemedActiveStyles, Tq as useUnthemedColors, nS as useViewGlide, YD as useWorkContextMenu, eM as utcDate, w5 as v1Get, T5 as v1Send, RJe as victimBytes, eUe as wantName, qHe as wantsInterval, ULt as watchNote, VLt as watchedShare, n3 as we, U6 as wireHorizontalScroller, R9 as withBackoff, ndt as withEntryFillColor, yR as withFillColor, lXe as withOrganizeJob, c5e as withinColumnRange, wq as withoutColors, Y5 as write, Ox as writeClipboardText, v8 as writeColumnFilters, Aj as writeJavQuery, P3e as xm, d3 as xs, p3 as ya, t3e as z3 };
+K8e(), jKt();
+var MKt = document.getElementById("appRoot");
+if (!MKt) throw Error(U("shell:errorReport.hostMissing"));
+pKt(MKt);
+export { co as $03e8ab2d84d7657a$export$4338b53315abf666, ig as $0c4a58759813079a$export$4e328f61c538687f, tp as $121970af65029459$export$f8aeda7b10753fa1, Pf as $12a3c853105e5a70$export$ad991b66133851cf, Tp as $191c9b6d48a0a4e2$export$294aa081a6c6f55d, Pp as $1dfb119a85e764e5$export$cc77c4ff7e8673c5, b_ as $1f3c3b1a70cec653$export$ff05c3ac10437e03, Xr as $23f2114a1b82827e$export$4282f70798064fe0, Qr as $23f2114a1b82827e$export$cd4e5573fbe2b576, $r as $23f2114a1b82827e$export$e58f029f0fbfdb29, Td as $2aaf608024c21ca1$export$680ea196effce5f, wd as $2aaf608024c21ca1$export$99faa760c7908e4f, wi as $2add3ce32c6007eb$export$fedb369cb70207f1, Ep as $2c9edc598a03d523$export$420e68273165f4ec, ws as $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7, s_ as $2ec61d1d4f780267$export$a8a3e93435678ff9, ip as $3274bf1495747a7b$export$5add1d006293d136, Qf as $3578607fe3d4b096$export$cfa2225e87938781, Ra as $390e54f620492c70$export$f680877a34711e37, T_ as $3a442827418ebe87$export$eb2fcfdbd7ba97d4, w_ as $3a442827418ebe87$export$f9c6924e160136d1, Op as $3e6197669829fe11$export$40bfa8c7b0832715, E_ as $41fb335299a4a39e$export$37fb8590cf2c088c, D_ as $41fb335299a4a39e$export$f5b8910cec6cf069, n_ as $43a3b93638fe5db9$export$75b6ee27786ba447, Qc as $51a3e22a5186a962$export$c826860796309d1b, Hc as $535772f9d2c1f38d$export$2d6ec8fc375ceafa, Uc as $535772f9d2c1f38d$export$c5251b9e124bf29, n1 as $542a13ca2fa5b484$export$5b6b19405a83ff9d, hd as $58246871e4652552$export$c9698ec7f05a07e1, us as $600b3cf69ae46262$export$90fc3a17d93f704c, Vf as $60f33508b4cd9d3b$export$85fd5fdf27bacc79, Gg as $7230ffa83bc0c2cf$export$2881499e37b75b9a, Jg as $7230ffa83bc0c2cf$export$29f1550f4b0d4415, Kg as $7230ffa83bc0c2cf$export$4d86445c2cf5e3, Yg as $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8, Zg as $7230ffa83bc0c2cf$export$df3a06d6289f983e, Xg as $7230ffa83bc0c2cf$export$ef03459518577ad4, qg as $7230ffa83bc0c2cf$export$fabf2dc03a41866e, Gh as $72abaeab4d80592f$export$78efe591171d7d45, yh as $757ec6630f26125c$export$e908e06f4b8e3402, V1 as $76d00c5a4edb230a$export$76ccd210b9029917, B1 as $76d00c5a4edb230a$export$816b5d811295e6bc, U1 as $76d00c5a4edb230a$export$b59bdbef9ce70de2, G1 as $76d00c5a4edb230a$export$f6f0c3fe4ec306ea, z1 as $76d00c5a4edb230a$export$f850895b287ef28e, a_ as $7705c033048f6da7$export$353f5b6fc5456de1, so as $8296dad1a4c5e0dc$export$8f71654801c2f7cd, Mf as $84102b64e5ca022f$export$dd0bbc9b26defe37, ap as $860f7da480e22816$export$b8473d3665f3a75a, Ws as $8e9d2fae0ecb9001$export$457c3d6518dd4c6f, Jl as $93635573935797de$export$80ee6245ec4f29ec, Os as $a747a10fe70a57da$export$c17fa47878dc55b6, ru as $ad063034c8620db8$export$461939dd4422153, uu as $ad063034c8620db8$export$aa8b41735afcabd2, iu as $ad063034c8620db8$export$d0bdf45af03a6ea3, $l as $ad063034c8620db8$export$dbc69fd56b53d5e, Ps as $b27c684a33948c64$export$2f817fcdc4b89ae0, Y1 as $b4f18e3395fe64d7$export$3d96ec278d3efce4, J1 as $b4f18e3395fe64d7$export$3e41faf802a29e71, lpe as $b4f18e3395fe64d7$export$b2539bed5023c21c, dpe as $b4f18e3395fe64d7$export$e51a686c67fdaa2d, W as $bbaa08b3cd72f041$export$9d1611c77c2fe928, fi as $c4867b2f328c2698$export$e5c5a5f917a5871c, x_ as $cdaed739b1139372$export$c24727297075ec6a, Ls as $cf2482eff2eeeec2$export$87b761675e8eaa10, Rs as $cf2482eff2eeeec2$export$f12b703ca79dfbb1, zu as $d07e34cce18680fd$export$84c95a83c799e074, Fu as $d07e34cce18680fd$export$93522d1a439f3617, Iu as $d07e34cce18680fd$export$b21e0b124e224484, Ru as $d07e34cce18680fd$export$b4a036af3fc0b032, Lu as $d07e34cce18680fd$export$d33f79e3ffc3dc83, ho as $d1116acdf220c2da$export$35a3bebf7ef2d934, ac as $d27d541f9569d26d$export$45712eceda6fad21, ds as $e8ac3c3f5d4bae7f$export$d6875122194c7b44, cg as $e969f22b6713ca4a$export$ae780daf29e6d456, Yp as $ea3928288112382f$export$439d29a4e110a164, Ip as $eb76cf4feb040f77$export$cd11ab140839f11d, bne as $ef182bb9912241d8$export$3274cf84b703fff, c_ as $efe09c6d1c304b50$export$9afb8bc826b033ea, l1 as $f2ff30fde7b014be$export$3ddf2d174ce01153, gp as $fd2148440a13ec26$export$fc1a364ae1f3ff10, x1 as $fe21c36db05242bb$export$a98f0dcb43a68a25, S1 as $fe21c36db05242bb$export$d7b12c4107be0d61, L8 as ACCENTS, sFt as AILibrarySettings, jit as AMANE_BRIDGE_CHECK_URL, Iit as AMANE_BRIDGE_KEY, Mit as AMANE_BRIDGE_REBUILD_URL, I5 as API, hT as ActionMenu, gT as ActionMenuItem, N9 as ActionSpinner, zq as ActivePoints, P9 as ActivityMotion, F9 as ActivityStatus, vq as AnimatedItems, dze as AnimatedNumber, I4 as ApiError, _j as ArtSlot, lzt as BATCH_DELETE_TEXT, s3 as BC, FGt as BackgroundIssues, c7 as BatchButton, C3e as Bc, bT as BoardTabs, lT as Breadcrumb, uT as BreadcrumbItem, H as Button, yt as ButtonLink, _3 as Bx, MY as CATALOG_VISIBILITY_QUERIES, wPt as CHART_CARD, cY as CHART_COLORS, Fit as CHECK_ALL_KEY, pF as CLEANUP_ENTRY, fF as CLEANUP_ENTRY_GRID, VOe as CLEANUP_HASH_REDIRECTS, Mw as CLEANUP_TOOLS, sA as CONFIGURATION_KEY, Pw as CONFIGURATION_SECTIONS, Zze as CONFIGURATION_URL, Lit as COOKIE_TEXT_LIMIT, ALt as COVERAGE_LABELS, Pit as COVER_JOB_KEY, Lxe as COVER_STATE_TITLE, Sit as CUSTOM_SOURCES_KEY, xit as CUSTOM_SOURCES_URL, LM as CardTags, QK as CartesianLabelListContextProvider, TS as CastPopover, hKe as CatalogColumnFilterChips, pM as CatalogDisplayControls, tKe as CatalogPerformerTile, nKe as CatalogStudioTile, mM as CatalogViewToggle, gNt as CategoricalChart, jPt as CategoryTick, bK as Cell, $Nt as ChartBackground, MNt as ChartContainer, AEt as ChartDataContextProvider, TPt as ChartEmpty, MPt as ChartHead, GNt as ChartLegend, VNt as ChartLegendContent, zPt as ChartTip, nY as ChartTooltip, zNt as ChartTooltipContent, m9 as Checkbox, p9 as CheckboxGlyph, j5 as ChevronSortDown, v9 as Chip, Q5 as Choice, $7e as CodeBlock, qk as CollapseChevron, Kk as CollapseRegion, d9 as ColumnFilterAvatar, xS as ColumnFilterPopover, u9 as ColumnFilterStudioAvatar, OM as Combo, e9e as CommandBlock, s9e as CommandSteps, hwe as ConfigurationChoice, gwe as ConfigurationInput, vwe as ConfigurationNumber, dS as CountBadge, ket as CoverQueue, _V as Curve, igt as DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME, rgt as DATA_ITEM_INDEX_ATTRIBUTE_NAME, rYe as DEFAULT_CATEGORY, mnt as DIAGNOSTICS_KEY, uXe as DIRECTORY_TEMPLATE_ERROR, fUe as DISCOVERY_METADATA_KEY, KA as DISCOVERY_SORTS, jVe as DISCOVERY_TABLE_ID, QA as DISCOVERY_TABLE_KEYS, HT as DOWNLOADS_KEY, VT as DOWNLOADS_URL, cN as DUPLICATES_KEY, RK as DataLabelColorsContextProvider, BK as DataLabelThemeContextProvider, lIe as DataTable, hD as DataTableFooter, uD as DataTableFrame, mD as DataTableSort, KV as DefaultZIndexes, qD as DeleteIcon, zx as Disclosure, rq as Dot, Iq as Dots, Ej as DownloadDialog, SHe as DownloadsPanel, e3e as E3, kT as EDITION_TONE, aYe as ENTITY_REVIEW_KINDS, ist as ENTRY_LINKS_HELP, iI as ENTRY_LINKS_HINT, f3 as Ea, dIe as EmptyFocusButton, QD as EmptyState, rdt as EntryFillDefinitions, Ix as ErrorText, i6e as Eu, aY as EvilBarChart, Rx as ExternalLink, $Ce as FEEDS_KEY, HCe as FEED_SOURCE_CARD, GCe as FEED_SOURCE_COLUMNS, WCe as FEED_SOURCE_COLUMN_LABELS, UCe as FEED_SOURCE_FOOTER, B9 as FEED_SOURCE_TABLE, uF as FIELDSET_FOOT, QRt as FLOW_LABEL_X, ZRt as FLOW_VIEWBOX, $b as FOLLOW_MANAGE_NAV, u9e as Fact, l9e as FactList, P2 as Feature, Z9 as FieldErrorText, Lx as FieldLabel, qrt as Fieldset, Krt as FieldsetTitle, qN as FileDropArea, nQe as FileDropField, wR as FillObjectDefinition, OR as FillObjectPaint, vS as FilterActionButton, $T as FilterChoiceList, eE as FilterDropdown, mS as FilterGlassRows, fS as FilterIconButton, pS as FilterSearch, _S as FilterTagStrip, gS as FilterToolbarControls, Cwe as FollowSearch, Px as Footer, Q3e as Gd, H3e as Gg, n6e as HN, Fx as Help, yx as HintText, UJe as IDLE_REPAIR, FM as Icon, O3 as IconButton, s9 as ImageWithFallback, $9 as IndexSearch, Tx as Input, wx as InputBase, IHe as IntentRow, Yrt as IssueRow, eit as ItemLibrary, Oit as JAVDB_BROWSER_LOGIN_URL, sj as JAV_CATALOG_TIERS, S7 as JAV_LAYOUTS, BVe as JAV_PAGE_BODY, ij as JAV_RECOMMENDATION_GRID, QBt as JAV_SELECTION_EVENT, UVe as JAV_TAG_STRIP_SKELETON, QXe as JUNK_KEY, K3e as JZ, PUe as JavSectionSearch, FUe as JavTableToolbar, IJe as KEEP_LABELS, jJe as KEPT_DUPLICATES_KEY, P4e as L1, l9 as LEGACY_AVATAR_IMG, rst as LIBRARY_FOLDER_HELP, Nk as LIBRARY_PROCESSING_KEY, zYe as LINKS_KEY, BYe as LINK_CHECK_KEY, HYe as LINK_KINDS, gzt as LINK_OVERVIEW_LAYOUT, VYe as LINK_PRUNE_KEY, _zt as LINK_SUMMARY_WIDTH, C6 as LOC, lAe as LOCAL_CLIENTS, _x as Label, eq as LabelList, tq as LabelListFromLabelProp, fL as Layer, _F as LibraryLabel, sit as LibraryProcessingCard, dM as LibraryShortcuts, jx as LinkButton, cJe as ListCredits, hJe as ListIdentity, rN as ListLibrary, gJe as ListPeople, NNt as LoadingIndicator, a3e as M6, uke as MEDIA_PROCESSING_KEY, lke as MEDIA_PROCESSING_URL, VJe as MEDIA_REPAIR_KEY, BJe as MEDIA_REPAIR_URL, V4 as MEDIA_SOURCES_KEY, t6 as MEDIA_SOURCE_ICONS, V6e as MEDIA_SOURCE_OPTIONS, E5 as MENU_POPOVER_SURFACE, BM as MediaAvatarStack, eS as MenuDialog, lqe as MixCard, M3 as ModalFrame, F3 as ModalHeader, w3 as NR, Jrt as NameLink, CT as NavigationOrderRows, I3 as Note, MF as NumberSetting, T3 as OA, tj as ONLINE_SORTS, nj as ONLINE_STATUS, $A as ONLINE_TABLE_ID, ej as ONLINE_TABLE_KEYS, _N as ORGANIZE_KEY, ozt as ORGANIZE_PARAMETER_HINT, azt as ORGANIZE_SCOPE_HINT, izt as ORGANIZE_TEXT, _Xe as ORPHAN_RECORDS_KEY, czt as ORPHAN_RECORDS_TEXT, V3e as OV, tE as ObjectOrderDialog, $3e as Od, KD as OpenDetailsIcon, GXe as PERFORMER_DELETE_KEY, GHe as PHASES, Qze as PICK_FOLDER_URL, yF as PLAYLISTS_KEY, est as POLICY_COLUMNS, nst as POLICY_COVER_NOTE, tst as POLICY_MATRIX, $ot as POLICY_SUMMARY, A3e as Pa, pD as Pagination, Zrt as PathLine, gj as PerformerCredit, DCt as PolarLabelContextProvider, LCt as PolarLabelFromLabelProp, KCt as PolarLabelListContextProvider, Z5 as Problem, aze as ProcessingMode, Wk as Progress, zFt as PtLineage, Tj as PtSearch, qtt as PtSubscriptions, dN as QUALITY_GOALS_KEY, hj as QueryErrorNote, urt as QueueFilterChips, frt as QueueIdentity, prt as QueuePicture, drt as QueueTable, vXe as RECORD_LABELS, DVe as RELEASE_COLUMN_VISIBILITY_KEY, EVe as RELEASE_COLUMN_WIDTHS_KEY, LA as RELEASE_NOTICE_EVENT, Pj as RELEASE_PAGE_SIZES, qA as RELEASE_SORTS, AVe as RELEASE_SORT_COLUMNS, lnt as REPAIRS_KEY, Irt as REPAIR_CARD_TEXT, Rw as REPAIR_CENTER_PATH, HJe as REPAIR_LIBRARIES_KEY, kXe as RESOURCE_APPLY_KEY, OXe as RESOURCE_SCAN_KEY, szt as RESOURCE_SYNC_TEXT, Urt as RESULT_PANEL, Wrt as RESULT_SECTION, nYe as REVIEW_CATEGORIES, XXe as REVIEW_COUNTS_KEY, sYe as REVIEW_DECISION_LABELS, pN as REVIEW_KEY, mN as REVIEW_LABELS, hN as REVIEW_QUEUES, oYe as REVIEW_QUEUE_LABELS, vAe as RUNNING_POLL_MS, aHt as RadioDot, cQ as RadioGroup, TMt as RechartsStoreProvider, yq as RegisterGraphicalItemId, OMt as ReportChartProps, kMt as ReportEventSettings, DMt as ReportMainChartProps, jM as RetryNote, d6e as Rf, i9e as Rows, r3 as Rt, hke as SCHEDULES, Dit as SCRAPING_CHECK_ALL_URL, Eit as SCRAPING_CHECK_URL, kit as SCRAPING_COVER_URL, Nit as SCRAPING_KEY, Tit as SCRAPING_SETTINGS_URL, J9 as SEGMENT, q9 as SEGMENTED_TRACK, nT as SETTINGS_KEY, eT as SETTINGS_URL, h6e as SF, U6e as SOURCE_LABELS, kLt as STATS_KEY, jrt as STAT_STRIP, Mrt as STAT_STRIP_FIVE, Zk as ScrapeSourceLabel, A9 as SearchField, Mx as Section, Grt as SectionHeading, a9e as SectionSkeleton, Yct as SectionToc, Rvt as Sector, jD as SegmentedControl, MD as SegmentedControlItem, K9 as SegmentedRadioGroup, pwe as SegmentedTabList, kM as Segments, F5 as Select, M5 as Select$1, qwe as SelectAllButton, jF as SelectField, P5 as SelectItem, N5 as SelectItem$1, GD as SelectItemsIcon, AFe as SelectionActions, f7 as SelectionDock, Xwt as SetPolarGraphicalItem, Cwt as SetPolarLegendPayload, dq as SetTooltipEntrySettings, t9e as SettingsCard, r9e as SettingsRow, sq as Shape, oM as ShellActionsContext, AM as Shuffle, jze as SiteIcon, Mze as SiteLabel, Xk as SiteMark, TM as SortKeys, Wke as SortableBoardTabs, c9 as SourceAvatar, Qk as SourceLabel, Vx as SourceMark, Nx as Stack, XGt as StartupCapture, Prt as StatButton, LFt as States, uS as StatusLabel, z0 as SubscriptionManager, HP as Switch, pAe as TASKS_KEY, kRt as TASTE_REFRESH_KEY, VRt as TASTE_REFRESH_TASK, ARt as TASTE_WINDOWS, cke as THUMBNAIL_JOBS_KEY, FPt as TIP_SURFACE, LPt as TIP_SWATCH, eZe as TRASH_KEY, OAe as TRIGGER_LABELS, tD as Table, DD as TableColumnControls, bS as TableColumnFilter, VD as TableColumnRange, OD as TableColumnResizer, HD as TableRangeFields, kD as TableSelectionHeader, AD as TableToolbar, c9e as TaskCenterLink, QGt as TaskIcon, Gk as TaskProgress, xze as TaskStage, PK as Text, xx as TextField, GN as Textarea, IPt as TipRow, NM as Tooltip, PM as TooltipTrigger, KN as UploadProgress, m6e as Uz, C5 as V1ApiError, Oj as WANTS_KEY, vIt as WantMagnets, i3 as Wt, w3e as Xc, C3 as Xf, c3 as Xl, a3 as Xt, o3 as Yt, pK as ZIndexLayer, e3 as _8, l as __toESM, b3 as _p, V4e as a2, s6e as aB, Hk as activityKind, MR as adaptEventsOfChild, rwt as addAngleAxis, y2 as addDomEvent, Dve as addPointerInfo, twt as addRadiusAxis, Z0e as addToScope, Qme as addUniqueItem, M0e as addValueToWillChange, XHe as addWant, jv as analyseComplexValue, K as apiGet, B4 as apiSend, ix as appSettingsStore, VXe as applyConfirmText, IK as applyLabelTheme, UXe as applyLeftovers, BXe as applyPlanText, WXe as applyText, b7 as applyTheme, vK as arrayTooltipSearcher, v2 as asNumber, bXe as attachOrphan, Tb as avatarInner, L4e as b1, ZLt as bandRows, dXe as baseName, zJe as batchOperate, wDe as beginPlayerGuidePreview, u2 as bindToScope, H5 as block, O4e as bodyFieldErrors, Mv as buildTransformer, xr as busyProps, $4e as c3, o6e as cB, pIt as cachedMagnetStates, iv as calcGeneratorDuration, gYe as canApprove, pv as cancelFrame, TXe as candidateText, V5 as card, kx as cardClass, F7 as cardRatio, CS as castPersonName, jLt as catalogHref, WA as catalogListSkeletonCellHtml, APt as categoryAxisWidth, YBe as checkClientUpdates, owe as checkFeeds, ZYe as checkLine, Uit as checkText, pnt as checkText$1, $5 as choices, fhe as circOut, N0 as clamp, RX as cleanupToolSkeletonHtml, yQ as closeDrawerAfterNav, nL as clsx, ZJ as cn, N4 as codedText, TE as columnOrderingFeature, d8 as columnRangeKinds, XFe as columnRangeSummary, g8 as columnValueSelected, kE as columnVisibilityFeature, EEt as combineAllBarPositions, qbt as combineAppliedValues, hG as combineAxisDomain, bG as combineAxisDomainWithNiceTicks, Z8t as combineAxisTicks, OEt as combineBarPosition, bEt as combineBarSizeList, CG as combineCategoricalDomain, f2t as combineCheckedDomain, PW as combineConfiguredScale, XW as combineDisplayedData, oH as combineDisplayedStackedData, fG as combineDomainOfAllAppliedNumericalValuesIncludingErrorValues, sG as combineDomainOfStackGroups, $8t as combineGraphicalItemTicks, YW as combineGraphicalItemsData, qW as combineGraphicalItemsSettings, vG as combineNiceTicks, mG as combineNumericalDomain, iG as combineStackGroups, C8t as combineStackOffsetTypeOfAxis, DEt as combineStackedData, mYe as commonReviewSources, j9 as composingKey, f_e as compositorLayers, WOe as configurationDescriptionKey, Bw as configurationSection, PRt as configureTasteBrowser, UT as configuredClients, lr as confirmModal, hUe as controlDiscoveryMetadata, DUe as controlReleaseMetadata, wAe as controlTask, vve as convertBoundingBoxToBox, yve as convertBoxToBoundingBox, lUe as coverArrived, oUe as coverFetching, Rxe as coverFetchingHtml, Ixe as coverReason, Gb as coverStateAction, bb as coverUrl, NLt as coverageRoute, d2 as createBox, CE as createColumnHelper, eve as createDelta, VPe as createPaginatedRowModel, mit as createPlaylist, Z as createSelector, $E as createSortedRowModel, AYe as currentReviewRow, B as cx, o3e as d6, g3 as dZ, G5 as date, EYe as decisionPayload, DYe as decisionReceipt, TYe as defaultChoice, qV as defaultPolarAngleAxisProps, JV as defaultPolarRadiusAxisProps, _vt as degreeToRadian, JXe as deletePerformerVideos, git as deletePlaylist, Dst as devicesSkeleton, F8e as diagnosticHeaders, Qot as diagnosticsSkeleton, OUe as discoveryArtwork, wS as discoveryCast, MVe as discoveryColumns, uUe as discoveryKey, JA as discoveryOrder, _Ve as discoveryScore, zQ as disposeStage, SS as dmmPerformerName, LJe as duplicateVictims, Bst as duplicatesSkeleton, q2 as earlyPress, iAe as editionName, YAe as elapsedText, L5 as enc, SD as enterPageSelection, S4 as entityDisplayName, wb as entityFaceImg, f6 as entityPath, x4 as entityWriting, twe as errorHeadline, L4 as errorMessage, J as esc, CD as exitPageSelection, C2 as extractEventInfo, K4 as f1, ewe as feedIntervalText, Zst as feedSourcesSkeleton, Vit as fetchAmaneBridge, Bit as fetchCheckAllJob, cA as fetchConfiguration, zit as fetchCoverJob, sUe as fetchCoverNow, Cit as fetchCustomSources, KXe as fetchDeletePerformers, qXe as fetchDeletePlan, hnt as fetchDiagnostics, dUe as fetchDiscoveries, mUe as fetchDiscoveryMetadata, uN as fetchDuplicates, rwe as fetchFeeds, rZe as fetchJunkSummary, NJe as fetchKeptDuplicates, Fk as fetchLibraryProcessing, GYe as fetchLinkCheck, qYe as fetchLinkPrune, WYe as fetchLinkStats, dke as fetchMediaProcessing, WJe as fetchMediaRepair, H4 as fetchMediaSources, vN as fetchOrganize, rXe as fetchOrganizeExample, yXe as fetchOrphanRecords, _it as fetchPlaylist, lit as fetchPlaylists, fN as fetchQualityGoals, EUe as fetchReleaseColumn, wUe as fetchReleases, GJe as fetchRepairLibraries, dnt as fetchRepairs, MXe as fetchResourceApply, AXe as fetchResourceScan, OYe as fetchReview, nZe as fetchReviewCounts, rT as fetchSettings, Rit as fetchSources, FLt as fetchStats, CAe as fetchTasks, FRt as fetchTaste, IRt as fetchTasteJob, pke as fetchThumbnailJobs, iZe as fetchTrashSummary, KHe as fetchWants, B5 as fields, cCt as filledShapeLabelColors, fYe as filterReviewRows, fwt as findAllByType, S6 as firstGrapheme, kPt as fitLabel, nE as flexRender, nzt as flowGraph, rzt as flowLabel, LLt as fmtCount, _6 as fmtDur, y6 as fmtSize, _Ae as foldByKind, zAe as foldRoutine, lwe as followFeedPages, JAe as followupDetail, gAe as followupTally, fv as frame, X0 as frameData, Yhe as frameSteps, Y4 as g4, c6e as gB, yL as get, Aq as getActiveStyleOverrides, XV as getAxisTypeBasedOnLayout, AB as getBandSizeOfAxis, Jht as getBaseValueOfBar, kB as getCateCoordinateOfBar, owt as getClassNameFromUnknown, Jut as getColorGraphicalItems, tY as getColorsCount, $yt as getDataKeyOnAxis, Mq as getDotSymbol, gTt as getEntryColor, ER as getEntryFillId, adt as getEntryFillObject, Oq as getEntryShapeColors, Eq as getEntryStyleOverrides, xR as getFillUrl, odt as getIndexedEntryFillObject, Nq as getLegendPayloadDot, yvt as getMaxRadius, DB as getNormalizedStackId, P0e as getOptimisedAppearId, pTt as getOwnStyles, OL as getPercentValue, CR as getSeriesFillId, Whe as getSpringOptions, jB as getTooltipNameProp, TB as getValueByDataKey, r2 as getValueTransition, i2 as getVariableValue, kEt as getZIndexFromUnknown, P7 as gridLayout, RAe as groupFollowups, PJe as groupKey, dYe as groupReviewRows, n3e as h8, IXe as hasChanges, idt as hasEntryFillObjects, Cq as hasOwnColors, PXe as hasResourceRoots, KT as hasResultProblems, sD as hasSelectionModifier, URt as historySpan, u3 as hs, q4 as i2, zR as identity, BRt as importTasteExport, pst as indexersSkeleton, HJ as initialEventSettingsState, Cx as inputFieldClassName, $n as interfaceLanguage, kL as interpolate, kj as invalidateWants, VAe as isActive, BR as isArrayLike, hv as isCSSVariableToken, EB as isCategoricalAxis, aL as isDataAttribute, w2 as isDragging, FT as isLocalClient, jL as isNullish, TL as isNumber, S2 as isPrimaryPointer, m_e as isRepainting, iYe as isReviewCategory, BAe as isRoutine, X0e as isSVGElement, sH as isStackedGraphicalItem, iL as isSvgElementPropKey, GW as itemAxisPredicate, Wft as iteratee, mst as javBrowserSkeleton, aj as javContentSkeleton, MT as javDisplayName, cj as javFacetTiersHtml, D7 as javLayout, e9 as javSubscriptionPath, uA as javTab, HVe as javTagPlaceholdersHtml, NT as javTitleHtml, p6e as jf, P4 as jobText, ir as joinList, sZe as junkBreakdown, OJe as keepGroup, kJe as keepGroups, yit as keepPlaylist, f0 as keepPreviousData, TX as known, v3e as ks, N4e as l1, W5 as label, nUe as lastSearchNote, LAe as latestOfKind, x6 as leadingGraphemes, Ost as ledgerBackupsSkeleton, QLt as lengthRows, Sj as librarySuggest, i6 as linkLabel, jWe as localTime, unt as localizeRepairs, $ze as localizedFact, Cb as logoUrl, swe as lookupFeedActor, Z4 as m7, U3e as mM, Q6e as mapLimit, hq as matchAnimationItems, Awt as matchAppend, pq as matchByIndex, SL as mathSign, xve as measureViewportBox, YLt as mediumRows, pUe as metadataInterval, _2 as microtask, V0 as millisecondsToSeconds, FYe as mirrorText, YJe as missingToolText, Iv as mixNumber, XT as momentText, a4 as motion, t2 as motionValue, PL as noop, L0 as noop$1, U5 as note, Yge as notifyLayoutAnimationStart, cH as numberDomainEqualityCheck, lEt as omit, _Tt as omitEntrySvgProps, WVe as onlineCatalogCardsHtml, FVe as onlineColumns, LVe as onlineSorting, RVe as onlineStatus, rct as openWithCardCover, mXe as organizeOutcome, BD as outsideTableDateBound, L3 as overlayHost, F4e as p1, G3e as pZ, nwe as pageWindow, j4 as partsLabel, Ok as peachHistory, Ok as peachHistory$1, wYe as pendingGenres, Dv as percent, zLt as percentText, fHe as performerProfileHref, iH as pickAxisId, rH as pickAxisType, oXe as pickOrganizeFolder, v9e as pickServerFolder, R0 as pipe, pXe as planSummary, BLt as playedFor, TV as polarToCartesian, bAe as pollInterval, z9 as pollUntil, Mbe as popCount, pit as posterUrl, RGe as previewLibraryColor, aXe as previewOrganize, QJe as previewUrl, FAe as problemDestination, Pk as processingActive, rhe as progress, GAe as progressLabel, JT as progressText, Aze as providerIcon, XYe as pruneText, X as pt, bN as purgeCount, xXe as purgeOrphan, v3 as pv, Ov as px, J4e as q9, x3 as qE, Vst as qualityGoalsSkeleton, G as queryClient, ar as quoted, J3e as qx, J4 as r2, XRt as radarRows, KLt as radialArc, qLt as radialBarSize, GLt as radialCeiling, WLt as radialSlices, DM as radioGroupKeys, EM as radioKey, gC as randomId, qRt as rankDetail, JRt as rankShares, HLt as reachedShare, _8 as readColumnFilters, TR as readEntryFill, YT as readableErrorHeadline, gH as rechartsScaleFactory, vVe as recommendationScore, jYe as recordGenre, CXe as recordsText, bit as recreatePlaylist, dit as refreshPlaylists, J5 as refreshPt, Wb as relayoutCovers, vUe as releaseColumnSelection, yUe as releaseColumnValues, ZA as releaseColumns, TUe as releaseDateQuery, gUe as releaseFilters, xUe as releaseKey, PYe as reloadReview, v7e as rememberPageSize, sst as rememberShape, cXe as rememberTemplates, ax as rememberedPageSize, Sb as remoteCoverUrl, iwt as removeAngleAxis, awe as removeFeed, $me as removeItem, nwt as removeRadiusAxis, zRt as removeTasteSource, ZHe as removeWants, hit as renamePlaylist, vit as reorderPlaylist, Hst as repairCenterPanelSkeleton, eRt as replayRows, nr as repositoryDocument, K5 as requestKey, _t as require_jsx_runtime, d as require_react, QHe as resetWants, NR as resolveDefaultProps, Cve as resolveMotionValue, Cj as resourceSourceKey, FRe as restartEffectText, $He as restoreWants, fit as resumeAssetId, uYe as reviewGroupingOptions, gN as reviewQueueData, cYe as reviewQueueOf, oZe as reviewSummary, pYe as reviewWindow, wve as rootProjectionNode, xL as roundTemplateLiteral, z5 as row, SYe as rowEvidence, bYe as rowFieldName, IE as rowPaginationFeature, JE as rowSelectionFeature, JD as rowSelectionOperation, QE as rowSortingFeature, _Ye as rowSubject, CYe as rowTags, xYe as rowTitle, u7 as runBulkAction, KAe as runError, RT as runningTask, X4 as s7, Sve as scaleCorrectors, LXe as scanLine, yke as schedulePollInterval, tUe as searchNote, B0 as secondsToMilliseconds, Lw as sectionTitle, tK as selectActiveTooltipDataKey, y5t as selectActiveTooltipGraphicalItemId, eK as selectActiveTooltipIndex, oG as selectAllErrorBarSettings, QV as selectAngleAxis, Myt as selectAngleAxisRangeWithReversed, BV as selectBarCategoryGap, yyt as selectBarGap, UW as selectBaseAxis, jV as selectChartDataAndAlwaysIgnoreIndexes, Wvt as selectChartDataSliceIgnoringIndexes, AV as selectChartDataWithIndexes, ZB as selectChartLayout, RB as selectChartOffsetInternal, lG as selectDomainDefinition, uG as selectDomainFromUserPreference, OG as selectDuplicateDomain, nH as selectPolarViewBox, $V as selectRadiusAxis, Pyt as selectRadiusAxisRangeWithReversed, cD as selectRange, _G as selectRealScaleType, WW as selectRenderableAxisSettings, HV as selectReverseStackOrder, hYe as selectReviewRange, byt as selectRootBarSize, zV as selectRootMaxBarSize, VV as selectStackOffsetType, nG as selectTooltipAxis, oFe as selectionSummary, k4 as serverLabel, M4 as serverLabelList, F4 as serverText, iwe as setFeedEnabled, bUe as setReleaseColumn, TAe as setTaskSpeed, Ww as settingsPath, NYe as settleReviewRows, kk as shellNavigate, WBt as showToast, mT as showToast$1, m6 as siteMarkUrl, PPt as sliceConfig, NPt as sliceKey, ht as sortCx, W6e as sourceDefaultCost, HXe as sourceMeta, SR as splitFill, cv as spring, A3 as spriteGlyph, R5 as stack, A4 as stageText, KYe as startLinkCheck, JYe as startLinkPrune, sXe as startOrganize, NXe as startResourceApply, jXe as startResourceScan, RRt as startTasteRefresh, b0e as startValueAnimation, Nrt as statHostClass, mF as statSkeletonHtml, PLt as statsItemsQuery, MLt as statsPath, Lst as statsSkeleton, AAe as statusLabel, JJe as statusLine, I7 as storeJavLayout, kYe as submitDecision, cwe as suggestFeedActors, ije as summaryItems, rD as suppressShiftTextSelection, cL as svgPropertiesAndEvents, oL as svgPropertiesNoEvents, sL as svgPropertiesNoEventsFromUnknown, U as t, Q4e as t3, wE as tableFeatures, eVt as takeJavSelection, NAe as taskIssues, qT as taskName, tct as taskRunSectionsSkeleton, IAe as taskSubject, HRt as tasteDate, GRt as tasteDimensions, WRt as tasteHours, ORt as tasteKey, Rst as tasteMetricsSkeleton, MRt as tasteRefetchInterval, zst as tasteSkeleton, NRt as tasteTime, OT as textLang, XA as tierPlaceholdersHtml, Q0 as time, f3e as tl, l5e as toggleColumnValue, lY as tone, YRt as topScores, $v as transformGroups, qv as transformProps, o9e as translateWithNodes, Wht as truncateByDomain, I4e as u1, S3e as uc, E3e as uo, yk as updateManagedRoute, aMt as updatePolarOptions, t9 as useAction, X5 as useAction$1, _q as useAnimationCallbacks, gq as useAnimationStartSnapshot, $R as useAppDispatch, tz as useAppSelector, PR as useBackwardsCompatibleTheme, mJe as useCatalogArtworkWindow, iS as useCatalogView, JBe as useClientUpdates, mCt as useDataLabelThemeResolver, tS as useDatalistSuggest, RM as useDense, Hq as useEffectiveDataKey, $7 as useEntityNames, cdt as useFillPaint, hS as useFilterScope, Bq as useGraphicalItemIdentity, Vq as useGraphicalItemThemeFill, G9 as useHorizontalScroller, hCt as useIndexedLabelThemeResolver, O0 as useInfiniteQuery, BB as useIsPanorama, jj as useJavAddress, SM as useLibraryFilterOptions, xM as useLibraryTints, uq as useMouseClickItemDispatch, cq as useMouseEnterItemDispatch, lq as useMouseLeaveItemDispatch, D0 as useMutation, Jme as useMutationState, xT as useNavigationOrder, dSe as useOptions, tit as useOrderedLibraries, tb as useOverlayScrollbar, wD as usePageSelection, Wgt as usePolarChartLayout, E0 as useQuery, $1 as useQueryClient, yrt as useQueueSort, q5 as useRead, gR as useRechartsTheme, lD as useRectangleSelection, zk as useRefetchOnTask, ox as useRememberedPageSize, y7e as useRememberedPagination, XD as useRowWorkContext, vke as useRunSchedule, gke as useSaveSchedule, iT as useSaveSettings, bke as useSaveThumbnailMode, zK as useSeriesDataLabelColors, VK as useSeriesLabelThemeResolver, eD as useTable, UD as useTableFilters, ED as useTablePreferences, k9 as useTemplateCopy, Yut as useThemeFillObject, sdt as useThemeFillObjects, kq as useThemedActiveStyles, Tq as useUnthemedColors, nS as useViewGlide, YD as useWorkContextMenu, eM as utcDate, w5 as v1Get, T5 as v1Send, RJe as victimBytes, eUe as wantName, qHe as wantsInterval, ULt as watchNote, VLt as watchedShare, n3 as we, U6 as wireHorizontalScroller, R9 as withBackoff, ndt as withEntryFillColor, yR as withFillColor, lXe as withOrganizeJob, c5e as withinColumnRange, wq as withoutColors, Y5 as write, Ox as writeClipboardText, v8 as writeColumnFilters, Aj as writeJavQuery, P3e as xm, d3 as xs, p3 as ya, t3e as z3 };
 
-//# debugId=f8c40b2a-8e74-4526-975e-cbc142e6a3bb
+//# debugId=185262f8-9dfa-4684-891d-7a4140a3e4fb

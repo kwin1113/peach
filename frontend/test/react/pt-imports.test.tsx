@@ -157,6 +157,7 @@ it('只登记任务只允许本地解除，观察没有控制；解除仍需预�
       expires_at: expiry(), confirmation_id: 'release' },
     'tasks/10/actions': { operation_id: 'U' }, 'operations/U': { state: 'succeeded' },
   });
+  await press('详情');
   expect(button('启动')).toBeNull();
   expect(button('移除任务并保留文件')).toBeNull();
   await press('解除接管');

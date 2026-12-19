@@ -32,7 +32,7 @@ from .profiles import DEFAULT_PROFILE_ID
 
 #: 默认侧栏顺序。旧配置中的下线入口由 normalise_sidebar_order 统一过滤。
 DEFAULT_SIDEBAR_ORDER = (
-    "", "jav", "performers", "tags", "studios", "flagged", "manage",
+    "", "jav", "performers", "tags", "studios", "flagged", "downloads", "manage",
 )
 #: 可以加进侧栏、但默认不在的入口。播放列表和沉浸模式都是从一条作品或一个索引里
 #: 发起的动作，常驻一格换来的是每次都要跳过它，所以归到这里等人自己加。
@@ -362,10 +362,13 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
     """读取跟人走的那部分设置。缺省时返回默认值，不返回空。"""
     from .library_processing import source_budget_settings
     payload = _stored(contract)
-    sidebar_order = payload.get("sidebarOrder")
+    sidebar_order = normalise_sidebar_order(payload.get("sidebarOrder"))
+    # 升级时在旧管理入口前补下载，保留原有排序。后续主动隐藏的选择跨设备生效。
+    if "manage" in sidebar_order and "downloads" not in sidebar_order and not payload.get("downloadsNavHidden"):
+        sidebar_order.insert(sidebar_order.index("manage"), "downloads")
     cadence = wants.cadence_from(payload)
     return {
-        "sidebarOrder": normalise_sidebar_order(sidebar_order),
+        "sidebarOrder": sidebar_order,
         **({"sidebarFilters": normalise_sidebar_filters(payload["sidebarFilters"])} if "sidebarFilters" in payload else {}),
         **({"manageOrder": normalise_manage_order(payload["manageOrder"])} if "manageOrder" in payload else {}),
         **({"navigationOrders": normalise_navigation_orders(payload["navigationOrders"])} if "navigationOrders" in payload else {}),
@@ -496,6 +499,9 @@ def w_settings(contract: SettingsContract, body) -> dict:
                 raise UserValueError("api.settings.switchNotBoolean", {"key": key})
             merged[key] = body[key]
     patch = {key: merged[key] for key in body}
+    # 显式隐藏与旧版从未见过下载入口分开处理，标记只由服务端产生。
+    if "sidebarOrder" in patch and ("manage" in patch["sidebarOrder"] or "downloadsNavHidden" in merged):
+        patch["downloadsNavHidden"] = "downloads" not in patch["sidebarOrder"]
     _write_settings(contract, patch)
     return {"ok": True, **q_settings(contract)}
 

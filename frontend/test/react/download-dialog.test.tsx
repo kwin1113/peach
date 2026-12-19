@@ -109,7 +109,7 @@ it('带着番号与标题打开：标题行写番号与片名，搜索框与番�
   expect(posts).toEqual([{
     magnet: MAGNET, provider: 'qbittorrent', target: '/data/qb', code: 'ABC-123', title: '一部作品', origin: 'asset:12',
   }]);
-  expect(receipt).toHaveBeenCalledWith('已提交下载，进度在任务中心');
+  expect(receipt).toHaveBeenCalledWith('已提交下载，进度在下载页');
   expect(close).toHaveBeenCalled();
 });
 

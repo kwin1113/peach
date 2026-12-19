@@ -35,14 +35,14 @@ export function IntentRow({ value, writable, destination }: { value: Intent; wri
   </div>;
 }
 
-/** 提交获受理后只读取意图进度，进入任务中心后再控制下载器。 */
+/** 提交获受理后只读取意图进度，进入下载页后再控制下载器。 */
 export function Receipt({ accepted }: { accepted: IntentAccepted }) {
   const intent = useRead<Intent>('intents/' + enc(accepted.intent_id), 5000);
   const current = intent.data || accepted;
   return <div className={row} role="status">
     <span>{current.intent_id} · {label(current.submission_state)}</span>
     {!current.client_task_id && !['rejected', 'cancelled', 'blocked'].includes(current.submission_state) && <span>{pt('recheckingHint')}</span>}
-    <ButtonLink href="/tasks" size="small">{pt('viewTasks')}</ButtonLink>
+    <ButtonLink href="/downloads" size="small">{pt('viewTasks')}</ButtonLink>
     <Problem error={intent.error} retry={intent.refetch} />
   </div>;
 }
