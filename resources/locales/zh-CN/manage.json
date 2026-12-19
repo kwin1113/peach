@@ -1816,6 +1816,7 @@
     "COMPILATION": "合集",
     "CONFIG_SOURCE_UNVERIFIED": "站点未验证",
     "VERIFY_UNCONFIRMED": "未能确认校验结果，下载器仍报告文件完整",
+    "meta_version_unsupported": "Peach 暂不支持此种子格式，未提交给下载器。请选择其他 v1 种子。",
     "DOWNLOAD_ADDRESS_REJECTED": "取种地址未通过安全校验，请核对站点的下载主机和跳转地址",
     "DEPENDENCY_OFFLINE": "依赖服务离线",
     "EDITION_MISMATCH": "版本不符合要求",

@@ -1938,6 +1938,7 @@
     "COMPILATION": "Compilation",
     "CONFIG_SOURCE_UNVERIFIED": "Unverified site",
     "VERIFY_UNCONFIRMED": "Verification unconfirmed. The downloader still reports complete files.",
+    "meta_version_unsupported": "Peach does not support this torrent format. Nothing was sent to the download client. Choose another v1 torrent.",
     "DOWNLOAD_ADDRESS_REJECTED": "Torrent URL rejected. Check the download hosts and redirects for this site.",
     "DEPENDENCY_OFFLINE": "Required service offline",
     "EDITION_MISMATCH": "Edition mismatch",

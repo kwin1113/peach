@@ -153,6 +153,20 @@ it('限流排队显示自动恢复时间，不提供重复取种操作', async (
   expect(writes).toEqual([]);
 });
 
+it('不支持的种子版本显示处理建议，保留阻止状态且不自动取种', async () => {
+  const { host, writes } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
+      intent_id: 'I5', revision: 1, submission_state: 'blocked', reason: 'meta_version_unsupported',
+      allowed_actions: ['retry_acquire', 'cancel'],
+    }] },
+  });
+  await click(host.querySelector('[aria-label="需处理"]'));
+  expect(host.textContent).toContain('已阻止');
+  expect(host.textContent).toContain('请选择其他 v1 种子');
+  expect(host.textContent).not.toContain('meta_version_unsupported');
+  expect(writes).toEqual([]);
+});
+
 it('取种地址被拒时说明具体原因，二次确认才重试原任务', async () => {
   const { host, press, writes } = await render(<PtActivity />, {
     'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
