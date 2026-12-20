@@ -158,7 +158,7 @@ class TransmissionAdapter(DownloaderAdapter):
                        "percent_done", "metadata_percent_complete", "left_until_done",
                        "have_unchecked", "is_finished", "size_when_done", "total_size",
                        "uploaded_ever", "upload_ratio", "seconds_seeding", "added_date",
-                       "rate_upload")
+                       "rate_upload", "rate_download", "eta")
     _DETAIL_FIELDS = (*_MINIMAL_FIELDS, "files", "file_stats", "tracker_stats")
     _CONTROL_METHODS = {START: "torrent_start", STOP: "torrent_stop", VERIFY: "torrent_verify",
                         REMOVE_KEEP_FILES: "torrent_remove"}
@@ -431,7 +431,12 @@ class TransmissionAdapter(DownloaderAdapter):
         files = self._file_entries(row) if detail else ()
         trackers = self._tracker_summaries(row) if detail else ()
         seconds = int_or_none(row.get("seconds_seeding"))
+        # Transmission 用负数表示估时未知或不可用。
+        speed = int_or_none(row.get("rate_download"))
+        eta = int_or_none(row.get("eta"))
         return TorrentSnapshot(
+            download_bps=speed if speed is not None and speed >= 0 else None,
+            eta_seconds=eta if eta is not None and eta >= 0 else None,
             info_hash=normalize_info_hash(row.get("hash_string")),
             hash_version=HASH_V1,
             download_state=download, seeding_state=seeding, observed_at=utc_now_iso(),

@@ -179,6 +179,15 @@ class NegotiationTests(unittest.TestCase):
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_queue_transfer_metrics(self):
+        """Transmission 对未知剩余时间使用负数，保留零速与无数据的区别。"""
+        client = adapter(TransmissionStub())
+        row = dict(hash_string='1'*40, status=4, rate_download=2048, eta=60, left_until_done=2048)
+        snap = client._snapshot(row, detail=False)
+        self.assertEqual((snap.download_bps, snap.eta_seconds), (2048, 60))
+        idle = client._snapshot(dict(row, rate_download=0, eta=-2), detail=False)
+        self.assertEqual((idle.download_bps, idle.eta_seconds), (0, None))
+
     def test_list_normalizes_the_documented_status_table(self):
         snapshots = {item.info_hash: item for item in adapter(TransmissionStub()).list_torrents()}
         stopped_download = snapshots["8" * 40]

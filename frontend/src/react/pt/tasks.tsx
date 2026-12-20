@@ -1,6 +1,6 @@
 /** 独立下载队列。只轮询 Peach 账本，下载器的刷新由后端按自己的节奏执行。 */
 import { useEffect, useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { RiArrowDownLine, RiCheckLine, RiErrorWarningLine, RiFolderOpenLine, RiPauseLine,
   RiRefreshLine, RiSearchLine, RiTimeLine } from '@remixicon/react';
 import { Chip } from '@/components/base/badges/chip';
@@ -16,8 +16,11 @@ import { API, block, card, date, enc, label, note, type Page, Problem, pt, refre
   requestKey, row, type Status, useAction, useRead, write } from './shared';
 
 interface FileRow { file_index: number; remote_index?: number | null; kind?: 'video' | 'subtitle' | null; source_rel_path: string; asset_id?: number; is_padding: boolean; is_main: boolean }
-export interface Task extends Snapshot {
+export interface Task extends Omit<Snapshot, 'trackers'> {
+  // 队列只包含摘要，展开后由详情接口补充 Tracker。
+  trackers?: Snapshot['trackers'];
   removed?: boolean;
+  size_bytes?: number | null; download_bps?: number | null; eta_seconds?: number | null;
   mapping_id?: string | null; mapping_mode?: string | null;
   id: string; revision: number; title: string; ownership: Ownership; downloader_label: string;
   asset_ids: number[]; progress: number | null; allowed_actions: string[]; files?: FileRow[];
@@ -129,11 +132,41 @@ function matches(entry: Entry, filter: Filter): boolean {
   }
 }
 
-/** 排序不随进度跳动，先列待处理和活跃项，再列排队、暂停与完成项。 */
+/** 始终优先展示传输任务。按阶段分组，不随速率和完成比例跳动。 */
 function priority(entry: Entry) {
   if (entry.task?.removed) return filters.length;
-  return (['queueIssues', 'queueActive', 'queueWaiting', 'queuePaused', 'queueDone'] as const)
+  const rank = (['queueActive', 'queueIssues', 'queueWaiting', 'queuePaused', 'queueDone'] as const)
     .findIndex(filter => matches(entry, filter));
+  return rank < 0 ? filters.length - 1 : rank;
+}
+
+/** 统一容量与速率的二进制单位。低速时保留小数，避免误报为零。 */
+function bytes(value: number) {
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++ }
+  return Number(value.toFixed(value < 10 ? 2 : 1)) + ' ' + units[unit];
+}
+
+/** 仅采用下载器的估时；没有稳定估计时不基于瞬时速度推测。 */
+function eta(seconds: number) {
+  if (seconds < 60) return pt('etaSeconds', { value: seconds });
+  if (seconds < 3600) return pt('etaMinutes', { value: Math.floor(seconds / 60) });
+  if (seconds < 86400) return pt('etaHours', { value: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60 });
+  return pt('etaDays', { value: Math.floor(seconds / 86400), hours: Math.floor(seconds / 3600) % 24 });
+}
+
+/** 失联只保留容量和上次进度，排队、校验与完成记录不显示实时下载速度。 */
+function Transfer({ task }: { task: Task }) {
+  const live = !task.stale && task.download_state === 'downloading';
+  const speed = live ? task.download_bps : null;
+  if (!task.size_bytes && speed == null) return null;
+  return <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular tabular-nums text-text-secondary md:ml-12">
+    {speed != null && <span className="font-medium text-text-primary">{bytes(speed)}/s</span>}
+    {!!task.size_bytes && <span>{bytes(task.size_bytes)}</span>}
+    {speed != null && speed > 0 && task.eta_seconds != null && task.eta_seconds > 0 &&
+      <span>{eta(task.eta_seconds)}</span>}
+  </div>;
 }
 
 /** 取一位小数，下载中不能因四舍五入提前显示 100%。缺失快照不虚构进度。 */
@@ -178,11 +211,12 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
         {pt(open ? 'collapse' : 'queueDetails')}
       </Button>
     </div>
+    {!task.removed && <Transfer task={task} />}
     {/* 折叠保留已发出的操作及不确定状态，文件列表仅展开时才请求。 */}
     {open !== undefined && <div hidden={!open}>
       <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">
         <span className={note}>{name} · {label(task.ownership)}</span>
-        {!task.removed && <States data={task} progress={task.progress} />}
+        {!task.removed && <States data={{ ...task, trackers: detail.data?.trackers ?? task.trackers ?? [] }} progress={task.progress} />}
         {!task.removed && writable && task.ownership !== 'adopted_observe' && <Controls task={task} />}
         {open && <>
           <Problem error={detail.error} retry={detail.refetch} />
@@ -195,23 +229,23 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
   </article>;
 }
 
-/** 首屏待确认意图独立于任务分页。用同一聚合游标读取后续任务，避免跨接口混排。 */
+const DISPLAY_BATCH = 30;
+
+/** 每次仅查询一次本地摘要。统计、排序和搜索覆盖全队列，分批渲染只限制 DOM 数量。 */
 export function PtActivity() {
   const [filter, choose] = useState<Filter>('queueAll');
   const [term, search] = useState('');
   const [tool, show] = useState('');
   const status = useRead<Status>('status', 15000);
-  const feed = useInfiniteQuery({
-    queryKey: ['pt', 'activity-downloads'], initialPageParam: '', gcTime: 0, retry: false,
-    refetchOnMount: 'always', refetchInterval: 5000,
-    queryFn: ({ pageParam, signal }) => v1Get<Activity>(API + 'activity-downloads' + (pageParam ? '?cursor=' + enc(pageParam) : ''), signal),
-    getNextPageParam: last => last.client_tasks?.next_cursor || undefined,
-  });
-  const first = feed.data?.pages[0];
+  const [limit, setLimit] = useState(DISPLAY_BATCH);
+  const feed = useRead<Activity>('activity-downloads?view=queue', 5000);
+  const snapshot = feed.data;
   const writable = Boolean(status.data?.writable && !status.error && !feed.error);
-  const tasks = feed.data?.pages.flatMap(page => page.client_tasks?.items || []) || [];
+  // 请求失败时缓存仍可浏览，但不能继续把旧速度标为实时读数。
+  const items = snapshot?.client_tasks?.items || [];
+  const tasks = feed.error ? items.map(task => ({ ...task, download_bps: null, eta_seconds: null })) : items;
   const entries: Entry[] = [
-    ...(first?.pending_intents ?? []).map(intent => ({ intent })),
+    ...(snapshot?.pending_intents ?? []).map(intent => ({ intent })),
     ...tasks.map(task => ({ task })),
   ];
   // 过滤仅在本机内存中进行。不会把输入发给 PT 站，也不会额外占用取种额度。
@@ -220,11 +254,21 @@ export function PtActivity() {
     ? [task.title, task.id, task.downloader_label]
     : [intent.code_key, intent.target_id, status.data?.downloaders.find(d => d.id === intent.downloader_id)?.label])
     .some(value => value?.toLowerCase().includes(needle)));
-  const visible = found.filter(entry => matches(entry, filter)).sort((a, b) => priority(a) - priority(b));
+  // 同组按任务 ID 升序，先展示较早进入队列的任务，避免每轮观测时间变动造成卡片反复换位。
+  const results = found.filter(entry => matches(entry, filter)).sort((a, b) =>
+    priority(a) - priority(b) || (a.task && b.task ? Number(a.task.id) - Number(b.task.id) : 0));
+  const visible = results.slice(0, limit);
+  const rates = tasks.filter(t => !t.removed && !t.stale && t.download_state === 'downloading' && t.download_bps != null);
+  const speed = rates.reduce((sum, t) => sum + (t.download_bps ?? 0), 0);
   const toggle = (name: string) => show(tool === name ? '' : name);
   return <div className="flex min-w-0 flex-col gap-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-title-1-medium text-text-primary">{pt('queueTitle')}</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="text-title-1-medium text-text-primary">{pt('queueTitle')}</h1>
+        {!feed.error && rates.length > 0 && <span className="inline-flex items-center gap-1 text-body-2-medium tabular-nums text-status-blue-text">
+          <RiArrowDownLine size={16} aria-hidden />{bytes(speed)}/s
+        </span>}
+      </div>
       <div className={row}>
         <Button size="small" variant="secondary" iconOnly aria-label={pt('queueRefresh')} leadingIcon={RiRefreshLine}
           disabled={feed.isFetching} onClick={refreshPt} />
@@ -247,33 +291,34 @@ export function PtActivity() {
         <div className="inline-grid w-full min-w-0 grid-cols-3 items-center gap-1 sm:flex sm:w-auto sm:flex-wrap">
           {filters.map(name => <Button key={name} size="small" variant={filter === name ? 'primary' : 'ghost'}
             className={filter === name ? '' : 'bg-transparent text-text-secondary hover:bg-background-tertiary-default'}
-            aria-label={pt(name)} aria-pressed={filter === name} onClick={() => choose(name)}>
-            {pt(name)} <span className="ml-1 tabular-nums opacity-75">{found.filter(entry => matches(entry, name)).length}</span>
+            aria-label={pt(name)} aria-pressed={filter === name} onClick={() => { choose(name); setLimit(DISPLAY_BATCH) }}>
+            {pt(name)} <span className="ml-1 tabular-nums opacity-75">{snapshot ? entries.filter(entry => matches(entry, name)).length : '—'}</span>
           </Button>)}
         </div>
         <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-separator-border px-3 text-text-secondary focus-within:ring-2 focus-within:ring-border-focus-ring sm:w-64">
           <RiSearchLine size={16} aria-hidden />
           <input type="search" className="min-w-0 flex-1 bg-transparent text-body-2-regular outline-none" value={term}
-            aria-label={pt('queueFilter')} placeholder={pt('queueFilter')} onChange={event => search(event.target.value)} />
+            aria-label={pt('queueFilter')} placeholder={pt('queueFilter')} onChange={event => { search(event.target.value); setLimit(DISPLAY_BATCH) }} />
         </label>
       </div>
       {feed.isPending && <p role="status" className={note}>{pt('queueLoading')}</p>}
-      {feed.hasNextPage && <p className={note}>{pt('queuePartial')}</p>}
+      {snapshot && (needle || results.length > DISPLAY_BATCH) &&
+        <span className={note}>{pt('queueShown', { shown: visible.length, total: results.length })}</span>}
       <div className="min-w-0">
         {visible.map(entry => entry.task
           ? <TaskRow key={'task-' + entry.task.id} task={entry.task} writable={writable} />
           : <IntentRow key={'intent-' + entry.intent.intent_id} value={entry.intent} writable={writable}
               destination={status.data?.downloaders.find(item => item.id === entry.intent.downloader_id)?.label} />)}
-        {first && !visible.length && !feed.error && <div role="status" className="flex flex-col items-center gap-3 py-10 text-text-secondary">
+        {snapshot && !visible.length && !feed.error && <div role="status" className="flex flex-col items-center gap-3 py-10 text-text-secondary">
           <RiArrowDownLine aria-hidden size={28} />
-          {pt(entries.length || feed.hasNextPage ? 'queueEmpty' : 'noTasks')}
-          {(term || filter !== 'queueAll') && <Button size="small" variant="secondary" onClick={() => { search(''); choose('queueAll') }}>
+          {pt(entries.length ? 'queueEmpty' : 'noTasks')}
+          {(term || filter !== 'queueAll') && <Button size="small" variant="secondary" onClick={() => { search(''); choose('queueAll'); setLimit(DISPLAY_BATCH) }}>
             {pt('queueClear')}</Button>}
         </div>}
       </div>
-      {feed.hasNextPage && <Button size="small" variant="secondary" disabled={feed.isFetching}
-        onClick={() => feed.fetchNextPage()}>{pt('more')}</Button>}
-      {first?.as_of && <span className={note}>{pt('observed')} {date(first.as_of)}</span>}
+      {visible.length < results.length && <Button size="small" variant="secondary"
+        onClick={() => setLimit(n => n + DISPLAY_BATCH)}>{pt('more')}</Button>}
+      {snapshot?.as_of && <span className={note}>{pt('observed')} {date(snapshot.as_of)}</span>}
     </section>
     {writable && status.data?.configurable && <Imports clients={status.data.downloaders} />}
   </div>;

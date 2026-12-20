@@ -49,7 +49,7 @@ it('迁移期间的嵌套错误触发横幅，其他故障不触发', () => {
 
 it('预览不写下载器，确认携带原版本及一次性票据，观察任务不显示写操作', async () => {
   const { host, writes, press } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [task, { ...task, id: 'T2', ownership: 'adopted_observe' }] },
+    'activity-downloads?view=queue': { client_tasks: { items: [task, { ...task, id: 'T2', ownership: 'adopted_observe' }] },
       pending_intents: [], legacy_tasks: [] },
     'tasks/T1/preview': { impact: { file_count: 2, asset_ids: [3], keep_files: true, remote_change: true },
       expires_at: new Date(Date.now() + 60000).toISOString(), confirmation_id: 'K1' },
@@ -128,7 +128,7 @@ it('只读探测目录，通过后才能保存，修改路径即丢弃旧凭证'
 it('只读模式仍可看任务和 Tracker，不出现搜索、下载控制和凭据表单', async () => {
   const { host, writes, press } = await render(<><PtActivity /><PtConnections /></>, {
     status: { ...status, writable: false, configurable: false, mounts: [{ id: 'S1', state: 'frozen' }] },
-    'activity-downloads': { client_tasks: { items: [{ ...task, trackers: [{ state: 'working' }] }] },
+    'activity-downloads?view=queue': { client_tasks: { items: [{ ...task, trackers: [{ state: 'working' }] }] },
       pending_intents: [], legacy_tasks: [] },
   });
   await press('详情');
@@ -142,7 +142,7 @@ it('只读模式仍可看任务和 Tracker，不出现搜索、下载控制和�
 
 it('限流排队显示自动恢复时间，不提供重复取种操作', async () => {
   const { host, writes } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
+    'activity-downloads?view=queue': { client_tasks: { items: [] }, pending_intents: [{
       intent_id: 'I4', revision: 3, submission_state: 'queued', reason: 'RATE_LIMITED',
       retry_at: '2026-12-19T15:11:22.000Z', allowed_actions: ['cancel'],
     }] },
@@ -155,7 +155,7 @@ it('限流排队显示自动恢复时间，不提供重复取种操作', async (
 
 it('不支持的种子版本显示处理建议，保留阻止状态且不自动取种', async () => {
   const { host, writes } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
+    'activity-downloads?view=queue': { client_tasks: { items: [] }, pending_intents: [{
       intent_id: 'I5', revision: 1, submission_state: 'blocked', reason: 'meta_version_unsupported',
       allowed_actions: ['retry_acquire', 'cancel'],
     }] },
@@ -169,7 +169,7 @@ it('不支持的种子版本显示处理建议，保留阻止状态且不自动�
 
 it('取种地址被拒时说明具体原因，二次确认才重试原任务', async () => {
   const { host, press, writes } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [] }, pending_intents: [{
+    'activity-downloads?view=queue': { client_tasks: { items: [] }, pending_intents: [{
       intent_id: 'I3', revision: 4, submission_state: 'acquisition_unknown',
       reason: 'DOWNLOAD_ADDRESS_REJECTED', allowed_actions: ['retry_acquire', 'cancel'],
     }] },
@@ -188,7 +188,7 @@ it('取种地址被拒时说明具体原因，二次确认才重试原任务', a
 
 it('普通任务控制直接发动作，未知提交只展示核对按钮', async () => {
   const { press, host, writes } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [task] }, pending_intents: [{ intent_id: 'I2', revision: 4,
+    'activity-downloads?view=queue': { client_tasks: { items: [task] }, pending_intents: [{ intent_id: 'I2', revision: 4,
       submission_state: 'submit_unknown', allowed_actions: ['cancel', 'retry_acquire', 'reconcile'] }], legacy_tasks: [] },
     'tasks/T1/actions': { operation_id: 'O2' }, 'operations/O2': { state: 'succeeded' },
     'intents/I2/actions': { intent_id: 'I2' },
@@ -396,7 +396,7 @@ function organizationRoutes() {
     items: [{ file_index: 0, remote_index: 9, source_rel_path: 'Season/CD1.mkv', target_rel_path: 'ABC-123/ABC-123.CD1.mkv',
       kind: 'video', state: 'planned', created_here: false, size_bytes: 2097152 }] };
   return { status: { ...status, organizable: true }, 'tasks/81': clientTask,
-    'activity-downloads': { client_tasks: { items: [clientTask] }, pending_intents: [], legacy_tasks: [] },
+    'activity-downloads?view=queue': { client_tasks: { items: [clientTask] }, pending_intents: [], legacy_tasks: [] },
     'organization/plans': { items: [] as (typeof plan)[] }, 'organization/plans/93': plan,
     'organization/preview': { ...plan, confirmation_id: 'ticket',
       confirmation_expires_at: new Date(Date.now() + 60000).toISOString(), expires_at: new Date(Date.now() + 600000).toISOString() },
@@ -628,9 +628,57 @@ it('批量回执未知时仅允许查询，查回受理状态不重发或保留�
   expect(Object.keys(sessionStorage).filter(key => key.startsWith('peach.pt.batch.'))).toEqual([]);
 });
 
+it('下载队列全量计数并置顶后页下载，搜索与分批展示互不干扰', async () => {
+  const pending = Array.from({ length: 62 }, (_, n) => ({ ...task, id: String(n), title: 'WAIT-' + n,
+    download_state: 'pending', progress: 0 }));
+  const active = { ...task, id: '103', title: 'LIVE-103', download_state: 'downloading', progress: .432,
+    size_bytes: 1073741824, download_bps: 2097152, eta_seconds: 125 };
+  const { host, writes, press } = await render(<PtActivity />, {
+    'activity-downloads': { client_tasks: { items: pending.slice(0, 30), next_cursor: 'next' } },
+    'activity-downloads?view=queue': { client_tasks: { items: [...pending, active] },
+      pending_intents: [{ intent_id: 'I', submission_state: 'blocked', target_id: 'blocked' }] },
+  });
+  const queue = host.querySelector('[aria-label="下载队列"]')!;
+  const count = (name: string) => queue.querySelector('[aria-label="' + name + '"]')?.textContent;
+  expect(count('全部')).toContain('64');
+  expect(count('下载中')).toContain('1');
+  expect(queue.querySelector('article')?.getAttribute('aria-label')).toBe('LIVE-103');
+  expect(queue.textContent).toContain('2 MiB/s');
+  expect(queue.textContent).toContain('1 GiB');
+  expect(queue.textContent).toContain('剩余 2 分');
+  expect(queue.textContent).not.toContain('WAIT-61');
+  await click(queue.querySelector('[aria-label="排队中"]'));
+  expect(queue.querySelectorAll('article')).toHaveLength(30);
+  await press('加载更多');
+  expect(queue.querySelectorAll('article')).toHaveLength(60);
+  await type(queue.querySelector('input')!, 'wait-61');
+  expect(queue.textContent).toContain('WAIT-61');
+  expect(count('全部')).toContain('64');
+  expect(count('排队中')).toContain('62');
+  expect(queue.querySelectorAll('article')).toHaveLength(1);
+  expect(writes).toEqual([]);
+});
+
+it('下载速度区分零值和失效快照，不能把上次的估时当作当前进度', async () => {
+  const active = { ...task, download_state: 'downloading', progress: .99999, eta_seconds: 60 };
+  const { host } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': { client_tasks: { items: [
+      { ...active, title: 'ZERO', download_bps: 0 },
+      { ...active, id: 'T2', title: 'OLD', download_bps: 2048, stale: true, syncing: true },
+      { ...active, id: 'T3', title: 'NO-ETA', download_bps: 1024, eta_seconds: null },
+    ] } },
+  });
+  const queue = host.querySelector('[aria-label="下载队列"]')!;
+  expect(queue.querySelector('article[aria-label="ZERO"]')?.textContent).toContain('0 B/s');
+  expect(queue.querySelector('article[aria-label="OLD"]')?.textContent).not.toContain('KiB/s');
+  expect(queue.textContent).toContain('1 KiB/s');
+  expect(queue.textContent).not.toContain('剩余');
+  expect(queue.textContent).toContain('99.9%');
+});
+
 it('独立下载队列按状态和番号筛选，进度来自下载器，筛选不写入', async () => {
   const { host, writes } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [task,
+    'activity-downloads?view=queue': { client_tasks: { items: [task,
       { ...task, id: 'T2', title: 'DEF-456', download_state: 'downloading', progress: .426 },
       { ...task, id: 'T3', title: 'GHJ-891', download_state: 'pending', progress: null }] } },
   });
@@ -754,7 +802,7 @@ it('批量搜索分开展示已有任务、已入库、站点无资源和精确�
 it('短暂延迟显示同步中，需处理保留持续失联和真实异常', async () => {
   const delayed = { ...task, title: 'SYNC', stale: true, syncing: true, allowed_actions: [] };
   const { host } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [
+    'activity-downloads?view=queue': { client_tasks: { items: [
       delayed,
       { ...delayed, id: 'T2', title: 'LOST', syncing: false },
       { ...delayed, id: 'T3', title: 'FAILED', download_state: 'error' },
@@ -770,7 +818,7 @@ it('短暂延迟显示同步中，需处理保留持续失联和真实异常', a
 
 it('已移除的未完成任务保留历史，不列入暂停和需处理', async () => {
   const { host } = await render(<PtActivity />, {
-    'activity-downloads': { client_tasks: { items: [
+    'activity-downloads?view=queue': { client_tasks: { items: [
       { ...task, download_state: 'paused', removed: true, allowed_actions: [], stale: true },
     ] } },
   });

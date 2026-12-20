@@ -437,7 +437,12 @@ class QBittorrentAdapter(DownloaderAdapter):
                 else SeedingState.NOT_READY
         save_root = str(row.get("save_path") or "") or None
         seeding_time = int_or_none(row.get("seeding_time"))
+        # qB 返回 100 天的占位值时隐藏估时，避免把它当成实际剩余时间。
+        speed = int_or_none(row.get("dlspeed"))
+        eta = int_or_none(row.get("eta"))
         return TorrentSnapshot(
+            download_bps=speed if speed is not None and speed >= 0 else None,
+            eta_seconds=eta if eta is not None and 0 <= eta < 8640000 else None,
             info_hash=info_hash, hash_version=hash_version, download_state=download,
             seeding_state=seeding, observed_at=utc_now_iso(), raw_state=state,
             infohash_v1=v1, infohash_v2=v2,

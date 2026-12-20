@@ -188,6 +188,15 @@ class ProbeTests(unittest.TestCase):
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_queue_transfer_metrics(self):
+        """qB 速度和剩余时间沿用列表字段，未知时间不能显示成数十天。"""
+        client = adapter(QBittorrentStub())
+        row = dict(hash='1'*40, state='downloading', dlspeed=4096, eta=180, size=9999)
+        snap = client._snapshot_from_row(row)
+        self.assertEqual((snap.download_bps, snap.eta_seconds, snap.total_size), (4096, 180, 9999))
+        for eta in (8640000, -1, None):
+            self.assertIsNone(client._snapshot_from_row(dict(row, eta=eta)).eta_seconds)
+
     def test_list_classifies_hash_versions_and_normalizes_states(self):
         snapshots = {item.info_hash: item for item in adapter(QBittorrentStub()).list_torrents()}
         pure_v1 = snapshots["1" * 40]

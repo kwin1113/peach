@@ -245,6 +245,9 @@ class TorrentSnapshot:
     files: tuple[FileEntry, ...] = ()
     # 标签仅供新建任务对账，与哈希、目录、时间及提交前查重证据一起使用。
     tags: tuple[str, ...] = ()
+    # 保留实时传输数据，不写入账本。None 表示未提供，零速仍是有效观测。
+    download_bps: int | None = None
+    eta_seconds: int | None = None
 
     def task_row(self) -> dict[str, Any]:
         """对齐 `pt_client_task` 列的行形状：P05/P06 直接取用，归属与代次由上层补。"""

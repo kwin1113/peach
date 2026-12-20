@@ -225,7 +225,22 @@ def activity(request: Request):
     """已迁入任务不再展示历史行，未绑定的意图不计入已下载任务。"""
     from .web_v1_tasks import list_tasks
 
-    page = paginate(request, list_tasks(request, paginate_result=False), scope="activity")
+    tasks = list_tasks(request, paginate_result=False)
+    if request.query_params.get("view") == "queue":
+        # 下载页每次只取一份同步快照，避免每个游标都扫描全表。详情页单独读取 Tracker。
+        from .pt_sites.base import utc_now_text
+
+        if "limit" in request.query_params or "cursor" in request.query_params:
+            raise V1Error("INVALID_INPUT", status_code=422)
+        fields = ("id", "revision", "title", "removed", "downloader_label", "mapping_id", "mapping_mode",
+                  "ownership", "observed_at", "stale", "syncing", "download_state", "seeding_state",
+                  "progress", "size_bytes", "download_bps", "eta_seconds", "hidden", "organization_state",
+                  "playable", "metadata_state", "asset_ids", "allowed_actions")
+        items = [{key: task[key] for key in fields} for task in tasks]
+        stamp = utc_now_text()
+        return _reply(request, dict(as_of=stamp, pending_intents=_intents(request, pending=True),
+                                    client_tasks=dict(items=items, next_cursor=None, as_of=stamp)))
+    page = paginate(request, tasks, scope="activity")
     legacy = []
     if not {"library_id", "downloader_id", "download_state", "seeding_state"}.intersection(request.query_params):
         with request.app.state.database.read_connection() as con:

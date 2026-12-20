@@ -353,6 +353,32 @@ class TaskRoutesTests(unittest.TestCase):
         self.assertIn('stop', self.get('tasks/5')['allowed_actions'])
         self.assertEqual(self.get(self.send('stop', idempotency_key='c'*20))['state'], 'succeeded')
 
+    def test_queue_all_pages_and_metrics(self):
+        """首屏摘要覆盖跨页任务，原游标保持兼容，过期时撤下实时速率。"""
+        from peach import routes_v1_core
+        self.client.app.include_router(routes_v1_core.router)
+        self.remote.snapshot = replace(self.data.snapshot, download_state=DownloadState.DOWNLOADING,
+                                       progress=0.25, download_bps=2048, eta_seconds=120, total_size=1048576)
+        self.worker.tick(force=True)
+        with self.db.write_transaction(notify=False) as conn:
+            conn.executemany("INSERT INTO pt_client_task(id,downloader_id,downloader_generation,info_hash,ownership,"
+                             "download_state,seeding_state,observed_at,created_at,updated_at)"
+                             " VALUES(?,1,1,?,'adopted_observe','pending','not_ready','x','x','z')",
+                             [(i, f'{i:040x}') for i in range(6, 116)])
+        page = self.get('activity-downloads')['client_tasks']
+        self.assertEqual(len(page['items']), 30)
+        self.assertTrue(page['next_cursor'])
+        queue = self.get('activity-downloads?view=queue')['client_tasks']
+        self.assertEqual(len(queue['items']), 111)
+        self.assertIsNone(queue['next_cursor'])
+        item = next(t for t in queue['items'] if t['id'] == '5')
+        self.assertEqual((item['download_bps'], item['eta_seconds'], item['size_bytes']), (2048, 120, 1048576))
+        self.assertNotIn('media', item)
+        self.assertNotIn('trackers', item)
+        self.data.clock += 31
+        stale = self.get('tasks/5')
+        self.assertEqual((stale['download_bps'], stale['eta_seconds'], stale['progress']), (None, None, 0.25))
+
     def test_cursor_and_actor_isolation(self):
         """列表按更新时间倒序且绑定过滤条件，不能访问其他主体的操作。"""
         with self.db.write_transaction(notify=False) as conn:

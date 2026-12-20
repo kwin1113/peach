@@ -129,7 +129,12 @@ def _view(state, row, files, metadata, busy):
     title = row['code_key'] or (_relative(files[0]['source_rel_path']) if files else '')
     # 保留原番号与文件列表。已移除任务的旧快照不能再展示成暂停中的活跃下载。
     removed = not row['active_flag'] and row['intent_reason'] == 'TASK_REMOVED'
+    # 失联仍可查看最后进度，但不能把上次的速率和剩余时间当作实时数据。
+    live = not stale and row['download_state'] == 'downloading'
+    speed = sample.get('download_bps') if live else None
     return dict(id=str(row['id']), revision=row['revision'], title=title, removed=removed, library_id=row['library_id'],
+                size_bytes=sample.get('size_bytes'), download_bps=speed,
+                eta_seconds=sample.get('eta_seconds') if speed else None,
                 downloader_id=str(row['downloader_id']), downloader_label=row['label'],
                 mapping_id=str(row['mapping_id']) if row['mapping_id'] else None, mapping_mode=row['mapping_mode'],
                 ownership=row['ownership'], observed_at=row['observed_at'], stale=stale,

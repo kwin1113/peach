@@ -23,7 +23,7 @@ const page = () => ({ preview_id: 'P', revision: 3, expires_at: expiry(), counts
 /** 使用脱敏的两页数据。请求失败和权限变化均由测试显式模拟。 */
 async function open(routes: Record<string, unknown> = {}) {
   const writes: { path: string; body: Record<string, unknown> }[] = [];
-  const defaults: Record<string, unknown> = { status, 'activity-downloads': { client_tasks: { items: [] } },
+  const defaults: Record<string, unknown> = { status, 'activity-downloads?view=queue': { client_tasks: { items: [] } },
     'imports/preview': page(), 'imports/P?cursor=next%2F2': { ...page(), next_cursor: null,
       items: [{ ...candidate, title: 'Beta', candidate_id: 'B', allowed_ownership: ['adopted_observe'] }] } };
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
@@ -152,7 +152,7 @@ it('只登记任务只允许本地解除，观察没有控制；解除仍需预�
   const entry = { id: '10', revision: 5, title: 'Entry', allowed_actions: ['start', 'release_control', 'remove_keep_files'],
     asset_ids: [], trackers: [], download_state: 'completed', seeding_state: 'seeding', ownership: 'adopted_index' };
   const { press, button, writes } = await open({
-    'activity-downloads': { client_tasks: { items: [entry, { ...entry, id: '11', ownership: 'adopted_observe' }] } },
+    'activity-downloads?view=queue': { client_tasks: { items: [entry, { ...entry, id: '11', ownership: 'adopted_observe' }] } },
     'tasks/10/preview': { impact: { downloader_label: 'qB', file_count: 1, asset_ids: [], keep_files: true, remote_change: false },
       expires_at: expiry(), confirmation_id: 'release' },
     'tasks/10/actions': { operation_id: 'U' }, 'operations/U': { state: 'succeeded' },

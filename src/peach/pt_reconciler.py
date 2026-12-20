@@ -277,6 +277,8 @@ class Reconciler:
             self._next[tid] = now + period
             self._missing.pop(tid, None)
             values = dict(scan_id=scan_id, raw_state=snap.raw_state, observed_at=stamp, progress=snap.progress,
+                          size_bytes=snap.selected_size if snap.selected_size is not None else snap.total_size,
+                          download_bps=snap.download_bps, eta_seconds=snap.eta_seconds,
                           uploaded=snap.uploaded, seeding_seconds=snap.seeding_seconds)
             self._last[tid] = _Observation(now + 2 * period, values)
             if snap.files:
