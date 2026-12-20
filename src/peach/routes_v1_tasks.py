@@ -99,6 +99,29 @@ def preview(request: Request, task_id: _DBID, body: Preview):
     return _response(request, dict(impact=impact, confirmation_id=token, expires_at=utc_now_text(deadline)))
 
 
+def accept_replacement(request, runtime, replacement, params):
+    """与普通移除共用预览票据锁。幂等重放不重复消费，校验失败不影响原任务。"""
+    tickets = common.confirmation_tickets(request)
+    token = replacement.confirmation_id
+    binding = None
+
+    def authorize(conn):
+        """在意图受理事务中重新验证影响范围、权限、修订和有效期。"""
+        nonlocal binding
+        preview = Preview(action='remove_keep_files', expected_revision=replacement.expected_revision)
+        impact, _, binding = _authorize(request, conn, replacement.task_id, preview)
+        if impact['asset_ids'] or not tickets.valid(token, *binding):
+            raise V1Error('PREVIEW_EXPIRED', status_code=410)
+        return replacement.expected_revision
+
+    with _ACCEPT:
+        result = runtime.intents.create_intent(candidate_lookup=runtime.search.candidate, **params,
+                                               replace_task_id=replacement.task_id, authorize_replace=authorize)
+        if binding:
+            tickets.consume(token, *binding)
+        return result
+
+
 def _accept(request, task_id, body):
     """单进程互斥区内先判定重放，再核票、提交和消费。回滚时保留原票。"""
     key = pt_receipts.validate_idempotency_key(body.idempotency_key)

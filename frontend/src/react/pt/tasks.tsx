@@ -11,7 +11,7 @@ import { type Intent, IntentRow } from './intent';
 import { PtLineage, type Snapshot, States } from './lineage';
 import { Imports } from './imports/imports';
 import { Organization } from './organize/organization';
-import { PtSearch } from './search';
+import { PtSearch, useReplacement } from './search';
 import { API, block, card, date, enc, label, note, type Page, Problem, pt, refreshPt,
   requestKey, row, type Status, useAction, useRead, write } from './shared';
 
@@ -20,6 +20,8 @@ export interface Task extends Omit<Snapshot, 'trackers'> {
   // 队列只包含摘要，展开后由详情接口补充 Tracker。
   trackers?: Snapshot['trackers'];
   removed?: boolean;
+  library_id?: string; downloader_id?: string; switch_state?: string | null;
+  replacement?: { target_id: string; site_id: string; release_id: string } | null;
   size_bytes?: number | null; download_bps?: number | null; eta_seconds?: number | null;
   mapping_id?: string | null; mapping_mode?: string | null;
   id: string; revision: number; title: string; ownership: Ownership; downloader_label: string;
@@ -172,6 +174,10 @@ function Transfer({ task }: { task: Task }) {
 /** 取一位小数，下载中不能因四舍五入提前显示 100%。缺失快照不虚构进度。 */
 function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
   const [open, setOpen] = useState<boolean>();
+  const replace = Boolean(writable && task.replacement && !task.stale && !task.removed && task.library_id &&
+    task.mapping_id && task.downloader_id && task.ownership === 'peach_managed' && !task.asset_ids.length &&
+    task.allowed_actions.includes('remove_keep_files') && ['pending', 'downloading', 'paused', 'error'].includes(task.download_state));
+  const replacement = useReplacement(task, replace);
   const detail = useRead<Task>(open ? 'tasks/' + enc(task.id) : '', 10000);
   const done = task.download_state === 'completed';
   const active = matches({ task }, 'queueActive');
@@ -187,7 +193,7 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
   return <article className="min-w-0 border-t border-separator-border py-4" aria-label={name}>
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <span className={'inline-grid size-9 shrink-0 place-items-center rounded-xl ' + tone}><Icon size={19} aria-hidden /></span>
-      <div className="flex min-w-0 flex-1 basis-28 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 md:basis-28">
         <strong className="truncate text-body-1-medium text-text-primary" title={name}>
           {href ? <a href={href} className="hover:underline">{name}</a> : name}
         </strong>
@@ -207,11 +213,16 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
           <span className="min-w-12 text-right text-caption-1-semibold tabular-nums">{percent == null ? '—' : percent + '%'}</span>
         </div>}
       </div>
+      {replacement.button}
       <Button size="small" variant="ghost" className="bg-transparent text-text-secondary" aria-expanded={!!open} onClick={() => setOpen(!open)}>
         {pt(open ? 'collapse' : 'queueDetails')}
       </Button>
     </div>
     {!task.removed && <Transfer task={task} />}
+    {task.switch_state && <p role="status" className={note}>
+      {task.switch_state === 'submitted' ? pt('switchReview') : pt('switchPending', { state: label(task.switch_state) })}
+    </p>}
+    {replacement.panel}
     {/* 折叠保留已发出的操作及不确定状态，文件列表仅展开时才请求。 */}
     {open !== undefined && <div hidden={!open}>
       <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">

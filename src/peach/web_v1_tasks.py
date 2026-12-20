@@ -8,12 +8,14 @@ import re
 
 from starlette.exceptions import HTTPException
 
-from . import pt_import_bindings, pt_staging, pt_task_actions as actions, web_v1_common as common
+from . import pt_import_bindings, pt_replacement, pt_staging, pt_task_actions as actions, web_v1_common as common
 from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, TrackerState, V1Error
 
 # 所有视图共用同一份血缘。观察任务可能没有意图，清理发布观测也不能丢失资产。
 _TASKS = f"""
-SELECT t.*, i.reason intent_reason, d.label,d.enabled,d.generation,d.capabilities_json,
+SELECT t.*, i.reason intent_reason, i.target_id, g.edition_goal,
+       json_extract(i.budget_json,'$.remote_id') release_id, i.mapping_id original_mapping,
+       alt.submission_state switch_state, d.label,d.enabled,d.generation,d.capabilities_json,
        COALESCE(g.library_id,json_extract(b.binding_json,'$.library_id')) library_id,
        COALESCE(g.code_key,json_extract(b.binding_json,'$.code_key')) code_key,
        g.target_state,b.binding_json,{pt_import_bindings.SHARED},m.source_root_id,m.library_root_id,s.site_id,s.label source_label,
@@ -25,8 +27,12 @@ SELECT t.*, i.reason intent_reason, d.label,d.enabled,d.generation,d.capabilitie
              WHERE submission_state='submitted' OR (submission_state='cancelled' AND reason='TASK_REMOVED')
              GROUP BY client_task_id) x ON x.client_task_id=t.id
   LEFT JOIN pt_download_intent i ON i.id=x.intent_id
+  LEFT JOIN pt_target g ON g.id=i.target_id
+  LEFT JOIN pt_target swap ON swap.library_id=g.library_id AND swap.code_key=g.code_key
+       AND swap.edition_goal='replacement:'||t.id
+  LEFT JOIN pt_download_intent alt ON alt.target_id=swap.id AND alt.submission_state NOT IN ('cancelled','rejected','pending_confirm')
   LEFT JOIN pt_import_binding b ON b.client_task_id=t.id
-  LEFT JOIN pt_target g ON g.id=i.target_id LEFT JOIN pt_path_mapping m ON m.id=COALESCE(i.mapping_id,b.mapping_id)
+  LEFT JOIN pt_path_mapping m ON m.id=COALESCE(i.mapping_id,b.mapping_id)
   LEFT JOIN pt_path_mapping selected ON selected.id=(
        SELECT newer.id FROM pt_path_mapping newer WHERE newer.downloader_id=m.downloader_id
           AND newer.source_root_id=m.source_root_id AND newer.library_root_id=m.library_root_id
@@ -132,7 +138,15 @@ def _view(state, row, files, metadata, busy):
     # 失联仍可查看最后进度，但不能把上次的速率和剩余时间当作实时数据。
     live = not stale and row['download_state'] == 'downloading'
     speed = sample.get('download_bps') if live else None
-    return dict(id=str(row['id']), revision=row['revision'], title=title, removed=removed, library_id=row['library_id'],
+    # 仅暴露原发布的公开标识供排除，取种地址、哈希与站点凭据不进入列表。
+    replacement = None
+    if (writable and row['id'] not in busy and pt_replacement.eligible(row) and not ids
+            and row['target_state'] == 'reserved' and row['edition_goal'] == 'default'
+            and row['site_id'] and row['release_id'] and not title.startswith('manual:')
+            and row['mapping_id'] and row['mapping_id'] == row['original_mapping'] and not row['switch_state']):
+        replacement = dict(target_id=str(row['target_id']), site_id=row['site_id'], release_id=row['release_id'])
+    return dict(replacement=replacement, switch_state=row['switch_state'],
+                id=str(row['id']), revision=row['revision'], title=title, removed=removed, library_id=row['library_id'],
                 size_bytes=sample.get('size_bytes'), download_bps=speed,
                 eta_seconds=sample.get('eta_seconds') if speed else None,
                 downloader_id=str(row['downloader_id']), downloader_label=row['label'],

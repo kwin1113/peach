@@ -31,11 +31,19 @@ def task_row(conn, task_id):
     return row
 
 
-def busy_ids(conn, *, include_organization=True):
+def busy_ids(conn, *, include_organization=True, exclude_receipt=None):
     """未知外部结果同样占用任务，直到回读确认。"""
-    ids = {json.loads(row[0])['task_id'] for row in conn.execute(
-        "SELECT business_ref_json FROM pt_request_receipt WHERE actor='owner' AND operation=? "
-        "AND state IN (?,?,?)", (OPERATION, *_RUNNING))}
+    # 换种移除期间同时锁定新旧任务，不允许并发移除新种后又清掉旧种。
+    ids = set()
+    for receipt in conn.execute(
+            "SELECT id,business_ref_json FROM pt_request_receipt WHERE actor='owner' AND operation=? "
+            "AND state IN (?,?,?)", (OPERATION, *_RUNNING)):
+        if receipt['id'] == exclude_receipt:
+            continue
+        ref = json.loads(receipt['business_ref_json'])
+        ids.add(ref['task_id'])
+        if ref.get('replacement_id'):
+            ids.add(ref['replacement_id'])
     if include_organization:
         # 整理、撤回和下载器控制必须互斥，否则核验后可能被另一次请求停种或换代。
         ids.update(row[0] for row in conn.execute(
@@ -177,7 +185,9 @@ def release_removed_target(conn, task_id: int) -> bool:
     if not intent:
         return False
     # submitted 也受活跃目标唯一索引约束。复用取消事务同时释放目标，保留原请求回执与文件关联。
+    from .pt_replacement import transfer
     pt_submission.change(conn, dict(intent), 'cancelled', reason='TASK_REMOVED')
+    transfer(conn, intent)
     return True
 
 
@@ -239,7 +249,22 @@ def _execute(state, receipt):
             raise V1Error(ACTION_DENIED, status_code=403)
         client = state.pt.adapters.client(task['downloader_id'], generation=ref['generation'])
         if pending:
+            if new_id := ref.get('replacement_id'):
+                # 新种必须仍是已核验的本机任务且已经排队、传输或完成，暂停或失联都保留旧种。
+                with state.database.read_connection() as conn:
+                    new = task_row(conn, new_id)
+                    busy = new_id in busy_ids(conn, exclude_receipt=receipt['id'])
+                if (busy or not online(new) or new['ownership'] != 'peach_managed'
+                        or new['downloader_id'] != task['downloader_id'] or new['info_hash'] == task['info_hash']):
+                    raise V1Error(ACTION_DENIED, status_code=403)
+                live = client.inspect(new['info_hash'])
+                if (not _same(state.database, new, live) or live.download_state not in ('pending', 'downloading', 'completed')
+                        or live.error_kind):
+                    raise V1Error(ACTION_DENIED, status_code=403)
             before = client.inspect(task['info_hash'])
+            if ref.get('replacement_id') and (not before or before.download_state not in ('pending', 'downloading', 'paused', 'error')
+                                               or before.seeding_state not in ('not_ready', 'stopped')):
+                raise V1Error(ACTION_DENIED, status_code=403)
             if not _same(state.database, task, before) or _matches(ref['action'], before):
                 raise V1Error(ACTION_DENIED, status_code=403)
             # 预览与执行间可能刚好下完。禁止依据过期的未完成状态删除已开始做种的任务。

@@ -1,23 +1,23 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "36576862-872a-42ae-84d4-e98a0472aaab", e._sentryDebugIdIdentifier = "sentry-dbid-36576862-872a-42ae-84d4-e98a0472aaab");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "582b34fb-a928-41d2-998e-26de31e8138c", e._sentryDebugIdIdentifier = "sentry-dbid-582b34fb-a928-41d2-998e-26de31e8138c");
 	} catch {}
 })();
 import { Page as e } from "./peach-app.page-QAncjzM1.js";
-import { API as t, Button as n, CATALOG_VISIBILITY_QUERIES as r, Checkbox as i, Chip as a, Choice as o, DownloadsPanel as s, IntentRow as c, OV as l, Problem as u, PtLineage as d, PtSearch as f, Rt as p, States as m, V1ApiError as h, __toESM as g, block as _, card as v, dZ as y, date as b, enc as x, fmtSize as S, gB as C, label as w, note as T, pt as E, pv as D, queryClient as O, refreshPt as k, requestKey as A, require_jsx_runtime as j, require_react as M, row as N, s7 as P, stack as F, u1 as I, useAction$1 as L, useInfiniteQuery as ee, useQuery as R, useRead as z, v1Get as B, v1Send as V, write as H, xs as te } from "./peach-app.js";
+import { API as t, Button as n, CATALOG_VISIBILITY_QUERIES as r, Checkbox as i, Chip as a, Choice as o, DownloadsPanel as s, IntentRow as c, OV as l, Problem as u, PtLineage as d, PtSearch as f, Rt as p, States as m, V1ApiError as h, __toESM as g, block as _, card as v, dZ as y, date as b, enc as x, fmtSize as S, gB as C, label as w, note as T, pt as E, pv as D, queryClient as O, refreshPt as k, requestKey as A, require_jsx_runtime as j, require_react as M, row as N, s7 as P, stack as F, u1 as I, useAction$1 as L, useInfiniteQuery as ee, useQuery as R, useRead as z, useReplacement as te, v1Get as B, v1Send as V, write as H, xs as ne } from "./peach-app.js";
 // src/react/pt/imports/confirmation.tsx
-var U = /* @__PURE__ */ g(M(), 1), W = j(), ne = {
+var U = /* @__PURE__ */ g(M(), 1), W = j(), re = {
 	adopted_observe: "importObserve",
 	adopted_index: "importIndex",
 	adopted_manage: "importManage"
-}, re = [
+}, ie = [
 	"start",
 	"stop",
 	"verify",
 	"remove_keep_files"
 ];
-function ie(e) {
+function G(e) {
 	let [, t] = (0, U.useState)(0), n = e ? Date.parse(e) : 1e400;
 	return (0, U.useEffect)(() => {
 		if (!Number.isFinite(n)) return;
@@ -133,7 +133,7 @@ function se({ operation: e, title: r, reset: i }) {
 }
 // src/react/pt/imports/imports.tsx
 function ce({ data: e, client: t, value: n, change: r, disabled: a }) {
-	let s = e.candidate_id, c = Object.entries(ne).filter(([t]) => e.allowed_ownership.includes(t)).map(([e, t]) => ({
+	let s = e.candidate_id, c = Object.entries(re).filter(([t]) => e.allowed_ownership.includes(t)).map(([e, t]) => ({
 		id: e,
 		label: E(t)
 	})), l = n?.actions || [];
@@ -213,7 +213,7 @@ function ce({ data: e, client: t, value: n, change: r, disabled: a }) {
 					children: E("importManageHelp")
 				}), /* @__PURE__ */ (0, W.jsx)("div", {
 					className: "flex min-w-0 flex-wrap items-center gap-2",
-					children: re.filter((t) => e.allowed_actions.includes(t)).map((e) => /* @__PURE__ */ (0, W.jsx)(i, {
+					children: ie.filter((t) => e.allowed_actions.includes(t)).map((e) => /* @__PURE__ */ (0, W.jsx)(i, {
 						isSelected: l.includes(e),
 						isDisabled: a,
 						onChange: (t) => r({
@@ -228,7 +228,7 @@ function ce({ data: e, client: t, value: n, change: r, disabled: a }) {
 	});
 }
 function le({ client: e }) {
-	let [r, a] = (0, U.useState)([]), [o, s] = (0, U.useState)(), [c, l] = (0, U.useState)([]), [d, f] = (0, U.useState)(), [p, m] = (0, U.useState)(""), [g, v] = (0, U.useState)(""), [y, S] = (0, U.useState)(), C = L(), w = ie(o?.expires_at), T = ie(d?.expires_at), D = c.length > 0 && c.every((e) => e.ownership !== "adopted_manage" || e.actions?.length), O = (e) => o?.items.find((t) => t.candidate_id === e)?.title || e, k = () => {
+	let [r, a] = (0, U.useState)([]), [o, s] = (0, U.useState)(), [c, l] = (0, U.useState)([]), [d, f] = (0, U.useState)(), [p, m] = (0, U.useState)(""), [g, v] = (0, U.useState)(""), [y, S] = (0, U.useState)(), C = L(), w = G(o?.expires_at), T = G(d?.expires_at), D = c.length > 0 && c.every((e) => e.ownership !== "adopted_manage" || e.actions?.length), O = (e) => o?.items.find((t) => t.candidate_id === e)?.title || e, k = () => {
 		s(void 0), l([]), f(void 0), m(""), v(""), S(void 0);
 	}, j = () => C.run(async () => {
 		k(), s(await V(t + "imports/preview", {
@@ -473,7 +473,7 @@ function de() {
 	};
 }
 // src/react/pt/organize/organization.tsx
-function G({ plan: e }) {
+function K({ plan: e }) {
 	return /* @__PURE__ */ (0, W.jsxs)("div", {
 		className: F,
 		children: [
@@ -511,7 +511,7 @@ function G({ plan: e }) {
 		]
 	});
 }
-function K({ task: e, apply: t, previous: r }) {
+function q({ task: e, apply: t, previous: r }) {
 	let a = L(), [o, s] = (0, U.useState)(), [c, l] = (0, U.useState)(!1), d = o?.confirmation_expires_at && Math.min(Date.parse(o.confirmation_expires_at), Date.parse(o.expires_at));
 	(0, U.useEffect)(() => {
 		if (!d) return;
@@ -564,7 +564,7 @@ function K({ task: e, apply: t, previous: r }) {
 				})
 			}),
 			/* @__PURE__ */ (0, W.jsx)(u, { error: a.error }),
-			o && /* @__PURE__ */ (0, W.jsx)(G, { plan: o }),
+			o && /* @__PURE__ */ (0, W.jsx)(K, { plan: o }),
 			o?.confirmation_id && d && !o.conflict_count && !o.conflicts.length && (c ? /* @__PURE__ */ (0, W.jsx)("p", {
 				role: "alert",
 				children: E("planExpired")
@@ -589,7 +589,7 @@ function K({ task: e, apply: t, previous: r }) {
 		]
 	});
 }
-function q(e) {
+function J(e) {
 	return e.ownership !== "adopted_observe" && !e.stale && e.download_state === "completed" && e.asset_ids.length && e.mapping_id && ["hardlink", "copy"].includes(e.mapping_mode || "");
 }
 function fe({ plan: e, revert: t }) {
@@ -640,12 +640,12 @@ function pe({ id: e, writable: t, apply: n, revert: r }) {
 		className: F,
 		children: [
 			/* @__PURE__ */ (0, W.jsx)(u, { error: i.error || s.error }),
-			a && /* @__PURE__ */ (0, W.jsx)(G, { plan: a }),
+			a && /* @__PURE__ */ (0, W.jsx)(K, { plan: a }),
 			t && a && !i.error && (a.revertible || a.revert_phase === "cleanup") && /* @__PURE__ */ (0, W.jsx)(fe, {
 				plan: a,
 				revert: r
 			}, a.revision),
-			o && c && !s.error && !i.error && (q(c) && c.mapping_id === a.mapping_id && c.mapping_mode === a.strategy ? /* @__PURE__ */ (0, W.jsx)(K, {
+			o && c && !s.error && !i.error && (J(c) && c.mapping_id === a.mapping_id && c.mapping_mode === a.strategy ? /* @__PURE__ */ (0, W.jsx)(q, {
 				task: c,
 				previous: a,
 				apply: n
@@ -729,7 +729,7 @@ function he({ tasks: e, writable: t }) {
 			confirmation_id: e.confirmation_id,
 			expected_revision: e.revision
 		});
-	}, d = e.filter(q).map((e) => ({
+	}, d = e.filter(J).map((e) => ({
 		id: e.id,
 		label: e.title + " · " + e.downloader_label
 	})), f = s || (d.length === 1 ? d[0].id : ""), p = z(t && i && f ? "tasks/" + x(f) : "", 1e4), m = p.data;
@@ -769,7 +769,7 @@ function he({ tasks: e, writable: t }) {
 					error: p.error,
 					retry: p.refetch
 				}),
-				m && !p.error && q(m) && /* @__PURE__ */ (0, W.jsx)(K, {
+				m && !p.error && J(m) && /* @__PURE__ */ (0, W.jsx)(q, {
 					task: m,
 					apply: l
 				}, m.id + ":" + m.mapping_id)
@@ -788,11 +788,11 @@ function he({ tasks: e, writable: t }) {
 	});
 }
 // src/react/pt/tasks.tsx
-var J = ["remove_keep_files", "release_control"], ge = [
+var Y = ["remove_keep_files", "release_control"], ge = [
 	"start",
 	"stop",
 	"verify",
-	...J
+	...Y
 ];
 function _e({ task: e }) {
 	let [r, i] = (0, U.useState)(), [a, o] = (0, U.useState)(""), [s, c] = (0, U.useState)(!1), l = L(), d = "tasks/" + x(e.id), f = R({
@@ -823,7 +823,7 @@ function _e({ task: e }) {
 			action: n,
 			expected_revision: e.revision
 		};
-		if (!r && J.includes(n)) {
+		if (!r && Y.includes(n)) {
 			let r = await V(t + d + "/preview", a);
 			if (n === "release_control" && r.impact.remote_change) return;
 			i({
@@ -917,7 +917,7 @@ function _e({ task: e }) {
 		/* @__PURE__ */ (0, W.jsx)(u, { error: l.error || f.error })
 	] });
 }
-var Y = [
+var X = [
 	"queueAll",
 	"queueActive",
 	"queueWaiting",
@@ -925,7 +925,7 @@ var Y = [
 	"queueDone",
 	"queueIssues"
 ];
-function X(e, t) {
+function Z(e, t) {
 	if (t === "queueAll") return !0;
 	if (e.intent) return [
 		"queued",
@@ -943,16 +943,16 @@ function X(e, t) {
 		case "queueIssues": return n.stale && !n.syncing || ["error", "unknown"].includes(n.download_state) || ["conflict", "failed"].includes(n.organization_state) || n.seeding_state === "tracker_error" || n.metadata_state === "failed";
 	}
 }
-function Z(e) {
-	if (e.task?.removed) return Y.length;
+function ve(e) {
+	if (e.task?.removed) return X.length;
 	let t = [
 		"queueActive",
 		"queueIssues",
 		"queueWaiting",
 		"queuePaused",
 		"queueDone"
-	].findIndex((t) => X(e, t));
-	return t < 0 ? Y.length - 1 : t;
+	].findIndex((t) => Z(e, t));
+	return t < 0 ? X.length - 1 : t;
 }
 function Q(e) {
 	let t = [
@@ -965,7 +965,7 @@ function Q(e) {
 	for (; e >= 1024 && n < t.length - 1;) e /= 1024, n++;
 	return Number(e.toFixed(e < 10 ? 2 : 1)) + " " + t[n];
 }
-function ve(e) {
+function ye(e) {
 	return e < 60 ? E("etaSeconds", { value: e }) : e < 3600 ? E("etaMinutes", { value: Math.floor(e / 60) }) : e < 86400 ? E("etaHours", {
 		value: Math.floor(e / 3600),
 		minutes: Math.floor(e / 60) % 60
@@ -974,7 +974,7 @@ function ve(e) {
 		hours: Math.floor(e / 3600) % 24
 	});
 }
-function ye({ task: e }) {
+function be({ task: e }) {
 	let t = !e.stale && e.download_state === "downloading" ? e.download_bps : null;
 	return !e.size_bytes && t == null ? null : /* @__PURE__ */ (0, W.jsxs)("div", {
 		className: "mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular tabular-nums text-text-secondary md:ml-12",
@@ -984,36 +984,41 @@ function ye({ task: e }) {
 				children: [Q(t), "/s"]
 			}),
 			!!e.size_bytes && /* @__PURE__ */ (0, W.jsx)("span", { children: Q(e.size_bytes) }),
-			t != null && t > 0 && e.eta_seconds != null && e.eta_seconds > 0 && /* @__PURE__ */ (0, W.jsx)("span", { children: ve(e.eta_seconds) })
+			t != null && t > 0 && e.eta_seconds != null && e.eta_seconds > 0 && /* @__PURE__ */ (0, W.jsx)("span", { children: ye(e.eta_seconds) })
 		]
 	});
 }
-function be({ task: e, writable: t }) {
-	let [r, i] = (0, U.useState)(), o = z(r ? "tasks/" + x(e.id) : "", 1e4), s = e.download_state === "completed", c = X({ task: e }, "queueActive"), f = X({ task: e }, "queueIssues"), h = e.progress == null ? null : Math.min(s ? 100 : 99.9, Math.max(0, Math.round(e.progress * 1e3) / 10)), g = f ? p : s ? P : c ? I : e.download_state === "paused" ? l : C, _ = f ? "bg-status-rose-background text-status-rose-text" : s ? "bg-status-lime-background text-status-lime-text" : c ? "bg-status-blue-background text-status-blue-text" : "bg-background-secondary-default text-text-secondary", v = e.title || e.id, y = e.playable && !e.hidden && e.asset_ids.length === 1 ? "/assets/" + e.asset_ids[0] : void 0;
+function xe({ task: e, writable: t }) {
+	let [r, i] = (0, U.useState)(), o = !!(t && e.replacement && !e.stale && !e.removed && e.library_id && e.mapping_id && e.downloader_id && e.ownership === "peach_managed" && !e.asset_ids.length && e.allowed_actions.includes("remove_keep_files") && [
+		"pending",
+		"downloading",
+		"paused",
+		"error"
+	].includes(e.download_state)), s = te(e, o), c = z(r ? "tasks/" + x(e.id) : "", 1e4), f = e.download_state === "completed", h = Z({ task: e }, "queueActive"), g = Z({ task: e }, "queueIssues"), _ = e.progress == null ? null : Math.min(f ? 100 : 99.9, Math.max(0, Math.round(e.progress * 1e3) / 10)), v = g ? p : f ? P : h ? I : e.download_state === "paused" ? l : C, y = g ? "bg-status-rose-background text-status-rose-text" : f ? "bg-status-lime-background text-status-lime-text" : h ? "bg-status-blue-background text-status-blue-text" : "bg-background-secondary-default text-text-secondary", b = e.title || e.id, S = e.playable && !e.hidden && e.asset_ids.length === 1 ? "/assets/" + e.asset_ids[0] : void 0;
 	return /* @__PURE__ */ (0, W.jsxs)("article", {
 		className: "min-w-0 border-t border-separator-border py-4",
-		"aria-label": v,
+		"aria-label": b,
 		children: [
 			/* @__PURE__ */ (0, W.jsxs)("div", {
 				className: "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2",
 				children: [
 					/* @__PURE__ */ (0, W.jsx)("span", {
-						className: "inline-grid size-9 shrink-0 place-items-center rounded-xl " + _,
-						children: /* @__PURE__ */ (0, W.jsx)(g, {
+						className: "inline-grid size-9 shrink-0 place-items-center rounded-xl " + y,
+						children: /* @__PURE__ */ (0, W.jsx)(v, {
 							size: 19,
 							"aria-hidden": !0
 						})
 					}),
 					/* @__PURE__ */ (0, W.jsxs)("div", {
-						className: "flex min-w-0 flex-1 basis-28 flex-col gap-1",
+						className: "flex min-w-0 flex-1 flex-col gap-1 md:basis-28",
 						children: [/* @__PURE__ */ (0, W.jsx)("strong", {
 							className: "truncate text-body-1-medium text-text-primary",
-							title: v,
-							children: y ? /* @__PURE__ */ (0, W.jsx)("a", {
-								href: y,
+							title: b,
+							children: S ? /* @__PURE__ */ (0, W.jsx)("a", {
+								href: S,
 								className: "hover:underline",
-								children: v
-							}) : v
+								children: b
+							}) : b
 						}), /* @__PURE__ */ (0, W.jsxs)("span", {
 							className: "truncate text-caption-1-regular text-text-secondary",
 							children: [
@@ -1026,9 +1031,9 @@ function be({ task: e, writable: t }) {
 					/* @__PURE__ */ (0, W.jsxs)("div", {
 						className: "order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto",
 						children: [/* @__PURE__ */ (0, W.jsx)(a, {
-							color: f ? "rose" : s ? "lime" : c ? "blue" : "neutral",
+							color: g ? "rose" : f ? "lime" : h ? "blue" : "neutral",
 							children: e.removed ? E("taskRemoved") : w(e.download_state)
-						}), e.removed ? null : s ? /* @__PURE__ */ (0, W.jsxs)("span", {
+						}), e.removed ? null : f ? /* @__PURE__ */ (0, W.jsxs)("span", {
 							className: "text-caption-1-regular text-text-secondary md:min-w-48",
 							children: [
 								w(e.seeding_state),
@@ -1039,19 +1044,20 @@ function be({ task: e, writable: t }) {
 							className: "flex min-w-28 flex-1 items-center gap-2 md:w-48",
 							children: [/* @__PURE__ */ (0, W.jsx)("div", {
 								role: "progressbar",
-								"aria-label": v,
-								"aria-valuenow": h ?? void 0,
+								"aria-label": b,
+								"aria-valuenow": _ ?? void 0,
 								className: "h-1.5 flex-1 overflow-hidden rounded-full bg-background-tertiary-default",
-								children: h != null && /* @__PURE__ */ (0, W.jsx)("div", {
-									className: "h-full rounded-full " + (f ? "bg-status-rose-text" : "bg-status-blue-text"),
-									style: { width: h + "%" }
+								children: _ != null && /* @__PURE__ */ (0, W.jsx)("div", {
+									className: "h-full rounded-full " + (g ? "bg-status-rose-text" : "bg-status-blue-text"),
+									style: { width: _ + "%" }
 								})
 							}), /* @__PURE__ */ (0, W.jsx)("span", {
 								className: "min-w-12 text-right text-caption-1-semibold tabular-nums",
-								children: h == null ? "—" : h + "%"
+								children: _ == null ? "—" : _ + "%"
 							})]
 						})]
 					}),
+					s.button,
 					/* @__PURE__ */ (0, W.jsx)(n, {
 						size: "small",
 						variant: "ghost",
@@ -1062,7 +1068,13 @@ function be({ task: e, writable: t }) {
 					})
 				]
 			}),
-			!e.removed && /* @__PURE__ */ (0, W.jsx)(ye, { task: e }),
+			!e.removed && /* @__PURE__ */ (0, W.jsx)(be, { task: e }),
+			e.switch_state && /* @__PURE__ */ (0, W.jsx)("p", {
+				role: "status",
+				className: "text-body-2-regular text-text-tertiary",
+				children: e.switch_state === "submitted" ? E("switchReview") : E("switchPending", { state: w(e.switch_state) })
+			}),
+			s.panel,
 			r !== void 0 && /* @__PURE__ */ (0, W.jsx)("div", {
 				hidden: !r,
 				children: /* @__PURE__ */ (0, W.jsxs)("div", {
@@ -1071,7 +1083,7 @@ function be({ task: e, writable: t }) {
 						/* @__PURE__ */ (0, W.jsxs)("span", {
 							className: "text-body-2-regular text-text-tertiary",
 							children: [
-								v,
+								b,
 								" · ",
 								w(e.ownership)
 							]
@@ -1079,22 +1091,22 @@ function be({ task: e, writable: t }) {
 						!e.removed && /* @__PURE__ */ (0, W.jsx)(m, {
 							data: {
 								...e,
-								trackers: o.data?.trackers ?? e.trackers ?? []
+								trackers: c.data?.trackers ?? e.trackers ?? []
 							},
 							progress: e.progress
 						}),
 						!e.removed && t && e.ownership !== "adopted_observe" && /* @__PURE__ */ (0, W.jsx)(_e, { task: e }),
 						r && /* @__PURE__ */ (0, W.jsxs)(W.Fragment, { children: [
 							/* @__PURE__ */ (0, W.jsx)(u, {
-								error: o.error,
-								retry: o.refetch
+								error: c.error,
+								retry: c.refetch
 							}),
-							!!o.data?.files?.length && /* @__PURE__ */ (0, W.jsx)("strong", { children: E("files") }),
-							o.data?.files?.map((e) => /* @__PURE__ */ (0, W.jsx)("span", {
+							!!c.data?.files?.length && /* @__PURE__ */ (0, W.jsx)("strong", { children: E("files") }),
+							c.data?.files?.map((e) => /* @__PURE__ */ (0, W.jsx)("span", {
 								className: "text-body-2-regular text-text-tertiary",
 								children: e.source_rel_path
 							}, e.file_index)),
-							(o.data?.asset_ids || e.asset_ids).map((e) => /* @__PURE__ */ (0, W.jsx)(d, { id: e }, e))
+							(c.data?.asset_ids || e.asset_ids).map((e) => /* @__PURE__ */ (0, W.jsx)(d, { id: e }, e))
 						] })
 					]
 				})
@@ -1103,7 +1115,7 @@ function be({ task: e, writable: t }) {
 	});
 }
 var $ = 30;
-function xe() {
+function Se() {
 	let [e, t] = (0, U.useState)("queueAll"), [r, i] = (0, U.useState)(""), [a, o] = (0, U.useState)(""), s = z("status", 15e3), [l, d] = (0, U.useState)($), p = z("activity-downloads?view=queue", 5e3), m = p.data, h = !(!s.data?.writable || s.error || p.error), g = m?.client_tasks?.items || [], _ = p.error ? g.map((e) => ({
 		...e,
 		download_bps: null,
@@ -1116,7 +1128,7 @@ function xe() {
 		t.code_key,
 		t.target_id,
 		s.data?.downloaders.find((e) => e.id === t.downloader_id)?.label
-	]).some((e) => e?.toLowerCase().includes(S))).filter((t) => X(t, e)).sort((e, t) => Z(e) - Z(t) || (e.task && t.task ? Number(e.task.id) - Number(t.task.id) : 0)), T = C.slice(0, l), O = _.filter((e) => !e.removed && !e.stale && e.download_state === "downloading" && e.download_bps != null), A = O.reduce((e, t) => e + (t.download_bps ?? 0), 0), j = (e) => o(a === e ? "" : e);
+	]).some((e) => e?.toLowerCase().includes(S))).filter((t) => Z(t, e)).sort((e, t) => ve(e) - ve(t) || (e.task && t.task ? Number(e.task.id) - Number(t.task.id) : 0)), T = C.slice(0, l), O = _.filter((e) => !e.removed && !e.stale && e.download_state === "downloading" && e.download_bps != null), A = O.reduce((e, t) => e + (t.download_bps ?? 0), 0), j = (e) => o(a === e ? "" : e);
 	return /* @__PURE__ */ (0, W.jsxs)("div", {
 		className: "flex min-w-0 flex-col gap-4",
 		children: [
@@ -1153,7 +1165,7 @@ function xe() {
 						s.data?.organizable !== void 0 && /* @__PURE__ */ (0, W.jsx)(n, {
 							size: "small",
 							variant: "secondary",
-							leadingIcon: te,
+							leadingIcon: ne,
 							"aria-expanded": a === "organize",
 							onClick: () => j("organize"),
 							children: E("queueOrganize")
@@ -1204,7 +1216,7 @@ function xe() {
 						className: "flex min-w-0 flex-wrap items-center justify-between gap-3",
 						children: [/* @__PURE__ */ (0, W.jsx)("div", {
 							className: "inline-grid w-full min-w-0 grid-cols-3 items-center gap-1 sm:flex sm:w-auto sm:flex-wrap",
-							children: Y.map((r) => /* @__PURE__ */ (0, W.jsxs)(n, {
+							children: X.map((r) => /* @__PURE__ */ (0, W.jsxs)(n, {
 								size: "small",
 								variant: e === r ? "primary" : "ghost",
 								className: e === r ? "" : "bg-transparent text-text-secondary hover:bg-background-tertiary-default",
@@ -1218,7 +1230,7 @@ function xe() {
 									" ",
 									/* @__PURE__ */ (0, W.jsx)("span", {
 										className: "ml-1 tabular-nums opacity-75",
-										children: m ? x.filter((e) => X(e, r)).length : "—"
+										children: m ? x.filter((e) => Z(e, r)).length : "—"
 									})
 								]
 							}, r))
@@ -1253,7 +1265,7 @@ function xe() {
 					}),
 					/* @__PURE__ */ (0, W.jsxs)("div", {
 						className: "min-w-0",
-						children: [T.map((e) => e.task ? /* @__PURE__ */ (0, W.jsx)(be, {
+						children: [T.map((e) => e.task ? /* @__PURE__ */ (0, W.jsx)(xe, {
 							task: e.task,
 							writable: h
 						}, "task-" + e.task.id) : /* @__PURE__ */ (0, W.jsx)(c, {
@@ -1301,9 +1313,9 @@ function xe() {
 	});
 }
 // src/react/activity/downloads-page.tsx
-function Se() {
-	return /* @__PURE__ */ (0, W.jsxs)(e, { children: [/* @__PURE__ */ (0, W.jsx)(xe, {}), /* @__PURE__ */ (0, W.jsx)(s, {})] });
+function Ce() {
+	return /* @__PURE__ */ (0, W.jsxs)(e, { children: [/* @__PURE__ */ (0, W.jsx)(Se, {}), /* @__PURE__ */ (0, W.jsx)(s, {})] });
 }
-export { Se as DownloadsPage };
+export { Ce as DownloadsPage };
 
-//# debugId=36576862-872a-42ae-84d4-e98a0472aaab
+//# debugId=582b34fb-a928-41d2-998e-26de31e8138c

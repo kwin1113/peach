@@ -177,6 +177,17 @@ class SearchTests(unittest.TestCase):
                                             idempotency_key="another-search-0001"))["search_id"])
         self.assertEqual(good, read()[0])
 
+    def test_reserved_candidate_only_for_replacement(self):
+        """已有下载时可以重搜另一个种，普通提交仍受占用保护。"""
+        first = self.wait(self.service.start(**self.params)["search_id"])["items"][0]
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_target SET target_state='reserved' WHERE id=?", (first["target_id"],))
+        result = self.wait(self.service.start(**dict(self.params, idempotency_key="replace-search-0001"))["search_id"])
+        item = result["items"][0]
+        with self.assertRaises(V1Error):
+            self.service.candidate(item["candidate_id"])
+        self.assertEqual(self.service.candidate(item["candidate_id"], replacement=True)["remote_id"], "42")
+
     def test_pages_isolation_and_expiry(self):
         """慢站不挡快站，失败重试、翻页、短缓存与候选权限隔离。"""
         self.sources[2].ready.clear()

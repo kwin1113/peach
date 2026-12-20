@@ -41,9 +41,18 @@ class SearchPage(Key):
     source_cursor: str | None
 
 
+class Replacement(StrictBody):
+    """必须持有原任务的保留文件预览票据，不能指定哈希或任意删除参数。"""
+
+    task_id: int = Field(gt=0, le=2**63 - 1)
+    expected_revision: int = Field(gt=0, le=2**63 - 1)
+    confirmation_id: Name
+
+
 class Intent(Key):
     """取种凭据与下载链接均不经浏览器。"""
 
+    replacement: Replacement | None = None
     candidate_id: Name
     target_id: Name
     downloader_id: Name
@@ -153,7 +162,11 @@ def next_page(request: Request, search_id: str, body: SearchPage):
 def create(request: Request, body: Intent):
     """先查回执再取候选，即使原搜索过期也可安全重放。"""
     runtime = _runtime(request)
-    return runtime.intents.create_intent(candidate_lookup=runtime.search.candidate, **body.model_dump())
+    params = body.model_dump(exclude={"replacement"})
+    if not body.replacement:
+        return runtime.intents.create_intent(candidate_lookup=runtime.search.candidate, **params)
+    from .routes_v1_tasks import accept_replacement
+    return accept_replacement(request, runtime, body.replacement, params)
 
 
 @router.post("/intents/lookup", dependencies=_READ)
@@ -232,7 +245,7 @@ def activity(request: Request):
 
         if "limit" in request.query_params or "cursor" in request.query_params:
             raise V1Error("INVALID_INPUT", status_code=422)
-        fields = ("id", "revision", "title", "removed", "downloader_label", "mapping_id", "mapping_mode",
+        fields = ("id", "revision", "title", "library_id", "downloader_id", "replacement", "switch_state", "removed", "downloader_label", "mapping_id", "mapping_mode",
                   "ownership", "observed_at", "stale", "syncing", "download_state", "seeding_state",
                   "progress", "size_bytes", "download_bps", "eta_seconds", "hidden", "organization_state",
                   "playable", "metadata_state", "asset_ids", "allowed_actions")

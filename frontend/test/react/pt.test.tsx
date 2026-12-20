@@ -83,6 +83,51 @@ it('隐藏和恢复只改可见性，同步作品与网格缓存', async () => {
   expect(writes.map(write => write.body)).toEqual([{ hidden: true }, { hidden: false }]);
 });
 
+it('下载页换种只搜同番号，排除原发布和错号，确认保留文件后才投递', async () => {
+  const alternative = { candidate_id: 'C', target_id: '7', site_id: 'MT', connection_id: 'S1', transport: 'torrent',
+    release_id: '43', code_key: task.title, name: 'ABC-123 4K', allowed_actions: [], reasons: ['IN_PROGRESS'],
+    match: 'exact', size_bytes: 1024, seeders: 12, site_labels: ['中字'] };
+  const { host, press, writes } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': { client_tasks: { items: [task, { ...task, id: '12', downloader_id: 'D1',
+      library_id: 'L1', mapping_id: 'M1', download_state: 'downloading', asset_ids: [], seeding_state: 'not_ready',
+      replacement: { target_id: '7', site_id: 'MT', release_id: '42' } }] }, pending_intents: [] },
+    search: { search_id: 'A', expires_at: new Date(Date.now() + 600000).toISOString() },
+    'search/A': { state: 'complete', revision: 1, sources: [], items: [alternative,
+      { ...alternative, candidate_id: 'D', release_id: '42', name: '原发布' },
+      { ...alternative, candidate_id: 'E', target_id: '9', name: '其他作品' }] },
+    'tasks/12/preview': { confirmation_id: 'OK', expires_at: new Date(Date.now() + 60000).toISOString(),
+      impact: { keep_files: true, asset_ids: [], file_count: 1, remote_change: true } },
+    intents: { intent_id: 'I1', submission_state: 'queued' }, 'intents/I1': { intent_id: 'I1', submission_state: 'queued' },
+  });
+  await press('换种');
+  expect(writes[0].body).toMatchObject({ library_id: 'L1', query: task.title, query_type: 'code', scope: 'pt' });
+  expect(host.textContent).toContain('ABC-123 4K');
+  expect(host.textContent).not.toMatch(/原发布|其他作品/);
+  await press('选用此种');
+  expect(writes.map(w => w.path)).toEqual(['search', 'tasks/12/preview']);
+  expect(host.textContent).toContain('保留原文件');
+  await press('确认换种');
+  expect(writes.map(w => w.path)).toEqual(['search', 'tasks/12/preview', 'intents']);
+  expect(writes[2].body).toMatchObject({ candidate_id: 'C', target_id: '7', mapping_id: 'M1', downloader_id: 'D1',
+    replacement: { task_id: 12, expected_revision: 1, confirmation_id: 'OK' } });
+});
+
+it('换种无其他结果时可以退出，已完成和过期任务不给入口', async () => {
+  const waiting = { ...task, id: '7', downloader_id: 'D1', mapping_id: 'M1', library_id: 'L1',
+    download_state: 'pending', asset_ids: [], replacement: { target_id: '7', site_id: 'MT', release_id: '42' } };
+  const { host, press, writes } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': { client_tasks: { items: [waiting, { ...waiting, id: '9', stale: true },
+      { ...waiting, id: '10', download_state: 'completed' }] }, pending_intents: [] },
+    search: { search_id: 'B', expires_at: new Date(Date.now() + 600000).toISOString() },
+    'search/B': { state: 'complete', revision: 1, sources: [], items: [] },
+  });
+  expect([...host.querySelectorAll('button')].filter(b => b.textContent === '换种')).toHaveLength(1);
+  await press('换种');
+  expect(host.textContent).toContain('原任务保持不变');
+  await press('取消换种');
+  expect(writes.map(w => w.path)).toEqual(['search']);
+});
+
 it('部分失败仍能提交另一站，丢失响应先按原键查回且不重发', async () => {
   const { host, press, writes } = await render(<PtSearch initial="ABC-123" />, {
     status: { ...status, downloaders: [{ ...status.downloaders[0],

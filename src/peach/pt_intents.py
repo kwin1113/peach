@@ -14,7 +14,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import pt_legacy, pt_magnets, pt_receipts, pt_resource_labels, pt_subscription_budget, pt_submission as tx
+from . import pt_legacy, pt_magnets, pt_receipts, pt_replacement, pt_resource_labels, pt_subscription_budget, pt_submission as tx
 from .pt_capacity import BUDGETER, INTENT
 from .pt_clients.base import AddOutcome, AddRequest, AddResult
 from .pt_decision import decide
@@ -142,10 +142,13 @@ class IntentEngine:
             raise V1Error("NOT_FOUND", status_code=404)
         return json.loads(row["response_json"])
 
-    def _draft(self, candidate, target_id, downloader_id, mapping_id):
+    def _draft(self, candidate, target_id, downloader_id, mapping_id, *, replacing=False):
         """在会话仍有效时固定站点、发布身份、规则和映射，绝不保存站点凭据。"""
         with self.db.read_connection() as con:
-            target = tx.target_available(con, target_id)
+            target = (con.execute("SELECT * FROM pt_target WHERE id=?", (target_id,)).fetchone()
+                      if replacing else tx.target_available(con, target_id))
+            if not target:
+                tx.conflict("TARGET_BUSY")
             site = connection(con, candidate["connection_id"], candidate["connection_revision"])
             downloader = tx.destination(con, downloader_id)
             mapping = tx.mapping_for(con, downloader_id, mapping_id)
@@ -171,7 +174,7 @@ class IntentEngine:
 
     def create_intent(self, *, candidate_id, target_id, downloader_id, strategy, idempotency_key,
                       candidate_lookup, mapping_id=None, start_mode="after_verify", actor="owner",
-                      pending_confirm=False, legacy=None):
+                      pending_confirm=False, legacy=None, replace_task_id=None, authorize_replace=None):
         """T1。幂等键、候选和容量校验后，先持久化受理再唤醒。待确认入口没有投递权。"""
         _actor(actor)
         key = pt_receipts.validate_idempotency_key(idempotency_key)
@@ -182,25 +185,34 @@ class IntentEngine:
             mapping_id = int(mapping_id) if mapping_id is not None else None
         except (TypeError, ValueError):
             raise V1Error("INVALID_INPUT", status_code=422) from None
-        digest = pt_receipts.request_digest(_CREATE, dict(candidate_id=candidate_id, target_id=target_id,
+        params = dict(candidate_id=candidate_id, target_id=target_id,
             downloader_id=downloader_id, strategy=strategy, mapping_id=mapping_id, start_mode=start_mode,
-            pending_confirm=pending_confirm))
+            pending_confirm=pending_confirm)
+        replacing = replace_task_id is not None
+        if replacing:
+            if pending_confirm or legacy or start_mode != "after_verify" or not authorize_replace:
+                tx.conflict("ACTION_DENIED")
+            params["replace_task_id"] = replace_task_id
+        digest = pt_receipts.request_digest(_CREATE, params)
         with self._capacity_lock:
             with self.db.read_connection() as con:
                 if replay := _replay(con, _CREATE, key, digest):
                     return replay
-            candidate = candidate_lookup(candidate_id, actor=actor)
+            candidate = candidate_lookup(candidate_id, actor=actor, **({"replacement": True} if replacing else {}))
+            if replacing and candidate.get("transport") == "magnet":
+                tx.conflict("ACTION_DENIED")
             if candidate.get("transport") == "magnet":
                 with self.db.read_connection() as con:
                     draft, data = pt_magnets.draft(con, candidate, target_id, downloader_id, mapping_id, start_mode)
             else:
-                draft, data = self._draft(candidate, target_id, downloader_id, mapping_id)
+                draft, data = self._draft(candidate, target_id, downloader_id, mapping_id, replacing=replacing)
             if not pending_confirm:
                 self._preflight(data)
             with self._write() as con:
                 if replay := _replay(con, _CREATE, key, digest):
                     return replay
                 site = tx.require_config(con, draft, data)
+                revision = authorize_replace(con) if replacing else None
                 tx.release_available(con, site, data)
                 # 搜索、订阅和兼容入口在同一事务绑定实际映射。旧客户端只认识原地登记，
                 # 自动整理授权由管理员在映射版本上授予，普通请求不能越权开启。
@@ -209,7 +221,9 @@ class IntentEngine:
                     strategy = "hardlink"
                 elif strategy == "hardlink":
                     tx.conflict("MAPPING_STALE")
-                if not pending_confirm:
+                if replacing:
+                    target_id = pt_replacement.reserve(con, replace_task_id, revision, draft, data, site)
+                elif not pending_confirm:
                     tx.reserve_target(con, target_id)
                 if draft.get("info_hash"):
                     tx.hash_available(con, draft["info_hash"], 0)
@@ -479,6 +493,8 @@ class IntentEngine:
                 if [tuple(r) for r in con.execute("SELECT id,generation FROM pt_downloader WHERE enabled=1 ORDER BY id")] != pool:
                     tx.conflict("CONFIG_SOURCE_UNVERIFIED")
                 tx.hash_available(con, info_hash, intent["id"])
+                if ref := data.get("replacement"):
+                    pt_replacement.check_paths(con, ref, manifest)
                 # 原始元数据可能大于预估。增补必须发生在登记提交尝试前。
                 pt_subscription_budget.check(con, data, intent["created_at"], exclude=intent["id"])
                 submitting = tx.change(con, intent, "submitting", info_hash=info_hash,
@@ -608,6 +624,9 @@ class IntentEngine:
         if not self.paused():
             adapter.control("start", row["info_hash"])
             adapter.inspect(row["info_hash"])
+            if ref := data.get("replacement"):
+                with self._write() as con:
+                    pt_replacement.schedule(con, ref, row["client_task_id"])
 
     def _defer(self, row, data, reason):
         """到期后转人工复核，仍占用哈希和容量。"""

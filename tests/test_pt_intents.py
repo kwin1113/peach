@@ -366,6 +366,155 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(self.engine.get(1)["submission_state"], "rejected")
         self.assertEqual(self.engine.capacity.snapshot(), [])
 
+    def alternative(self):
+        """模拟同一作品的独立发布，原任务保持在下载器中。"""
+        self.submit()
+        self.engine.tick()
+        self.original = self.digest
+        self.release = replace(self.release, remote_id="43")
+        with self.db.write_transaction() as con:
+            observation = save_observation(con, 1, self.release)
+        self.torrent = self.torrent.replace(b"ABC-123.mkv", b"ALT-123.mkv")
+        self.digest = validate_torrent(self.torrent).info_hash
+        return dict(release_id="43", observation=observation, key="replace-intent-0001",
+                    replace_task_id=1, authorize_replace=lambda con: 1)
+
+    def test_replace_api(self):
+        """真实搜索、队列、预览及意图入口共用同一账本，伪造票据不发单，重放不重复取种。"""
+        from types import SimpleNamespace
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from peach import routes_v1_core, routes_v1_tasks, web_v1_common
+        from peach.pt_search import SearchService
+        from peach.pt_sites.base import SearchPage
+        self.alternative()
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_target SET edition_goal='default' WHERE id=1")
+        source = SimpleNamespace(search=lambda *a, **k: SearchPage((self.release,), "fake", requested_page=1,
+                                                                   complete=True, raw_count=1))
+        search = SearchService(self.db.db_path, site=lambda *a, **k: source)
+        self.addCleanup(search.close)
+        app = FastAPI()
+        app.include_router(routes_v1_tasks.router)
+        app.include_router(routes_v1_core.router)
+        app.state.database = self.db
+        app.state.v1_authenticator = lambda req: None
+        app.state.pt = SimpleNamespace(intents=self.engine, search=search, paused=lambda: False,
+                                       reconciler=SimpleNamespace(status=lambda _: dict(stale=False)))
+        @app.exception_handler(V1Error)
+        async def error(request, exc):
+            """将领域拒绝转换为 HTTP 状态。"""
+            return web_v1_common.v1_error_response(request, exc.reason, status=exc.status_code)
+        client = TestClient(app, base_url="http://testserver/api/v1/")
+        self.addCleanup(client.close)
+        task = client.get("activity-downloads?view=queue").json()["client_tasks"]["items"][0]
+        self.assertEqual(task["replacement"], dict(site_id="site", release_id="42", target_id="1"))
+        sid = search.start(library_id="lib", query=task["title"], query_type="code", scope="pt",
+                           idempotency_key="switch-search-0001")["search_id"]
+        for _ in range(100):
+            results = search.get(sid)
+            if results["state"] != "running":
+                break
+            time.sleep(0.01)
+        candidate = results["items"][0]
+        body = dict(candidate_id=candidate["candidate_id"], target_id=candidate["target_id"], downloader_id="1",
+                    strategy="index_in_place", mapping_id="1", idempotency_key="switch-api-create-001",
+                    replacement=dict(task_id=1, expected_revision=1, confirmation_id="bad"))
+        self.assertEqual(client.post("intents", json=body).status_code, 410)
+        preview = client.post("tasks/1/preview", json=dict(expected_revision=1, action="remove_keep_files")).json()
+        body["replacement"]["confirmation_id"] = preview["confirmation_id"]
+        created = client.post("intents", json=body)
+        self.assertEqual(created.status_code, 202, created.text)
+        self.assertEqual(client.post("intents", json=body).json(), created.json())
+        self.assertEqual(client.post("intents", json=dict(body, idempotency_key="switch-api-create-002")).status_code, 410)
+        original = client.get("activity-downloads?view=queue").json()["client_tasks"]["items"][0]
+        self.assertEqual(original["switch_state"], "queued")
+        self.assertIsNone(original["replacement"])
+        self.assertEqual(len(self.resolves), 1)
+
+    def test_replace_same_path(self):
+        """不同哈希同文件名，即使暂存区尚未移动，也不能写入旧文件。"""
+        self.submit(**self.alternative())
+        self.torrent = self.torrent.replace(b"ALT-123.mkv", b"ABC-123.mkv").replace(b"a"*20, b"b"*20)
+        self.digest = validate_torrent(self.torrent).info_hash
+        self.engine.tick()
+        self.assertEqual(self.engine.get(2)["reason"], "PATH_CONFLICT")
+        self.assertEqual(len(self.adds), 1)
+
+    def test_replace_paused(self):
+        """新种未启动时保留原种。"""
+        self.check_retained(finished=False)
+
+    def test_replace_finished(self):
+        """原种刚完成时也必须保留做种任务。"""
+        self.check_retained(finished=True)
+
+    def check_retained(self, *, finished):
+        """新种未启动、原种已完成时，任何一种都不能移除原种。"""
+        from types import SimpleNamespace
+        from peach import pt_task_actions
+        self.submit(**self.alternative())
+        self.engine.tick()
+        receipt = next(r for r in self.rows("pt_request_receipt") if r["operation"] == pt_task_actions.OPERATION)
+        runtime = SimpleNamespace(paused=lambda: False, adapters=SimpleNamespace(client=self.client))
+        state = SimpleNamespace(database=self.db, pt=runtime)
+        if finished:
+            self.mock[1, self.digest] = replace(self.mock[1, self.digest], download_state=DownloadState.DOWNLOADING)
+            self.mock[1, self.original] = replace(self.mock[1, self.original], download_state=DownloadState.COMPLETED,
+                                                  seeding_state=SeedingState.SEEDING, progress=1)
+        with self.db.read_connection() as con:
+            self.assertEqual(pt_task_actions.busy_ids(con), {1, 2})
+        with patch.object(pt_task_actions, "_send") as send:
+            pt_task_actions._execute(state, receipt)
+            send.assert_not_called()
+        self.assertEqual(self.rows("pt_request_receipt")[-1]["state"], "failed")
+
+    def test_replace_after_start(self):
+        """新任务启动回读成功才允许保留文件移除旧任务，确认后原目标交给新任务。"""
+        from types import SimpleNamespace
+        from peach import pt_task_actions
+        args = self.alternative()
+        accepted = self.submit(**args)
+        self.assertEqual(self.submit(**args), accepted)
+        with self.assertRaises(V1Error):
+            self.submit(**dict(args, key="replace-intent-0002"))
+        self.engine.tick()
+        self.assertEqual(len(self.adds), 2)
+        self.assertEqual([r["active_flag"] for r in self.rows("pt_client_task")], [1, 1])
+        self.mock[1, self.digest] = replace(self.mock[1, self.digest], download_state=DownloadState.PENDING,
+                                             seeding_state=SeedingState.NOT_READY)
+        receipt = next(r for r in self.rows("pt_request_receipt") if r["operation"] == pt_task_actions.OPERATION)
+        client = self.client(1)
+        def remove(action, info_hash):
+            """只接受旧哈希，并模拟远端移除成功。"""
+            self.assertEqual((action, info_hash), ("remove_keep_files", self.original))
+            self.mock.pop((1, info_hash))
+            return SimpleNamespace(accepted=True)
+        client.control = remove
+        runtime = SimpleNamespace(paused=lambda: False, adapters=SimpleNamespace(client=lambda *a, **k: client))
+        pt_task_actions._execute(SimpleNamespace(database=self.db, pt=runtime), receipt)
+        self.assertEqual([r["active_flag"] for r in self.rows("pt_client_task")], [0, 1])
+        old, new = self.rows("pt_download_intent")
+        self.assertEqual((old["submission_state"], new["target_id"]), ("cancelled", 1))
+        self.assertEqual(self.rows("pt_target")[0]["target_state"], "reserved")
+
+    def test_replace_rejected_and_guarded(self):
+        """同发布、跨目标、修订过期或已完成均拒绝，下载器拒绝也不移除原任务。"""
+        args = self.alternative()
+        for bad in (dict(release_id="42", observation=1), dict(target=2), dict(authorize_replace=lambda con: 99)):
+            with self.assertRaises(V1Error):
+                self.submit(**dict(args, **bad))
+        self.add_outcome = AddOutcome.REJECTED
+        self.submit(**args)
+        self.engine.tick()
+        self.assertEqual([i["submission_state"] for i in self.rows("pt_download_intent")], ["submitted", "rejected"])
+        self.assertEqual(len(self.mock), 1)
+        with self.db.write_transaction() as con:
+            con.execute("UPDATE pt_client_task SET download_state='completed'")
+        with self.assertRaises(V1Error):
+            self.submit(**dict(args, key="replace-intent-0002"))
+        self.assertFalse(any(r["operation"] == "pt.task.action" for r in self.rows("pt_request_receipt")))
+
     def test_repair_removed_and_submit_same_release_again(self):
         """模拟旧版已确认移除的残留记录。修复后同一个发布能重新受理，幂等键不重放。"""
         from peach import pt_receipts, pt_task_actions

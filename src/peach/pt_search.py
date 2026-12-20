@@ -281,7 +281,7 @@ class SearchService:
                     "sources": sources, "items": [dict(item["view"]) for item in entries[offset:end]],
                     "next_cursor": token, "expires_at": session.expires_at}
 
-    def candidate(self, candidate_id, *, actor="owner") -> dict:
+    def candidate(self, candidate_id, *, actor="owner", replacement=False) -> dict:
         """仅供内部接单使用，用户无法通过请求体指定站点发布或替换决策。"""
         _owner(actor)
         with self._lock:
@@ -289,7 +289,13 @@ class SearchService:
             for session in self._sessions.values():
                 for item in session.items.values():
                     if item["view"]["candidate_id"] == candidate_id:
-                        if "select" not in item["view"]["allowed_actions"]:
+                        # 换种只豁免当前目标正在下载这一项。普通接单仍要求完整的选择权限。
+                        if replacement:
+                            view = item["view"]
+                            if (view["transport"] != "torrent" or view["match"] != "exact"
+                                    or view["reasons"] != ["IN_PROGRESS"] or not item["replaceable"]):
+                                raise V1Error("ACTION_DENIED", status_code=409)
+                        elif "select" not in item["view"]["allowed_actions"]:
                             raise V1Error("ACTION_DENIED", status_code=409)
                         return dict(item["candidate"])
         raise V1Error("CANDIDATE_EXPIRED", status_code=410)
@@ -432,4 +438,5 @@ class SearchService:
             candidate.update(transport="magnet", info_hash=release.remote_id.lower(), size_bytes=release.size_bytes,
                              code=identity(release) or "")
         rank = rank_key(release, session.rule, site_id=row["site_id"], transport=transport)
-        return {"view": view, "candidate": candidate, "rank": (*rank, view["connection_id"])}
+        return {"view": view, "candidate": candidate, "replaceable": decision.outcome == "eligible",
+                "rank": (*rank, view["connection_id"])}

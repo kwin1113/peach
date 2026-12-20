@@ -179,6 +179,10 @@ def require_config(con, intent, data):
     if (not target or data["library_id"] != target["library_id"] or data["target_code"] != target["code_key"]
             or target["target_state"] in {"ignored", "satisfied"}):
         conflict("TARGET_BUSY")
+    # 换种在限流、重试及下载器回读之间可能跨越多轮同步。
+    if ref := data.get("replacement"):
+        from .pt_replacement import original
+        original(con, **ref)
     return site
 
 
