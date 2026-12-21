@@ -849,7 +849,11 @@ def create_app(
     """`sync` 由 CLI 注入。测试直接建 app 时不传，复制与只读闸门整体不参与。"""
     settings = settings or PeachSettings()
     if tunnel_manager is None:
-        tunnel_manager = tunnel.TunnelManager(settings.tunnel_state_root, settings.tunnel_log_root)
+        # 自动换址与手动启动一样，派生进程前重新读取本机访问策略。
+        tunnel_manager = tunnel.TunnelManager(
+            settings.tunnel_state_root, settings.tunnel_log_root,
+            recovery_check=lambda: tunnel.validate_access(settings.access_path, settings.token),
+        )
     database = LedgerDatabase(settings.db_path, media_roots=MEDIA_ROOT_DECLARATIONS)
     contract = web_contract.WebContract(
         settings.db_path, settings.snapshot_root,

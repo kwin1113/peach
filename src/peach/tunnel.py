@@ -13,6 +13,7 @@ from __future__ import annotations
 import ctypes
 import json
 import ipaddress
+import logging
 import os
 import re
 import shutil
@@ -41,6 +42,12 @@ QUICK_URL_RE = re.compile(
 )
 #: cloudflared 转发时一定会带上的请求头；只要隧道在跑，带这些头的连接就来自公网。
 EDGE_HEADERS = ("cf-connecting-ip", "cf-ray")
+# 只认注册协议明确返回的失效错误。请求路径、普通超时和其他鉴权错误均不触发换址。
+_LOST_QUICK = re.compile(
+    r'^(?:\S+Z )?ERR (?:Register tunnel error from server side error="|'
+    r'Connection terminated error="control stream error: )Unauthorized: Tunnel not found"'
+)
+_LOG = logging.getLogger(__name__)
 QUICK_MODE = "quick"
 NAMED_MODE = "named"
 MODES = (QUICK_MODE, NAMED_MODE)
@@ -633,6 +640,7 @@ class TunnelManager:
         wait_timeout: float = 30.0,
         clock: Callable[[], float] = time.monotonic,
         image_name: Callable[[int], str] = process_image_name,
+        recovery_check: Callable[[], None] | None = None,
     ) -> None:
         self.state_dir = Path(state_dir)
         self.log_dir = Path(log_dir)
@@ -648,9 +656,6 @@ class TunnelManager:
         self._process: subprocess.Popen | None = None
         self._reader: threading.Thread | None = None
         self._url = ""
-        # 命名隧道的地址由设置给定，子进程输出里出现的任何地址都不该盖掉它。
-        self._fixed_url = False
-        self._secret = ""
         self._error = ""
         self._failure: TunnelError | None = None
         self._started_at = ""
@@ -658,6 +663,12 @@ class TunnelManager:
         # A stopped child may still be draining its pipe while a new one starts.
         # The generation prevents that old reader from publishing a stale URL.
         self._generation = 0
+        # 服务端注入访问密码复核。独立 CLI 仍按原有单次运行约定退出。
+        self._recovery_check = recovery_check
+        self._recovery: threading.Event | None = None
+        self._lost_generation = -1
+        self._retry_delays = (60, 300, 900)
+        self._next_attempt = 0.0
 
     @property
     def state_file(self) -> Path:
@@ -741,8 +752,6 @@ class TunnelManager:
         self._error, self._failure = failure.message, failure
         # 启动失败后不留着命名隧道那个固定地址：它是计划里的值，不是一条在服务的入口。
         self._url = ""
-        self._fixed_url = False
-        self._secret = ""
         try:
             _write_state(self.state_file, TunnelSnapshot(state="error", **_failure_fields(failure)))
         except OSError:
@@ -751,6 +760,9 @@ class TunnelManager:
 
     def snapshot(self) -> TunnelSnapshot:
         with self._lock:
+            # 恢复和退避期间保持可手动停止，不向书签或同源校验暴露失效地址。
+            if self._recovery is not None:
+                return TunnelSnapshot(state="starting")
             process = self._process
             if self._process_alive(process):
                 return TunnelSnapshot(
@@ -768,24 +780,78 @@ class TunnelManager:
         # 服务重启后不复用旧进程；状态文件只用于给页面一个明确的 stopped/error 结论。
         return saved_snapshot(self.state_dir)
 
+    def _lost_quick(self, plan: TunnelPlan, generation: int) -> None:
+        """在读取线程撤下旧入口，另起线程回收子进程，避免等待自身退出。"""
+        with self._lock:
+            if (generation != self._generation or self._recovery_check is None
+                    or not self._url or self._lost_generation == generation):
+                return
+            self._lost_generation = generation
+            self._ready.set()
+            if self._recovery is None:
+                self._recovery = threading.Event()
+                threading.Thread(target=self._recover_quick, args=(plan, self._recovery),
+                                 name="PeachQuickRecovery", daemon=True).start()
+
+    def _recover_quick(self, plan: TunnelPlan, cancel: threading.Event) -> None:
+        """只恢复当前授权的临时入口。旧进程关停后复用原监听地址，每次重新准备代理。"""
+        _LOG.warning("Quick tunnel registration expired, requesting a new address")
+        failures = 0
+        try:
+            while not cancel.is_set():
+                with self._start_lock:
+                    self._stop(cancel)
+                # 第一轮立即申请。代理离线或新地址连续失效时限制申请频率。
+                if cancel.wait(max(0, self._next_attempt - self._clock())):
+                    return
+                with self._start_lock:
+                    if cancel.is_set():
+                        return
+                    try:
+                        self._recovery_check()
+                    except (TunnelError, OSError, ValueError):
+                        _LOG.warning("Quick tunnel recovery cancelled by access check")
+                        return
+                    self._next_attempt = self._clock() + self._retry_delays[min(failures, len(self._retry_delays) - 1)]
+                    try:
+                        result = self._start_impl(plan, cancel)
+                    except (TunnelError, OSError):
+                        _LOG.warning("Quick tunnel renewal failed, waiting before retry")
+                    else:
+                        with self._lock:
+                            if result.state == "running" and self._lost_generation != self._generation:
+                                if self._recovery is cancel:
+                                    self._recovery = None
+                                    _LOG.info("Quick tunnel registration restored")
+                                return
+                    failures += 1
+        finally:
+            with self._lock:
+                if self._recovery is cancel:
+                    self._recovery = None
+
     def _read_output(
-        self, stream: TextIO, process: subprocess.Popen, handle: TextIO, generation: int,
+        self, stream: TextIO, process: subprocess.Popen, handle: TextIO, generation: int, plan: TunnelPlan,
     ) -> None:
         try:
             for raw in iter(stream.readline, ""):
                 line = str(raw).rstrip("\r\n")
-                secret = self._secret
+                secret = plan.secret
                 if secret:
                     line = line.replace(secret, "***")
                 if line:
                     handle.write(line + "\n")
                     handle.flush()
-                if self._fixed_url:
+                if plan.mode != QUICK_MODE or plan.url:
+                    continue
+                if _LOST_QUICK.match(line):
+                    self._lost_quick(plan, generation)
                     continue
                 url = extract_quick_url(line)
                 if url:
                     with self._lock:
-                        if generation == self._generation:
+                        # 首个地址固定到当前子进程，后续请求日志不能替换已发布的入口。
+                        if generation == self._generation and not self._url:
                             self._url = url
                             self._ready.set()
         except (OSError, ValueError):
@@ -799,17 +865,18 @@ class TunnelManager:
                 handle.close()
             except OSError:
                 pass
-            if generation == self._generation:
-                self._ready.set()
-                if not self._process_alive(process):
-                    with self._lock:
-                        if not self._url and not self._error:
-                            self._failure = TunnelError("errors.tunnel.exitedBeforeEntry")
-                            self._error = self._failure.message
-                        snapshot = TunnelSnapshot(
-                            state="error", url=self._url, pid=self._process_pid(process),
-                            started_at=self._started_at, **_failure_fields(self._failure, self._error),
-                        )
+            # 旧进程延迟关闭输出管道时，不能覆盖新进程状态文件。
+            with self._lock:
+                if generation == self._generation:
+                    self._ready.set()
+                if generation == self._generation and not self._process_alive(process):
+                    if not self._url and not self._error:
+                        self._failure = TunnelError("errors.tunnel.exitedBeforeEntry")
+                        self._error = self._failure.message
+                    snapshot = TunnelSnapshot(
+                        state="error", url=self._url, pid=self._process_pid(process),
+                        started_at=self._started_at, **_failure_fields(self._failure, self._error),
+                    )
                     try:
                         _write_state(self.state_file, snapshot)
                     except OSError:
@@ -819,16 +886,17 @@ class TunnelManager:
         with self._start_lock:
             return self._start_impl(plan)
 
-    def _start_impl(self, plan: TunnelPlan) -> TunnelSnapshot:
+    def _start_impl(self, plan: TunnelPlan, recovery: threading.Event | None = None) -> TunnelSnapshot:
+        """手动停止和派生新进程共用锁，已撤销的恢复线程不能再次启动。"""
         with self._lock:
+            if self._recovery is not recovery:
+                return self.snapshot() if recovery is None else TunnelSnapshot(state="stopped")
             if self._process_alive(self._process):
                 return self.snapshot()
             self._generation += 1
             generation = self._generation
             # 命名隧道开工前地址就是已知的，等的只是 cloudflared 把 pidfile 写出来。
             self._url = plan.url
-            self._fixed_url = bool(plan.url)
-            self._secret = plan.secret
             self._error = ""
             self._failure = None
             self._started_at = datetime.now(timezone.utc).isoformat()
@@ -887,7 +955,7 @@ class TunnelManager:
                 self._write_error(failure)
                 raise failure
             self._reader = threading.Thread(
-                target=self._read_output, args=(stream, process, handle, generation),
+                target=self._read_output, args=(stream, process, handle, generation, plan),
                 name="PeachCloudflared", daemon=True,
             )
             try:
@@ -932,27 +1000,44 @@ class TunnelManager:
             connected = self._pidfile_matches(process)
         if not url or not alive or not connected:
             if alive:
-                self.stop()
+                self._stop(recovery)
             # 等待期间 `_error` 只会由读输出的线程写入，它同时留下了带 code 的 `_failure`。
             if not (error and failure is not None):
                 failure = TunnelError("errors.tunnel.noEntry" if not url else "errors.tunnel.notConnected")
-            self._write_error(failure)
+            with self._lock:
+                if recovery is not None and self._recovery is not recovery:
+                    return TunnelSnapshot(state="stopped")
+                self._write_error(failure)
             raise failure
         snapshot = TunnelSnapshot(
             state="running", url=url, pid=self._process_pid(process),
             started_at=self._started_at,
         )
         try:
-            _write_state(self.state_file, snapshot)
+            with self._lock:
+                # 手动停止可能发生在最后一次 pidfile 检查之后。
+                if self._generation != generation:
+                    return TunnelSnapshot(state="stopped")
+                _write_state(self.state_file, snapshot)
         except OSError as exc:
             failure = TunnelError("errors.tunnel.stateWriteFailed", {"error": str(exc)})
-            self.stop()
+            self._stop(recovery)
             self._write_error(failure)
             raise failure from exc
         return snapshot
 
     def stop(self) -> TunnelSnapshot:
+        """手动停用、撤销密码及服务退出都同时取消退避和后续申请。"""
+        return self._stop(None)
+
+    def _stop(self, recovery: threading.Event | None) -> TunnelSnapshot:
+        """重建只清理自己这一代进程，普通停止则撤销整个恢复任务。"""
         with self._lock:
+            if recovery is not None and self._recovery is not recovery:
+                return TunnelSnapshot(state="stopped")
+            if recovery is None and self._recovery is not None:
+                self._recovery.set()
+                self._recovery = None
             process = self._process
             reader = self._reader
             job = self._job
@@ -962,8 +1047,6 @@ class TunnelManager:
             self._generation += 1
             cleanup_generation = self._generation
             self._url = ""
-            self._fixed_url = False
-            self._secret = ""
             self._error = ""
             self._ready.set()
         self._terminate_process(process)

@@ -434,6 +434,122 @@ class TunnelManagerTests(unittest.TestCase):
         self.assertFalse((self.root / "state" / tunnel.STATE_FILENAME).exists())
         self.assertTrue(self.processes[0].terminated)
 
+    def _lost_quick(self, *, check=lambda: None, failures=0, delay=0.01):
+        """用可控输出复现已就绪的隧道失效，重复报错只应触发一轮恢复。"""
+        lost = threading.Event()
+        emitted = threading.Event()
+        requested = threading.Event()
+        attempts = 0
+        self.addCleanup(lost.set)
+
+        class Output(_Stream):
+            """首次握手完成后再发出两条真实注册错误，模拟旧进程仍在循环重试。"""
+
+            def readline(self):
+                line = super().readline()
+                if line.startswith("ERR"):
+                    lost.wait(4)
+                    emitted.set()
+                return line
+
+        def spawn(command, **kwargs):
+            """第一次使用旧地址，后续模拟代理不可达或重新申请成功。"""
+            nonlocal attempts
+            idx = len(self.processes)
+            if idx:
+                attempts += 1
+                requested.set()
+                if attempts <= failures:
+                    raise OSError("offline")
+            stream = Output("INF | https://unit-7.trycloudflare.com |\n",
+                            'ERR Register tunnel error from server side error="Unauthorized: Tunnel not found" connIndex=0\n',
+                            'ERR Connection terminated error="control stream error: Unauthorized: Tunnel not found"\n')
+            process = _Process(stream if not idx else _Stream("INF | https://fresh.trycloudflare.com |\n"), 4123 + idx)
+            Path(command[command.index("--pidfile")+1]).write_text(str(process.pid), encoding="ascii")
+            self.processes.append(process)
+            return process
+
+        manager = tunnel.TunnelManager(self.root / "state", self.root / "logs", popen=spawn, wait_timeout=1,
+                                       recovery_check=check)
+        manager._retry_delays = (delay,)
+        self.addCleanup(manager.stop)
+        self.assertEqual(manager.start(self.plan()).url, "https://unit-7.trycloudflare.com")
+        lost.set()
+        self.assertTrue(emitted.wait(2))
+        return manager, requested
+
+    def test_lost_quick_tunnel_replaced_once(self):
+        """进程活着但旧入口失效时，自动换成已就绪的新地址。"""
+        manager, requested = self._lost_quick()
+        self.assertTrue(requested.wait(2), "未重新申请临时地址")
+        deadline = time.monotonic() + 2
+        while manager.snapshot().state != "running" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(manager.snapshot().url, "https://fresh.trycloudflare.com")
+        self.assertEqual(len(self.processes), 2)
+        self.assertTrue(self.processes[0].terminated)
+        self.assertFalse(self.processes[1].terminated)
+        self.assertEqual(json.loads(manager.state_file.read_text())["url"], manager.snapshot().url)
+
+    def test_recovery_retries_through_the_proxy(self):
+        """首次申请失败后再次走相同申请通道，等待期间不暴露失效地址。"""
+        with mock.patch.object(tunnel, "_quick_service_args", return_value=[]) as proxy:
+            manager, requested = self._lost_quick(failures=1, delay=0.15)
+            self.assertTrue(requested.wait(2))
+            self.assertEqual(manager.snapshot().url, "")
+            deadline = time.monotonic() + 3
+            while not manager.snapshot().url and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertEqual(manager.snapshot().url, "https://fresh.trycloudflare.com")
+            self.assertEqual(proxy.call_args_list, [mock.call("quick")] * 3)
+
+    def test_stop_cancels_recovery(self):
+        """手动停止必须唤醒退避，并阻止恢复线程在停止之后启动新进程。"""
+        manager, requested = self._lost_quick(failures=1, delay=30)
+        self.assertTrue(requested.wait(2))
+        self.assertEqual(manager.snapshot().state, "starting")
+        job = manager._recovery
+        manager.stop()
+        self.assertTrue(job.is_set())
+        self.assertEqual(manager.snapshot().state, "stopped")
+        self.assertEqual(len(self.processes), 1)
+
+    def test_recovery_requires_access(self):
+        """访问策略不再满足要求时，不再发出临时入口申请。"""
+        check = mock.Mock(side_effect=tunnel.TunnelError("errors.tunnel.passwordRequired"))
+        manager, requested = self._lost_quick(check=check)
+        deadline = time.monotonic() + 2
+        while manager.snapshot().state != "stopped" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(manager.snapshot().state, "stopped")
+        check.assert_called_once_with()
+        self.assertFalse(requested.is_set())
+
+    def test_only_expired_quick_registration_restarts(self):
+        """普通重连、请求正文、一般鉴权失败和命名隧道都不能触发换址。"""
+        for plan in (self.plan(), self.named_plan()):
+            def spawn(command, *, mode=plan.mode, **kwargs):
+                """在当前进程输出可混淆的诊断行。"""
+                process = self.popen(command, **kwargs)
+                process.stdout = _Stream(
+                    "INF | https://unit-7.trycloudflare.com |\n",
+                    'ERR Register tunnel error from server side error="context deadline exceeded"\n',
+                    'ERR Register tunnel error from server side error="Unauthorized"\n',
+                    'ERR Request failed error="Unauthorized: Tunnel not found"\n',
+                    'ERR Request failed dest=https://other.trycloudflare.com/\n',
+                    'ERR Register tunnel error from server side error="Unauthorized: Tunnel not found"\n'
+                    if mode == "named" else "",
+                )
+                return process
+
+            manager = tunnel.TunnelManager(self.root / "state", self.root / "logs", popen=spawn,
+                                           recovery_check=lambda: None, wait_timeout=1)
+            manager.start(plan)
+            manager._reader.join(2)
+            self.assertEqual(manager.snapshot().url, plan.url or "https://unit-7.trycloudflare.com")
+            self.assertFalse(self.processes[-1].terminated)
+            manager.stop()
+
     def test_child_exit_after_start_is_reported_as_error(self):
         manager = tunnel.TunnelManager(
             self.root / "state", self.root / "logs", popen=self.popen, wait_timeout=2,
@@ -926,6 +1042,36 @@ class TunnelChildProcessTests(unittest.TestCase):
         self.assertIsNotNone(child.returncode)
         self.assertFalse((self.root / "state" / tunnel.PID_FILENAME).exists())
         self.assertFalse((self.root / "state" / tunnel.STATE_FILENAME).exists())
+
+    def test_live_expired_child_replaced_without_restart(self):
+        """真实子进程先成功注册，收到触发文件后模拟失效并保持进程存活。"""
+        self.script.write_text(FAKE_CLOUDFLARED.split('print("INF')[0] + """
+from pathlib import Path
+signal_path = Path(__file__).with_suffix(".lost")
+name = "renewed" if signal_path.exists() else "initial"
+print(f"INF | https://{name}.trycloudflare.com |", flush=True)
+if name == "initial":
+    while not signal_path.exists():
+        time.sleep(0.01)
+    print('2026-12-20T21:18:35Z ERR Register tunnel error from server side error="Unauthorized: Tunnel not found" connIndex=0', flush=True)
+while True:
+    time.sleep(0.2)
+""", encoding="utf-8")
+        manager = tunnel.TunnelManager(self.root / "state", self.root / "logs", popen=self.spawn,
+                                       recovery_check=lambda: None, wait_timeout=4)
+        try:
+            first = manager.start(self.plan())
+            self.assertEqual(first.url, "https://initial.trycloudflare.com")
+            self.script.with_suffix(".lost").touch()
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline and manager.snapshot().url != "https://renewed.trycloudflare.com":
+                time.sleep(0.02)
+            self.assertEqual(manager.snapshot().url, "https://renewed.trycloudflare.com")
+            self.assertEqual(len(self.children), 2)
+            self.assertIsNotNone(self.children[0].poll())
+            self.assertNotEqual(first.pid, manager.snapshot().pid)
+        finally:
+            manager.stop()
 
     def test_a_live_cloudflared_from_the_last_run_is_reclaimed(self):
         state_dir = self.root / "state"
