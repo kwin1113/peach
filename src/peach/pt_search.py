@@ -421,11 +421,15 @@ class SearchService:
         public = row["id"] is None and re.fullmatch(r"[0-9a-fA-F]{40}", release.remote_id)
         if allowed and public:
             actions.append("select")
+        # 格式只影响浏览和选版，不伪造站点标签，也不改变站点权限判定。
+        from .video_format import classify
         view = {**recommendation_features(release, decision), "candidate_id": cid,
                 "target_id": str(target), "code_key": identity(release),
                 "site_id": row["site_id"], "connection_id": str(row["id"] or "magnet"),
                 "release_id": release.remote_id, "transport": transport, "name": release.title,
                 "site_labels": list(release.site_labels),
+                "video_format": classify(identity(release), labels=release.site_labels,
+                                         releases=(release.title, release.subtitle)),
                 "size_bytes": release.size_bytes, "seeders": release.seeders,
                 "download_factor": release.download_factor, "promo_end_kind": release.promo_end_kind,
                 "promo_until": release.promo_until, "match": "exact" if code and identity(release) else "review",

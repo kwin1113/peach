@@ -1,5 +1,7 @@
 "use client";
 
+import { VrBadge } from '../components/video-format';
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
@@ -347,6 +349,7 @@ export function ListIdentity({ item, helpers, javImage, disabled = false, watchA
           : null}</span>
     </Target>
     <span data-list-text="">
+      <VrBadge item={item} inline />
       <Target {...targetProps} data-list-name="" data-rectangle-trigger="" title={name} aria-label={href ? name : t('catalog:catalogList.openItem', { name })} onClick={onOpen}
         dangerouslySetInnerHTML={{ __html: titleHtml }} />
     </span>

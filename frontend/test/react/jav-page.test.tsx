@@ -178,6 +178,7 @@ it('新作分区的女优、厂牌、标签只列接口给的订阅新作筛选�
   await settle();
   const asked = () => new URL(String(fetcher.mock.calls.at(-1)?.[0]), location.origin).searchParams;
   expect(asked().get('page')).toBe('2');
+  expect(host.querySelector('[data-table-column-filter="release-video-format"]')?.textContent).toContain('排除 VR');
   expect([...host.querySelectorAll('[data-tier-performer]')].map(node => node.textContent)).toEqual(['女女优甲']);
   expect([...host.querySelectorAll('[data-tier-studio]')].map(node => node.textContent)).toEqual(['厂牌厂牌甲1']);
   expect([...host.querySelectorAll('[data-filter-tag]')].map(node => node.textContent)).toEqual(['中出内射1']);

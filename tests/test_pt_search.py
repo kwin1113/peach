@@ -115,13 +115,15 @@ class SearchTests(unittest.TestCase):
         """同一番号按发布保留站点原标签，标题推断不能混入原生标签。"""
         first = SiteRelease("51", utc_now_text(), title="ABC-123", size_bytes=10,
                             site_labels=("中字", "AI破解", "https://x.invalid/dl?passkey=secret"))
-        second = replace(first, remote_id="52", title="ABC-123-C", site_labels=())
+        second = replace(first, remote_id="52", title="ABC-123-C", subtitle="【VR】", site_labels=())
         self.sources[1].search = lambda *_a, **_kw: SearchPage((first, second), "fake", raw_count=2)
         sid = self.service.start(**self.params, connection_ids=["1"])["search_id"]
         rows = {item["release_id"]: item for item in self.wait(sid)["items"]}
         self.assertEqual(rows["51"]["site_labels"], ["中字", "AI破解"])
         self.assertTrue(rows["51"]["chinese_subtitles"])
         self.assertEqual(rows["52"]["site_labels"], [])
+        self.assertEqual(rows["51"]["video_format"], "unknown")
+        self.assertEqual(rows["52"]["video_format"], "vr")
         self.assertTrue(rows["52"]["chinese_subtitles"])
 
     def test_batch_recommendation_evidence(self):

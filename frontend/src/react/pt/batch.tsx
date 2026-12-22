@@ -1,3 +1,4 @@
+import { FormatPicker, VrBadge, formatMatches, formatFiltered, type FormatMode } from '../components/video-format';
 /** 批量搜 PT 与手动多选共用复核弹窗。搜索只拉首个站点页，缓存分页不重复消耗站点配额。 */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -57,17 +58,19 @@ async function searchWork(code: string, library: string, status: Status, signal:
 function Info({ item }: { item: Candidate }) {
   const promotion = free(item) ? pt('batchFree') + (item.promo_until ? ' · ' + date(item.promo_until) : '')
     : pt('batchMetered') + (item.download_factor != null ? ' · ' + item.download_factor + '×' : '');
-  return <><SiteLabels item={item} /><span className={note}>{[item.site_id, size(item.size_bytes), item.transport === 'torrent' && promotion,
+  return <><VrBadge inline item={item} /><SiteLabels item={item} /><span className={note}>{[item.site_id, size(item.size_bytes), item.transport === 'torrent' && promotion,
     item.chinese_subtitles && pt('batchChinese'), item.height && item.height + 'p',
     pt('seeders') + ' ' + (item.seeders ?? pt('unknown'))].filter(Boolean).join(' · ')}</span></>;
 }
 
 /** 逐个搜索，失败保留原行，重试不重复查询其他番号。修改输入后移除旧结果。 */
-function CodePicker({ codes, status, library, review, hidden }: {
+function CodePicker({ codes, status, library, review, hidden, initialFormat }: {
+  initialFormat?: FormatMode;
   codes: string[]; status: Status; library?: string; review(value: Review): void; hidden: boolean;
 }) {
   const [text, setText] = useState(() => parseCodes(codes.join('\n')).join('\n'));
   const [target, setTarget] = useState(library || status.libraries[0]?.id || '');
+  const [format, setFormat] = useState<FormatMode>(initialFormat || 'exclude_vr');
   const [order, setOrder] = useState<string[]>([]);
   const [works, setWorks] = useState<Work[]>([]);
   const [progress, setProgress] = useState('');
@@ -93,11 +96,11 @@ function CodePicker({ codes, status, library, review, hidden }: {
     }
     setProgress('');
   });
-  // 所有合格版本始终可见。只有手动跳过的行不自动选择，切换标签不消耗搜索额度。
+  // 格式先于标签和默认排序。保留全部原始候选，切换格式不再向站点发请求。
   const ranked = works.map(work => {
-    const choices = recommend(work.choices, status, order);
+    const choices = recommend(work.choices.filter(item => formatMatches(item, format)), status, order);
     const selected = work.manual ? choices.find(item => item.candidate_id === work.manual) : choices[0];
-    return { ...work, choices, selected };
+    return { ...work, choices, selected, filtered: !!work.choices.length && !choices.length };
   });
   const changeOrder = (next: string[]) => {
     setOrder(next);
@@ -128,14 +131,16 @@ function CodePicker({ codes, status, library, review, hidden }: {
       {!target && <span>{pt('noLibrary')}</span>}
     </div>
     <Problem error={action.error} />
-    <LabelPriority items={works.flatMap(work => work.choices)} value={order} change={changeOrder} />
+    <FormatPicker value={format} change={mode => { setFormat(mode); changeOrder(order) }} />
+    <LabelPriority items={works.flatMap(work => work.choices).filter(item => formatMatches(item, format))} value={order} change={changeOrder} />
     {ranked.map(work => <div key={work.code} className={block}>
       <div className={row}>
         <strong>{work.code}</strong>
         {work.warning && <span>{work.warning}</span>}
-        {!work.choices.length && !work.error && (work.unavailable || !work.warning) && <span>{pt(work.unavailable || 'batchEmpty')}</span>}
+        {work.filtered && <span>{formatFiltered()}</span>}
+        {!work.filtered && !work.choices.length && !work.error && (work.unavailable || !work.warning) && <span>{pt(work.unavailable || 'batchEmpty')}</span>}
         <Problem error={work.error} />
-        {(!work.choices.length || work.warning || work.expires <= Date.now()) &&
+        {((!work.choices.length && !work.filtered) || work.warning || work.expires <= Date.now()) &&
           <Button size="small" variant="secondary" disabled={action.busy} onClick={() => start([work.code], true)}>{pt('retry')}</Button>}
       </div>
       {!!work.choices.length && <>
@@ -178,7 +183,8 @@ function LibraryPicker({ ids, ...props }: Omit<Parameters<typeof CodePicker>[0],
 }
 
 /** 打开时固定一份选择快照。确认后逐条送往同一下载器，忙碌期间不允许误关。 */
-function BatchDialog({ initial, codes, library, close, assetIds }: {
+function BatchDialog({ initial, codes, library, close, assetIds, initialFormat }: {
+  initialFormat?: FormatMode;
   initial?: Review; codes: string[]; assetIds?: number[]; library?: string; close(submitted: boolean): void;
 }) {
   const status = useRead<Status>('status');
@@ -202,8 +208,8 @@ function BatchDialog({ initial, codes, library, close, assetIds }: {
       <Problem error={status.error} retry={status.refetch} />
       {data && !data.writable && <p>{pt('batchReadOnly')}</p>}
       {!initial && data?.writable && (assetIds
-        ? <LibraryPicker ids={assetIds} status={data} review={setReview} hidden={!!review} />
-        : <CodePicker codes={codes} status={data} library={library} review={setReview} hidden={!!review} />)}
+        ? <LibraryPicker initialFormat={initialFormat} ids={assetIds} status={data} review={setReview} hidden={!!review} />
+        : <CodePicker initialFormat={initialFormat} codes={codes} status={data} library={library} review={setReview} hidden={!!review} />)}
       {review && submitted && <DeliveryList delivery={delivery} items={review.items} />}
       {review && !submitted && data && <>
         <p>{pt('batchCheck')}</p>
@@ -220,7 +226,8 @@ function BatchDialog({ initial, codes, library, close, assetIds }: {
 }
 
 /** 多选栏只预填番号，打开弹窗不会访问外部站点。 */
-export function BatchButton({ items, codes, library, disabled, done, expires, assetIds }: {
+export function BatchButton({ items, codes, library, disabled, done, expires, assetIds, initialFormat }: {
+  initialFormat?: FormatMode;
   items?: Candidate[]; codes?: string[]; assetIds?: number[]; library?: string; disabled?: boolean; done?(): void; expires?: number;
 }) {
   const [open, setOpen] = useState<{ initial?: Review; codes: string[]; assetIds?: number[] }>();
@@ -229,7 +236,7 @@ export function BatchButton({ items, codes, library, disabled, done, expires, as
       onClick={() => setOpen({ initial: items && library ? { items, library, expires } : undefined, codes: codes || [], assetIds })}>
       {pt(items ? 'batchDownload' : 'batchSearch')}
     </Button>
-    {open && <BatchDialog {...open} library={library} close={submitted => {
+    {open && <BatchDialog {...open} initialFormat={initialFormat} library={library} close={submitted => {
       setOpen(undefined);
       if (submitted) {
         window.dispatchEvent(new Event('peach:batch-closed'));

@@ -1,4 +1,13 @@
 {
+  "videoFormat": {
+    "title": "影片格式",
+    "exclude_vr": "排除 VR",
+    "all": "全部格式",
+    "flat": "普通影片",
+    "vr": "VR 影片",
+    "unknown": "格式未知",
+    "filtered": "已被影片格式筛除，可切换为全部格式"
+  },
   "librarySub": {
     "primary": "主轨",
     "title": "下载中文字幕",

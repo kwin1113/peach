@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "48c15c05-ae34-4252-9356-8967ee2cdb16", e._sentryDebugIdIdentifier = "sentry-dbid-48c15c05-ae34-4252-9356-8967ee2cdb16");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "1020886a-ebf9-4be6-8dba-aa7c7704f8d3", e._sentryDebugIdIdentifier = "sentry-dbid-1020886a-ebf9-4be6-8dba-aa7c7704f8d3");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1519,6 +1519,15 @@ var ve = (e) => e === 0 || typeof e == "bigint" && !e, ye = (e) => !S(e) && type
 Ue.createInstance, Ue.dir, Ue.init, Ue.loadResources, Ue.reloadResources, Ue.use, Ue.changeLanguage, Ue.getFixedT, Ue.t, Ue.exists, Ue.setDefaultNamespace, Ue.hasLoadedNamespace, Ue.loadNamespaces, Ue.loadLanguages;
 // src/settings-key.ts
 var We = "peach.settings.v1", Ge = {
+	videoFormat: {
+		title: "Video format",
+		exclude_vr: "Exclude VR",
+		all: "All formats",
+		flat: "Standard",
+		vr: "VR only",
+		unknown: "Unknown format",
+		filtered: "Hidden by the format filter. Choose All formats to view."
+	},
 	librarySub: {
 		primary: "Primary",
 		title: "Download Chinese subtitles",
@@ -9901,6 +9910,15 @@ var We = "peach.settings.v1", Ge = {
 		cannotUndo: " This can't be undone."
 	}
 }, et = {
+	videoFormat: {
+		title: "影片格式",
+		exclude_vr: "排除 VR",
+		all: "全部格式",
+		flat: "普通影片",
+		vr: "VR 影片",
+		unknown: "格式未知",
+		filtered: "已被影片格式筛除，可切换为全部格式"
+	},
 	librarySub: {
 		primary: "主轨",
 		title: "下载中文字幕",
@@ -61923,4 +61941,4 @@ Rt(), BL();
 var HL = document.getElementById("peach-page"), UL = HL ? VL[HL.dataset.page ?? ""] : void 0;
 HL && UL && (0, qt.createRoot)(HL).render(/* @__PURE__ */ (0, G.jsx)(_b, { children: /* @__PURE__ */ (0, G.jsx)(UL, { data: { ...HL.dataset } }) }));
 
-//# debugId=48c15c05-ae34-4252-9356-8967ee2cdb16
+//# debugId=1020886a-ebf9-4be6-8dba-aa7c7704f8d3

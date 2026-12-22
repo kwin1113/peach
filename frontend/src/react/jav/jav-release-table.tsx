@@ -1,3 +1,4 @@
+import { VrBadge } from '../components/video-format';
 /* 新作与发现共用作品行、列设置、排序反馈和批量选择。筛选条件及排序由各分区管理。 */
 import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { hasSelectionModifier } from '../../selection';
@@ -104,7 +105,7 @@ export function ReleaseTable({ items, waiting, empty, filters, discovery, studio
           </button>
           <span data-list-text="">
             <button type="button" data-list-name="" title={`${item.code} · ${item.title || t('catalog:javDiscovery.titleNotFound')}`} aria-label={t('catalog:javDiscovery.viewDetails', { code: item.code })}
-              onClick={open(item)}><b>{item.code}</b> {item.title ? <span lang={textLang(item.title)}>{item.title}</span> : t('catalog:javDiscovery.titleNotFound')}</button>
+              onClick={open(item)}><VrBadge item={item} inline /> <b>{item.code}</b> {item.title ? <span lang={textLang(item.title)}>{item.title}</span> : t('catalog:javDiscovery.titleNotFound')}</button>
           </span>
         </div>;
       }

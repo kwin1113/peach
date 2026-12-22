@@ -13,6 +13,7 @@ import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
 import { selected } from '@peach/shell';
+import { formatMode } from '../components/video-format-model';
 import { BatchButton } from '../pt/batch';
 import { SelectionDock } from '../components/selection-dock';
 import { batchActions, type BatchDockApi, type BatchDockHost, type BatchDockProps } from './batch-dock-api';
@@ -61,7 +62,7 @@ function BatchDock({ host: at, props: view }: { host: BatchDockHost; props: Batc
       <SelectionDock label={t('manage:batchDock.label')} visible={view.count > 0} count={t('manage:batchDock.selected', { count: view.count })} actions={[]}>
         {/* 艺人的本地作品跨页选择保留资产 ID。打开弹窗才按 ID 查番号。 */}
         {view.context === 'catalog' && location.pathname.startsWith('/performers/') &&
-          <BatchButton assetIds={[...selected]} />}
+          <BatchButton initialFormat={formatMode(new URLSearchParams(location.search).get('video_format'))} assetIds={[...selected]} />}
         {batchActions(view.context, view.junkDismissed).map((action) => (
           <button key={`${action.group}:${action.operation}`} type="button" data-batch-group={action.group}
             data-batch-action={action.operation}

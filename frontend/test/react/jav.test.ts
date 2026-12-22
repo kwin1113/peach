@@ -84,6 +84,7 @@ it('新作页大小从地址恢复，查询参数与缓存按页大小隔离', a
   const filters = releaseFilters('?page=3&size=50&tag=剧情&sort=duration&dir=asc');
   expect(filters).toMatchObject({ page: 3, size: 50, tag: '剧情', sort: 'duration', dir: 'asc' });
   expect(releaseKey(filters)).not.toEqual(releaseKey({ ...filters, size: 20 }));
+  expect(releaseKey(filters)).not.toEqual(releaseKey({ ...filters, video_format: 'vr' }));
   for (const size of ['0', '-1', '2.5', '101', 'Infinity', 'unknown']) {
     expect(releaseFilters(`?size=${size}`).size).toBe(24);
   }
@@ -93,7 +94,7 @@ it('新作页大小从地址恢复，查询参数与缓存按页大小隔离', a
   try {
     await fetchReleases(filters, new AbortController().signal);
     const params = new URL(String(fetcher.mock.calls[0]?.[0]), 'https://peach.test').searchParams;
-    expect(Object.fromEntries(params)).toEqual({ page: '3', size: '50', sort: 'duration', direction: 'asc', tag: '剧情' });
+    expect(Object.fromEntries(params)).toEqual({ page: '3', size: '50', sort: 'duration', direction: 'asc', tag: '剧情', video_format: 'exclude_vr' });
   } finally { vi.unstubAllGlobals() }
 });
 it('JAV 馆藏深链保留搜索和筛选条件，使用目录入口', () => {

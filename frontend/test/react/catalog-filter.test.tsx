@@ -34,6 +34,7 @@ describe('空馆藏', () => {
       expect(count(host, `[data-catalog-placeholder="${kind}"]`)).toBe(EMPTY_SLOTS);
     }
     expect(count(host, '[data-table-column-filter="home-tags"]')).toBe(1);
+    expect(host.querySelector('[data-table-column-filter="home-video-format"]')?.textContent).toContain('排除 VR');
     expect(count(host, '[data-filter-tag]')).toBe(0);
     expect([...host.querySelectorAll('[data-catalog-placeholder]')].every((node) => node.getAttribute('aria-hidden') === 'true'))
       .toBe(true);

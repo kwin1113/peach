@@ -1,4 +1,13 @@
 {
+  "videoFormat": {
+    "title": "Video format",
+    "exclude_vr": "Exclude VR",
+    "all": "All formats",
+    "flat": "Standard",
+    "vr": "VR only",
+    "unknown": "Unknown format",
+    "filtered": "Hidden by the format filter. Choose All formats to view."
+  },
   "librarySub": {
     "primary": "Primary",
     "title": "Download Chinese subtitles",

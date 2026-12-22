@@ -9,7 +9,8 @@ from urllib.parse import urlsplit
 from httpx import TransportError
 from itsdangerous import BadData, URLSafeTimedSerializer
 
-from . import entry_links, feeds, web_catalog, web_feeds, web_jav_catalog
+from .jav_discovery_metadata import discovery_metadata
+from . import entry_links, feeds, video_format, web_catalog, web_feeds, web_jav_catalog
 from .catalog_rules import normalise_code_key
 from .scraping_access import SourcePaused
 from .sources.base import Session, SourceFailure
@@ -57,14 +58,14 @@ def _valid_proof(token, entity, key):
         return False
 
 
-def _item(code, identity, title, day, cast="", studio="", cover=""):
+def _item(code, identity, title, day, cast="", studio="", cover="", genres=()):
     """统一番号。无可靠番号的作品以来源条目为键，保留展示但不可用于 PT 下载。"""
     names = [name for name in (cast or "").split("、") if name.strip()]
     compilation = feeds.compilation_kind(title, cast, studio)
     kind = "compilation" if compilation else "solo" if len(names) == 1 else "group" if names else "unknown"
     key = normalise_code_key(code)
     return {"key": key or identity, "code": key or "", "title": title or code or "",
-            "date": (day or "")[:10], "kind": kind, "cover": cover, "state": "missing"}
+            "date": (day or "")[:10], "kind": kind, "cover": cover, "video_format": video_format.classify(key, title, genres=genres), "state": "missing"}
 
 
 def _javdb(contract, number, page):
@@ -96,14 +97,16 @@ def _dmm(contract, number, page):
     with site.holding(session):
         rows, total, more = site.catalog_page(session=session, limit=ACTRESS_PAGE, offset=offset,
                                               actress_id=number, delivery_date="")
-        codes = site.maker_codes([str(row["id"]) for row in rows], session=session)
+        details = site.catalog_details([str(row["id"]) for row in rows], session=session)
     items = []
     for row in rows:
         cid = str(row["id"])
-        code = feeds.scan_code(codes.get(cid), product=True)
+        # 在原有批量番号请求中一起读取分类，不增加站点请求次数。
+        detail = details.get(cid) or {}
+        code = feeds.scan_code(detail.get('makerContentId'), product=True)
         cast = "、".join(web_jav_catalog._cast(row).values())
         items.append(_item(code, "dmm:" + cid, row.get("title"), release_date(row.get("deliveryStartAt")),
-                           cast, (row.get("maker") or {}).get("name"), web_jav_catalog._cover_url(row)))
+                           cast, (row.get("maker") or {}).get("name"), web_jav_catalog._cover_url(row), detail.get("genres")))
     # 空页不能掩盖来源自报的剩余记录，也不能跳过被意外截短的一页。
     if (more or offset + len(rows) < total) and len(rows) < ACTRESS_PAGE:
         raise UserValueError("api.feeds.pageUnparsable")
@@ -112,7 +115,7 @@ def _dmm(contract, number, page):
     return {"items": items, "total": total, "next": page + 1 if more and not limited else None, "limited": limited}
 
 
-def _local(con, entity, scope, params):
+def _local(con, entity, scope, params, formats):
     """本地片单包含已入库视频和该艺人的订阅历史。分卷按作品计，隐藏记录不作为本地作品展示。"""
     items = {}
     for row in con.execute(
@@ -128,6 +131,7 @@ def _local(con, entity, scope, params):
             " JOIN asset_entity link ON a.id=link.asset_id WHERE link.entity_id=? AND " + scope, (entity, *params)):
         item = _item(code, f"asset:{aid}", title, day, cast)
         current = items.setdefault(item["key"], item)
+        current["video_format"] = video_format.combine(current["video_format"], formats.get(aid))
         current.update(state="owned", asset_id=aid)
         for key in ("date", "title", "kind"):
             if item[key] and item[key] != "unknown":
@@ -135,11 +139,17 @@ def _local(con, entity, scope, params):
     return list(items.values())
 
 
-def _annotate(con, items, scope, params):
+def _annotate(contract, con, items, scope, params):
     """只查询本页的番号。当前馆藏优先，已完成的做种和已撤销的任务不冒充下载中。"""
+    # 复用新作页已保存的分类。只读内存缓存，不为每部作品逐个访问站点。
+    metadata = discovery_metadata(contract)
     by_code = {}
     for row in items:
         if row["code"]:
+            detail, _ = metadata.peek(row["code"])
+            if detail:
+                cached = video_format.classify(None, detail.get('title'), genres=detail.get('tags'))
+                row["video_format"] = video_format.combine(row["video_format"], cached)
             by_code.setdefault(row["code"], []).append(row)
     codes = list(by_code)
     for start in range(0, len(codes), 500):
@@ -185,8 +195,8 @@ def q_filmography(contract, args):
             raise UserValueError("api.feeds.nameRequired")
         bound = _sources(con, entity, person[0])
         if not source and not args.get("match"):
-            items = _local(con, entity, scope, params)
-            _annotate(con, items, scope, params)
+            items = _local(con, entity, scope, params, web_catalog.catalog_formats(contract))
+            _annotate(contract, con, items, scope, params)
             return {"items": items, "sources": [{"id": key} for key in bound]}
     if args.get("match") == "1":
         return _candidates(contract, entity, person[0], bound)
@@ -207,5 +217,5 @@ def q_filmography(contract, args):
         raise UserValueError("api.feeds.pageUnparsable") from error
     items = [dict(row) for row in result["items"]]
     with contract.database.read_connection() as con:
-        _annotate(con, items, scope, params)
+        _annotate(contract, con, items, scope, params)
     return {**result, "items": items}

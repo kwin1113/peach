@@ -71,7 +71,7 @@ export interface CatalogFilterActions {
   toggleTag(tag: string): void;
   /** 浮层下排的查找：同顶栏搜索，改的是这一页的搜索词。 */
   search?(q: string): void;
-  chooseFacet(kind: 'performer' | 'studio', name: string): void;
+  chooseFacet(kind: 'performer' | 'studio' | 'video_format', name: string): void;
   /** 撤掉交集条上的一颗创作者／厂牌／归属。 */
   clearFilter(key: string): void;
   /** 交集条末尾的「全部清除」。 */
@@ -116,6 +116,7 @@ export interface CatalogFilterProps {
   /** 回收站浮层的宿主（`#trashFilter`）：它住在正文里管理页头下面，首页那个宿主在正文外、标题上面。 */
   trashHost: Element | null;
   sorts: EntitySortKey[];
+  videoFormat?: string;
   tableContext?: { filters: Record<string, string>; revision: number };
   layout: CatalogLayout | null;
   /** 正只显示有预览图的作品（设置或地址上的 `thumb=1`）：读数旁给「显示全部」。 */

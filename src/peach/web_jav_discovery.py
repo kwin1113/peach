@@ -7,7 +7,7 @@ import time
 import unicodedata
 
 from .web_state import catalog_connection
-from . import entities, feed_followup, web_catalog, web_feeds, wants
+from . import entities, feed_followup, video_format, web_catalog, web_feeds, wants
 from .related import rank_related
 from .taste_preferences import preference_profile, preference_score
 from .genre_decisions import load_genre_decisions
@@ -50,6 +50,8 @@ def _external(connection, contract, *, new_releases=False):
         row['cover_url'] = discovery_cover_url(row, detail)
         projection = _source_fields(detail, decisions)
         tags = [tag["name"] for tag in projection["tag_refs"]]
+        row['video_format'] = video_format.classify(
+            row['code'], row.get('title'), detail.get('title'), genres=tags, labels=detail.get('tags'))
         if original_tags:
             projection = _source_fields(detail, decisions, original_tags=True)
         row["source_tags"] = projection["tags"]
@@ -405,6 +407,8 @@ def _release_listing(contract, connection, args):
                                str(args.get("q") or "").strip().casefold(), filters,
                                _code_filter_key(str(args.get("code") or "")[:80]))
     rows = _release_rows(contract, connection, taste="taste" in filters or (sort == "taste" and not args.get('column')))
+    # 分类在切页与计算筛选项之前完成，读取资料动作也只处理当前可见范围。
+    rows = [row for row in rows if video_format.matches(row.get('video_format'), args.get('video_format'))]
     if not args.get('column'):
         rows = _release_order(rows, sort, descending, str(args.get("seed") or ""))
     return rows, [row for row in rows if matches(row)], matches, sort, descending

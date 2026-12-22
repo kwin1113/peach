@@ -1,3 +1,4 @@
+import { formatMatches, formatMode } from '../react/components/video-format-model';
 import { CATALOG_ANY_FIELDS, CATALOG_ANY_KEYS, initialCatalogFilters, resetCatalogFilters, homeCatalogState, homePath as pathForCatalog, onlineDefaultLoc as defaultLocations, resolveSort, verticalRouting } from '../react/catalog-grid/catalog-state';
 import { isColumnRange, readColumnFilters } from '../column-filters';
 import { CatalogController } from '../react/catalog-grid/catalog-controller';
@@ -85,7 +86,8 @@ export function mixRelated(seedId){
     catalogState.mixRelatedCache.set(seedId,api('/api/related?id='+seedId+'&limit=28')
       .then(d=>(d.items||[]).filter(x=>x.id!==seedId))
       .catch(error=>{catalogState.mixRelatedCache.delete(seedId);throw error}));
-  return catalogState.mixRelatedCache.get(seedId);
+  // 缓存完整结果。切换格式时不能把上一个视图的候选带回来。
+  return catalogState.mixRelatedCache.get(seedId).then(rows=>rows.filter(item=>formatMatches(item,formatMode(state.video_format))));
 }
 
 export function openGridCard(it,anchor){
@@ -145,6 +147,8 @@ export async function getBarsData(context){
   }else if(context.type==='item')facetParams.set('id',String(context.id));
   // 已标记/稍后看这类状态页也是一个更窄的集合。不传的话，上面那排头像和
   // 标签条走的是全库口径，列出来的人和标签在本页一个作品都没有。
+  // 回收站保留所有格式，目录和筛选项则使用相同的默认格式。
+  if(context.type==='home'&&state.state!=='trash')facetParams.set('video_format',formatMode(state.video_format));
   if(context.type==='home'&&state.state)facetParams.set('state',state.state);
   if(context.type!=='item'){
     const filters=entityState.activeFilterState();
@@ -156,10 +160,16 @@ export async function getBarsData(context){
   return fetchBars(facetParams.toString(),catalogState.topsQueryParams(context).toString());
 }
 
+// 列筛选、表格和卡片共用同一份实际条件，避免默认格式导致分页状态键不一致。
+function catalogFilters(filters){
+  return {...filters,video_format:filters.state==='trash'?'':formatMode(filters.video_format)};
+}
+
 function sidebarColumns(context,filters){
   if(filters.browse==='folders')return undefined;
   if(context.type==='home'&&location.pathname!=='/wall'&&filters.state!=='ads'
     &&(isCatalogPath(location.pathname)||location.pathname==='/trash')){
+    filters=catalogFilters(filters);
     return {listScope:catalogListScope({mode:'catalog',filters}),scope:{...filters},revision:catalogState.controller.revision};
   }
   if(context.type==='entity'){
@@ -232,8 +242,8 @@ export function paintCatalogFilter(patch){
   const offscreen=host.style.display==='none'||document.body.matches('.entity-open,.index-open');
   /* 两排头像可在设置里关掉（「首页显示女优与厂牌头像」），每次推都按此刻的偏好带上，切开关时推一份空补丁就跟上。 */
   const hideTiers=preferencesState.appSettings.homeTiers===false;
-  patch={...patch,offscreen,hideTiers,
-    tableContext:location.pathname!=='/wall'?{filters:{...state},revision:catalogState.controller.revision}:undefined};
+  patch={...patch,offscreen,hideTiers,videoFormat:formatMode(state.video_format),
+    tableContext:location.pathname!=='/wall'?{filters:catalogFilters(state),revision:catalogState.controller.revision}:undefined};
   catalogState.catalogFilterProps={...(catalogState.catalogFilterProps||catalogFilterBase()),...patch};
   if(catalogState.catalogFilterMounting)return;
   if(managedTaken(host)){updateManagedRoute(host,patch);return}
@@ -273,7 +283,7 @@ export function catalogFilterActions(){
     }),
     clearFilter:key=>commitContextFilter(filters=>{filters[key]=''}),
     clearAll:()=>commitContextFilter(filters=>{
-      for(const key of ['tag','creator','performer','studio','owner','column_filters',...CATALOG_ANY_KEYS])filters[key]='';
+      for(const key of ['tag','creator','performer','studio','owner','video_format','column_filters',...CATALOG_ANY_KEYS])filters[key]='';
     }),
     setSort:(sort,dir)=>{
       state.sort=sort;state.dir=dir;notifyShell();replaceCatalogAddress();
@@ -556,7 +566,7 @@ export function catalogGridProps(){
     selectMode,selected:new Set(selected),seekSeconds:preferencesState.appSettings.seekSeconds,revision:catalogState.controller.revision,
     wireDrag,settled:settleCatalog,
     skeletonHtml:()=>catalogSkeletonHtml(),
-    filters:{...state},batchSize:preferencesState.appSettings.batchSize,groupCollapse:preferencesState.appSettings.groupCollapse,
+    filters:catalogFilters(state),batchSize:preferencesState.appSettings.batchSize,groupCollapse:preferencesState.appSettings.groupCollapse,
     /* 只有首页默认列表排除竖屏——那里另有独立的竖屏带承接它们。搜索必须能搜到竖屏作品，
        否则按名字找一条竖屏视频会得到 0 结果。JAV 模式恒不含竖屏：番号发行物本身就是横版。
        设置里关掉首页竖屏带时两样一起撤：不插带子，主网格也不再排除竖屏。 */

@@ -1,3 +1,4 @@
+import { FormatPicker, VrBadge, formatMatches, type VideoFormat, type FormatMode } from '../components/video-format';
 /** 艺人详情默认加载历史片单。本次浏览的补充来源与多选不写回订阅。 */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,6 +22,7 @@ import { card, note, row, stack } from '../pt/shared';
 
 interface Source { id: string; name?: string; proof?: string }
 interface Work {
+  video_format?: VideoFormat;
   asset_id?: number; code: string; key: string; title: string; date: string; cover: string;
   kind: 'solo' | 'group' | 'compilation' | 'unknown'; state: 'missing' | 'owned' | 'downloading' | 'tracked';
 }
@@ -98,6 +100,8 @@ function mergeWorks(local: Work[], sources: History[]) {
     if (!prior) { items.set(work.key, { ...work }); continue }
     if (rank[work.state] > rank[prior.state]) prior.state = work.state;
     if (work.state === 'owned' && work.asset_id) prior.asset_id = work.asset_id;
+    // 合并来源时保留任一明确 VR 证据，不能被先到的普通或未知分类覆盖。
+    if (work.video_format === 'vr' || !prior.video_format || prior.video_format === 'unknown') prior.video_format = work.video_format;
     if (!prior.cover) prior.cover = work.cover;
     if (!prior.date || (work.date && work.date < prior.date)) prior.date = work.date;
     if (!prior.title || prior.title === prior.code) prior.title = work.title;
@@ -183,7 +187,7 @@ function FilmCover({ work, size }: { work: Work; size: 'big' | 'small' | 'list' 
   const compact = size === 'list';
   const cls = compact ? 'relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg' : 'w-full';
   // 远程资源缺失时仅替换图片，保留状态、番号和可操作的勾选区域。
-  if (!src) return <div data-media-pic="" className={cls}><span data-media-nopic="">{work.code || tr('noCode')}</span></div>;
+  if (!src) return <div data-media-pic="" className={cls}><span data-media-nopic="">{work.code || tr('noCode')}</span><VrBadge item={work} /></div>;
   const fail = () => setFailed(previous => previous.includes(src) ? previous : [...previous, src]);
   const layout = size === 'big' ? 'big' : 'small';
   const poster = src.startsWith('/poster?');
@@ -194,6 +198,7 @@ function FilmCover({ work, size }: { work: Work; size: 'big' | 'small' | 'list' 
         ? <img src={src} loading="lazy" className="size-full object-contain" alt="" onError={fail} />
         : <ArtSlot artwork={{ kind: 'cover', html: coverImage({ code: work.code, title: work.title }, layout, false, { source: src }) }}
             onFailed={fail} />}
+      <VrBadge item={work} />
     </button>
     {preview && <ModalFrame isOpen width="collections" fitVisualViewport onOpenChange={setPreview}>
       <ModalHeader title={title} onClose={() => setPreview(false)} />
@@ -241,6 +246,7 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
   const items = useMemo(() => mergeWorks(local.items, Object.values(history)), [local.items, history]);
   const [state, setState] = useState<Work['state'][]>([]);
   const [kind, setKind] = useState<Work['kind'][]>([]);
+  const [format, setFormat] = useState<FormatMode>('exclude_vr');
   const [year, setYear] = useState('all');
   const [text, setText] = useState('');
   const [page, setPage] = useState(1);
@@ -248,7 +254,7 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
   const pending = Object.values(history).some(entry => entry.state === 'loading');
   const partial = Object.values(history).some(entry => ['failed', 'limited'].includes(entry.state));
   const years = [...new Set(items.map(item => item.date.slice(0, 4)).filter(Boolean))];
-  const visible = items.filter(item => (!state.length || state.includes(item.state)) &&
+  const visible = items.filter(item => formatMatches(item, format) && (!state.length || state.includes(item.state)) &&
     (!kind.length || kind.includes(item.kind)) && (year === 'all' || item.date.startsWith(year)) &&
     (item.code + ' ' + item.title).toLowerCase().includes(text.trim().toLowerCase()));
   const pages = Math.max(1, Math.ceil(visible.length / pageSize));
@@ -286,6 +292,7 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
     </div>
     <Facet options={states} value={state} reset="title" invert="invertState"
       change={next => { setState(next); setPage(1) }} />
+    <FormatPicker value={format} change={mode => { setFormat(mode); setPage(1) }} />
     <Facet options={kinds} value={kind} reset="anyKind" invert="invertKind"
       change={next => { setKind(next); setPage(1) }} />
     <div className={row}>
@@ -316,7 +323,7 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
       <span>{tr('selected', { count: codes.length })}</span>
       {hidden > 0 && <span className={note}>{tr('hiddenSelected', { count: hidden })}</span>}
       {!!picked.length && <Button size="small" variant="ghost" onClick={() => setSelected(new Set())}>{tr('clear')}</Button>}
-      <BatchButton codes={codes} disabled={pending} done={() => setSelected(new Set())} />
+      <BatchButton initialFormat={format} codes={codes} disabled={pending} done={() => setSelected(new Set())} />
       {pending && <span className={note}>{tr('loading')}</span>}
     </div>
   </div>;

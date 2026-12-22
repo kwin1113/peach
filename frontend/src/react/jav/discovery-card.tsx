@@ -1,3 +1,4 @@
+import { VrBadge } from '../components/video-format';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { openWithCardCover } from '../jav-detail/card-cover-entry';
 import { hasSelectionModifier } from '../../selection';
@@ -115,10 +116,11 @@ export function DiscoveryCard({ item, layout, javImage, readOnly, navigate, tag 
       data-media-pic="" data-jav-cover-box="" className={COVER_BOX}>
       <ArtSlot artwork={{ kind: 'cover', html: artwork }} identity={discoveryArtwork(item, 'small', javImage)}
         relayout={root => relayoutCovers(root, layout)} />
+      <VrBadge item={item} />
       {duration ? <span data-media-duration="">{duration}</span> : null}
     </a>
       // 没有图时这一格放状态与动作键，不能是链接：键放在 `<a>` 里一按就跟着跳进详情。点空处仍由卡片自己进详情。
-      : <div data-media-pic="" data-jav-cover-box="" className={COVER_BOX}><CoverWait item={item} readOnly={readOnly} /></div>}
+      : <div data-media-pic="" data-jav-cover-box="" className={COVER_BOX}><CoverWait item={item} readOnly={readOnly} /><VrBadge item={item} /></div>}
     {selection?.mode ? <button type="button" data-media-check="" tabIndex={-1} aria-label={t('catalog:javDiscovery.select', { code: item.code })} aria-pressed={Boolean(selected)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg></button> : null}
     <div data-media-meta="">

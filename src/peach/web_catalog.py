@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .web_state import catalog_connection
-from . import entities, interface_text, media_libraries, pt_legacy, pt_resource_labels, sample_images, settings_file
+from . import entities, interface_text, media_libraries, pt_legacy, pt_resource_labels, sample_images, settings_file, video_format
 
 from .catalog_vocabulary import (CENSORED, EDITION_ORDER, FC2_BONUS_PREFIX, FC2_MAIN_PART, PERFORMER_TAG_PREFIX,
                                  PORTRAIT, current_length_band, current_orientation, current_tag, is_performer_marker)
@@ -527,6 +527,38 @@ def _catalog_tag_filter(contract, args):
     return where, par
 
 
+def catalog_formats(contract):
+    """按账本版本汇总格式。只读文件名、来源标签和确实关联的 PT 版本，不跨番号猜测。"""
+    def read():
+        """全库批读后在内存按资产汇总，避免分页、统计和艺人片单逐项查询。"""
+        from collections import defaultdict
+
+        sources = dict(_download_source_names(contract))
+        genres, labels = defaultdict(list), defaultdict(list)
+        with catalog_connection(contract) as con:
+            if pt_legacy.has_v1(con):
+                labels.update(pt_resource_labels.labels_by_asset(con))
+            for aid, tag, source in con.execute("SELECT asset_id,tag,source FROM asset_tag"):
+                (genres if str(source).endswith(':tag') else labels)[aid].append(tag)
+            rows = con.execute("SELECT id,code,catalog_title,original_title,name FROM asset WHERE medium='video'")
+            return {aid: video_format.classify(code, title, original, name, genres=genres.get(aid), labels=labels.get(aid),
+                                                releases=(*sources.get(aid, ()), name) if name and '.' in name else sources.get(aid))
+                    for aid, code, title, original, name in rows}
+    return contract.cached_until_changed('catalog-video-formats', read, allow_stale=False,
+                                         tables=('asset_catalog', 'asset_tag', 'pt_task_file', 'pt_download_intent',
+                                                 'download_task', 'pt_client_task', 'pt_asset_visibility'))
+
+
+def _format_filter(contract, mode):
+    """在 SQL 排序和分页之前筛选，单个 JSON 参数避免大库触及 SQLite 参数数量限制。"""
+    import json
+
+    target = 'vr' if mode == 'exclude_vr' else mode
+    ids = [key for key, value in catalog_formats(contract).items() if value == target]
+    operator = 'NOT IN' if mode == 'exclude_vr' else 'IN'
+    return f"a.id {operator} (SELECT value FROM json_each(?))", json.dumps(ids)
+
+
 def catalog_filter(contract: WebContract, args):
     """视频列表与侧栏使用同一组筛选条件。"""
     trash = args.get("state") == "trash"
@@ -555,6 +587,10 @@ def catalog_filter(contract: WebContract, args):
     par.extend(tag_par)
     # 回收站是跨类型恢复入口。首页遗留的「只看有缩略图」、时长、画幅和 JAV
     # 条件只对视频成立，带进这里会再次把图片、网址快捷方式等资源藏起来。
+    if not trash and args.get('video_format') in ('exclude_vr', 'vr', 'flat', 'unknown'):
+        condition, encoded = _format_filter(contract, args['video_format'])
+        where.append(condition)
+        par.append(encoded)
     if not trash and args.get("len"):
         where.append("a.ctx_length = ?"); par.append(current_length_band(args["len"]))
     if not trash and args.get("dur_min"):
@@ -694,6 +730,16 @@ def q_items(contract: WebContract, args, *, playback_queue=False, assignment=Fal
             _catalog_totals(contract, where, par, args) if include_total else (None, None, None))
     attach_catalog_list_fields(contract, rows, assignment=assignment)
     shown = orientation_member(args)
+    if args.get('video_format') and args.get('state') != 'trash':
+        formats = catalog_formats(contract)
+        for row in rows:
+            row['video_format'] = formats.get(row['id'], 'unknown')
+        orientation = shown
+
+        def shown(member):
+            """折叠的分卷、版次只计算当前格式，避免隐藏的 VR 再从同番号卡片混入。"""
+            return ((not orientation or orientation(member))
+                    and video_format.matches(formats.get(member['id'], 'unknown'), args['video_format']))
     attach_multipart_groups(contract, rows, shown)
     attach_edition_groups(contract, rows, shown)
     return {"total": cnt, "work_total": work_total, "bytes": total_bytes, "items": rows, "has_more": has_more}
@@ -1596,7 +1642,10 @@ def q_related(contract: WebContract, aid, limit=24):
             related_tags.setdefault(asset_id, []).append(tag)
         _name_shared_tags(contract, aid, picked, related_tags)
     sources = dict(_download_source_names(contract))
+    # 首页混排的相关推荐也必须携带格式，浏览器切换时复用同一份原始候选。
+    formats = catalog_formats(contract)
     for d in picked:
+        d["video_format"] = formats.get(d["id"], "unknown")
         d["cost"] = cost_for(d['location'], d.get('path'))
         d["has_thumb"] = contract.has_snapshot(d["snapshot_path"])
         d['has_local_poster'] = (contract.poster_root / f"{d['id']}_4.jpg").is_file()

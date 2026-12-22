@@ -16,7 +16,7 @@ export const CATALOG_ANY_FIELDS = ['q', 'performer', 'studio', 'state', 'transla
 export const CATALOG_ANY_KEYS = CATALOG_ANY_FIELDS.map(field => `${field}_any` as const);
 
 export function catalogConditionAddress(params: URLSearchParams): CatalogFilters {
-  return Object.fromEntries([...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical'].map(key => [key, params.get(key) || '']));
+  return Object.fromEntries([...CATALOG_ANY_KEYS, 'video_format', 'column_filters', 'exclude_vertical'].map(key => [key, params.get(key) || '']));
 }
 
 /** 目录请求的完整口径；随机种子留在内存，地址只表达可分享的筛选。 */
@@ -31,7 +31,7 @@ export interface CatalogState extends CatalogFilters {
 const HOME_QUERY_KEYS = [
   'loc', 'creator', 'performer', 'studio', 'owner', 'tag', 'tag_match', 'len', 'dur_min', 'dur_max',
   'orient', 'region', 'year', 'sort', 'dir', 'q', 'jav',
-  'browse', 'folder', 'folder_recursive', 'translation_missing', ...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical',
+  'browse', 'folder', 'folder_recursive', 'translation_missing', 'video_format', ...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical',
 ] as const;
 
 /** 没有地址参数时 `thumb` 取哪一档：设置里打开了「首页只显示有预览图」就是 `1`。 */

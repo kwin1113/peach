@@ -3,6 +3,7 @@ import type { Page, Status } from './shared';
 
 export interface Search { search_id: string; expires_at: string; library: string; started: number }
 export interface Candidate {
+  video_format?: import('../components/video-format').VideoFormat;
   candidate_id: string; target_id: string; connection_id: string; site_id: string; release_id: string;
   site_labels?: string[]; code_key?: string; height?: number; chinese_subtitles?: boolean; verified_free?: boolean;
   name: string; transport: 'torrent' | 'magnet'; allowed_actions: string[]; reasons: string[]; match: string;

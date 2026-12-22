@@ -1,3 +1,4 @@
+import { FormatPicker } from '../components/video-format';
 /* 首页上方那一整块：两排头像（女优、厂牌），加一块两排的玻璃浮层（上排四枚视图与标签，下排读数、
  * 换一批、卡片版式与排序键），再加正文里网格上面那条交集条。回收站用同一块浮层的下排，画在管理页头下面。
  *
@@ -205,7 +206,7 @@ function Placeholders({ kind }: { kind: 'performer' | 'studio' }) {
 }
 
 /** 下排：读数、换一批、版式与排序。回收站的下排是 `TrashHead`。 */
-function Head({ count, refreshing, layout, sorts, previewOnly, actions, filters, tableContext, query }: CatalogFilterProps & { filters: ReactNode }) {
+function Head({ videoFormat, count, refreshing, layout, sorts, previewOnly, actions, filters, tableContext, query }: CatalogFilterProps & { filters: ReactNode }) {
   const [shuffling, setShuffling] = useState(false);
   const scope = tableContext?.filters || {};
   const [position, setPosition] = useCatalogListPosition(catalogListScope({ mode: 'catalog', filters: scope }));
@@ -245,6 +246,8 @@ function Head({ count, refreshing, layout, sorts, previewOnly, actions, filters,
         {/* 按名字换键：JAV 与首页各一组，React Aria 的单选组挂上之后不改 `name`。 */}
         <CatalogDisplayControls cardLayout={layout ? <Segments key={layout.name} name={layout.name} label={layout.label}
           value={layout.value} options={layout.options} onChange={actions.setLayout} /> : null} folders={<FolderBrowseToggle />} />
+        <FormatPicker menu="home-video-format" value={videoFormat}
+          change={mode => actions.chooseFacet('video_format', mode)} />
         </>} fields={filters} fieldGroup={{ role: 'group', 'aria-label': t('catalog:catalogFilter.filterAndSort') }} sorts={<SortKeys group={layout?.name === 'jav-layout' ? 'jav' : 'catalog'} sorts={sorts} filters={fieldFilters}
           onSort={(key, dir) => {
             if (position.sorting.length || position.pagination.pageIndex) setPosition(current => ({

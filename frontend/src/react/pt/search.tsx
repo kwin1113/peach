@@ -1,3 +1,4 @@
+import { FormatPicker, VrBadge, formatMatches, formatFiltered, type FormatMode } from '../components/video-format';
 /** 搜索只在用户操作时向站点发起请求。轮询、翻阅已有结果都只访问本机缓存。 */
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -94,6 +95,7 @@ function Matches({ search, status, submit, replace }: {
   search: Search; status: Status; submit?(body: Submission): void; replace?: Task;
 }) {
   const [selected, select] = useState('');
+  const [format, setFormat] = useState<FormatMode>('exclude_vr');
   const [order, setOrder] = useState<string[]>([]);
   const [selection, setSelection] = useState<string[]>([]);
   const [expired, setExpired] = useState(false);
@@ -115,7 +117,9 @@ function Matches({ search, status, submit, replace }: {
   if (expired) return <span>{pt('expired')}</span>;
   if (query.error) return <Problem error={query.error} retry={query.refetch} />;
   if (!first) return <span role="status">{pt('running')}</span>;
-  const all = query.data?.pages.filter(page => page.revision === first.revision).flatMap(page => page.items) || [];
+  const raw = query.data?.pages.filter(page => page.revision === first.revision).flatMap(page => page.items) || [];
+  // 先排除不选的格式，后续推荐、反选、换种与复核只能接触筛后的候选。
+  const all = raw.filter(item => formatMatches(item, format));
   const original = replace?.replacement;
   // 换种只接受同一目标被原下载占用的 PT 发布，未知做种人数排在最后。
   const items = original ? all.filter(item => item.target_id === original.target_id && item.transport === 'torrent'
@@ -142,6 +146,7 @@ function Matches({ search, status, submit, replace }: {
     await queryClient.invalidateQueries({ queryKey: key });
   });
   return <div className={stack}>
+    <FormatPicker value={format} change={mode => { setFormat(mode); pick([]) }} />
     <strong role="status">{label(first.state)} · {items.length}</strong>
     {first.sources.map(source => <div className={row} key={source.connection_id}>
       <span>{status.connections.find(item => item.id === source.connection_id)?.label || label(source.connection_id)} · {label(source.status)}
@@ -153,7 +158,7 @@ function Matches({ search, status, submit, replace }: {
         </Button>}
     </div>)}
     <Problem error={action.error} />
-    {!items.length && first.state !== 'running' && <p>{pt(replace ? 'switchEmpty' : order.length ? 'labelEmpty' : 'empty')}</p>}
+    {!items.length && first.state !== 'running' && <p>{raw.length && !all.length ? formatFiltered() : pt(replace ? 'switchEmpty' : order.length ? 'labelEmpty' : 'empty')}</p>}
     {!replace && <LabelPriority items={all} value={order} change={next => {
       // 只替换已选作品的版本，不能因切换标签自动扩大手动勾选的作品范围。
       const targets = new Set(picked.map(item => item.target_id));
@@ -172,7 +177,7 @@ function Matches({ search, status, submit, replace }: {
           {selectable && <input type="checkbox" className="size-4 shrink-0 cursor-pointer"
             checked={picked.some(value => value.candidate_id === item.candidate_id)}
             onChange={() => pick(toggleOne(picked, item))} />}
-          <strong>{item.site_id} · {item.name}</strong>
+          <strong>{item.site_id} · {item.name}</strong><VrBadge inline item={item} />
         </label>
         <SiteLabels item={item} />
         <span>{label(item.transport)} · {size(item.size_bytes)} · {pt('seeders')} {item.seeders ?? pt('unknown')}

@@ -791,6 +791,37 @@ it('独立下载队列按状态和番号筛选，进度来自下载器，筛选�
   expect(writes).toEqual([]);
 });
 
+it('单次搜索切换格式不重新搜站，VR 在显式选择后显示角标', async () => {
+  const { host, press, writes } = await render(<PtSearch initial="ABC-123" />, {
+    search: { ...session, search_id: 'A' },
+    'search/A': { ...complete, items: [{ ...release('vr', 'ABC-123'), video_format: 'vr' }] },
+  });
+  await press('搜索资源');
+  expect(host.textContent).toContain('已被影片格式筛除');
+  await press('VR 影片');
+  expect(host.querySelector('[data-vr-badge]')).toBeTruthy();
+  expect(writes.map(w => w.path)).toEqual(['search']);
+});
+
+it('批量默认排除 VR 且保留未知，不因免费或标签回退选入 VR，可原地切换', async () => {
+  const { press, writes } = await render(<PtSearch />, {
+    search: (body: { query: string }) => ({ ...session, search_id: body.query }),
+    'search/ABC-123': { ...complete, items: [
+      { ...release('vr', 'ABC-123'), video_format: 'vr', verified_free: true, promo_end_kind: 'indefinite' },
+      { ...release('normal', 'ABC-123'), video_format: 'unknown' }] },
+    'search/ABC-124': { ...complete, items: [{ ...release('vr2', 'ABC-124'), video_format: 'vr' }] },
+  });
+  await press('批量搜 PT');
+  await type(document.querySelector('textarea'), 'ABC-123 ABC-124');
+  await press('开始批量搜索');
+  expect(document.body.textContent).toContain('已选 1 项');
+  expect(document.body.textContent).toContain('ABC-123 normal');
+  expect(document.body.textContent).toContain('已被影片格式筛除');
+  await press('VR 影片');
+  expect(document.body.textContent).toContain('已选 2 项');
+  expect(writes.map(w => w.path)).toEqual(['search', 'search']);
+});
+
 it('站点标签按选择顺序优先于免费，未命中回退默认排序，调整顺序仅重排本地结果', async () => {
   const { press, writes } = await render(<PtSearch />, {
     search: (body: { query: string }) => ({ ...session, search_id: body.query }),

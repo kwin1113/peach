@@ -1,3 +1,4 @@
+import { formatMode } from '../components/video-format-model';
 import { apiGet, apiSend } from '../../api';
 import { withBackoff } from '../../polling';
 import { queryClient } from '../query';
@@ -29,6 +30,7 @@ export function useJavAddress(): { pathname: string; search: string } {
 }
 
 export interface Discovery extends CoverItem {
+  video_format?: import('../components/video-format').VideoFormat;
   id: number; code: string; title: string; performers: string; release_date: string;
   studio: string; link: string; cover_url: string; has_cover: boolean; wanted: boolean;
   online_cover_url?: string;
@@ -137,6 +139,7 @@ export function controlDiscoveryMetadata(action: 'start' | 'refresh' | 'cancel',
 
 /** 新作分区的筛选与排序：都写在地址栏里，刷新与返回原样恢复。`seed` 只在换一批时有值。 */
 export interface ReleaseFilters {
+  video_format?: string;
   page: number; size: number; performer: string; studio: string; tag: string; q: string; code?: string;
   sort: ReleaseSort; dir: DiscoveryDirection; seed: string;
   column_filters?: string;
@@ -162,7 +165,7 @@ export function releaseFilters(search: string): ReleaseFilters {
     ?? RELEASE_PAGE_SIZES.find(value => value === preferredSize) ?? RELEASE_PAGE_SIZE;
   return { page: Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1, size, performer: params.get('performer') || '',
     studio: params.get('studio') || '', tag: params.get('tag') || '', q: (params.get('q') || '').trim(),
-    code: params.get('code') || '',
+    code: params.get('code') || '', video_format: formatMode(params.get('video_format')),
     sort: sort === 'random' && seed ? 'random' : RELEASE_SORTS.find(([key]) => key === sort)?.[0] || 'release_date',
     dir: params.get('dir') === 'asc' ? 'asc' : 'desc', seed,
     ...(params.get('column_filters') ? { column_filters: params.get('column_filters')! } : {}) };
@@ -186,8 +189,8 @@ export function setReleaseColumn(filters: ReleaseFilters, facet: 'performer' | '
     column_filters: writeColumnFilters(readColumnFilters(filters.column_filters), RELEASE_COLUMNS[facet], selected) };
 }
 export const releaseKey = (filters: ReleaseFilters) =>
-  ['jav-releases', filters.page, filters.size, filters.performer, filters.studio, filters.tag, filters.q, filters.code || '', filters.sort, filters.dir, filters.seed, filters.column_filters || ''] as const;
-const RELEASE_FILTER_KEYS = ['performer', 'studio', 'tag', 'q', 'code', 'seed', 'column_filters'] as const;
+  ['jav-releases', filters.video_format, filters.page, filters.size, filters.performer, filters.studio, filters.tag, filters.q, filters.code || '', filters.sort, filters.dir, filters.seed, filters.column_filters || ''] as const;
+const RELEASE_FILTER_KEYS = ['video_format', 'performer', 'studio', 'tag', 'q', 'code', 'seed', 'column_filters'] as const;
 function releaseParams(filters: ReleaseFilters) {
   const params = new URLSearchParams({ page: String(filters.page), size: String(filters.size),
     sort: filters.sort, direction: filters.dir });

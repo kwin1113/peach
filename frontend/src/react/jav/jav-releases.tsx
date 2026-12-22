@@ -1,3 +1,4 @@
+import { FormatPicker } from '../components/video-format';
 /* JAV 页「新作」分区：订阅发现、还没入库的全部新作，按发行日期倒序分页。
  * 女优、厂牌两排与标签条只列这批新作里出现过的（`/api/jav/releases` 的 facets），点了在本分区里筛，
  * 不跳实体页；筛选与页码都写进地址栏。 */
@@ -117,8 +118,8 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
     if (view !== 'list') section.current?.scrollIntoView({ block: 'start' });
   };
   const clear = () => {
-    setFilters(current => ({ ...current, performer: '', studio: '', tag: '', code: '', column_filters: '', q: '', page: 1 }));
-    writeJavQuery({ performer: '', studio: '', tag: '', code: '', column_filters: '', page: '' });
+    setFilters(current => ({ ...current, video_format: 'exclude_vr', performer: '', studio: '', tag: '', code: '', column_filters: '', q: '', page: 1 }));
+    writeJavQuery({ video_format: '', performer: '', studio: '', tag: '', code: '', column_filters: '', page: '' });
     clearText();
   };
   /* 列表模式的表头直接给出方向。 */
@@ -168,7 +169,7 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
   }, [reading, releases]);
   /* 筛选结果里有从没读过的就起一轮；同一组筛选每次挂载只起一次，停下、失败的那一轮不在这里重启。 */
   const started = useRef('');
-  const scope = JSON.stringify([filters.performer, filters.studio, filters.tag, filters.column_filters, filters.q, filters.code, filters.sort, filters.dir, filters.seed]);
+  const scope = JSON.stringify([filters.video_format, filters.performer, filters.studio, filters.tag, filters.column_filters, filters.q, filters.code, filters.sort, filters.dir, filters.seed]);
   const unread = !releases.isPlaceholderData && (releases.data?.metadata_unread || 0) > 0 && !reading;
   const metadataAction = useAction();
   const startMetadata = () => void metadataAction.run('start', async signal => {
@@ -193,7 +194,7 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
   const tagsPending = waiting || (reading && !tagChoices.length);
   const facetError = data ? undefined : releases.error;
   const rectangle = useJavRectangle(!waiting);
-  const filtered = !!(filters.performer || filters.studio || filters.tag || filters.column_filters || filters.q || filters.code);
+  const filtered = !!(filters.video_format !== 'exclude_vr' || filters.performer || filters.studio || filters.tag || filters.column_filters || filters.q || filters.code);
   const pages = Math.max(1, Math.ceil((data?.total || 0) / filters.size));
   useEffect(() => {
     if (!data || releases.isPlaceholderData || filters.page <= pages) return;
@@ -231,6 +232,10 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
         <FilterToolbarControls tools={<>
           <Shuffle onPress={reshuffle} busy={filters.sort === 'random' && releases.isFetching} />
           <CatalogDisplayControls cardLayout={<Segments label={t('catalog:entityFilter.javCardLayout')} value={layout} options={JAV_LAYOUTS} onChange={storeJavLayout} />} />
+          <FormatPicker menu="release-video-format" value={filters.video_format} change={mode => {
+            setFilters(current => ({ ...current, video_format: mode, page: 1 }));
+            writeJavQuery({ video_format: mode, page: '' });
+          }} />
         </>} fields={<>
           <FilterDropdown id="jav-release-performers" orderKey="performer" label={t('catalog:shared.performers')}
             pending={waiting} error={facetError} withAvatar

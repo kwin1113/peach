@@ -10,6 +10,12 @@ const seed = () => 'fresh-seed';
 const initial = (pathname = '/', search = '') => initialCatalogFilters({ pathname, search }, preferences, seed);
 
 describe('目录地址与默认范围', () => {
+  it('格式分享地址保留选择，重置后恢复默认排除 VR', () => {
+    const filters = initial('/', '?video_format=vr');
+    const address = new URL(homePath(filters), 'https://peach.test');
+    expect(initial(address.pathname, address.search).video_format).toBe('vr');
+    expect(resetCatalogFilters(filters, preferences, seed).video_format).toBe('');
+  });
   it('发行年份多选随分享地址恢复，重置清除年份', () => {
     const filters = initial('/', '?loc=smb&year=2024,none&q=作品');
     const address = new URL(homePath(filters), 'https://peach.test');
@@ -83,7 +89,7 @@ describe('目录地址与默认范围', () => {
     const previous = initial('/flagged', '?loc=online&owner=none&creator=x&region=CN&jav=1&thumb=1');
     const state = resetCatalogFilters(previous, preferences, seed);
     expect(state).toEqual({
-      column_filters: '', exclude_vertical: '', q_any: '', performer_any: '', studio_any: '', state_any: '', translation_missing_any: '',
+      video_format: '', column_filters: '', exclude_vertical: '', q_any: '', performer_any: '', studio_any: '', state_any: '', translation_missing_any: '',
       loc: 'online', creator: '', performer: '', studio: '', owner: '', tag: '', tag_match: 'all', len: '',
       dur_min: '', dur_max: '', orient: '', region: '', year: '', state: '', sort: 'new', dir: 'asc',
       seed: 'fresh-seed', q: '', jav: '', thumb: '0',

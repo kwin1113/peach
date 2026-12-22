@@ -25,7 +25,9 @@ class FilmographyTests(PerformerFeedFixture):
                             (9000 + i, str(i)))
                 con.execute("INSERT INTO asset_entity(asset_id,entity_id,role,source) VALUES(?,?,'performer','test')",
                             (9000 + i, self.performer))
+            con.execute("INSERT INTO asset_tag(asset_id,tag,source) VALUES(9001,'8KVR','javdb:tag')")
         local = self.read()
+        self.assertEqual(local['items'][0]['video_format'], 'vr')
         self.assertEqual(len(local["items"]), 1)
         self.assertEqual({s["id"] for s in local["sources"]}, {"dmm:1051912", "javdb:pRMq"})
         self.assertFalse(self.transport.requests)

@@ -1,3 +1,4 @@
+import { VrBadge } from './video-format';
 /* 馆藏里的一张作品卡：目录网格、资料页作品区、竖屏带与详情页的接着看都是它。
  *
  * 形状：封面格在上，下面一行头像、两行标题、一行署名与大小，再一行
@@ -292,6 +293,7 @@ function VideoCard({ item, variant, layout, selected, selectMode, seekSeconds, h
         ? <ArtworkGapView gap={gap} item={item} onRetry={retry} />
         : <ArtSlot artwork={artwork} identity={`${identity}#${attempt}`} relayout={(root) => relayoutCovers(root, size)}
           onFailed={onFailed} />}
+      <VrBadge item={item} />
       <div data-media-badge="" dangerouslySetInnerHTML={{ __html: helpers.badgeHtml(item.location || '', item.cost || '') }} />
       <span data-media-check=""><Icon name="check" /></span>
       <span data-media-trash-mark=""><Icon name="trash" /><b>{t('shell:shared.trash')}</b></span>

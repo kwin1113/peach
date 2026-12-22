@@ -17,7 +17,7 @@ function work(code: string, state = 'missing', kind = 'solo', date = '2025-03-01
 }
 
 /** 挂载真实入口，记录查询和投递行为。 */
-async function open(partial = false) {
+async function open(partial = false, vr = false) {
   const calls: string[] = [];
   vi.stubGlobal('fetch', async (url: string) => {
     calls.push(url);
@@ -28,7 +28,7 @@ async function open(partial = false) {
       return Response.json({ items: [work('CC-003', 'missing', 'compilation', '2021-04-02')] });
     }
     if (args.get('page') === '2') return Response.json({ items: [work('BB-002', 'downloading')] });
-    if (args.get('source')) return Response.json({ items: [work('AA-001'), work('DD-004', 'missing', 'group')], next: 2 });
+    if (args.get('source')) return Response.json({ items: [{ ...work('AA-001'), video_format: vr ? 'vr' : 'unknown' }, work('DD-004', 'missing', 'group')], next: 2 });
     return Response.json({ items: [work('AA-001', 'owned')], sources: [{ id: 'dmm:1' }, { id: 'javdb:b' }] });
   });
   await mount(<QueryClientProvider client={queryClient}><Filmography id={8} name="Test" /></QueryClientProvider>);
@@ -188,4 +188,13 @@ it('跨页全选超过 30 部仍可传给 PT，已入库和下载中仍不可勾
   await click(buttonNamed('批量搜 PT'));
   await settle();
   expect(document.querySelector('textarea')?.value.split('\n').sort()).toEqual(rows.map(r => r.code));
+});
+
+it('艺人跨站去重保留 VR 证据，独立于作品类型筛选', async () => {
+  await open(false, true);
+  expect(document.querySelectorAll('[data-film-work]')).toHaveLength(3);
+  await click(buttonNamed('VR 影片'));
+  expect(document.querySelectorAll('[data-film-work]')).toHaveLength(1);
+  expect(document.querySelector('[data-film-work]')?.textContent).toContain('AA-001');
+  expect(document.querySelector('[data-film-work] [data-vr-badge]')).not.toBeNull();
 });
