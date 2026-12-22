@@ -874,3 +874,18 @@ it('已移除的未完成任务保留历史，不列入暂停和需处理', asyn
     expect(queue.textContent).not.toContain(task.title);
   }
 });
+
+it('轮换累计保留，连续三次停滞才提醒换种，已恢复和暂停不再提醒', async () => {
+  const waiting = { ...task, download_state: 'pending', asset_ids: [], rotation: { count: 5, streak: 3, last_at: '2026-01-01T01:00:00Z' } };
+  const { host, writes } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': { client_tasks: { items: [waiting,
+      { ...waiting, id: '2', title: '恢复', rotation: { count: 6, streak: 0 } },
+      { ...waiting, id: '3', title: '暂停', download_state: 'paused' }] }, pending_intents: [] },
+  });
+  expect(host.textContent).toContain('已轮换 5 次');
+  expect(host.textContent).toContain('已轮换 6 次');
+  expect(host.textContent?.match(/建议换种/g)).toHaveLength(1);
+  await click(host.querySelector('[aria-label="需处理"]'));
+  expect(host.querySelectorAll('article')).toHaveLength(1);
+  expect(writes).toEqual([]);
+});

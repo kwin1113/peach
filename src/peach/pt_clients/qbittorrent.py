@@ -441,6 +441,11 @@ class QBittorrentAdapter(DownloaderAdapter):
         speed = int_or_none(row.get("dlspeed"))
         eta = int_or_none(row.get("eta"))
         return TorrentSnapshot(
+            completed_bytes=int_or_none(row.get("completed")),
+            downloaded_bytes=int_or_none(row.get("downloaded")),
+            # 缺少强制状态、队列关闭或内容已完成时不授权调序。
+            queue_position=(int_or_none(row.get("priority")) if row.get("force_start") is False
+                            and (int_or_none(row.get("amount_left")) or 0) > 0 else None),
             download_bps=speed if speed is not None and speed >= 0 else None,
             eta_seconds=eta if eta is not None and 0 <= eta < 8640000 else None,
             info_hash=info_hash, hash_version=hash_version, download_state=download,
@@ -457,6 +462,26 @@ class QBittorrentAdapter(DownloaderAdapter):
             added_at=epoch_to_iso(row.get("added_on")),
             tags=tuple(t.strip() for t in str(row.get("tags") or "").split(",") if t.strip()),
             error_kind="client_error" if state in ("error", "missingFiles") else None)
+
+    def move_to_back(self, snapshot: TorrentSnapshot) -> bool:
+        """只发一次移尾请求。用同一实例的锁串行复查，绝不走暂停或删除接口。"""
+        with self._lock:
+            key = normalize_info_hash(snapshot.info_hash)
+            rows = self.list_torrents()
+            current = next((r for r in rows if r.info_hash == key), None)
+            if (not current or not current.queue_position or current.queue_position < 1
+                    or current.raw_state not in ('downloading', 'stalledDL') or current.download_bps != 0
+                    or current.added_at != snapshot.added_at or current.save_root != snapshot.save_root
+                    or current.completed_bytes != snapshot.completed_bytes
+                    or current.downloaded_bytes != snapshot.downloaded_bytes
+                    or current.progress != snapshot.progress or current.queue_position != snapshot.queue_position
+                    or not any(r.raw_state == 'queuedDL' and (r.queue_position or 0) > current.queue_position
+                               for r in rows)):
+                return False
+            response = self._send("POST", "/api/v2/torrents/bottomPrio", action="control",
+                                  read_only=False, data={"hashes": key})
+            # 排队功能被关闭时 qB 明确拒绝该指令，不能保留待确认的计数。
+            return response.status_code == 200
 
     # -- 提交与控制
     def add(self, request: AddRequest) -> AddResult:

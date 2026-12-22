@@ -248,6 +248,10 @@ class TorrentSnapshot:
     # 保留实时传输数据，不写入账本。None 表示未提供，零速仍是有效观测。
     download_bps: int | None = None
     eta_seconds: int | None = None
+    # 只有提供精确字节与正常排队位置的下载器才能参与轮换。
+    completed_bytes: int | None = None
+    downloaded_bytes: int | None = None
+    queue_position: int | None = None
 
     def task_row(self) -> dict[str, Any]:
         """对齐 `pt_client_task` 列的行形状：P05/P06 直接取用，归属与代次由上层补。"""

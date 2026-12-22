@@ -20,6 +20,7 @@ export interface Task extends Omit<Snapshot, 'trackers'> {
   // 队列只包含摘要，展开后由详情接口补充 Tracker。
   trackers?: Snapshot['trackers'];
   removed?: boolean;
+  rotation?: { count: number; streak: number; last_at?: string; idle_minutes?: number | null; enabled?: boolean } | null;
   library_id?: string; downloader_id?: string; switch_state?: string | null;
   replacement?: { target_id: string; site_id: string; release_id: string } | null;
   size_bytes?: number | null; download_bps?: number | null; eta_seconds?: number | null;
@@ -108,6 +109,12 @@ function Controls({ task }: { task: Task }) {
 }
 
 /** 完成、入库和做种分开计算。下载完成后仍可能出现整理冲突或 Tracker 错误。 */
+/** 只提醒仍在下载或排队的任务，已恢复、暂停或已在换种的任务不重复催促。 */
+function needsRotationReview(task: Task) {
+  return !task.removed && !task.stale && !task.switch_state && (task.rotation?.streak ?? 0) >= 3
+    && ['downloading', 'pending'].includes(task.download_state) && !task.download_bps;
+}
+
 const filters = ['queueAll', 'queueActive', 'queueWaiting', 'queuePaused', 'queueDone', 'queueIssues'] as const;
 type Filter = typeof filters[number];
 type Entry = { task: Task; intent?: never } | { intent: Intent; task?: never };
@@ -128,7 +135,7 @@ function matches(entry: Entry, filter: Filter): boolean {
     case 'queuePaused': return task.download_state === 'paused';
     case 'queueDone': return task.download_state === 'completed';
     // 短暂的同步等待不计入异常，但真实错误仍独立显示；控制权限继续由 stale 限制。
-    case 'queueIssues': return (task.stale && !task.syncing) || ['error', 'unknown'].includes(task.download_state)
+    case 'queueIssues': return needsRotationReview(task) || (task.stale && !task.syncing) || ['error', 'unknown'].includes(task.download_state)
       || ['conflict', 'failed'].includes(task.organization_state) || task.seeding_state === 'tracker_error'
       || task.metadata_state === 'failed';
   }
@@ -219,6 +226,14 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
       </Button>
     </div>
     {!task.removed && <Transfer task={task} />}
+    {task.rotation && (task.rotation.count > 0 || (task.rotation.idle_minutes ?? 0) > 0) &&
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-secondary">
+        {!!task.rotation.count && <span>{pt('rotationCount', { count: task.rotation.count })}</span>}
+        {!!task.rotation.idle_minutes && <span>{pt('rotationIdle', { minutes: task.rotation.idle_minutes })}</span>}
+        {needsRotationReview(task) && <span className="text-status-rose-text">
+          {pt('rotationReview', { times: task.rotation.streak })}
+        </span>}
+      </div>}
     {task.switch_state && <p role="status" className={note}>
       {task.switch_state === 'submitted' ? pt('switchReview') : pt('switchPending', { state: label(task.switch_state) })}
     </p>}
@@ -227,6 +242,7 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
     {open !== undefined && <div hidden={!open}>
       <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">
         <span className={note}>{name} · {label(task.ownership)}</span>
+        {task.rotation?.last_at && <span className={note}>{pt('rotationLast', { time: date(task.rotation.last_at) })}</span>}
         {!task.removed && <States data={{ ...task, trackers: detail.data?.trackers ?? task.trackers ?? [] }} progress={task.progress} />}
         {!task.removed && writable && task.ownership !== 'adopted_observe' && <Controls task={task} />}
         {open && <>
@@ -254,7 +270,8 @@ export function PtActivity() {
   const writable = Boolean(status.data?.writable && !status.error && !feed.error);
   // 请求失败时缓存仍可浏览，但不能继续把旧速度标为实时读数。
   const items = snapshot?.client_tasks?.items || [];
-  const tasks = feed.error ? items.map(task => ({ ...task, download_bps: null, eta_seconds: null })) : items;
+  const tasks = feed.error ? items.map(task => ({ ...task, stale: true, download_bps: null, eta_seconds: null,
+    rotation: task.rotation && { ...task.rotation, idle_minutes: null } })) : items;
   const entries: Entry[] = [
     ...(snapshot?.pending_intents ?? []).map(intent => ({ intent })),
     ...tasks.map(task => ({ task })),
@@ -289,6 +306,11 @@ export function PtActivity() {
           onClick={() => toggle('search')}>{pt('queueSearch')}</Button>}
       </div>
     </div>
+    {tasks.some(t => t.rotation?.enabled && !t.removed && ['downloading', 'pending'].includes(t.download_state)) &&
+      <details className={note}>
+        <summary className="cursor-pointer text-text-secondary">{pt('rotationTitle')}</summary>
+        <p className="mt-1">{pt('rotationPolicy')}</p>
+      </details>}
     <Problem error={feed.error || status.error} retry={refreshPt} />
     {status.data?.mounts?.filter(value => value.state !== 'online').map(value =>
       <p key={value.id} role="status">{pt('mount')} · {value.id} · {label(value.state)}</p>)}

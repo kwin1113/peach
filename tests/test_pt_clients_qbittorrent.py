@@ -188,6 +188,28 @@ class ProbeTests(unittest.TestCase):
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_rotation_only_moves_the_selected_idle_torrent(self):
+        """真实协议字段与提交表单，复核后有流量、无候补或强制下载都不得写。"""
+        row = dict(hash='1'*40, state='stalledDL', dlspeed=0, priority=3, progress=0.2, completed=20,
+                   downloaded=21, amount_left=80, force_start=False, added_on=1700000000, save_path='/data')
+        waiter = dict(row, hash='2'*40, state='queuedDL', priority=6)
+        stub = QBittorrentStub(torrents=[row, waiter])
+        unit = adapter(stub)
+        snap = unit.list_torrents()[0]
+        self.assertEqual((snap.queue_position, snap.completed_bytes, snap.downloaded_bytes), (3, 20, 21))
+        for change in ({'force_start': True}, {'force_start': None}, {'priority': 0}, {'state': 'uploading'},
+                       {'state': 'forcedDL'}, {'state': 'stoppedDL'}, {'downloaded': 22},
+                       {'amount_left': 0}, {'dlspeed': 1}, {'added_on': 1700000001}):
+            stub.torrents = [dict(row, **change), waiter]
+            self.assertFalse(unit.move_to_back(snap))
+        stub.torrents = [row]
+        self.assertFalse(unit.move_to_back(snap))
+        stub.torrents = [row, waiter]
+        self.assertTrue(unit.move_to_back(snap))
+        posts = [r for r in stub.requests if r.method == 'POST' and '/torrents/' in r.url.path]
+        self.assertEqual([(r.url.path, form_fields(r)) for r in posts],
+                         [('/api/v2/torrents/bottomPrio', {'hashes': row['hash']})])
+
     def test_queue_transfer_metrics(self):
         """qB 速度和剩余时间沿用列表字段，未知时间不能显示成数十天。"""
         client = adapter(QBittorrentStub())

@@ -353,6 +353,17 @@ class TaskRoutesTests(unittest.TestCase):
         self.assertIn('stop', self.get('tasks/5')['allowed_actions'])
         self.assertEqual(self.get(self.send('stop', idempotency_key='c'*20))['state'], 'succeeded')
 
+    def test_queue_only_exposes_confirmed_rotation_fields(self):
+        """队列和详情显示同一条累计记录，缺省不暴露底层处理状态。"""
+        from peach import routes_v1_core
+        self.client.app.include_router(routes_v1_core.router)
+        with self.db.write_transaction(notify=False) as conn:
+            conn.execute("""UPDATE pt_download_intent SET budget_json=json_set(budget_json,'$.rotation',
+                         json('{"count":4,"streak":0,"pending":{"position":1},"completed":80}'))""")
+        task = self.get('activity-downloads?view=queue')['client_tasks']['items'][0]
+        self.assertEqual(task['rotation'], dict(count=4, streak=0, enabled=False, idle_minutes=None, last_at=None))
+        self.assertEqual(self.get('tasks/5')['rotation'], task['rotation'])
+
     def test_queue_all_pages_and_metrics(self):
         """首屏摘要覆盖跨页任务，原游标保持兼容，过期时撤下实时速率。"""
         from peach import routes_v1_core

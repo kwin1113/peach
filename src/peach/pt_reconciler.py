@@ -280,6 +280,17 @@ class Reconciler:
                           size_bytes=snap.selected_size if snap.selected_size is not None else snap.total_size,
                           download_bps=snap.download_bps, eta_seconds=snap.eta_seconds,
                           uploaded=snap.uploaded, seeding_seconds=snap.seeding_seconds)
+            # 从每次成功的下载器采样累计连续空闲时间。断档、重启、旧任务被重加均重新计时。
+            previous = self._last.get(tid)
+            identity = (snap.added_at, snap.completed_bytes, snap.downloaded_bytes, snap.progress)
+            values.update(completed_bytes=snap.completed_bytes, downloaded_bytes=snap.downloaded_bytes,
+                          queue_position=snap.queue_position, added_at=snap.added_at, transfer=identity)
+            if (snap.raw_state in ('downloading', 'stalledDL') and snap.download_bps == 0
+                    and snap.added_at and (snap.queue_position or 0) > 0 and snap.progress is not None
+                    and 0 <= snap.progress < 1 and snap.completed_bytes is not None and snap.completed_bytes >= 0
+                    and snap.downloaded_bytes is not None and snap.downloaded_bytes >= 0):
+                continuous = (previous and previous.deadline > now and previous.values.get('transfer') == identity)
+                values['idle_since'] = previous.values.get('idle_since', now) if continuous else now
             self._last[tid] = _Observation(now + 2 * period, values)
             if snap.files:
                 self._details[tid] = now + 300

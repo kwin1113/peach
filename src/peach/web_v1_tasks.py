@@ -14,6 +14,7 @@ from .pt_types import DownloadState, INVALID_INPUT, NOT_FOUND, SeedingState, Tra
 # 所有视图共用同一份血缘。观察任务可能没有意图，清理发布观测也不能丢失资产。
 _TASKS = f"""
 SELECT t.*, i.reason intent_reason, i.target_id, g.edition_goal,
+       json_extract(i.budget_json,'$.rotation') rotation_json,
        json_extract(i.budget_json,'$.remote_id') release_id, i.mapping_id original_mapping,
        alt.submission_state switch_state, d.label,d.enabled,d.generation,d.capabilities_json,
        COALESCE(g.library_id,json_extract(b.binding_json,'$.library_id')) library_id,
@@ -145,7 +146,18 @@ def _view(state, row, files, metadata, busy):
             and row['site_id'] and row['release_id'] and not title.startswith('manual:')
             and row['mapping_id'] and row['mapping_id'] == row['original_mapping'] and not row['switch_state']):
         replacement = dict(target_id=str(row['target_id']), site_id=row['site_id'], release_id=row['release_id'])
-    return dict(replacement=replacement, switch_state=row['switch_state'],
+    # 仅显示确认的历史和本轮观察时长。内部检查点、字节基线与代次不进入接口。
+    rotation = None
+    job = getattr(getattr(state, 'pt', None), 'rotation', None)
+    record = json.loads(row['rotation_json'] or '{}')
+    enabled = bool(job and job.target == (row['downloader_id'], row['downloader_generation'])
+                   and row['ownership'] == 'peach_managed' and actions.online(row))
+    if enabled or record.get('count'):
+        since = sample.get('idle_since') if enabled and not stale and live else None
+        rotation = dict(count=record.get('count', 0), streak=record.get('streak', 0),
+                        last_at=record.get('last_at'), enabled=enabled,
+                        idle_minutes=int((job.clock() - since) // 60) if since is not None else None)
+    return dict(replacement=replacement, switch_state=row['switch_state'], rotation=rotation,
                 id=str(row['id']), revision=row['revision'], title=title, removed=removed, library_id=row['library_id'],
                 size_bytes=sample.get('size_bytes'), download_bps=speed,
                 eta_seconds=sample.get('eta_seconds') if speed else None,

@@ -5,6 +5,8 @@ from dataclasses import replace
 from datetime import UTC, datetime
 import json
 import logging
+import os
+import re
 import threading
 import time
 
@@ -165,6 +167,11 @@ class Workers:
                                     wake=self.wake.set, paused=self.paused, mapping_check=self.mapping_check)
         self.reconciler = Reconciler(state.database, self.adapters.client, registry=REGISTRY,
                                      on_ingested=self.on_ingested)
+        # 生产开启仅授权指定实例和代次，其他下载器保持原有调度。
+        from .pt_rotation import Rotation
+        target = os.getenv('PEACH_QB_ROTATION', '')
+        self.rotation = (Rotation(state.database, self.reconciler, self.adapters.client, self.paused, target)
+                         if re.fullmatch(r'[1-9][0-9]{0,8}:[1-9][0-9]{0,8}', target) else None)
         self.metadata = MetadataQueue(state, self.paused)
         self.actions = threading.Event()
         # 复制可能持续很久，不能占用下载器控制、轮询或资料采集线程。
@@ -245,6 +252,9 @@ class Workers:
         # 单独的定时作业，离线和慢响应不阻塞下载、整理或元数据采集。
         self.scheduler.add_job(self.subtitle_tick, "interval", seconds=60, id="library-subtitles",
                                max_instances=1, coalesce=True)
+        if self.rotation:
+            self.scheduler.add_job(self.rotation.run, "interval", seconds=30, id="pt-queue-rotation",
+                                   max_instances=1, coalesce=True)
         self.scheduler.start()
 
     def subtitle_tick(self):
