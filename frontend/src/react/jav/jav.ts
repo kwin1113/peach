@@ -204,7 +204,8 @@ export function fetchReleases(filters: ReleaseFilters, signal: AbortSignal) {
 export function releaseDateQuery(filters: ReleaseFilters) {
   const columnFilters = writeColumnFilters(readColumnFilters(filters.column_filters), 'release', undefined);
   const params = new URLSearchParams({ column: 'release' });
-  for (const key of ['performer', 'studio', 'tag', 'q', 'code'] as const) {
+  // 日期只忽略自己的范围，保留影片格式，避免菜单列出筛选后没有作品的日期。
+  for (const key of ['video_format', 'performer', 'studio', 'tag', 'q', 'code'] as const) {
     if (filters[key]) params.set(key, filters[key]);
   }
   if (columnFilters) params.set('column_filters', columnFilters);

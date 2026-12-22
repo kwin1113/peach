@@ -45,5 +45,6 @@ class VideoFormatTests(FeedWebFixture):
                           side_effect=lambda code, *_a, **_k: {'tags': [{'name': 'Virtual Reality'}]} if code == 'ABC-113' else {}):
             vr = web_jav_discovery.q_jav_releases(self.contract, {'video_format': 'vr', 'size': 1})
             self.assertEqual((vr['total'], len(vr['items'])), (2, 1))
+            self.assertEqual(vr['candidate_total'], 3)
             regular = web_jav_discovery.q_jav_releases(self.contract, {'video_format': 'exclude_vr'})
             self.assertEqual([i['code'] for i in regular['items']], ['ABC-112'])

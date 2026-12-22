@@ -405,10 +405,8 @@ def _release_listing(contract, connection, args):
                              {key: kind for key, (kind, _) in RELEASE_RANGE_COLUMNS.items()})
     matches = _release_matcher({facet: str(args.get(facet) or "").strip() for facet in RELEASE_FACETS},
                                str(args.get("q") or "").strip().casefold(), filters,
-                               _code_filter_key(str(args.get("code") or "")[:80]))
+                               _code_filter_key(str(args.get("code") or "")[:80]), args.get("video_format"))
     rows = _release_rows(contract, connection, taste="taste" in filters or (sort == "taste" and not args.get('column')))
-    # 分类在切页与计算筛选项之前完成，读取资料动作也只处理当前可见范围。
-    rows = [row for row in rows if video_format.matches(row.get('video_format'), args.get('video_format'))]
     if not args.get('column'):
         rows = _release_order(rows, sort, descending, str(args.get("seed") or ""))
     return rows, [row for row in rows if matches(row)], matches, sort, descending
@@ -469,9 +467,12 @@ def _code_filter_key(value):
     return re.sub(r"[\s_\-‐‑‒–—―]+", "", unicodedata.normalize("NFKC", value).casefold())
 
 
-def _release_matcher(chosen, query, columns=None, code=""):
+def _release_matcher(chosen, query, columns=None, code="", mode=None):
     """筛选判据：文字匹配番号、标题、出演、厂牌与标签，三个维度各按所选值；`skip` 的那一维不看。"""
     def matches(row, skip=None):
+        # 只筛显示结果、日期和分面选项。保留原始全集，计数分母不随格式变化。
+        if not video_format.matches(row.get('video_format'), mode):
+            return False
         if code and code not in _code_filter_key(row["code"] or ""):
             return False
         if query and query not in " ".join([row["code"] or "", row["title"] or "", row["performers"], row["studio"] or "",

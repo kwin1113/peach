@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { discoveryArtwork, javLibraryPath, javPath, javTab, type Discovery } from '../../src/react/jav/jav';
 import { controlDiscoveryMetadata, discoveryKey, fetchDiscoveries, fetchDiscoveryMetadata, fetchReleases, releaseFilters,
-  releaseKey, releaseColumnValues, releaseColumnSelection, setReleaseColumn } from '../../src/react/jav/jav';
+  releaseDateQuery, releaseKey, releaseColumnValues, releaseColumnSelection, setReleaseColumn } from '../../src/react/jav/jav';
 import { discoveryScore, recommendationScore } from '../../src/react/jav/discovery-sorts';
 import { vi } from 'vitest';
 import { advanceImageFallback } from '../../src/card-art/image-fallback';
@@ -85,6 +85,7 @@ it('新作页大小从地址恢复，查询参数与缓存按页大小隔离', a
   expect(filters).toMatchObject({ page: 3, size: 50, tag: '剧情', sort: 'duration', dir: 'asc' });
   expect(releaseKey(filters)).not.toEqual(releaseKey({ ...filters, size: 20 }));
   expect(releaseKey(filters)).not.toEqual(releaseKey({ ...filters, video_format: 'vr' }));
+  expect(releaseDateQuery({ ...filters, video_format: 'vr' }).key).not.toEqual(releaseDateQuery(filters).key);
   for (const size of ['0', '-1', '2.5', '101', 'Infinity', 'unknown']) {
     expect(releaseFilters(`?size=${size}`).size).toBe(24);
   }
