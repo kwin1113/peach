@@ -12,9 +12,14 @@ import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { ArtSlot } from '../components/art-slot';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/base/buttons/button';
-import { Input } from '@/components/base/input/input';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
+import { SearchField } from '@/components/base/search-field/search-field';
+import { FilterOption, FilterOptions } from '../components/filter-options';
+import { Progress } from '../components/progress';
+import { StatusLabel } from '../components/status-label';
+import { Note } from '../components/note';
 import { apiGet } from '../../api';
-import { t } from '../../i18n';
+import { interfaceLanguage, t } from '../../i18n';
 import { Pagination } from '../components/table-pagination';
 import { BatchButton } from '../pt/batch';
 import { Select, SelectItem } from '../components/select';
@@ -145,7 +150,7 @@ function RetrySource({ entry, retry }: { entry: History; retry(): void }) {
     return () => clearTimeout(timer);
   }, [wait]);
   return wait > 0 && entry.retryAt
-    ? <span role="status">{tr('cooldown', { time: new Date(entry.retryAt).toLocaleTimeString() })}</span>
+    ? <span role="status">{tr('cooldown', { time: new Date(entry.retryAt).toLocaleTimeString(interfaceLanguage) })}</span>
     : <Button size="small" variant="secondary" onClick={retry}>{tr('retry')}</Button>;
 }
 
@@ -160,14 +165,17 @@ function Facet<T extends string>({ options, value, change, reset, invert }: {
     const next = value.includes(option) ? value.filter(item => item !== option) : [...value, option];
     change(next.length === options.length ? [] : next);
   }
-  return <div className={row} role="group" aria-label={tr(reset)}>
-    <Button size="small" variant={!value.length ? 'primary' : 'secondary'} aria-pressed={!value.length}
-      onClick={() => change([])}>{tr(reset)}</Button>
-    {options.map(option => <Button key={option} size="small" aria-pressed={value.includes(option)}
-      variant={value.includes(option) ? 'primary' : 'secondary'} onClick={() => toggle(option)}>{tr(option)}</Button>)}
-    {/* 反选使用整组定义，后续到达的新分页和另一组的筛选都不改变其含义。 */}
-    <Button size="small" variant="ghost" disabled={!value.length}
+  const label = tr(reset === 'title' ? 'stateLabel' : 'kindLabel');
+  return <div className={row}>
+    <span className="min-w-16 text-body-2-regular text-text-secondary">{label}</span>
+    {/* 窄屏将反选放在行标题右侧，保留整行宽度给筛选项。 */}
+    <Button size="xs" variant="ghost" className="ml-auto bg-transparent sm:order-last sm:ml-0" disabled={!value.length}
       onClick={() => change(options.filter(item => !value.includes(item)))}>{tr(invert)}</Button>
+    <FilterOptions label={label}>
+      <FilterOption active={!value.length} name={tr(reset)} change={() => change([])} />
+      {options.map(option => <FilterOption key={option} active={value.includes(option)} name={tr(option)}
+        change={() => toggle(option)} />)}
+    </FilterOptions>
   </div>;
 }
 
@@ -218,12 +226,14 @@ function FilmTile({ work, size, checked, disabled, toggle }: {
     className={compact ? 'flex min-w-0 items-center gap-3 border-t border-separator-border pt-3' : undefined}>
     <FilmCover work={work} size={size} />
     <div className="min-w-0 flex-1">
-      <label className={row}>
-        <input type="checkbox" className="size-4 shrink-0" disabled={disabled}
-          checked={checked} onChange={event => toggle(event.target.checked)} />
-        <strong>{work.code || tr('noCode')}</strong>
-        <span className={note}>{tr(work.state)}</span>
-      </label>
+      <div className={row}>
+        <Checkbox size="sm" isDisabled={disabled} isSelected={checked} onChange={toggle}>
+          <strong className="text-body-medium">{work.code || tr('noCode')}</strong>
+        </Checkbox>
+        <StatusLabel tone={work.state === 'owned' ? 'success' : work.state === 'downloading' ? 'progress' : 'neutral'}>
+          {tr(work.state)}
+        </StatusLabel>
+      </div>
       <div className="line-clamp-2 text-body-2-regular" title={work.title}>{work.title}</div>
       <div className={row}>
         <span className={note}>{work.date || tr('undated')} · {tr(work.kind)}</span>
@@ -285,42 +295,48 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
     list.current?.scrollIntoView?.({ block: 'start' });
   }
   const tools = <div className={card} data-film-tools="">
-    <div className={row}>
-      <CatalogDisplayControls cardLayout={<Segments label={t('catalog:entityFilter.javCardLayout')}
-        value={javLayout()} options={JAV_LAYOUTS} onChange={storeJavLayout} />} />
-      <span className={note}>{tr('coverHint')}</span>
+    <div className={row + ' justify-between'}>
+      <div className="flex min-w-0 grow basis-44 flex-wrap items-center gap-x-2 gap-y-1">
+        <strong className="text-title-3-medium">{tr('progress', { owned, total: items.length })}</strong>
+        <span className={note}>{tr(pending ? 'loading' : partial ? 'partial' : 'known')}</span>
+      </div>
+      {/* 视图和卡片大小一起换行，不能让两组图标挤窄馆藏读数。 */}
+      <div className="flex max-w-full flex-wrap items-center gap-2">
+        <CatalogDisplayControls cardLayout={<Segments label={t('catalog:entityFilter.javCardLayout')}
+          value={javLayout()} options={JAV_LAYOUTS} onChange={storeJavLayout} />} />
+      </div>
+    </div>
+    <Progress meter tinted label={tr('collection')} max={items.length || 1} value={owned} />
+    <div className={row + ' justify-between'}>
+      <div className={row}>
+        {!local.sources.length && <span className={note}>{tr('noSources')}</span>}
+        {Object.values(history).map(entry => <div className={row} key={entry.source.id}>
+          <span className={note}>{provider(entry.source.id)} · {entry.items.length}
+            {entry.total != null ? ' / ' + entry.total : ''} · {tr(entry.state)}</span>
+          {entry.state === 'failed' && <RetrySource entry={entry} retry={() => load(entry.source, entry)} />}
+        </div>)}
+      </div>
+      <MoreSources entity={entity} history={history} add={load} />
+    </div>
+    <div className="inline-grid w-full min-w-0 items-center gap-2 border-t border-separator-border pt-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
+      <div data-film-search=""><SearchField aria-label={tr('search')} placeholder={tr('search')}
+        clearLabel={t('catalog:shared.clearSearch')} value={text} onChange={value => { setText(value); setPage(1) }} /></div>
+      <Select prefix={tr('year')} aria-label={tr('year')} selectedKey={year}
+        onSelectionChange={key => { if (key !== null) { setYear(String(key)); setPage(1) } }}>
+        {['all', ...years].map(value => <SelectItem key={value} id={value}>{value === 'all' ? tr('all') : value}</SelectItem>)}
+      </Select>
     </div>
     <Facet options={states} value={state} reset="title" invert="invertState"
       change={next => { setState(next); setPage(1) }} />
     <FormatPicker value={format} change={mode => { setFormat(mode); setPage(1) }} />
     <Facet options={kinds} value={kind} reset="anyKind" invert="invertKind"
       change={next => { setKind(next); setPage(1) }} />
-    <div className={row}>
-      <strong>{tr('progress', { owned, total: items.length })}</strong>
-      <span className={note}>{tr(pending ? 'loading' : partial ? 'partial' : 'known')}</span>
-    </div>
-    <progress className="h-1.5 w-full" max={items.length || 1} value={owned} aria-label={tr('collection')} />
-    <div className={row}>
-      {!local.sources.length && <span className={note}>{tr('noSources')}</span>}
-      {Object.values(history).map(entry => <div className={row} key={entry.source.id}>
-        <span className={note}>{provider(entry.source.id)} · {entry.items.length}
-          {entry.total != null ? ' / ' + entry.total : ''} · {tr(entry.state)}</span>
-        {entry.state === 'failed' && <RetrySource entry={entry} retry={() => load(entry.source, entry)} />}
-      </div>)}
-    </div>
-    <MoreSources entity={entity} history={history} add={load} />
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      <div data-film-search=""><Input label={tr('search')} value={text} onChange={value => { setText(value); setPage(1) }} /></div>
-      <Select prefix={tr('year')} aria-label={tr('year')} selectedKey={year}
-        onSelectionChange={key => { if (key !== null) { setYear(String(key)); setPage(1) } }}>
-        {['all', ...years].map(value => <SelectItem key={value} id={value}>{value === 'all' ? tr('all') : value}</SelectItem>)}
-      </Select>
-    </div>
-    <div ref={list} className={row + ' scroll-mt-24'}>
-      <strong>{tr('results', { count: visible.length })}</strong>
+    <div ref={list} className={row + ' scroll-mt-24 border-t border-separator-border pt-3'}>
+      <strong className="text-body-medium">{tr('results', { count: visible.length })}</strong>
+      <span className={note + ' mr-auto'}>{tr('coverHint')}</span>
       <Button size="small" variant="secondary" disabled={!available.length}
         onClick={() => pick(available, !all)}>{tr(all ? 'unselect' : 'select')}</Button>
-      <span>{tr('selected', { count: codes.length })}</span>
+      <span className={note}>{tr('selected', { count: codes.length })}</span>
       {hidden > 0 && <span className={note}>{tr('hiddenSelected', { count: hidden })}</span>}
       {!!picked.length && <Button size="small" variant="ghost" onClick={() => setSelected(new Set())}>{tr('clear')}</Button>}
       <BatchButton initialFormat={format} codes={codes} disabled={pending} done={() => setSelected(new Set())} />
@@ -332,7 +348,7 @@ function Timeline({ entity, local, toolbar }: { entity: number; local: List; too
     checked={canPick(work) && selected.has(work.code)} toggle={next => pick([work], next)} />);
   return <div className={stack}>
     {toolbar ? createPortal(tools, toolbar) : tools}
-    {!visible.length && !pending && <p>{tr('empty')}</p>}
+    {!visible.length && !pending && <Note tone="neutral">{tr('empty')}</Note>}
     {view === 'cards' ? <div data-entity-grid="" data-film-size={size} style={{ '--card-ratio': ratio } as CSSProperties}>
       <MediaGrid>{tiles}</MediaGrid>
     </div> : <div className={stack} data-catalog-view-mode="list">{tiles}</div>}

@@ -1351,6 +1351,7 @@
     "controlDenied": "未能执行操作，请查看最新任务状态和下载器权限。",
     "clientUnconfirmed": "暂时无法确认下载器是否接收，请先查看下载器。",
     "acquireUnconfirmed": "取种未能确认，请检查站点连接和下载器。",
+    "queueStatus": "下载状态",
     "queueTitle": "下载队列",
     "queueAll": "全部",
     "queueActive": "下载中",

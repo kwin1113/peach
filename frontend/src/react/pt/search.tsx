@@ -2,6 +2,9 @@ import { FormatPicker, VrBadge, formatMatches, formatFiltered, type FormatMode }
 /** 搜索只在用户操作时向站点发起请求。轮询、翻阅已有结果都只访问本机缓存。 */
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
+import { Note } from '../components/note';
+import { StatusLabel, CountBadge } from '../components/status-label';
 import { Input } from '@/components/base/input/input';
 import { Button } from '@/components/base/buttons/button';
 import { v1Get, v1Send, V1ApiError } from '../../api/v1';
@@ -9,7 +12,7 @@ import type { IntentAccepted } from '../../api/v1-types';
 import { queryClient } from '../query';
 import type { Task } from './tasks';
 import { Receipt } from './intent';
-import { API, block, Choice, choices, date, enc, fields, label, note, Problem, pt, refreshPt,
+import { API, block, Choice, choices, date, enc, headline, caption, label, note, Problem, pt, refreshPt,
   requestKey, row, stack, type Status, useAction, useRead, write } from './shared';
 
 import { Destination, size, summary } from './destination';
@@ -147,9 +150,11 @@ function Matches({ search, status, submit, replace }: {
   });
   return <div className={stack}>
     <FormatPicker value={format} change={mode => { setFormat(mode); pick([]) }} />
-    <strong role="status">{label(first.state)} · {items.length}</strong>
+    <div role="status" className={row}>
+      <strong className={headline}>{label(first.state)}</strong><CountBadge value={items.length} />
+    </div>
     {first.sources.map(source => <div className={row} key={source.connection_id}>
-      <span>{status.connections.find(item => item.id === source.connection_id)?.label || label(source.connection_id)} · {label(source.status)}
+      <span className={note}>{status.connections.find(item => item.id === source.connection_id)?.label || label(source.connection_id)} · {label(source.status)}
         {source.received != null && ' · ' + source.received} {source.reason && label(source.reason)}
         {source.retry_after_s ? pt('retryLater', { seconds: source.retry_after_s }) : null}</span>
       {(source.source_cursor || ['error', 'timeout', 'rate_limited'].includes(source.status)) && source.status !== 'running' &&
@@ -158,7 +163,7 @@ function Matches({ search, status, submit, replace }: {
         </Button>}
     </div>)}
     <Problem error={action.error} />
-    {!items.length && first.state !== 'running' && <p>{raw.length && !all.length ? formatFiltered() : pt(replace ? 'switchEmpty' : order.length ? 'labelEmpty' : 'empty')}</p>}
+    {!items.length && first.state !== 'running' && <Note tone="neutral">{raw.length && !all.length ? formatFiltered() : pt(replace ? 'switchEmpty' : order.length ? 'labelEmpty' : 'empty')}</Note>}
     {!replace && <LabelPriority items={all} value={order} change={next => {
       // 只替换已选作品的版本，不能因切换标签自动扩大手动勾选的作品范围。
       const targets = new Set(picked.map(item => item.target_id));
@@ -173,14 +178,15 @@ function Matches({ search, status, submit, replace }: {
       const copy = item.transport === 'magnet' && item.allowed_actions.includes('magnet') && /^[0-9a-f]{40}$/i.test(item.release_id);
       const selectable = !replace && available(item, status);
       return <article className={block} key={item.candidate_id}>
-        <label className={row}>
-          {selectable && <input type="checkbox" className="size-4 shrink-0 cursor-pointer"
-            checked={picked.some(value => value.candidate_id === item.candidate_id)}
-            onChange={() => pick(toggleOne(picked, item))} />}
-          <strong>{item.site_id} · {item.name}</strong><VrBadge inline item={item} />
-        </label>
+        <div className={row}>
+          {selectable ? <Checkbox isSelected={picked.some(value => value.candidate_id === item.candidate_id)}
+            onChange={() => pick(toggleOne(picked, item))} className="min-w-0 wrap-anywhere">
+            <strong className="text-body-medium">{item.name}</strong>
+          </Checkbox> : <strong className="text-body-medium">{item.name}</strong>}
+          <StatusLabel>{item.site_id}</StatusLabel><VrBadge inline item={item} />
+        </div>
         <SiteLabels item={item} />
-        <span>{label(item.transport)} · {size(item.size_bytes)} · {pt('seeders')} {item.seeders ?? pt('unknown')}
+        <span className={caption}>{label(item.transport)} · {size(item.size_bytes)} · {pt('seeders')} {item.seeders ?? pt('unknown')}
           {' · '}{pt('factor')} {item.download_factor == null ? pt('unknown') : item.download_factor + '×'}
           {' · '}{item.promo_end_kind === 'fixed' ? date(item.promo_until) : label(item.promo_end_kind)}</span>
         {replace ? <ReplacementChoice task={replace} item={item} selected={selected} select={select} />
@@ -223,8 +229,9 @@ export function PtSearch({ initial = '', libraryId, codeDialog = false }: {
   const disabled = !term.trim() || !target || action.busy || submit.waiting;
   return <section className={stack}>
     {/* 回车只启动搜索；下载控件在表单外，仍须单独选择并确认。 */}
-    <form className={stack} onSubmit={event => { event.preventDefault(); if (!disabled) void start() }}>
-      <div className={fields}>
+    <form className={'@container ' + stack} onSubmit={event => { event.preventDefault(); if (!disabled) void start() }}>
+      {/* 无论嵌入下载页还是窄弹窗，关键词和目标库、查询方式和范围始终成对排列。 */}
+      <div className="inline-grid w-full min-w-0 grid-cols-1 items-end gap-3 @lg:grid-cols-2 @5xl:grid-cols-4">
         <Input label={pt('query')} value={term} onChange={setTerm} />
         <Choice name="library" value={target} options={data.libraries} select={setLibrary} />
         <Choice name="queryType" value={queryType} options={choices('code', 'text')} select={setQueryType} />
@@ -263,7 +270,7 @@ export function useReplacement(task: Task, enabled: boolean) {
     disabled={action.busy && !open} onClick={() => open ? setOpen(false) : start()}>
     {pt(open ? 'switchCancel' : 'switchTorrent')}
   </Button>;
-  const panel = enabled && open && <section className={'mt-3 rounded-xl bg-background-secondary-default p-4 ' + stack}>
+  const panel = enabled && open && <section className={'mt-1 rounded-xl bg-background-primary-default p-4 ' + stack}>
     <div className={row}>
       <strong className="flex-1">{pt('switchTitle', { code: task.title })}</strong>
       <Button size="small" variant="secondary" disabled={action.busy} onClick={start}>{pt('switchAgain')}</Button>

@@ -3,13 +3,14 @@ import { RiArrowDownLine, RiArrowUpLine } from '@remixicon/react';
 import { Chip } from '@/components/base/badges/chip';
 import { Button } from '@/components/base/buttons/button';
 import { labelKey, type Candidate } from './batch-selection';
-import { note, pt, row, stack } from './shared';
+import { FilterOption, FilterOptions } from '../components/filter-options';
+import { headline, note, pt, row, stack } from './shared';
 
 /** 保留原始标签名称，以归一化值合并大小写和全半角差异。 */
 export function SiteLabels({ item }: { item: Candidate }) {
   if (!item.site_labels?.length) return null;
   return <div className={row} aria-label={pt('siteLabels')}>
-    {item.site_labels.map(name => <Chip key={name} color="blue">{name}</Chip>)}
+    {item.site_labels.map(name => <Chip key={name} variant="caption" color="neutral">{name}</Chip>)}
   </div>;
 }
 
@@ -29,17 +30,16 @@ export function LabelPriority({ items, value, change }: {
     next.splice(index + delta, 0, entry!);
     change(next);
   };
-  return <section aria-label={pt('labelPriority')} className={stack + ' rounded-xl bg-background-secondary-default p-3'}>
+  return <section aria-label={pt('labelPriority')} className={stack + ' border-t border-separator-border pt-3'}>
     <div className={row}>
-      <strong>{pt('labelPriority')}</strong>
+      <strong className={headline}>{pt('labelPriority')}</strong>
       {!!value.length && <Button size="xs" variant="ghost" onClick={() => change([])}>{pt('labelClear')}</Button>}
     </div>
     <p className={note}>{pt('labelHint')}</p>
-    <div className={row}>
-      {[...names.values()].map(name => <Button key={name} size="small" aria-pressed={value.includes(name)}
-        variant={value.includes(name) ? 'primary' : 'secondary'}
-        onClick={() => change(value.includes(name) ? value.filter(x => x !== name) : [...value, name])}>{name}</Button>)}
-    </div>
+    <FilterOptions label={pt('siteLabels')}>
+      {[...names.values()].map(name => <FilterOption key={name} name={name} active={value.includes(name)}
+        change={() => change(value.includes(name) ? value.filter(x => x !== name) : [...value, name])} />)}
+    </FilterOptions>
     {!!value.length && <ol className={row}>
       {value.map((name, index) => <li key={name} className={row + ' rounded-lg bg-background-primary-default px-2 py-1'}>
         <span className="text-body-2-medium">{index + 1}. {name}</span>

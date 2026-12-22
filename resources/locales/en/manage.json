@@ -1473,6 +1473,7 @@
     "controlDenied": "Action failed. Check the current task and client permissions.",
     "clientUnconfirmed": "Check whether the download client received the task.",
     "acquireUnconfirmed": "Could not confirm torrent retrieval. Check the site and download client.",
+    "queueStatus": "Download status",
     "queueTitle": "Download queue",
     "queueAll": "All",
     "queueActive": "Active",

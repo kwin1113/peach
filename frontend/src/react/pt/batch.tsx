@@ -3,6 +3,7 @@ import { FormatPicker, VrBadge, formatMatches, formatFiltered, type FormatMode }
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchItem } from '../item-detail/item-detail';
+import { Textarea } from '@/components/base/textarea/textarea';
 import { Button } from '@/components/base/buttons/button';
 import { v1Get, v1Send } from '../../api/v1';
 import { ModalFrame, ModalHeader } from '../components/modal-frame';
@@ -10,7 +11,7 @@ import { Destination, size, summary } from './destination';
 import { available, chooseOne, free, parseCodes, recommend, type Candidate, type Results, type Search } from './batch-selection';
 import { LabelPriority, SiteLabels } from './site-labels';
 import { DeliveryList, useBatchSubmit } from './batch-submit';
-import { API, block, Choice, date, enc, label, note, Problem, pt, requestKey, row, stack,
+import { API, block, Choice, date, enc, headline, label, note, Problem, pt, requestKey, row, stack,
   type Status, useAction, useRead } from './shared';
 
 interface Work {
@@ -112,12 +113,8 @@ function CodePicker({ codes, status, library, review, hidden, initialFormat }: {
   const expires = Math.min(...chosen.map(work => work.expires));
   if (hidden) return null;
   return <>
-    <label className={stack}>
-      <strong>{pt('batchCodes')}</strong>
-      <textarea rows={3} className="w-full rounded-lg border border-separator-border bg-transparent p-3 text-body-medium"
-        placeholder={'ABC-123\nABC-124'} value={text} disabled={action.busy}
-        onChange={event => { setText(event.target.value); setWorks([]); setOrder([]) }} />
-    </label>
+    <Textarea label={pt('batchCodes')} rows={3} placeholder={'ABC-123\nABC-124'}
+      value={text} isDisabled={action.busy} onChange={next => { setText(next); setWorks([]); setOrder([]) }} />
     <Choice name="library" value={target} options={status.libraries} disabled={action.busy}
       select={value => { setTarget(value); setWorks([]); setOrder([]) }} />
     {tooLong && <span role="alert">{pt('batchLong')}</span>}
@@ -135,9 +132,9 @@ function CodePicker({ codes, status, library, review, hidden, initialFormat }: {
     <LabelPriority items={works.flatMap(work => work.choices).filter(item => formatMatches(item, format))} value={order} change={changeOrder} />
     {ranked.map(work => <div key={work.code} className={block}>
       <div className={row}>
-        <strong>{work.code}</strong>
+        <strong className={headline}>{work.code}</strong>
         {work.warning && <span>{work.warning}</span>}
-        {work.filtered && <span>{formatFiltered()}</span>}
+        {work.filtered && <span className={note}>{formatFiltered()}</span>}
         {!work.filtered && !work.choices.length && !work.error && (work.unavailable || !work.warning) && <span>{pt(work.unavailable || 'batchEmpty')}</span>}
         <Problem error={work.error} />
         {((!work.choices.length && !work.filtered) || work.warning || work.expires <= Date.now()) &&
@@ -152,7 +149,7 @@ function CodePicker({ codes, status, library, review, hidden, initialFormat }: {
         {work.selected && <Info item={work.selected} />}
       </>}
     </div>)}
-    {works.length > 0 && <div className={row}>
+    {works.length > 0 && <div className={row + ' justify-between border-t border-separator-border pt-3'}>
       <strong>{summary(items)}</strong>
       {items.length < chosen.length && <span>{pt('batchDedup')}</span>}
       <Button size="small" disabled={action.busy || !items.length}
@@ -202,7 +199,7 @@ function BatchDialog({ initial, codes, library, close, assetIds, initialFormat }
   }, [review, submitted]);
   const expired = !!review && ((review.expires ?? Infinity) <= Date.now() || !data?.writable ||
     !review.items.every(item => available(item, data)));
-  return <ModalFrame isOpen width="collections" onOpenChange={open => { if (!open) dismiss() }}>
+  return <ModalFrame isOpen fitVisualViewport surfaceClassName="peach-react" width="collections" onOpenChange={open => { if (!open) dismiss() }}>
     <ModalHeader title={pt(review ? 'batchDownload' : 'batchSearch')} onClose={dismiss} closeDisabled={delivery.action.busy} />
     <div data-modal-body="" data-modal-content="" className="flex min-w-0 flex-col gap-4 overflow-y-auto">
       <Problem error={status.error} retry={status.refetch} />

@@ -5,9 +5,11 @@ import { Chip } from '@/components/base/badges/chip';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { v1Send } from '../../api/v1';
+import { StatusLabel } from '../components/status-label';
+import { FieldsetTitle } from '../components/fieldset';
 import { Dispatch } from './dispatch';
 import { Mappings } from './mappings';
-import { API, block, card, Choice, choices, date, enc, fields, label, note, type Option, Problem, pt,
+import { API, block, card, Choice, choices, date, enc, fields, headline, tile, caption, label, note, type Option, Problem, pt,
   row, type Status, useAction, useOptions, useRead, write } from './shared';
 
 /** 站点配置与远端实测分开展示，搜索成功不能作为实际取种凭据。 */
@@ -41,17 +43,17 @@ function SiteStages({ data }: { data: Report }) {
   const names = ['auth', stages.latest ? 'latest' : 'search', 'resolve', 'receive'];
   const needsReview = [stages.resolve, stages.receive].some(item => ['blocked', 'uncertain'].includes(item?.state));
   return <div className="flex min-w-0 flex-col gap-2" role="status">
-    <dl className="flex min-w-0 flex-wrap gap-2">
+    <dl className="inline-grid w-full min-w-0 grid-cols-2 gap-2 @xl:grid-cols-4">
       {names.map(name => {
         const item = stages[name];
         const state = item?.state;
         const color = state === 'verified' ? 'lime' : state === 'blocked' ? 'rose' : state === 'uncertain' ? 'orange' : 'neutral';
         const status = state === 'verified' ? 'verified' : state === 'blocked' ? 'failed' : state === 'uncertain' ? 'stageUncertain' : 'stageUnknown';
-        return <div key={name} className="flex min-w-0 flex-1 basis-2/5 flex-col gap-1 rounded-xl @2xl:basis-1/5 bg-background-secondary-default p-3">
+        return <div key={name} className={tile + ' flex min-w-0 flex-col gap-1.5'}>
           <dt className="text-body-2-medium">{pt(name === 'search' ? 'stageSearch' : name)}</dt>
           <dd className="flex flex-col items-start gap-1">
             <Chip color={color} variant="caption">{pt(status)}</Chip>
-            {item?.checked_at && <time className={note} dateTime={item.checked_at}>{date(item.checked_at)}</time>}
+            {item?.checked_at && <time className={caption} dateTime={item.checked_at}>{date(item.checked_at)}</time>}
             {item?.reason && <span className="text-body-2-regular">{label(item.reason)}</span>}
           </dd>
         </div>;
@@ -160,7 +162,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
     close();
   });
   return <div className={block} onInput={() => setReport(undefined)}>
-    <strong>{pt(saved ? 'edit' : site ? 'addSite' : 'addClient')}</strong>
+    <h4 className={headline}>{pt(saved ? 'edit' : site ? 'addSite' : 'addClient')}</h4>
     <div className={fields}>
       <Choice name="protocol" disabled={!!saved || action.busy} value={driver}
         options={site ? choices('mteam', 'torznab', 'rss') : choices('qbittorrent', 'transmission')}
@@ -203,7 +205,7 @@ function Editor({ kind, saved, close }: { kind: Kind; saved?: Endpoint; close():
       <div className={fields}>
         {limitKeys.map(k => <label key={k} className="flex min-w-0 flex-col gap-1 text-body-2-medium">
           {pt(k)}
-          <input className="rounded-xl bg-background-secondary-default px-3 py-2" type="number"
+          <input className="h-9 w-full min-w-0 rounded-lg border border-border-button-default bg-background-primary-default px-3 text-body-regular tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" type="number"
             min={1} max={caps[k]} step={1} value={limits[k]} disabled={action.busy}
             onChange={e => setLimits({ ...limits, [k]: e.target.value })} />
         </label>)}
@@ -258,7 +260,11 @@ function Saved({ item, kind }: { item: Endpoint; kind: Kind }) {
   // 列表刷新后及时替换旧探测回包，避免把后续取种或凭据变更遮住。
   const current = report && (kind === 'downloaders' || report.revision > item.revision) ? report : item;
   return <article className={'@container ' + block}>
-    <strong>{item.label} · {label(item.kind || item.driver)} · {pt(item.enabled ? 'enabled' : 'disabled')}</strong>
+    <div className={row}>
+      <h4 className={headline}>{item.label}</h4>
+      <span className={note}>{label(item.kind || item.driver)}</span>
+      <StatusLabel tone={item.enabled ? 'success' : 'neutral'}>{pt(item.enabled ? 'enabled' : 'disabled')}</StatusLabel>
+    </div>
     <div className={row}>
       {item.mode && <Chip color="blue">{label(item.mode)}</Chip>}
       {item.uses?.map(use => <Chip key={use} color="neutral">{label(use)}</Chip>)}
@@ -287,7 +293,7 @@ function Endpoints({ kind, status }: { kind: Kind; status: Status }) {
   const entries = useOptions<Endpoint>(kind, true, kind === 'connections' ? 30000 : false);
   const [iteration, reset] = useState(0);
   return <section className={card}>
-    <h2 className="text-title-2-medium text-text-primary">{pt(kind)}</h2>
+    <FieldsetTitle>{pt(kind)}</FieldsetTitle>
     {kind === 'connections' && <p className={note}>{pt('stageHint')}</p>}
     <Problem error={entries.error} retry={entries.refetch} />
     {entries.data?.map(item => <Saved key={item.id} item={item} kind={kind} />)}

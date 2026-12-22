@@ -6,7 +6,8 @@ import { Button } from '@/components/base/buttons/button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { fmtSize } from '@peach/legacy/core';
 import { useOrganizationCommand } from './command';
-import { API, type Page, block, card, Choice, date, enc, label, note, Problem, pt, row, stack, useAction, useRead, write } from '../shared';
+import { API, type Page, block, card, entry, headline, Choice, date, enc, label, note, Problem, pt, row, stack, useAction, useRead, write } from '../shared';
+import { FieldsetTitle } from '../../components/fieldset';
 import type { Task } from '../tasks';
 
 interface PlanItem {
@@ -155,10 +156,10 @@ function History({ writable, apply, revert }: Actions) {
   });
   const items = plans.data?.pages.flatMap(page => page.items);
   return <div className={block}>
-    <strong>{pt('plans')}</strong>
+    <h4 className={headline}>{pt('plans')}</h4>
     <Problem error={plans.error} retry={plans.refetch} />
     {items?.length === 0 && <span className={note}>{pt('planEmpty')}</span>}
-    {items?.map(plan => <article className={block} key={plan.plan_id}>
+    {items?.map(plan => <article className={entry} key={plan.plan_id}>
       <div className={row}>
         <strong>{pt('task')} {plan.client_task_id} · {label(plan.strategy)} · {label(plan.organization_state)}</strong>
         {plan.conflict_count > 0 && <span>{pt('planCount', { total: plan.conflict_count })}</span>}
@@ -188,7 +189,7 @@ export function Organization({ tasks, writable }: { tasks: Task[]; writable: boo
   const detail = useRead<Task>(writable && open && id ? 'tasks/' + enc(id) : '', 10000);
   const task = detail.data;
   return <aside className={card}>
-    <h2 className="text-title-2-medium text-text-primary">{pt('organization')}</h2>
+    <FieldsetTitle>{pt('organization')}</FieldsetTitle>
     <p className={note}>{pt('organizationHelp')}</p>
     {command.feedback}
     {!writable && <span className={note}>{pt('planSetup')}</span>}

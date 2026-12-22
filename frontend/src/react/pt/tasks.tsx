@@ -1,10 +1,15 @@
 /** 独立下载队列。只轮询 Peach 账本，下载器的刷新由后端按自己的节奏执行。 */
-import { downloadsSkeleton, queueFilters as filters, queueRow } from '../../downloads-skeleton';
+import { downloadsSkeleton, queueFilters as filters, queueRow, queueCard, queueLayout, queueHeader, queueList, queueTitle } from '../../downloads-skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RiArrowDownLine, RiCheckLine, RiErrorWarningLine, RiFolderOpenLine, RiPauseLine,
   RiRefreshLine, RiSearchLine, RiTimeLine } from '@remixicon/react';
-import { Chip } from '@/components/base/badges/chip';
+import { SearchField } from '@/components/base/search-field/search-field';
+import { FilterOptions, FilterOption } from '../components/filter-options';
+import { EmptyState } from '../components/empty-state';
+import { StatusLabel } from '../components/status-label';
+import { Progress } from '../components/progress';
+import { t } from '../../i18n';
 import { Button } from '@/components/base/buttons/button';
 import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import type { OperationStatus, Ownership } from '../../api/v1-types';
@@ -220,40 +225,36 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
   const percent = task.progress == null ? null : Math.min(done ? 100 : 99.9, Math.max(0, Math.round(task.progress * 1000) / 10));
   const Icon = issue ? RiErrorWarningLine : done ? RiCheckLine : active ? RiArrowDownLine
     : task.download_state === 'paused' ? RiPauseLine : RiTimeLine;
-  const tone = issue ? 'bg-status-rose-background text-status-rose-text' : done ? 'bg-status-lime-background text-status-lime-text'
-    : active ? 'bg-status-blue-background text-status-blue-text' : 'bg-background-secondary-default text-text-secondary';
+  const tone = issue ? 'error' : done ? 'success' : active ? 'progress' : 'neutral';
   const name = task.title || task.id;
   // 只有确定可播放的单一资产才可直达，分卷仍由详情逐项核对。
   const href = task.playable && !task.hidden && task.asset_ids.length === 1 ? '/assets/' + task.asset_ids[0] : undefined;
-  return <article className="min-w-0 border-t border-separator-border py-4" aria-label={name}>
+  return <article className={queueCard} aria-label={name}>
     <div className={queueRow}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className={'hidden size-9 shrink-0 place-items-center rounded-xl sm:grid ' + tone}><Icon size={19} aria-hidden /></span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <strong className="min-w-0 truncate text-body-1-medium text-text-primary" title={name}>
-              {href ? <a href={href} className="hover:underline">{name}</a> : name}
-            </strong>
-            <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>
-              {task.removed ? pt('taskRemoved') : task.download_state === 'pending' ? pt('queueWaiting') : label(task.download_state)}
-            </Chip>
-          </div>
-          {!task.removed && <Transfer task={task} />}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <Icon className="size-5 shrink-0 text-text-secondary" aria-hidden />
+          <strong className="min-w-0 truncate text-title-3-medium text-text-primary" title={name}>
+            {href ? <a href={href} className="hover:underline">{name}</a> : name}
+          </strong>
+          <StatusLabel tone={tone} className="shrink-0">
+            {task.removed ? pt('taskRemoved') : task.download_state === 'pending' ? pt('queueWaiting') : label(task.download_state)}
+          </StatusLabel>
         </div>
+        {!task.removed && <Transfer task={task} />}
       </div>
       <div className="flex min-w-0 items-center gap-2">
         {task.removed ? null : done ? <span className="text-caption-1-regular text-text-secondary">
           {label(task.seeding_state)} · {label(task.organization_state)}
         </span> : <>
-          <div role="progressbar" aria-label={name} aria-valuenow={percent ?? undefined}
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-background-tertiary-default">
-            {percent != null && <div className={'h-full rounded-full ' + (issue ? 'bg-status-rose-text' : 'bg-status-blue-text')}
-              style={{ width: percent + '%' }} />}
-          </div>
+          {/* 没有进度快照时保留未知值，不能把它读成 0%。 */}
+          {percent == null
+            ? <div role="progressbar" aria-label={name} className="h-1.5 flex-1 rounded-full bg-background-tertiary-default" />
+            : <div className="min-w-0 flex-1"><Progress label={name} value={percent} tinted /></div>}
           <span className="min-w-12 text-right text-caption-1-semibold tabular-nums">{percent == null ? '—' : percent + '%'}</span>
         </>}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
         {controls.primary}
         {replacement.button}
         <Button size="small" variant="ghost" className="bg-transparent text-text-secondary" aria-expanded={!!open} onClick={() => setOpen(!open)}>
@@ -265,7 +266,7 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
     {!task.removed && task.stale && <span className={note}>{pt(task.syncing ? 'syncing' : 'stale')}</span>}
     {controls.feedback}
     {!task.removed && task.rotation && (task.rotation.count > 0 || (task.rotation.idle_minutes ?? 0) > 0) &&
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-secondary lg:ml-12">
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-secondary">
         {!!task.rotation.count && <span>{pt('rotationCount', { count: task.rotation.count })}</span>}
         {!!task.rotation.idle_minutes && <span>{pt('rotationIdle', { minutes: task.rotation.idle_minutes })}</span>}
         {needsRotationReview(task) && <span className="text-status-rose-text">
@@ -278,7 +279,7 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
     {replacement.panel}
     {/* 控制状态留在行内，文件和关联作品只在展开时读取。 */}
     {open && <div>
-      <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">
+      <div className="mt-1 flex min-w-0 flex-col gap-3 border-t border-separator-border pt-3">
         <span className={note}>{[name, task.downloader_label, label(task.ownership)].filter(Boolean).join(' · ')}</span>
         {task.rotation?.last_at && <span className={note}>{pt('rotationLast', { time: date(task.rotation.last_at) })}</span>}
         {!task.removed && <States data={{ ...task, trackers: detail.data?.trackers ?? task.trackers ?? [] }} compact />}
@@ -334,10 +335,10 @@ export function PtActivity() {
     // 与首屏路由共享静态骨架，仅包含内置翻译和固定样式。
     return <div role="status" aria-label={pt('queueLoading')} dangerouslySetInnerHTML={{ __html: downloadsSkeleton() }} />;
   }
-  return <div className="flex min-w-0 flex-col gap-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
+  return <div className={queueLayout}>
+    <div className={queueHeader}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="text-title-1-medium text-text-primary">{pt('queueTitle')}</h1>
+        <h1 className={queueTitle}>{pt('queueTitle')}</h1>
         {!feed.error && rates.length > 0 && <span className="inline-flex items-center gap-1 text-body-2-medium tabular-nums text-status-blue-text">
           <RiArrowDownLine size={16} aria-hidden />{bytes(speed)}/s
         </span>}
@@ -364,33 +365,29 @@ export function PtActivity() {
     {visited.includes('organize') && status.data?.organizable !== undefined && <div hidden={tool !== 'organize'}>
       <Organization tasks={tasks} writable={writable && status.data.organizable} />
     </div>}
-    <section aria-label={pt('queueTitle')} className={card}>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <div className="inline-grid w-full min-w-0 grid-cols-3 items-center gap-1 sm:flex sm:w-auto sm:flex-wrap">
-          {filters.map(name => <Button key={name} size="small" variant={filter === name ? 'primary' : 'ghost'}
-            className={filter === name ? '' : 'bg-transparent text-text-secondary hover:bg-background-tertiary-default'}
-            aria-label={pt(name)} aria-pressed={filter === name} onClick={() => { choose(name); setLimit(DISPLAY_BATCH) }}>
-            {pt(name)} <span className="ml-1 tabular-nums opacity-75">{snapshot ? entries.filter(entry => matches(entry, name)).length : '—'}</span>
-          </Button>)}
+    <section aria-label={pt('queueTitle')} className={queueList}>
+      <div className={queueHeader}>
+        <FilterOptions label={pt('queueStatus')} counts>
+          {filters.map(name => <FilterOption key={name} name={pt(name)} active={filter === name}
+            count={snapshot ? entries.filter(entry => matches(entry, name)).length : '—'}
+            change={() => { choose(name); setLimit(DISPLAY_BATCH) }} />)}
+        </FilterOptions>
+        <div className="w-full min-w-0 sm:w-64">
+          <SearchField aria-label={pt('queueFilter')} placeholder={pt('queueFilter')} value={term}
+            clearLabel={t('catalog:shared.clearSearch')} onChange={value => { search(value); setLimit(DISPLAY_BATCH) }} />
         </div>
-        <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-separator-border px-3 text-text-secondary focus-within:ring-2 focus-within:ring-border-focus-ring sm:w-64">
-          <RiSearchLine size={16} aria-hidden />
-          <input type="search" className="min-w-0 flex-1 bg-transparent text-body-2-regular outline-none" value={term}
-            aria-label={pt('queueFilter')} placeholder={pt('queueFilter')} onChange={event => { search(event.target.value); setLimit(DISPLAY_BATCH) }} />
-        </label>
       </div>
       {snapshot && (needle || results.length > DISPLAY_BATCH) &&
         <span className={note}>{pt('queueShown', { shown: visible.length, total: results.length })}</span>}
-      <div className="min-w-0">
+      <div className={queueList}>
         {visible.map(entry => entry.task
           ? <TaskRow key={'task-' + entry.task.id} task={entry.task} writable={writable} />
           : <IntentRow key={'intent-' + entry.intent.intent_id} value={entry.intent} writable={writable}
               destination={status.data?.downloaders.find(item => item.id === entry.intent.downloader_id)?.label} />)}
-        {snapshot && !visible.length && !feed.error && <div role="status" className="flex flex-col items-center gap-3 py-10 text-text-secondary">
-          <RiArrowDownLine aria-hidden size={28} />
-          {pt(entries.length ? 'queueEmpty' : 'noTasks')}
-          {(term || filter !== 'queueAll') && <Button size="small" variant="secondary" onClick={() => { search(''); choose('queueAll'); setLimit(DISPLAY_BATCH) }}>
-            {pt('queueClear')}</Button>}
+        {snapshot && !visible.length && !feed.error && <div role="status">
+          <EmptyState icon={RiArrowDownLine} size="compact" title={pt(entries.length ? 'queueEmpty' : 'noTasks')}
+            actions={(term || filter !== 'queueAll') && <Button size="small" variant="secondary"
+              onClick={() => { search(''); choose('queueAll'); setLimit(DISPLAY_BATCH) }}>{pt('queueClear')}</Button>} />
         </div>}
       </div>
       {visible.length < results.length && <Button size="small" variant="secondary"

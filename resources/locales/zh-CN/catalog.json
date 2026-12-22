@@ -725,6 +725,8 @@
     "worthALook": "值得看看"
   },
   "filmography": {
+    "stateLabel": "作品状态",
+    "kindLabel": "作品类型",
     "preview": "放大封面 · {{title}}",
     "openLocal": "查看本地影片",
     "coverHint": "点击封面看大图，勾选番号批量搜 PT",

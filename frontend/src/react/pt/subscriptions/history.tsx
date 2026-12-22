@@ -1,10 +1,11 @@
 /** 订阅与已持久化决策各自使用独立游标。翻页时保留前页，重新进入时回到最新快照。 */
+import { StatusLabel } from '../../components/status-label';
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@/components/base/buttons/button';
 import { fmtSize } from '@peach/legacy/core';
 import { v1Get } from '../../../api/v1';
-import { API, block, date, enc, label, note, type Page, Problem, pt, row,
+import { API, block, entry, headline, date, enc, label, note, type Page, Problem, pt, row,
   type Status, useAction, useRead, write } from '../shared';
 import { type Rule, sourceName, Summary } from './rule';
 
@@ -77,10 +78,11 @@ function Entry({ data, status, edit }: Actions & { data: Subscription }) {
   const toggle = () => action.run(async () => {
     await write(path, { expected_revision: data.revision, enabled: !data.enabled }, 'PATCH');
   });
-  return <article className={block}>
+  return <article className={entry}>
     <div className={row}>
-      <strong>{data.object_label || (object.type === 'work' ? object.code : pt('performer') + ' #' + object.id)}</strong>
-      <span>v{data.revision} · {label(data.rule.history)} · {label(data.mode)} · {pt(data.enabled ? 'enabled' : 'paused')}</span>
+      <h4 className={headline}>{data.object_label || (object.type === 'work' ? object.code : pt('performer') + ' #' + object.id)}</h4>
+      <StatusLabel tone={data.enabled ? 'success' : 'neutral'}>{pt(data.enabled ? 'enabled' : 'paused')}</StatusLabel>
+      <span className={note}>v{data.revision} · {label(data.rule.history)} · {label(data.mode)}</span>
     </div>
     {counts && <p>{pt('satisfied')} {counts.satisfied} · {pt('in_progress')} {counts.in_progress} · {pt('subMissing')} {counts.missing} · {pt('subReview')} {counts.review}</p>}
     <p className={note}>{pt('pendingCount')} {data.pending_count}

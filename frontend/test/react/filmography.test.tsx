@@ -40,6 +40,9 @@ it('多来源合并，馆藏优先，缺图仍可搜索，批量只预填缺失�
   const calls = await open();
   expect(document.querySelectorAll('[data-film-work]')).toHaveLength(4);
   expect(document.body.textContent).toContain('已入库 1 / 4 部');
+  // 馆藏进度是容量读数，与后台加载中的任务进度语义不同。
+  expect(document.querySelector('[role="meter"][aria-label="馆藏进度"]')?.getAttribute('aria-valuenow')).toBe('1');
+  expect(document.querySelector('[role="group"][aria-label="作品类型"]')).toBeTruthy();
   expect([...document.querySelectorAll<HTMLInputElement>('[data-film-work] input')].map(box => box.disabled).sort()).toEqual([false, false, true, true]);
   await click(buttonNamed('未入库'));
   expect(document.querySelectorAll('[data-film-work]')).toHaveLength(2);

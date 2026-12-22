@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import type { IntentAccepted } from '../../api/v1-types';
-import { block, date, enc, label, note, Problem, pt, requestKey, row, useAction, useRead, write } from './shared';
+import { queueCard } from '../../downloads-skeleton';
+import { StatusLabel } from '../components/status-label';
+import { date, enc, label, note, Problem, pt, requestKey, row, useAction, useRead, write } from './shared';
 
 export interface Intent extends IntentAccepted {
   target_id: string; code_key?: string; downloader_id: string; reason?: string; revision: number;
@@ -21,8 +23,11 @@ export function IntentRow({ value, writable, destination }: { value: Intent; wri
   // 仅有提交尝试时核对下载器，否则是取种阶段。通用错误不能推断特定依赖离线。
   const reason = value.reason === 'DEPENDENCY_OFFLINE'
     ? pt(value.allowed_actions?.includes('reconcile') ? 'clientUnconfirmed' : 'acquireUnconfirmed') : label(value.reason);
-  return <div className={block}>
-    <strong>{value.code_key || value.target_id} · {label(value.submission_state)}</strong>
+  return <div className={queueCard}>
+    <div className={row}>
+      <strong className="text-title-3-medium text-text-primary">{value.code_key || value.target_id}</strong>
+      <StatusLabel tone={value.submission_state === 'blocked' ? 'warning' : 'neutral'}>{label(value.submission_state)}</StatusLabel>
+    </div>
     {value.reason && value.submission_state !== 'submit_unknown' && <span>{reason}</span>}
     <span className={note}>{[destination, value.updated_at && date(value.updated_at)].filter(Boolean).join(' · ')}</span>
     {/* 仅在服务端明确承诺自动恢复时给出预计时间，前端不主动发起取种。 */}

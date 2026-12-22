@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/base/buttons/button';
 import { apiGet, apiSend, errorMessage } from '../../api';
 import { t } from '../../i18n';
+import { StatusLabel } from '../components/status-label';
+import { cardClass } from '../components/card';
 import { ModalFrame, ModalHeader } from '../components/modal-frame';
 
 type Choice = { token: string; title: string; language: string; score: number; recommended: boolean; lines: number; coverage: number | null };
@@ -43,29 +45,29 @@ export function LibrarySubtitles({ id, code }: { id: number; code: string }) {
       aria-expanded={open} onClick={() => { setOpen(true); setError(''); setResult(undefined) }}>
       <RiClosedCaptioningLine size={18} />
     </button>
-    <ModalFrame isOpen={open} onOpenChange={setOpen} width="form" fitVisualViewport>
+    <ModalFrame surfaceClassName="peach-react" isOpen={open} onOpenChange={setOpen} width="form" fitVisualViewport>
       <ModalHeader title={title} onClose={() => setOpen(false)} />
       <div data-modal-body="footer" data-modal-content="" className="flex min-w-0 flex-col gap-3 overflow-y-auto wrap-anywhere">
-        <strong>{code} · SubtitleCat</strong>
-        <p className="text-sm text-secondary">{t('catalog:librarySub.hint', { limit: current?.limit ?? status.data?.limit ?? 6 })}</p>
-        <p role="status" className="text-sm">{error || (status.error && !result ? errorMessage(status.error) :
+        <strong className="text-title-3-medium text-text-primary">{code} · SubtitleCat</strong>
+        <p className="text-body-2-regular text-text-secondary">{t('catalog:librarySub.hint', { limit: current?.limit ?? status.data?.limit ?? 6 })}</p>
+        <p role="status" className="text-body-medium">{error || (status.error && !result ? errorMessage(status.error) :
           t('catalog:librarySub.' + (busy || current?.status || 'idle')))}</p>
-        {current?.attempted !== undefined && <p className="text-sm text-secondary">
+        {current?.attempted !== undefined && <p className="text-body-2-regular text-text-secondary">
           {t('catalog:librarySub.counts', { attempted: current.attempted, valid: current.choices?.length ?? 0 })}
         </p>}
         {current?.added !== undefined && <p>{t('catalog:librarySub.added', { added: current.added })}</p>}
-        {current?.versions?.map(track => <div key={track.key} className="flex flex-wrap items-center gap-2 text-sm">
+        {current?.versions?.map(track => <div key={track.key} className="flex flex-wrap items-center gap-2 border-t border-separator-border pt-3 text-body-2-regular">
           <strong>{track.version === '01' ? t('catalog:librarySub.primary') : 'SC' + track.version}</strong>
           <span>{t(track.language === 'zh-Hans' ? 'catalog:librarySub.hans' : 'catalog:librarySub.hant')}</span>
           <span>{t('catalog:librarySub.metrics', { score: track.score, lines: track.lines,
             span: track.coverage == null ? t('catalog:librarySub.unknown') : String(track.coverage) + '%' })}</span>
-          {track.recommended && <strong className="text-brand-secondary">{t('catalog:librarySub.best')}</strong>}
+          {track.recommended && <StatusLabel tone="success">{t('catalog:librarySub.best')}</StatusLabel>}
         </div>)}
-        {current?.choices?.map(choice => <div key={choice.token} className="flex items-center justify-between gap-3 rounded-lg border border-secondary p-3">
-          <div className="min-w-0 text-sm"><strong>{t(choice.language === 'zh-Hans' ? 'catalog:librarySub.hans' : 'catalog:librarySub.hant')}</strong>
-            {choice.recommended && <strong className="ml-2 text-brand-secondary">{t('catalog:librarySub.best')}</strong>}
-            <p className="break-words text-secondary">{choice.title}</p>
-            <p className="text-xs tabular-nums">{t('catalog:librarySub.metrics', {
+        {current?.choices?.map(choice => <div key={choice.token} className={cardClass({ radius: 'tile', padding: 'tile', className: 'flex items-center justify-between gap-3' })}>
+          <div className="min-w-0 text-body-medium"><strong>{t(choice.language === 'zh-Hans' ? 'catalog:librarySub.hans' : 'catalog:librarySub.hant')}</strong>
+            {choice.recommended && <StatusLabel tone="success" className="ml-2">{t('catalog:librarySub.best')}</StatusLabel>}
+            <p className="wrap-anywhere text-body-2-regular text-text-secondary">{choice.title}</p>
+            <p className="text-caption-1-regular tabular-nums text-text-secondary">{t('catalog:librarySub.metrics', {
               score: choice.score, lines: choice.lines,
               span: choice.coverage == null ? t('catalog:librarySub.unknown') : String(choice.coverage) + '%',
             })}</p></div>

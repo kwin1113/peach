@@ -1,4 +1,6 @@
 /** 订阅配置和规则试算。创建时只传前一次试算的摘要，不能把已改动的草稿配上旧票据。 */
+import { FieldsetTitle } from '../../components/fieldset';
+import { Note } from '../../components/note';
 import { useId, useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -174,11 +176,11 @@ export function PtSubscriptions({ performer }: { performer?: Actor }) {
   if (!Array.isArray(data?.libraries)) return null;
   const library = data.libraries.some(item => item.id === selected) ? selected : data.libraries[0]?.id || '';
   return <section className={card}>
-    <h2 className="text-title-2-medium text-text-primary">{pt('subscriptions')}</h2>
+    <FieldsetTitle>{pt('subscriptions')}</FieldsetTitle>
     <p className={note}>{pt('subHelp')}</p>
     {!library && <p>{pt('noLibrary')}</p>}
     <Choice name="library" value={library} options={data.libraries} select={value => { select(value); done(false); edit(false) }} />
-    {saved && <span role="status">{pt('subSaved')}</span>}
+    {saved && <Note tone="success">{pt('subSaved')}</Note>}
     {library && data.writable && <>
       <div className={row}><Button size="small" variant="secondary" aria-expanded={!!editing} onClick={() => { done(false); edit(!editing) }}>
         {pt(editing ? 'back' : 'newSubscription')}

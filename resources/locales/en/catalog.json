@@ -765,6 +765,8 @@
     "worthALook": "Worth a look"
   },
   "filmography": {
+    "stateLabel": "Work status",
+    "kindLabel": "Work type",
     "preview": "Enlarge cover · {{title}}",
     "openLocal": "Open local video",
     "coverHint": "Click a cover to enlarge it. Select codes for a batch PT search.",
@@ -802,7 +804,7 @@
     "year": "Release year",
     "undated": "Date unknown",
     "results": "{{count}} titles",
-    "select": "Select page",
+    "select": "Select all on this page",
     "unselect": "Deselect page",
     "empty": "No matching titles",
     "noCode": "No code",

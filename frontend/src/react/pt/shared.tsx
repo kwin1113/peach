@@ -6,16 +6,23 @@ import { v1Get, v1Send, V1ApiError } from '../../api/v1';
 import { t, interfaceLanguage } from '../../i18n';
 import { queryClient } from '../query';
 import { Select, SelectItem } from '../components/select';
+import { Note } from '../components/note';
 import { cardClass } from '../components/card';
 
 export const API = '/api/v1/';
 export const enc = encodeURIComponent;
 export const stack = 'flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]';
 export const row = 'flex min-w-0 flex-wrap items-center gap-2';
-export const fields = 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3';
-export const card = cardClass({ padding: 'default' }) + ' ' + stack + ' text-body-medium text-text-primary';
+/** 嵌入的表单跟随卡片可用宽度排列，输入框与无外置标签的选择器沿底部对齐。 */
+export const fields = 'inline-grid w-full min-w-0 items-end grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3';
+// 管理页外层沿用设置卡，结果条目在卡内抬高一层。避免同色面板相互淹没。
+export const card = cardClass({ padding: 'default', className: 'max-sm:p-4' }) + ' ' + stack + ' text-body-regular text-text-primary';
+export const tile = cardClass({ variant: 'raised', radius: 'tile', padding: 'tile' });
+export const entry = tile + ' ' + stack;
+export const headline = 'min-w-0 text-title-3-medium text-text-primary wrap-anywhere';
+export const caption = 'text-caption-1-regular tabular-nums text-text-secondary';
 export const block = 'border-t border-separator-border pt-3 ' + stack;
-export const note = 'text-body-2-regular text-text-tertiary';
+export const note = 'text-body-2-regular text-text-secondary wrap-anywhere';
 export const pt = (key: string, args: Record<string, string | number> = {}) => t('manage:pt.' + key, { defaultValue: key, ...args });
 export const label = (value?: string | null) => pt(value || 'unknown');
 export const date = (utc?: string | null) => utc ? new Date(utc).toLocaleString(interfaceLanguage) : pt('unknown');
@@ -86,10 +93,9 @@ export function useAction() {
 
 /** 错误正文仅显示已翻译的服务消息，不回显网络异常中的地址。 */
 export function Problem({ error, retry }: { error: unknown; retry?: () => void }) {
-  return error ? <div role="alert" className={row}>
-    <span>{error instanceof V1ApiError ? error.message : pt('unreachable')}</span>
-    {retry && <Button size="small" variant="secondary" onClick={retry}>{pt('retry')}</Button>}
-  </div> : null;
+  return error ? <Note tone="error" action={retry && <Button size="small" variant="secondary" onClick={retry}>
+    {pt('retry')}
+  </Button>}>{error instanceof V1ApiError ? error.message : pt('unreachable')}</Note> : null;
 }
 
 /** 下拉只传不透明 ID，避免把显示名、目录等当服务端标识。 */

@@ -752,6 +752,12 @@ it('下载队列全量计数并置顶后页下载，搜索与分批展示互不�
   expect(count('全部')).toContain('64');
   expect(count('排队中')).toContain('62');
   expect(queue.querySelectorAll('article')).toHaveLength(1);
+  // 清除关键词只重置文本和分页，不能把正在查看的排队筛选一起清掉。
+  const clear = queue.querySelector('[aria-label="清除搜索"]');
+  expect(clear).toBeTruthy();
+  await click(clear);
+  expect(queue.querySelector('[aria-label="排队中"]')?.getAttribute('aria-pressed')).toBe('true');
+  expect(queue.querySelectorAll('article')).toHaveLength(30);
   expect(writes).toEqual([]);
 });
 
