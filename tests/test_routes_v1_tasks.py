@@ -249,6 +249,34 @@ class TaskRoutesTests(unittest.TestCase):
             self.assertEqual(self.send('verify'), url)
             self.assertEqual(rpc.call_count, 1)
 
+    def test_lost_response_lookup_is_read_only_and_bound_to_task(self):
+        """客户端丢失受理响应后，原键只可查回对应任务，不能产生第二条命令。"""
+        body = dict(idempotency_key='a'*20)
+        lookup = 'tasks/5/actions/lookup'
+        self.assertEqual(self.client.post(lookup, json=body).status_code, 404)
+        url = self.send('stop')
+        self.assertEqual('operations/' + self.client.post(lookup, json=body).json()['operation_id'], url)
+        self.assertEqual(self.client.post('tasks/6/actions/lookup', json=body).status_code, 404)
+        self.assertEqual(self.calls, ['stop'])
+
+    def test_delayed_pause_reports_wait_and_only_reads(self):
+        """下载器接受暂停后延迟生效，断线与状态切换须分开提示，刷新后仍可追踪。"""
+        with patch.object(self.remote, 'control', return_value=ControlResult('stop', True, self.remote.snapshot.info_hash)) as rpc:
+            url = self.send('stop')
+            self.assertEqual(self.get(url)['reason'], 'CLIENT_STATE_PENDING')
+            self.assertEqual(self.get(url)['next_action'], 'poll')
+            task = self.get('tasks/5')
+            self.assertEqual(task['pending_action'], 'stop')
+            self.assertFalse(task['allowed_actions'])
+            with patch.object(self.remote, 'inspect', side_effect=OSError()):
+                pt_task_actions.recover(self.state)
+            self.assertEqual(self.get(url)['reason'], 'CLIENT_READ_FAILED')
+            self.remote.snapshot = replace(self.remote.snapshot, seeding_state=SeedingState.STOPPED)
+            pt_task_actions.recover(self.state)
+            self.assertEqual(self.get(url)['state'], 'succeeded')
+            self.assertIsNone(self.get('tasks/5')['pending_action'])
+            rpc.assert_called_once()
+
     def test_unknown_never_resends(self):
         """网络不确定时查证回读；未决期间拒绝另一键，重启恢复不能重发控制。"""
         with patch.object(self.remote, 'control', side_effect=TimeoutError) as rpc:

@@ -1,4 +1,5 @@
 /** 独立下载队列。只轮询 Peach 账本，下载器的刷新由后端按自己的节奏执行。 */
+import { downloadsSkeleton, queueFilters as filters, queueRow } from '../../downloads-skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RiArrowDownLine, RiCheckLine, RiErrorWarningLine, RiFolderOpenLine, RiPauseLine,
@@ -19,7 +20,7 @@ interface FileRow { file_index: number; remote_index?: number | null; kind?: 'vi
 export interface Task extends Omit<Snapshot, 'trackers'> {
   // 队列只包含摘要，展开后由详情接口补充 Tracker。
   trackers?: Snapshot['trackers'];
-  removed?: boolean;
+  removed?: boolean; pending_action?: string | null;
   rotation?: { count: number; streak: number; last_at?: string; idle_minutes?: number | null; enabled?: boolean } | null;
   library_id?: string; downloader_id?: string; switch_state?: string | null;
   replacement?: { target_id: string; site_id: string; release_id: string } | null;
@@ -38,20 +39,30 @@ interface Preview {
 const dangerous = ['remove_keep_files', 'release_control'];
 const actions = ['start', 'stop', 'verify', ...dangerous];
 
-/** 202 只表示已接单。未知结果只有回读入口，不得把同一动作再发一次。 */
-function Controls({ task }: { task: Task }) {
+/** 受理状态和下载状态分开。丢失响应只能用原键查本机账本，不能重发控制指令。 */
+function useControls(task: Task, writable: boolean) {
   const [preview, setPreview] = useState<Preview>();
-  const [operation, setOperation] = useState('');
-  const [uncertain, setUncertain] = useState(false);
+  const [sent, track] = useState<{ key: string; name: string; operation?: string }>();
   const action = useAction();
   const path = 'tasks/' + enc(task.id);
+  const lookup = useQuery({
+    queryKey: ['pt-receipt', task.id, sent?.key], enabled: !!sent && !sent.operation, gcTime: 0, retry: false,
+    queryFn: () => v1Send<{ operation_id: string }>(API + path + '/actions/lookup', { idempotency_key: sent!.key }),
+    refetchInterval: query => query.state.data || query.state.errorUpdateCount >= 5 ? false : 3000,
+  });
+  const operation = sent?.operation || lookup.data?.operation_id;
   const result = useQuery({
     queryKey: ['pt-operation', operation], enabled: Boolean(operation), gcTime: 0, retry: false,
-    queryFn: ({ signal }) => v1Get<OperationStatus>(API + 'operations/' + enc(operation), signal),
-    refetchInterval: query => ['pending', 'running'].includes(query.state.data?.state || '') ? 3000 : false,
+    queryFn: ({ signal }) => v1Get<OperationStatus>(API + 'operations/' + enc(operation!), signal),
+    // 未确认时只轮询回执。短暂网络错误后自动恢复，不提供会重复写入的重试按钮。
+    refetchInterval: query => {
+      const value = query.state.data;
+      return !value || value.next_action === 'poll' || ['pending', 'running', 'unknown'].includes(value.state) ? 3000 : false;
+    },
   });
   const state = result.data?.state;
-  useEffect(() => { if (state && !['pending', 'running'].includes(state)) refreshPt() }, [state]);
+  const waiting = !!sent && (!state || result.data?.next_action === 'poll' || ['pending', 'running', 'unknown'].includes(state));
+  useEffect(() => { if (state && !waiting) refreshPt() }, [state, waiting]);
   // 任务版本变化、断开或票据到期都撤销确认。
   useEffect(() => {
     if (!preview) return;
@@ -62,7 +73,7 @@ function Controls({ task }: { task: Task }) {
     const timer = setTimeout(() => setPreview(undefined), Math.max(0, Date.parse(preview.expires_at) - Date.now()));
     return () => clearTimeout(timer);
   }, [preview, task]);
-  const blocked = action.busy || task.stale || uncertain || Boolean(operation && (!state || ['pending', 'running', 'unknown'].includes(state)));
+  const blocked = action.busy || task.stale || !!task.pending_action || waiting || !writable;
   const send = (name: string, ticket?: Preview) => action.run(async () => {
     const body = { action: name, expected_revision: task.revision };
     if (!ticket && dangerous.includes(name)) {
@@ -73,17 +84,26 @@ function Controls({ task }: { task: Task }) {
     }
     setPreview(undefined);
     if (ticket && (!ticket.impact.keep_files || ticket.revision !== task.revision || !(Date.parse(ticket.expires_at) > Date.now()))) return;
-    setOperation('');
+    track(undefined);
+    const key = requestKey();
     try {
       const reply = await write<{ operation_id: string }>(path + '/actions', { ...body,
-        idempotency_key: requestKey(), confirmation_id: ticket?.confirmation_id });
-      setOperation(reply.operation_id);
+        idempotency_key: key, confirmation_id: ticket?.confirmation_id });
+      track({ key, name, operation: reply.operation_id });
     } catch (problem) {
-      if (!(problem instanceof V1ApiError) || problem.status >= 500) setUncertain(true);
-      throw problem;
+      if (problem instanceof V1ApiError && problem.status < 500) throw problem;
+      track({ key, name });
     }
   });
-  return <>
+  // 未完成任务的启停放在首行，已完成任务要展开后再操作，避免误停做种。
+  const quick = task.download_state !== 'completed';
+  const available = writable && !task.removed && task.ownership !== 'adopted_observe'
+    ? actions.filter(name => task.allowed_actions.includes(name) &&
+      (task.ownership !== 'adopted_index' || name === 'release_control')) : [];
+  const buttons = (primary: boolean) => available.filter(name => (quick && ['stop', 'start'].includes(name)) === primary)
+    .map(name => <Button key={name} size="small" variant="secondary" disabled={blocked || !!preview} onClick={() => send(name)}>
+      {pt(name === 'start' && quick ? 'resumeDownload' : name)}</Button>);
+  const secondary = <>
     {preview ? <div className={block}>
       <strong>{pt(preview.action)} · {preview.impact.downloader_label}</strong>
       <span>{pt(preview.impact.remote_change ? 'remoteImpact' : 'localImpact', {
@@ -94,28 +114,35 @@ function Controls({ task }: { task: Task }) {
           onClick={() => send(preview.action, preview)}>{pt('confirmAction')}</Button>
         <Button size="small" variant="secondary" disabled={action.busy} onClick={() => setPreview(undefined)}>{pt('back')}</Button>
       </div>
-    </div> : <div className={row}>
-      {/* 仅登记最多能撤回本地授权，即使服务端误列动作也不能远程控制。 */}
-      {actions.filter(name => task.allowed_actions.includes(name) &&
-        (task.ownership !== 'adopted_index' || name === 'release_control')).map(name =>
-        <Button key={name} size="small" variant="secondary" disabled={blocked} onClick={() => send(name)}>{pt(name)}</Button>)}
-    </div>}
-    {operation && <div role="status" className={row}>{pt('result')} · {label(state || 'pending')} {result.data?.reason && label(result.data.reason)}
-      {(state === 'unknown' || result.error) && <Button size="small" variant="secondary" onClick={() => result.refetch()}>{pt('reconcile')}</Button>}
-    </div>}
-    {uncertain && <div role="alert">{pt('uncertain')}</div>}
-    <Problem error={action.error || result.error} />
+    </div> : <div className={row}>{buttons(false)}</div>}
   </>;
+  const pending = task.pending_action || (waiting && operation ? sent?.name : undefined);
+  const reason = result.data?.reason;
+  // 正常等待仅显示动作，失败才补充原因。切换筛选后仍可由队列中的动作恢复提示。
+  const feedback = <>
+    {waiting && !operation && <div role="status" className={row}>
+      {lookup.errorUpdateCount >= 5 ? <>
+        {pt('receiptMissing')}
+        <Button size="small" variant="secondary" onClick={() => lookup.refetch()}>{pt('checkReceipt')}</Button>
+      </> : pt('checkingReceipt')}
+    </div>}
+    {pending && <div role="status" className="mt-1 text-body-2-regular text-text-secondary">
+      {pt('progress_' + pending)}
+      {result.error ? ' · ' + pt('pollInterrupted') : waiting && reason && reason !== 'CLIENT_STATE_PENDING' &&
+        ' · ' + pt(['CLIENT_TASK_CHANGED', 'CLIENT_TASK_MISSING', 'CLIENT_READ_FAILED'].includes(reason) ? reason : 'pollingClient')}
+    </div>}
+    {state === 'failed' && <div role="alert">{reason === 'ACTION_DENIED' ? pt('controlDenied') : label(reason || 'failed')}</div>}
+    <Problem error={action.error} />
+  </>;
+  return { primary: buttons(true), secondary, feedback, blocked: blocked || !!preview };
 }
 
-/** 完成、入库和做种分开计算。下载完成后仍可能出现整理冲突或 Tracker 错误。 */
 /** 只提醒仍在下载或排队的任务，已恢复、暂停或已在换种的任务不重复催促。 */
 function needsRotationReview(task: Task) {
-  return !task.removed && !task.stale && !task.switch_state && (task.rotation?.streak ?? 0) >= 3
+  return !task.removed && !task.stale && !task.pending_action && !task.switch_state && (task.rotation?.streak ?? 0) >= 3
     && ['downloading', 'pending'].includes(task.download_state) && !task.download_bps;
 }
 
-const filters = ['queueAll', 'queueActive', 'queueWaiting', 'queuePaused', 'queueDone', 'queueIssues'] as const;
 type Filter = typeof filters[number];
 type Entry = { task: Task; intent?: never } | { intent: Intent; task?: never };
 
@@ -123,7 +150,7 @@ type Entry = { task: Task; intent?: never } | { intent: Intent; task?: never };
 function matches(entry: Entry, filter: Filter): boolean {
   if (filter === 'queueAll') return true;
   if (entry.intent) {
-    const waiting = ['queued', 'rechecking', 'acquiring', 'submitting'].includes(entry.intent.submission_state);
+    const waiting = ['queued', 'rechecking', 'acquiring', 'submitting', 'submit_unknown'].includes(entry.intent.submission_state);
     return waiting ? filter === 'queueWaiting' : filter === 'queueIssues';
   }
   const task = entry.task;
@@ -135,7 +162,7 @@ function matches(entry: Entry, filter: Filter): boolean {
     case 'queuePaused': return task.download_state === 'paused';
     case 'queueDone': return task.download_state === 'completed';
     // 短暂的同步等待不计入异常，但真实错误仍独立显示；控制权限继续由 stale 限制。
-    case 'queueIssues': return needsRotationReview(task) || (task.stale && !task.syncing) || ['error', 'unknown'].includes(task.download_state)
+    case 'queueIssues': return (task.switch_state === 'submitted' && !task.pending_action) || needsRotationReview(task) || (task.stale && !task.syncing) || ['error', 'unknown'].includes(task.download_state)
       || ['conflict', 'failed'].includes(task.organization_state) || task.seeding_state === 'tracker_error'
       || task.metadata_state === 'failed';
   }
@@ -170,7 +197,7 @@ function Transfer({ task }: { task: Task }) {
   const live = !task.stale && task.download_state === 'downloading';
   const speed = live ? task.download_bps : null;
   if (!task.size_bytes && speed == null) return null;
-  return <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular tabular-nums text-text-secondary md:ml-12">
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular tabular-nums text-text-secondary">
     {speed != null && <span className="font-medium text-text-primary">{bytes(speed)}/s</span>}
     {!!task.size_bytes && <span>{bytes(task.size_bytes)}</span>}
     {speed != null && speed > 0 && task.eta_seconds != null && task.eta_seconds > 0 &&
@@ -180,8 +207,9 @@ function Transfer({ task }: { task: Task }) {
 
 /** 取一位小数，下载中不能因四舍五入提前显示 100%。缺失快照不虚构进度。 */
 function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
-  const [open, setOpen] = useState<boolean>();
-  const replace = Boolean(writable && task.replacement && !task.stale && !task.removed && task.library_id &&
+  const [open, setOpen] = useState(false);
+  const controls = useControls(task, writable);
+  const replace = Boolean(!controls.blocked && writable && task.replacement && !task.stale && !task.removed && task.library_id &&
     task.mapping_id && task.downloader_id && task.ownership === 'peach_managed' && !task.asset_ids.length &&
     task.allowed_actions.includes('remove_keep_files') && ['pending', 'downloading', 'paused', 'error'].includes(task.download_state));
   const replacement = useReplacement(task, replace);
@@ -198,59 +226,67 @@ function TaskRow({ task, writable }: { task: Task; writable: boolean }) {
   // 只有确定可播放的单一资产才可直达，分卷仍由详情逐项核对。
   const href = task.playable && !task.hidden && task.asset_ids.length === 1 ? '/assets/' + task.asset_ids[0] : undefined;
   return <article className="min-w-0 border-t border-separator-border py-4" aria-label={name}>
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-      <span className={'inline-grid size-9 shrink-0 place-items-center rounded-xl ' + tone}><Icon size={19} aria-hidden /></span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 md:basis-28">
-        <strong className="truncate text-body-1-medium text-text-primary" title={name}>
-          {href ? <a href={href} className="hover:underline">{name}</a> : name}
-        </strong>
-        <span className="truncate text-caption-1-regular text-text-secondary">{task.downloader_label}
-          {task.hidden && ' · ' + pt('hidden')}{!task.removed && task.stale && ' · ' + pt(task.syncing ? 'syncing' : 'stale')}</span>
+    <div className={queueRow}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className={'hidden size-9 shrink-0 place-items-center rounded-xl sm:grid ' + tone}><Icon size={19} aria-hidden /></span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <strong className="min-w-0 truncate text-body-1-medium text-text-primary" title={name}>
+              {href ? <a href={href} className="hover:underline">{name}</a> : name}
+            </strong>
+            <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>
+              {task.removed ? pt('taskRemoved') : task.download_state === 'pending' ? pt('queueWaiting') : label(task.download_state)}
+            </Chip>
+          </div>
+          {!task.removed && <Transfer task={task} />}
+        </div>
       </div>
-      <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto">
-        <Chip color={issue ? 'rose' : done ? 'lime' : active ? 'blue' : 'neutral'}>{task.removed ? pt('taskRemoved') : label(task.download_state)}</Chip>
-        {task.removed ? null : done ? <span className="text-caption-1-regular text-text-secondary md:min-w-48">
+      <div className="flex min-w-0 items-center gap-2">
+        {task.removed ? null : done ? <span className="text-caption-1-regular text-text-secondary">
           {label(task.seeding_state)} · {label(task.organization_state)}
-        </span> : <div className="flex min-w-28 flex-1 items-center gap-2 md:w-48">
+        </span> : <>
           <div role="progressbar" aria-label={name} aria-valuenow={percent ?? undefined}
             className="h-1.5 flex-1 overflow-hidden rounded-full bg-background-tertiary-default">
             {percent != null && <div className={'h-full rounded-full ' + (issue ? 'bg-status-rose-text' : 'bg-status-blue-text')}
               style={{ width: percent + '%' }} />}
           </div>
           <span className="min-w-12 text-right text-caption-1-semibold tabular-nums">{percent == null ? '—' : percent + '%'}</span>
-        </div>}
+        </>}
       </div>
-      {replacement.button}
-      <Button size="small" variant="ghost" className="bg-transparent text-text-secondary" aria-expanded={!!open} onClick={() => setOpen(!open)}>
-        {pt(open ? 'collapse' : 'queueDetails')}
-      </Button>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {controls.primary}
+        {replacement.button}
+        <Button size="small" variant="ghost" className="bg-transparent text-text-secondary" aria-expanded={!!open} onClick={() => setOpen(!open)}>
+          {pt(open ? 'collapse' : 'queueDetails')}
+        </Button>
+      </div>
     </div>
-    {!task.removed && <Transfer task={task} />}
-    {task.rotation && (task.rotation.count > 0 || (task.rotation.idle_minutes ?? 0) > 0) &&
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-secondary">
+    {task.hidden && <span className={note}>{pt('hidden')}</span>}
+    {!task.removed && task.stale && <span className={note}>{pt(task.syncing ? 'syncing' : 'stale')}</span>}
+    {controls.feedback}
+    {!task.removed && task.rotation && (task.rotation.count > 0 || (task.rotation.idle_minutes ?? 0) > 0) &&
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption-1-regular text-text-secondary lg:ml-12">
         {!!task.rotation.count && <span>{pt('rotationCount', { count: task.rotation.count })}</span>}
         {!!task.rotation.idle_minutes && <span>{pt('rotationIdle', { minutes: task.rotation.idle_minutes })}</span>}
         {needsRotationReview(task) && <span className="text-status-rose-text">
           {pt('rotationReview', { times: task.rotation.streak })}
         </span>}
       </div>}
-    {task.switch_state && <p role="status" className={note}>
+    {!task.removed && task.switch_state && !task.pending_action && <p role="status" className={note}>
       {task.switch_state === 'submitted' ? pt('switchReview') : pt('switchPending', { state: label(task.switch_state) })}
     </p>}
     {replacement.panel}
-    {/* 折叠保留已发出的操作及不确定状态，文件列表仅展开时才请求。 */}
-    {open !== undefined && <div hidden={!open}>
+    {/* 控制状态留在行内，文件和关联作品只在展开时读取。 */}
+    {open && <div>
       <div className="mt-3 flex min-w-0 flex-col gap-3 rounded-xl bg-background-secondary-default p-4">
-        <span className={note}>{name} · {label(task.ownership)}</span>
+        <span className={note}>{[name, task.downloader_label, label(task.ownership)].filter(Boolean).join(' · ')}</span>
         {task.rotation?.last_at && <span className={note}>{pt('rotationLast', { time: date(task.rotation.last_at) })}</span>}
-        {!task.removed && <States data={{ ...task, trackers: detail.data?.trackers ?? task.trackers ?? [] }} progress={task.progress} />}
-        {!task.removed && writable && task.ownership !== 'adopted_observe' && <Controls task={task} />}
-        {open && <>
-          <Problem error={detail.error} retry={detail.refetch} />
-          {!!detail.data?.files?.length && <strong>{pt('files')}</strong>}
-          {detail.data?.files?.map(file => <span className={note} key={file.file_index}>{file.source_rel_path}</span>)}
-          {(detail.data?.asset_ids || task.asset_ids).map(id => <PtLineage key={id} id={id} />)}
-        </>}
+        {!task.removed && <States data={{ ...task, trackers: detail.data?.trackers ?? task.trackers ?? [] }} compact />}
+        {controls.secondary}
+        <Problem error={detail.error} retry={detail.refetch} />
+        {!!detail.data?.files?.length && <strong>{pt('files')}</strong>}
+        {detail.data?.files?.map(file => <span className={note} key={file.file_index}>{file.source_rel_path}</span>)}
+        {(detail.data?.asset_ids || task.asset_ids).map(id => <PtLineage key={id} id={id} />)}
       </div>
     </div>}
   </article>;
@@ -288,7 +324,16 @@ export function PtActivity() {
   const visible = results.slice(0, limit);
   const rates = tasks.filter(t => !t.removed && !t.stale && t.download_state === 'downloading' && t.download_bps != null);
   const speed = rates.reduce((sum, t) => sum + (t.download_bps ?? 0), 0);
-  const toggle = (name: string) => show(tool === name ? '' : name);
+  // 首次打开工具后再挂载，避免首屏同时渲染另一整份任务列表；切换时保留草稿。
+  const [visited, visit] = useState<string[]>([]);
+  const toggle = (name: string) => {
+    visit(current => current.includes(name) ? current : [...current, name]);
+    show(tool === name ? '' : name);
+  };
+  if (feed.isPending || (status.isPending && !feed.error)) {
+    // 与首屏路由共享静态骨架，仅包含内置翻译和固定样式。
+    return <div role="status" aria-label={pt('queueLoading')} dangerouslySetInnerHTML={{ __html: downloadsSkeleton() }} />;
+  }
   return <div className="flex min-w-0 flex-col gap-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -315,8 +360,8 @@ export function PtActivity() {
     {status.data?.mounts?.filter(value => value.state !== 'online').map(value =>
       <p key={value.id} role="status">{pt('mount')} · {value.id} · {label(value.state)}</p>)}
     {/* 搜索与整理保留会话，切换工具不会清空已选的资源或未决提交。 */}
-    {writable && <div hidden={tool !== 'search'}><div className={card}><PtSearch /></div></div>}
-    {status.data?.organizable !== undefined && <div hidden={tool !== 'organize'}>
+    {visited.includes('search') && writable && <div hidden={tool !== 'search'}><div className={card}><PtSearch /></div></div>}
+    {visited.includes('organize') && status.data?.organizable !== undefined && <div hidden={tool !== 'organize'}>
       <Organization tasks={tasks} writable={writable && status.data.organizable} />
     </div>}
     <section aria-label={pt('queueTitle')} className={card}>
@@ -334,7 +379,6 @@ export function PtActivity() {
             aria-label={pt('queueFilter')} placeholder={pt('queueFilter')} onChange={event => { search(event.target.value); setLimit(DISPLAY_BATCH) }} />
         </label>
       </div>
-      {feed.isPending && <p role="status" className={note}>{pt('queueLoading')}</p>}
       {snapshot && (needle || results.length > DISPLAY_BATCH) &&
         <span className={note}>{pt('queueShown', { shown: visible.length, total: results.length })}</span>}
       <div className="min-w-0">

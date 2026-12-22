@@ -87,6 +87,7 @@
 @source not "./pages";
 @source "../management-skeletons.ts";
 @source "../board-skeleton.ts";
+@source "../downloads-skeleton.ts";
 @source "../configuration-skeleton.ts";
 @source "../diagnostics-skeleton.ts";
 @source "../management.ts";

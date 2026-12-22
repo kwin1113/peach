@@ -432,6 +432,22 @@ class IntentTests(unittest.TestCase):
         self.assertIsNone(original["replacement"])
         self.assertEqual(len(self.resolves), 1)
 
+        # 新种已写入账本，但 qB 仍在校验或启动，不能抢先告诉用户移除失败。
+        starting = []
+        launch = self.engine._start_verified
+
+        def observe(*args):
+            """在真实交接窗口内从队列接口读取一次，不改变下载器行为。"""
+            rows = client.get("activity-downloads?view=queue").json()["client_tasks"]["items"]
+            starting.append(next(t for t in rows if t["id"] == "1")["pending_action"])
+            launch(*args)
+
+        with patch.object(self.engine, "_start_verified", side_effect=observe):
+            self.engine.tick()
+        self.assertEqual(starting, ["starting_replacement"])
+        rows = client.get("activity-downloads?view=queue").json()["client_tasks"]["items"]
+        self.assertEqual({t["id"]: t["pending_action"] for t in rows}, {"1": "replace", "2": "receive"})
+
     def test_replace_same_path(self):
         """不同哈希同文件名，即使暂存区尚未移动，也不能写入旧文件。"""
         self.submit(**self.alternative())

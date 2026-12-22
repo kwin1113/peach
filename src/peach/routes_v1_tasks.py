@@ -42,6 +42,13 @@ class Command(Preview):
     confirmation_id: str | None = Field(default=None, max_length=128)
 
 
+class ActionLookup(BaseModel):
+    """只接收原命令的请求键，不接受动作、授权票据或客户端指定的操作编号。"""
+
+    model_config = ConfigDict(strict=True, extra='forbid')
+    idempotency_key: str
+
+
 class Visibility(VisibilityRequest):
     """禁止字符串真值或未知字段被当作隐藏命令。"""
 
@@ -159,6 +166,17 @@ def submit(request: Request, task_id: _DBID, body: Command, background: Backgrou
     if created:
         background.add_task(actions.recover, request.app.state, result['operation_id'])
     return _response(request, result)
+
+
+@router.post('/tasks/{task_id}/actions/lookup', dependencies=_READ)
+def lookup_action(request: Request, task_id: _DBID, body: ActionLookup):
+    """受理响应丢失时按原键查回操作编号。只查本机，不重新投递下载器命令。"""
+    key = pt_receipts.validate_idempotency_key(body.idempotency_key)
+    with request.app.state.database.read_connection() as conn:
+        receipt = pt_receipts.find(conn, 'owner', actions.OPERATION, key)
+    if not receipt or json.loads(receipt['business_ref_json'])['task_id'] != task_id:
+        raise V1Error('NOT_FOUND', status_code=404)
+    return _response(request, dict(operation_id=receipt['operation_id']))
 
 
 @router.get('/assets/{asset_id}/lineage', dependencies=_READ)

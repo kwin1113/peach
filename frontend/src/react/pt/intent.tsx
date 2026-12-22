@@ -12,15 +12,19 @@ export interface Intent extends IntentAccepted {
 export function IntentRow({ value, writable, destination }: { value: Intent; writable: boolean; destination?: string }) {
   const action = useAction();
   const [consent, setConsent] = useState<number>();
-  const allowed = value.submission_state === 'submit_unknown' ? ['reconcile'] : ['confirm', 'reconcile', 'retry_acquire', 'cancel'];
+  const allowed = value.submission_state === 'submit_unknown' ? [] : ['confirm', 'reconcile', 'retry_acquire', 'cancel'];
   const send = (name: string) => action.run(async () => {
     if (name === 'retry_acquire' && consent !== value.revision) { setConsent(value.revision); return }
     setConsent(undefined);
     await write('intents/' + enc(value.intent_id) + '/actions', { action: name, expected_revision: value.revision, idempotency_key: requestKey() });
   });
+  // 仅有提交尝试时核对下载器，否则是取种阶段。通用错误不能推断特定依赖离线。
+  const reason = value.reason === 'DEPENDENCY_OFFLINE'
+    ? pt(value.allowed_actions?.includes('reconcile') ? 'clientUnconfirmed' : 'acquireUnconfirmed') : label(value.reason);
   return <div className={block}>
     <strong>{value.code_key || value.target_id} · {label(value.submission_state)}</strong>
-    <span className={note}>{destination || value.downloader_id} · {date(value.updated_at)} {value.reason && label(value.reason)}</span>
+    {value.reason && value.submission_state !== 'submit_unknown' && <span>{reason}</span>}
+    <span className={note}>{[destination, value.updated_at && date(value.updated_at)].filter(Boolean).join(' · ')}</span>
     {/* 仅在服务端明确承诺自动恢复时给出预计时间，前端不主动发起取种。 */}
     {value.submission_state === 'queued' && value.reason === 'RATE_LIMITED' && value.retry_at &&
       <span role="status">{pt('resumeAfterLimit', { time: date(value.retry_at) })}</span>}
@@ -40,8 +44,7 @@ export function Receipt({ accepted }: { accepted: IntentAccepted }) {
   const intent = useRead<Intent>('intents/' + enc(accepted.intent_id), 5000);
   const current = intent.data || accepted;
   return <div className={row} role="status">
-    <span>{current.intent_id} · {label(current.submission_state)}</span>
-    {!current.client_task_id && !['rejected', 'cancelled', 'blocked'].includes(current.submission_state) && <span>{pt('recheckingHint')}</span>}
+    <span>{label(current.submission_state)}</span>
     <ButtonLink href="/downloads" size="small">{pt('viewTasks')}</ButtonLink>
     <Problem error={intent.error} retry={intent.refetch} />
   </div>;

@@ -245,7 +245,7 @@ def activity(request: Request):
 
         if "limit" in request.query_params or "cursor" in request.query_params:
             raise V1Error("INVALID_INPUT", status_code=422)
-        fields = ("id", "revision", "title", "library_id", "downloader_id", "replacement", "switch_state", "rotation", "removed", "downloader_label", "mapping_id", "mapping_mode",
+        fields = ("id", "revision", "title", "library_id", "downloader_id", "replacement", "switch_state", "pending_action", "rotation", "removed", "downloader_label", "mapping_id", "mapping_mode",
                   "ownership", "observed_at", "stale", "syncing", "download_state", "seeding_state",
                   "progress", "size_bytes", "download_bps", "eta_seconds", "hidden", "organization_state",
                   "playable", "metadata_state", "asset_ids", "allowed_actions")

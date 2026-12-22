@@ -103,6 +103,8 @@ class IntentEngine:
         self.checkpoint = checkpoint
         self._capacity_lock = threading.RLock()
         self._worker = threading.Lock()
+        # 单个驱动器同一时刻只会启动一个替代任务。仅用于展示，不能作为移除原种的依据。
+        self.starting_replacement = None
 
     @contextmanager
     def _write(self):
@@ -559,9 +561,15 @@ class IntentEngine:
             return
         root = self._root(data)
         files = tx.verify_snapshot(row, data, snapshot)
-        submitted = self._materialize(row, data, snapshot, files, root)
-        if allow_start and not data.get("cancel_requested") and row["start_mode"] == "after_verify":
-            self._start_verified(submitted, data, snapshot, adapter)
+        start = allow_start and not data.get("cancel_requested") and row["start_mode"] == "after_verify"
+        # 写入新任务后 qB 还可能在校验。移除回执尚未建立的间隙也要展示真实启动阶段。
+        self.starting_replacement = (data.get("replacement") or {}).get("task_id") if start else None
+        try:
+            submitted = self._materialize(row, data, snapshot, files, root)
+            if start:
+                self._start_verified(submitted, data, snapshot, adapter)
+        finally:
+            self.starting_replacement = None
 
     def _materialize(self, row, data, snapshot, files, root):
         """T3 同一事务物化任务与血缘，成功后移交预算。"""

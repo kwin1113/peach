@@ -56,13 +56,58 @@ it('预览不写下载器，确认携带原版本及一次性票据，观察任�
     'tasks/T1/actions': { operation_id: 'O1' }, 'operations/O1': { state: 'unknown' },
   });
   await press('详情');
-  expect(host.textContent).toContain('做种停滞');
+  expect(host.textContent).toContain('做种中，等待连接');
   expect([...host.querySelectorAll('button')].filter(el => el.textContent === '暂停')).toHaveLength(1);
   await press('移除任务并保留文件');
   expect(writes).toEqual([{ path: 'tasks/T1/preview', body: { action: 'remove_keep_files', expected_revision: 1 } }]);
   await press('确认操作');
   expect(writes[1].body).toMatchObject({ expected_revision: 1, confirmation_id: 'K1', idempotency_key: expect.any(String) });
-  expect(host.textContent).toContain('未知');
+  expect(host.textContent).toContain('正在移除');
+});
+
+it('暂停只提交一次，等待下载器和短暂断网后均自动读取到成功', async () => {
+  let reads = 0;
+  const active = { ...task, download_state: 'downloading', seeding_state: 'not_ready', asset_ids: [], progress: 0.109 };
+  const { host, press, writes } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': () => ({ client_tasks: { items: [reads < 3 ? active :
+      { ...active, download_state: 'paused', allowed_actions: ['start'] }] } }),
+    'tasks/T1/actions': { operation_id: 'O3' },
+    'operations/O3': () => ++reads === 1 ? { state: 'unknown', reason: 'CLIENT_STATE_PENDING', next_action: 'poll' }
+      : reads === 2 ? Error('offline') : { state: 'succeeded' },
+    'tasks/T1': active,
+  });
+  await press('暂停');
+  expect(host.textContent).toContain('正在暂停');
+  expect(host.textContent).not.toMatch(/核对结果|依赖服务离线/);
+  await press('详情');
+  expect(host.textContent).not.toMatch(/未就绪|暂不可用|11%/);
+  await vi.waitFor(() => expect(host.textContent).toContain('恢复下载'), { timeout: 8000 });
+  expect(writes).toHaveLength(1);
+}, 10000);
+
+it('暂停回包丢失仅用原键查回，不重发控制指令', async () => {
+  const { press, host, writes } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': { client_tasks: { items: [{ ...task, download_state: 'downloading' }] } },
+    'tasks/T1/actions': Error('lost'),
+    'tasks/T1/actions/lookup': { operation_id: 'O4' }, 'operations/O4': { state: 'running' },
+  });
+  await press('暂停');
+  expect(writes.map(w => w.path)).toEqual(['tasks/T1/actions', 'tasks/T1/actions/lookup']);
+  expect(writes[1].body).toEqual({ idempotency_key: writes[0].body.idempotency_key });
+  expect(host.textContent).toContain('正在暂停');
+  expect(host.textContent).not.toContain('操作结果未知');
+});
+
+it('重进下载页区分正在换种与已保留旧种，等待提交时不催用户再次核对', async () => {
+  const { host } = await render(<PtActivity />, {
+    'activity-downloads?view=queue': { client_tasks: { items: [
+      { ...task, allowed_actions: [], pending_action: 'replace', switch_state: 'submitted' },
+    ] }, pending_intents: [{ intent_id: 'I2', code_key: 'A', submission_state: 'submit_unknown',
+      reason: 'DEPENDENCY_OFFLINE', allowed_actions: ['reconcile'] }] },
+  });
+  expect(host.textContent).toContain('正在移除原种');
+  expect(host.textContent).not.toMatch(/请核对|依赖服务离线|核对结果/);
+  expect(host.textContent).toContain('正在自动确认');
 });
 
 it('隐藏和恢复只改可见性，同步作品与网格缓存', async () => {
@@ -231,10 +276,10 @@ it('取种地址被拒时说明具体原因，二次确认才重试原任务', a
   } }]);
 });
 
-it('普通任务控制直接发动作，未知提交只展示核对按钮', async () => {
+it('普通任务控制直接发动作，自动确认耗尽后才展示核对按钮', async () => {
   const { press, host, writes } = await render(<PtActivity />, {
     'activity-downloads?view=queue': { client_tasks: { items: [task] }, pending_intents: [{ intent_id: 'I2', revision: 4,
-      submission_state: 'submit_unknown', allowed_actions: ['cancel', 'retry_acquire', 'reconcile'] }], legacy_tasks: [] },
+      submission_state: 'blocked', allowed_actions: ['reconcile'] }], legacy_tasks: [] },
     'tasks/T1/actions': { operation_id: 'O2' }, 'operations/O2': { state: 'succeeded' },
     'intents/I2/actions': { intent_id: 'I2' },
   });
@@ -450,6 +495,7 @@ function organizationRoutes() {
 
 it('整理预览只发送用户选中的远端索引，改选后清除预览', async () => {
   const { host, press, writes } = await render(<PtActivity />, organizationRoutes());
+  await press('文件整理');
   await press('创建整理计划');
   const boxes = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]:not([disabled])');
   expect(boxes.length).toBe(2);
@@ -468,6 +514,7 @@ it('确认整理消费预览票据，未知结果只核对不重发', async () =
     ...organizationRoutes(), 'organization/apply': { operation_id: 'op1' },
     'operations/op1': { state: 'unknown', results: [{ plan_id: '93', organization_state: 'writing' }] },
   });
+  await press('文件整理');
   await press('创建整理计划');
   await press('预览整理');
   await press('确认整理');
@@ -491,6 +538,7 @@ it('从历史冲突计划恢复所选文件，重新预览时列出冲突且不�
   const { host, press, writes } = await render(<PtActivity />, {
     ...routes, 'organization/preview': { ...plan, confirmation_id: null, confirmation_expires_at: null },
   });
+  await press('文件整理');
   await press('查看计划');
   expect(host.textContent).toContain('文件冲突');
   await press('重新预览');
@@ -510,6 +558,7 @@ it.each(['registered', 'cleanup'])('撤回 %s 先按逐文件创建证据列出�
     ...routes, 'organization/plans/93': plan, 'organization/plans/93/revert': { operation_id: 'op3' },
     'operations/op3': { state: 'succeeded', results: [{ plan_id: '93', organization_state: 'reverted' }] },
   });
+  await press('文件整理');
   await press('查看计划');
   await press(mode === 'cleanup' ? '继续撤回' : '撤回整理');
   expect(writes).toEqual([]);
@@ -529,6 +578,7 @@ it('同组分卷必须全部选择，未归类的附件不可选', async () => {
     source_rel_path: 'Season/CD2.mkv', is_main: true, asset_id: 4 },
     { file_index: 6, remote_index: 96, kind: null, source_rel_path: 'trailer.mkv', is_main: false, is_padding: false });
   const { host, press } = await render(<PtActivity />, routes);
+  await press('文件整理');
   await press('创建整理计划');
   const boxes = host.querySelectorAll<HTMLInputElement>('input[type=checkbox]:not([disabled])');
   expect(boxes.length).toBe(3);
@@ -541,6 +591,7 @@ it('票据过期只可重新预览，旧票据不能提交', async () => {
   const routes = organizationRoutes();
   routes['organization/preview'].confirmation_expires_at = new Date(Date.now() - 100).toISOString();
   const { host, press, writes } = await render(<PtActivity />, routes);
+  await press('文件整理');
   await press('创建整理计划');
   await press('预览整理');
   expect(host.textContent).not.toContain('确认整理');

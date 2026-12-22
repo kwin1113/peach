@@ -10,6 +10,12 @@ vi.mock('@peach/legacy/core', async importOriginal => ({
 }));
 
 describe('Board 页面骨架', () => {
+  it('下载页加载时就显示队列标题与筛选，不借用后台任务分组', () => {
+    const html = boardPageSkeleton('/downloads');
+    expect(html).toContain('下载队列');
+    expect(html).toContain('排队中');
+    expect(html).not.toContain('最近完成');
+  });
   it.each([
     ['subscriptions', '来源与订阅'], ['downloads', '下载渠道'], ['network', '网络与访问'], ['maintenance', '应用与维护'],
   ])('配置深链 %s 使用对应分区', (key, label) => {
@@ -18,7 +24,7 @@ describe('Board 页面骨架', () => {
     expect(root.querySelector('.ui-board-local-nav [aria-selected="true"]')?.textContent).toBe(label);
     expect(root.querySelector('[aria-label="媒体库与目录"]')).toBeNull();
   });
-  it.each(['/stats', '/taste', '/subscriptions', '/settings/library', '/settings/diagnostics', '/tasks', '/duplicates', '/quality-goals', '/playlists', '/settings/maintenance/repairs'])('为 %s 提供单一等待语义', path => {
+  it.each(['/stats', '/taste', '/subscriptions', '/settings/library', '/settings/diagnostics', '/tasks', '/downloads', '/duplicates', '/quality-goals', '/playlists', '/settings/maintenance/repairs'])('为 %s 提供单一等待语义', path => {
     const root = document.createElement('div');
     root.innerHTML = boardPageSkeleton(path);
     expect(root.querySelectorAll('[role="status"]')).toHaveLength(1);

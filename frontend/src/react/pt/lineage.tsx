@@ -20,10 +20,17 @@ interface Lineage extends Snapshot {
 }
 
 /** 四个阶段分别取自服务端，下载完成不能推断做种或可播放。 */
-export function States({ data, progress }: { data: Snapshot; progress?: number | null }) {
+export function States({ data, progress, compact }: { data: Snapshot; progress?: number | null; compact?: boolean }) {
   const trackers = data.trackers.map(tracker => [tracker.site_id, label(tracker.state),
     tracker.observed_at && date(tracker.observed_at)].filter(Boolean).join(' '));
-  const values = [
+  // 下载队列首行已有进度与做种信息。没有开始入库的影片不提前显示未就绪或不可播放。
+  const values = compact ? [
+    ...(trackers.length ? [['tracker', trackers.join(' · ')]] : []),
+    ...(data.seeding_state === 'tracker_error' && data.download_state !== 'completed' ? [['seed', label(data.seeding_state)]] : []),
+    ...(data.download_state === 'completed' && data.metadata_state !== 'none' ? [['metadata', label(data.metadata_state)]] : []),
+    ...(data.download_state === 'completed' && data.organization_state === 'registered'
+      ? [['play', pt(data.playable ? 'playable' : 'unavailable')]] : []),
+  ] : [
     ['download', label(data.download_state) + (progress == null ? '' : ' · ' + Math.round(progress * 100) + '%')],
     ['seed', label(data.seeding_state)], ['tracker', trackers.join(' · ') || pt('unknown')],
     ['ingest', label(data.organization_state)], ['metadata', label(data.metadata_state)],
@@ -35,7 +42,7 @@ export function States({ data, progress }: { data: Snapshot; progress?: number |
         <dt className={note}>{pt(name)}</dt><dd>{value}</dd>
       </div>)}
     </dl>
-    <span className={note}>{data.stale && <strong>{pt(data.syncing ? 'syncing' : 'stale')} · </strong>}{pt('observed')} {date(data.observed_at)}</span>
+    <span className={note}>{!compact && data.stale && <strong>{pt(data.syncing ? 'syncing' : 'stale')} · </strong>}{pt('observed')} {date(data.observed_at)}</span>
   </>;
 }
 

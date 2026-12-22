@@ -10,7 +10,7 @@ from . import pt_import_bindings, pt_ingest, pt_receipts, pt_submission
 from .pt_capacity import BUDGETER
 from .pt_clients import AUTH_FAILED, CIRCUIT_OPEN, INVALID_ARGUMENT, REQUEST_REJECTED, DownloaderError
 from .pt_sites.base import utc_now_text
-from .pt_types import ACTION_DENIED, DEPENDENCY_OFFLINE, NOT_FOUND, OperationState, V1Error
+from .pt_types import ACTION_DENIED, NOT_FOUND, OperationState, V1Error
 
 _LOG = logging.getLogger(__name__)
 OPERATION = 'pt.task.action'
@@ -31,27 +31,33 @@ def task_row(conn, task_id):
     return row
 
 
-def busy_ids(conn, *, include_organization=True, exclude_receipt=None):
+def pending_actions(conn, *, include_organization=True, exclude_receipt=None):
     """未知外部结果同样占用任务，直到回读确认。"""
     # 换种移除期间同时锁定新旧任务，不允许并发移除新种后又清掉旧种。
-    ids = set()
+    pending = {}
     for receipt in conn.execute(
             "SELECT id,business_ref_json FROM pt_request_receipt WHERE actor='owner' AND operation=? "
             "AND state IN (?,?,?)", (OPERATION, *_RUNNING)):
         if receipt['id'] == exclude_receipt:
             continue
         ref = json.loads(receipt['business_ref_json'])
-        ids.add(ref['task_id'])
+        pending[ref['task_id']] = ref['action']
         if ref.get('replacement_id'):
-            ids.add(ref['replacement_id'])
+            pending[ref['task_id']] = 'replace'
+            pending[ref['replacement_id']] = 'receive'
     if include_organization:
         # 整理、撤回和下载器控制必须互斥，否则核验后可能被另一次请求停种或换代。
-        ids.update(row[0] for row in conn.execute(
+        pending.update((row[0], 'organize') for row in conn.execute(
             "SELECT p.client_task_id FROM pt_request_receipt r JOIN pt_organization_plan p "
             "ON p.id=json_extract(r.business_ref_json,'$.plan_id') WHERE r.actor='owner' "
             "AND r.operation IN ('pt.organization.apply','pt.organization.revert') "
             "AND r.state IN (?,?,?)", _RUNNING))
-    return ids
+    return pending
+
+
+def busy_ids(conn, *, include_organization=True, exclude_receipt=None):
+    """队列展示和互斥检查共用同一批回执，外部调用仍按 ID 集合判断。"""
+    return set(pending_actions(conn, include_organization=include_organization, exclude_receipt=exclude_receipt))
 
 
 def online(row):
@@ -126,8 +132,11 @@ def _finish(conn, receipt, ref, status, reason=None):
     if reason:
         result['reason'] = reason
     if status == OperationState.UNKNOWN:
+        # 只读回查可以从网络错误恢复为等待状态，原因没变化时不要反复增加版本。
+        payload = json.dumps([result])
         conn.execute("UPDATE pt_request_receipt SET state='unknown',results_json=?,revision=revision+1 "
-                     "WHERE id=? AND state='running'", (json.dumps([result]), receipt['id']))
+                     "WHERE id=? AND (state='running' OR (state='unknown' AND results_json IS NOT ?))",
+                     (payload, receipt['id'], payload))
     else:
         pt_receipts.finalize(conn, receipt['id'], state=status, results=[result])
 
@@ -191,13 +200,15 @@ def release_removed_target(conn, task_id: int) -> bool:
     return True
 
 
-def _record(state, receipt, ref, snap, confirmed):
+def _record(state, receipt, ref, snap, reason):
     """回读确认后与回执同事务更新镜像，移除任务只解除关联并保留血缘及原件。"""
     with state.database.write_transaction(notify=False) as conn:
         conn.execute('BEGIN IMMEDIATE')
         row = task_row(conn, ref['task_id'])
-        if not confirmed or not _target(row, ref, removing=snap is None):
-            _finish(conn, receipt, ref, OperationState.UNKNOWN, DEPENDENCY_OFFLINE)
+        if not _target(row, ref, removing=ref['action'] == 'remove_keep_files'):
+            reason = 'CLIENT_TASK_CHANGED'
+        if reason:
+            _finish(conn, receipt, ref, OperationState.UNKNOWN, reason)
             return
         stamp = utc_now_text()
         if snap is None:
@@ -293,10 +304,15 @@ def _execute(state, receipt):
                 if _target(task_row(conn, ref['task_id']), ref):
                     _finish(conn, receipt, ref, OperationState.FAILED, 'VERIFY_UNCONFIRMED')
             return
-        confirmed = _matches(ref['action'], snap) and (snap is None or _same(state.database, task, snap))
+        # 下载器接单后可能仍返回旧状态。读到同一个任务、读不到任务和通信失败需要区分。
+        reason = None
+        if snap is not None and not _same(state.database, task, snap):
+            reason = 'CLIENT_TASK_CHANGED'
+        elif not _matches(ref['action'], snap):
+            reason = 'CLIENT_STATE_PENDING' if snap is not None else 'CLIENT_TASK_MISSING'
     except (V1Error, OSError, ValueError, KeyError):
-        snap, confirmed = None, False
-    _record(state, receipt, ref, snap, confirmed)
+        snap, reason = None, 'CLIENT_READ_FAILED'
+    _record(state, receipt, ref, snap, reason)
 
 
 def _run(state, receipt):

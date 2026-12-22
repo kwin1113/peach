@@ -157,7 +157,14 @@ def _view(state, row, files, metadata, busy):
         rotation = dict(count=record.get('count', 0), streak=record.get('streak', 0),
                         last_at=record.get('last_at'), enabled=enabled,
                         idle_minutes=int((job.clock() - since) // 60) if since is not None else None)
+    # 持久回执优先。若进程中断且没有创建移除回执，队列会提示原任务仍保留。
+    pending_action = busy.get(row['id'])
+    engine = getattr(getattr(state, 'pt', None), 'intents', None)
+    if (not pending_action and row['switch_state'] == 'submitted'
+            and getattr(engine, 'starting_replacement', None) == row['id']):
+        pending_action = 'starting_replacement'
     return dict(replacement=replacement, switch_state=row['switch_state'], rotation=rotation,
+                pending_action=pending_action,
                 id=str(row['id']), revision=row['revision'], title=title, removed=removed, library_id=row['library_id'],
                 size_bytes=sample.get('size_bytes'), download_bps=speed,
                 eta_seconds=sample.get('eta_seconds') if speed else None,
@@ -199,7 +206,7 @@ def list_tasks(request, *, paginate_result=True):
         files = defaultdict(list)
         for file in conn.execute(_FILES + ' ORDER BY f.client_task_id,f.file_index'):
             files[file['client_task_id']].append(file)
-        metadata, busy = _metadata(conn), actions.busy_ids(conn)
+        metadata, busy = _metadata(conn), actions.pending_actions(conn)
     items = [_view(state, row, files[row['id']], metadata, busy) for row in tasks]
     return common.paginate(request, items, scope='tasks') if paginate_result else items
 
@@ -233,7 +240,7 @@ def detail(request, task_id):
         if not row:
             raise V1Error(NOT_FOUND, status_code=404)
         files = conn.execute(_FILES + ' WHERE f.client_task_id=? ORDER BY f.file_index', (task_id,)).fetchall()
-        result = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
+        result = _view(state, row, files, _metadata(conn), actions.pending_actions(conn))
         kinds = _selection_kinds(conn, row, files)
     # 填充项可被下载器省略，前端选片应传真实远端索引。
     indices = json.loads(row['indices'] or '{}')
@@ -275,7 +282,7 @@ def lineage(request, asset_id):
             raise V1Error(NOT_FOUND, status_code=404)
         files = conn.execute(_FILES + ' WHERE f.asset_id=? AND f.client_task_id=? ORDER BY f.file_index',
                              (asset_id, row['id'])).fetchall()
-        view = _view(state, row, files, _metadata(conn), actions.busy_ids(conn))
+        view = _view(state, row, files, _metadata(conn), actions.pending_actions(conn))
     source = dict(site_id=row['site_id'], label=row['source_label']) if row['site_id'] else None
     result = {k: view[k] for k in ('downloader_id', 'download_state', 'seeding_state', 'trackers',
                                    'organization_state', 'playable', 'metadata_state', 'hidden', 'observed_at', 'stale', 'syncing')}
